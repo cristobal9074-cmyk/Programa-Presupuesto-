@@ -58,9 +58,15 @@ public sealed partial class MainForm
             return "Dashboard";
         }
 
-        // Funciones de versiones futuras: conservamos el código, pero no son navegación primaria.
+        // Páginas congeladas: código preservado, excluidas de la navegación activa.
+        // Para reactivar una: quitar la línea correspondiente y agregar acceso en el menú.
         if (clean.Equals("Clientes", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("OrdenesCambio", StringComparison.OrdinalIgnoreCase))
+            clean.Equals("KanbanWorkflow", StringComparison.OrdinalIgnoreCase) ||
+            clean.Equals("TimelinePartidas", StringComparison.OrdinalIgnoreCase) ||
+            clean.Equals("AlertasProactivas", StringComparison.OrdinalIgnoreCase) ||
+            clean.Equals("ReporteEjecutivo", StringComparison.OrdinalIgnoreCase) ||
+            clean.Equals("ComparadorVisual", StringComparison.OrdinalIgnoreCase) ||
+            clean.Equals("Calculadora", StringComparison.OrdinalIgnoreCase))
         {
             dashboardActivePanel = "Resumen";
             return "Dashboard";
@@ -82,7 +88,6 @@ public sealed partial class MainForm
 
         Add("Versiones del presupuesto", () => Navigate("Versiones"));
         Add("Comparador de versiones", () => Navigate("Comparador"));
-        Add("Calculadora auxiliar", () => Navigate("Calculadora"));
         menu.Items.Add(new ToolStripSeparator());
         Add("Moneda / UF", () => Navigate("Proyecto"));
         Add("Preferencias", () => Navigate("Preferencias"));

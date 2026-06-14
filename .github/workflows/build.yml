@@ -82,13 +82,34 @@ jobs:
           -p:IncludeNativeLibrariesForSelfExtract=true
           --output publish/win-x64
 
+      - name: Crear directorio artifacts
+        shell: pwsh
+        run: New-Item -ItemType Directory -Path artifacts -Force | Out-Null
+
       - name: ZIP ejecutable
         shell: pwsh
         run: |
           $ver = "${{ steps.version.outputs.value }}"
           Compress-Archive -Path publish/win-x64/* `
             -DestinationPath "artifacts/PresupuestoElectricoPRO-$ver-win-x64.zip" -Force
-          New-Item -ItemType Directory -Path artifacts -Force | Out-Null
+
+      - name: Instalar Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Compilar instalador .exe
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.version.outputs.value }}"
+          # Crear company.iss temporal en CI (sin datos privados)
+          @"
+          #define AppPublisher "Presupuesto Eléctrico PRO"
+          #define AppURL       "https://github.com/${{ github.repository }}"
+          #define AppSupportURL "https://github.com/${{ github.repository }}/issues"
+          "@ | Out-File -FilePath installer\company.iss -Encoding utf8
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" `
+            /DAppVersion=$ver `
+            installer\PresupuestoElectricoPRO.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falló con código $LASTEXITCODE" }
 
       - name: ZIP fuente limpio
         shell: pwsh

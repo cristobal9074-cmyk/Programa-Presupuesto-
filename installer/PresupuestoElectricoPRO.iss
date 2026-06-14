@@ -1,21 +1,32 @@
-; Inno Setup 6.x — Presupuesto Eléctrico PRO
-; Genera: PresupuestoElectricoPRO-Setup-3.140.0.exe
+; Inno Setup 6.3+ — Presupuesto Eléctrico PRO
 ;
-; ANTES DE COMPILAR:
-;   1. Publica la app con:
-;      dotnet publish src\PresupuestoElectrico.WinForms\PresupuestoElectrico.WinForms.csproj ^
-;             -c Release -r win-x64 --self-contained true ^
-;             -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true ^
-;             -o publish\win-x64
-;   2. Coloca tu ícono en installer\icon.ico
-;   3. Abre este .iss con Inno Setup Compiler y haz clic en Compile
+; ── Compilación manual ────────────────────────────────────────────────────────
+;   1. Publicar la app:
+;      dotnet publish src\PresupuestoElectrico.WinForms\... -c Release -r win-x64
+;             --self-contained -p:PublishSingleFile=true -o publish\win-x64
+;   2. Poner el ícono en installer\icon.ico  (256×256 px, formato .ico)
+;   3. Rellenar installer\company.iss con datos de tu empresa
+;   4. Abrir este .iss con Inno Setup Compiler → Compile (Ctrl+F9)
+;
+; ── Compilación en CI (GitHub Actions) ───────────────────────────────────────
+;   El workflow .github/workflows/build.yml:
+;   - Publica el EXE en publish/win-x64
+;   - Llama: iscc /DAppVersion=X.Y.Z installer\PresupuestoElectricoPRO.iss
+;   La versión viene de ProductVersionInfo.cs; no la edites aquí.
 
-#define AppName      "Presupuesto Eléctrico PRO"
-#define AppVersion   "3.140.0"
-#define AppPublisher "Tu empresa"
-#define AppURL       "https://tuempresa.cl"
-#define AppExeName   "PresupuestoElectrico.exe"
-#define PublishDir   "..\publish\win-x64"
+; Datos de empresa — editar en installer\company.iss, no aquí.
+#ifndef AppPublisher
+  #include "company.iss"
+#endif
+
+#define AppName    "Presupuesto Eléctrico PRO"
+#define AppExeName "PresupuestoElectrico.exe"
+#define PublishDir "..\publish\win-x64"
+
+; AppVersion puede ser inyectada por CI con /DAppVersion=X.Y.Z
+#ifndef AppVersion
+  #define AppVersion "3.140.0"
+#endif
 
 [Setup]
 AppId={{A7F3B2C1-D4E5-4F6A-B8C9-0D1E2F3A4B5C}
@@ -23,13 +34,12 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
-AppSupportURL={#AppURL}
+AppSupportURL={#AppSupportURL}
 AppUpdatesURL={#AppURL}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 AllowNoIcons=no
-LicenseFile=
-OutputDir=output
+OutputDir=..\artifacts
 OutputBaseFilename=PresupuestoElectricoPRO-Setup-{#AppVersion}
 SetupIconFile=icon.ico
 UninstallDisplayIcon={app}\{#AppExeName}
@@ -58,13 +68,13 @@ Name: "desktopicon"; Description: "Crear acceso directo en el &escritorio"; Grou
 Source: "{#PublishDir}\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#AppName}";      Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\{#AppExeName}"
+Name: "{group}\{#AppName}";             Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\{#AppExeName}"
 Name: "{group}\Desinstalar {#AppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\{#AppExeName}"; Tasks: desktopicon
+Name: "{autodesktop}\{#AppName}";       Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Iniciar {#AppName}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-; Limpia preferencias de usuario solo si el usuario lo pide explícitamente,
-; por lo que NO borramos %LOCALAPPDATA%\PresupuestoElectricoPRO\ al desinstalar.
+; Las preferencias de usuario (%LOCALAPPDATA%\PresupuestoElectricoPRO\) NO se
+; borran al desinstalar para no perder proyectos guardados localmente.
