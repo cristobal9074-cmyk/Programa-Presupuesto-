@@ -1,0 +1,222 @@
+using System;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+
+namespace PresupuestoElectrico;
+
+public sealed partial class MainForm
+{
+    private Panel? fullGridOverlay;
+    private Control? fullGridControl;
+    private Control? fullGridOriginalParent;
+    private int fullGridOriginalIndex;
+    private DockStyle fullGridOriginalDock;
+    private AnchorStyles fullGridOriginalAnchor;
+    private Rectangle fullGridOriginalBounds;
+
+    private bool HandleProfessionalGlobalShortcuts(KeyEventArgs e)
+    {
+        if (e.KeyCode == Keys.Escape)
+        {
+            if (CloseProfessionalTransientUi())
+            {
+                e.SuppressKeyPress = true;
+                e.Handled = true;
+                return true;
+            }
+        }
+
+        if (e.KeyCode == Keys.F11)
+        {
+            ToggleActiveGridFullScreen();
+            e.SuppressKeyPress = true;
+            e.Handled = true;
+            return true;
+        }
+
+        if (e.Alt && !e.Control && !e.Shift)
+        {
+            string? page = e.KeyCode switch
+            {
+                Keys.D1 or Keys.NumPad1 => "Proyecto",
+                Keys.D2 or Keys.NumPad2 => "Itemizado",
+                Keys.D3 or Keys.NumPad3 => "Cubicacion",
+                Keys.D4 or Keys.NumPad4 => "HojaCosto",
+                Keys.D5 or Keys.NumPad5 => "RevisionFinal",
+                Keys.D6 or Keys.NumPad6 => "Exportar",
+                Keys.D7 or Keys.NumPad7 => "Buscador",
+                Keys.D8 or Keys.NumPad8 => "Plantillas",
+                Keys.D9 or Keys.NumPad9 => "Dashboard",
+                _ => null
+            };
+
+            if (!string.IsNullOrWhiteSpace(page))
+            {
+                Navigate(page);
+                ShowToast("Navegación rápida", $"Módulo abierto: {PageTitle(page)}", ToastKind.Info, 1800);
+                e.SuppressKeyPress = true;
+                e.Handled = true;
+                return true;
+            }
+        }
+
+        if (e.Control && e.KeyCode == Keys.Tab && string.Equals(currentPage, "Cubicacion", StringComparison.OrdinalIgnoreCase))
+        {
+            CycleCubicacionGridFocus(e.Shift ? -1 : 1);
+            e.SuppressKeyPress = true;
+            e.Handled = true;
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool CloseProfessionalTransientUi()
+    {
+        bool closed = false;
+
+        if (fullGridOverlay != null && !fullGridOverlay.IsDisposed)
+        {
+            RestoreFullScreenGrid();
+            closed = true;
+        }
+
+        if (inlineMaterialPanel != null && inlineMaterialPanel.Visible)
+        {
+            HideInlineMaterialSuggest();
+            closed = true;
+        }
+
+        if (alertsFlyout != null && alertsFlyout.Visible)
+        {
+            CloseNotificationsFlyout(animated: true);
+            closed = true;
+        }
+
+        if (activeToastCards.Count > 0)
+        {
+            CloseAllToasts();
+            closed = true;
+        }
+
+        return closed;
+    }
+
+    private void CycleCubicacionGridFocus(int direction)
+    {
+        var grids = new[] { gridFixed, gridPartidas }
+            .Where(g => g != null && !g.IsDisposed && g.Visible && g.Rows.Count > 0 && g.Columns.Count > 0)
+            .ToList();
+        if (grids.Count == 0) return;
+
+        int current = grids.FindIndex(g => ContainsFocusSafe(g));
+        if (current < 0) current = 0;
+        int next = (current + direction + grids.Count) % grids.Count;
+        var target = grids[next];
+        target.Focus();
+        if (target.CurrentCell == null)
+            target.CurrentCell = target.Rows[0].Cells[0];
+        ShowToast("Foco de grilla", $"Ahora estás en: {target.Name}", ToastKind.Info, 1400);
+    }
+
+    private void ToggleActiveGridFullScreen()
+    {
+        if (fullGridOverlay != null && !fullGridOverlay.IsDisposed)
+        {
+            RestoreFullScreenGrid();
+            return;
+        }
+
+        var activeGrid = ActiveControl as DataGridView
+            ?? new[] { gridFixed, gridItemizado, gridMateriales, gridPlantillas, gridRevisionFinal }
+                .FirstOrDefault(g => g != null && !g.IsDisposed && ContainsFocusSafe(g));
+
+        if (activeGrid == null || activeGrid.IsDisposed)
+        {
+            ShowToast("Modo pantalla completa", "Selecciona primero una grilla y presiona F11.", ToastKind.Warning);
+            return;
+        }
+
+        fullGridControl = activeGrid;
+        fullGridOriginalParent = activeGrid.Parent;
+        if (fullGridOriginalParent == null) return;
+
+        fullGridOriginalIndex = fullGridOriginalParent.Controls.GetChildIndex(activeGrid);
+        fullGridOriginalDock = activeGrid.Dock;
+        fullGridOriginalAnchor = activeGrid.Anchor;
+        fullGridOriginalBounds = activeGrid.Bounds;
+
+        fullGridOverlay = new SmoothPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = AppTheme.Bg,
+            Padding = AppTheme.Pad(14),
+            Name = "fullGridOverlay"
+        };
+
+        var top = new SmoothPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 42,
+            BackColor = AppTheme.Panel,
+            Padding = AppTheme.Pad(12, 6, 8, 6)
+        };
+        top.Paint += (_, e) => DrawBottomLine(top, e.Graphics);
+        var title = new Label
+        {
+            Dock = DockStyle.Fill,
+            Text = "Vista de grilla completa · F11 o Esc para volver",
+            ForeColor = AppTheme.TextDark,
+            Font = AppTheme.Fonts.Body(FontStyle.Bold),
+            TextAlign = ContentAlignment.MiddleLeft,
+            AutoEllipsis = true
+        };
+        var close = ActionButton("Salir F11", Color.White, AppTheme.Navy, 96);
+        close.Dock = DockStyle.Right;
+        close.Click += (_, _) => RestoreFullScreenGrid();
+        top.Controls.Add(title);
+        top.Controls.Add(close);
+
+        fullGridOriginalParent.Controls.Remove(activeGrid);
+        activeGrid.Dock = DockStyle.Fill;
+        activeGrid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        fullGridOverlay.Controls.Add(activeGrid);
+        fullGridOverlay.Controls.Add(top);
+        workspace.Controls.Add(fullGridOverlay);
+        fullGridOverlay.BringToFront();
+        activeGrid.Focus();
+        ShowToast("Grilla completa", "Más espacio para trabajar. Presiona F11 para volver.", ToastKind.Success, 2200);
+    }
+
+    private void RestoreFullScreenGrid()
+    {
+        try
+        {
+            if (fullGridControl == null || fullGridOriginalParent == null) return;
+            var grid = fullGridControl;
+            if (!grid.IsDisposed)
+            {
+                fullGridOverlay?.Controls.Remove(grid);
+                grid.Dock = fullGridOriginalDock;
+                grid.Anchor = fullGridOriginalAnchor;
+                grid.Bounds = fullGridOriginalBounds;
+                fullGridOriginalParent.Controls.Add(grid);
+                fullGridOriginalParent.Controls.SetChildIndex(grid, Math.Min(fullGridOriginalIndex, fullGridOriginalParent.Controls.Count - 1));
+                grid.Focus();
+            }
+
+            if (fullGridOverlay != null && !fullGridOverlay.IsDisposed)
+            {
+                workspace.Controls.Remove(fullGridOverlay);
+                fullGridOverlay.Dispose();
+            }
+        }
+        finally
+        {
+            fullGridOverlay = null;
+            fullGridControl = null;
+            fullGridOriginalParent = null;
+        }
+    }
+}

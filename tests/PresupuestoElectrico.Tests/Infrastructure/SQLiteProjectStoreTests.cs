@@ -1,0 +1,224 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Microsoft.Data.Sqlite;
+using PresupuestoElectrico;
+using Xunit;
+
+namespace PresupuestoElectrico.Tests.Infrastructure;
+
+/// <summary>
+/// Verifica que SQLiteProjectStore guarda y carga proyectos sin pérdida de datos.
+/// Usa archivos temporales que se limpian en cada test.
+/// </summary>
+public sealed class SQLiteProjectStoreTests : IDisposable
+{
+    private readonly string _dbPath;
+
+    public SQLiteProjectStoreTests()
+    {
+        _dbPath = Path.Combine(Path.GetTempPath(), $"pe_test_{Guid.NewGuid():N}.db");
+    }
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        if (File.Exists(_dbPath)) File.Delete(_dbPath);
+    }
+
+    [Fact]
+    public void SaveSnapshot_ThenLoad_PreservesItemizado()
+    {
+        var original = BuildTestData();
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Equal(original.Itemizado.Count, loaded.Itemizado.Count);
+        Assert.Equal(original.Itemizado[0].Id, loaded.Itemizado[0].Id);
+        Assert.Equal(original.Itemizado[0].Descripcion, loaded.Itemizado[0].Descripcion);
+        Assert.Equal(original.Itemizado[0].Unidad, loaded.Itemizado[0].Unidad);
+        Assert.Equal(original.Itemizado[1].EsTitulo, loaded.Itemizado[1].EsTitulo);
+    }
+
+    [Fact]
+    public void SaveSnapshot_ThenLoad_PreservesCubicacion()
+    {
+        var original = BuildTestData();
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Equal(original.Cubicacion.Count, loaded.Cubicacion.Count);
+        Assert.Equal(original.Cubicacion[0].ItemId, loaded.Cubicacion[0].ItemId);
+        Assert.Equal(original.Cubicacion[0].Codigo, loaded.Cubicacion[0].Codigo);
+        Assert.Equal(original.Cubicacion[0].Cantidad, loaded.Cubicacion[0].Cantidad);
+        Assert.Equal(original.Cubicacion[0].MatUf, loaded.Cubicacion[0].MatUf);
+        Assert.Equal(original.Cubicacion[1].MoUf, loaded.Cubicacion[1].MoUf);
+    }
+
+    [Fact]
+    public void SaveSnapshot_ThenLoad_PreservesMateriales()
+    {
+        var original = BuildTestData();
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Equal(original.Materiales.Count, loaded.Materiales.Count);
+        var mat = loaded.Materiales.First(m => m.Codigo == "MAT001");
+        Assert.Equal("Cable NYY 2.5mm²", mat.Descripcion);
+        Assert.Equal("ML", mat.Unidad);
+        Assert.Equal(0.35m, mat.MatUf);
+    }
+
+    [Fact]
+    public void SaveSnapshot_ThenLoad_PreservesProyecto()
+    {
+        var original = BuildTestData();
+        original.Proyecto!.Nombre = "Test Proyecto Eléctrico";
+        original.Proyecto.Cliente = "Constructora XYZ";
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Equal("Test Proyecto Eléctrico", loaded.Proyecto?.Nombre);
+        Assert.Equal("Constructora XYZ", loaded.Proyecto?.Cliente);
+    }
+
+    [Fact]
+    public void SaveSnapshot_ThenLoad_PreservesQtyHeaders()
+    {
+        var original = BuildTestData();
+        original.QtyHeadersByItem["P001"] = new[] { "Piso 1", "Piso 2", "Piso 3" };
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.True(loaded.QtyHeadersByItem.ContainsKey("P001"));
+        Assert.Equal(new[] { "Piso 1", "Piso 2", "Piso 3" }, loaded.QtyHeadersByItem["P001"]);
+    }
+
+    [Fact]
+    public void SaveIncremental_CubicacionScope_UpdatesOnlyCubicacion()
+    {
+        var original = BuildTestData();
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        // Agrego una fila de cubicación nueva
+        original.Cubicacion.Add(new CubicacionRow
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            ItemId = "P001",
+            Tipo = "MO",
+            Codigo = "MO003",
+            Descripcion = "Instalación adicional",
+            Unidad = "GL",
+            Cantidad = 1m,
+            MoUf = 2.0m
+        });
+
+        SQLiteProjectStore.SaveIncremental(_dbPath, original, new[] { "cubicacion" });
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        // La cubicación nueva debe estar presente
+        Assert.Equal(original.Cubicacion.Count, loaded.Cubicacion.Count);
+        Assert.Contains(loaded.Cubicacion, c => c.Codigo == "MO003");
+        // El itemizado no cambió
+        Assert.Equal(original.Itemizado.Count, loaded.Itemizado.Count);
+    }
+
+    [Fact]
+    public void SaveIncremental_EmptyScopes_DoesNothing()
+    {
+        var original = BuildTestData();
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        var modifiedData = BuildTestData();
+        modifiedData.Itemizado.Clear(); // vacío, pero no se guarda porque scope vacío
+
+        SQLiteProjectStore.SaveIncremental(_dbPath, modifiedData, Array.Empty<string>());
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        // El itemizado original debe seguir intacto
+        Assert.Equal(original.Itemizado.Count, loaded.Itemizado.Count);
+    }
+
+    [Fact]
+    public void IsDatabaseHealthy_ReturnsTrueAfterSave()
+    {
+        SQLiteProjectStore.SaveSnapshot(_dbPath, BuildTestData());
+        Assert.True(SQLiteProjectStore.IsDatabaseHealthy(_dbPath));
+    }
+
+    [Fact]
+    public void IsDatabaseHealthy_ReturnsFalseForNonexistent()
+    {
+        Assert.False(SQLiteProjectStore.IsDatabaseHealthy("/tmp/no_existe_este_archivo.db"));
+    }
+
+    [Fact]
+    public void GetLastSavedAt_ReturnsRecentTimestamp()
+    {
+        var before = DateTime.Now.AddSeconds(-2);
+        SQLiteProjectStore.SaveSnapshot(_dbPath, BuildTestData());
+        var after = DateTime.Now.AddSeconds(2);
+
+        var savedAt = SQLiteProjectStore.GetLastSavedAt(_dbPath);
+
+        Assert.True(savedAt >= before, $"savedAt={savedAt} debería ser >= {before}");
+        Assert.True(savedAt <= after, $"savedAt={savedAt} debería ser <= {after}");
+    }
+
+    [Fact]
+    public void SaveSnapshot_Twice_LastDataWins()
+    {
+        var v1 = BuildTestData();
+        v1.Proyecto!.Nombre = "Versión 1";
+        SQLiteProjectStore.SaveSnapshot(_dbPath, v1);
+
+        var v2 = BuildTestData();
+        v2.Proyecto!.Nombre = "Versión 2";
+        SQLiteProjectStore.SaveSnapshot(_dbPath, v2);
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+        Assert.Equal("Versión 2", loaded.Proyecto?.Nombre);
+    }
+
+    private static ProjectFileData BuildTestData()
+    {
+        string p1Id = "P001";
+        string p2Id = "P002";
+
+        return new ProjectFileData
+        {
+            Proyecto = new ProjectInfoRow
+            {
+                Nombre = "Proyecto Test",
+                Cliente = "Cliente Test",
+                GastosGeneralesPct = 15m,
+                UtilidadPct = 10m
+            },
+            Itemizado = new List<ItemizadoRow>
+            {
+                new() { Id = "TIT001", Item = "1", Descripcion = "CAPÍTULO 1", Unidad = "", Cantidad = 0m, EsTitulo = true, NivelJerarquico = 1 },
+                new() { Id = p1Id,    Item = "1.1", Descripcion = "Canalización PVC 20mm", Unidad = "ML", Cantidad = 50m, EsTitulo = false },
+                new() { Id = p2Id,    Item = "1.2", Descripcion = "Tablero distribución 12 circuitos", Unidad = "UN", Cantidad = 2m, EsTitulo = false }
+            },
+            Cubicacion = new List<CubicacionRow>
+            {
+                new() { Id = "C001", ItemId = p1Id, Tipo = "MAT", Codigo = "MAT001", Descripcion = "Cable NYY 2.5mm²", Unidad = "ML", Cantidad = 50m, MatUf = 0.35m, MoUf = 0m },
+                new() { Id = "C002", ItemId = p1Id, Tipo = "MO",  Codigo = "MO001",  Descripcion = "Instalación canalización", Unidad = "ML", Cantidad = 50m, MatUf = 0m, MoUf = 0.15m },
+                new() { Id = "C003", ItemId = p2Id, Tipo = "MAT", Codigo = "MAT002", Descripcion = "Tablero 12 ctos", Unidad = "UN", Cantidad = 2m, MatUf = 12.0m, MoUf = 0m }
+            },
+            Materiales = new List<MaterialRow>
+            {
+                new() { Codigo = "MAT001", Descripcion = "Cable NYY 2.5mm²", Unidad = "ML", Categoria = "Cables", MatUf = 0.35m, MoUf = 0m },
+                new() { Codigo = "MAT002", Descripcion = "Tablero 12 ctos", Unidad = "UN", Categoria = "Tableros", MatUf = 12.0m, MoUf = 0m },
+                new() { Codigo = "MO001",  Descripcion = "Mano de obra electricista", Unidad = "HH", Categoria = "Mano de obra", MatUf = 0m, MoUf = 0.08m }
+            },
+            QtyHeadersByItem = new Dictionary<string, string[]>()
+        };
+    }
+}

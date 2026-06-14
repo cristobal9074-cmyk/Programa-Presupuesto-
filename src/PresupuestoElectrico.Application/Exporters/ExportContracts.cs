@@ -1,0 +1,63 @@
+namespace PresupuestoElectrico;
+
+public interface IProjectExporter
+{
+    void Export(ProjectFileData data, string path);
+}
+
+public interface IExcelProjectExporter
+{
+    void Export(ExportProjectContext context, string path);
+}
+
+public interface IPdfProjectExporter
+{
+    void Export(ExportProjectContext context, string path);
+}
+
+public interface IPresentationLetterDocxExporter
+{
+    void Export(ExportProjectContext context, string path);
+}
+
+public interface ICubicacionReportExcelExporter
+{
+    void Export(ExportProjectContext context, string path);
+}
+
+public interface ICubicacionReportPdfExporter
+{
+    void Export(ExportProjectContext context, string path);
+}
+
+public sealed class ExportProjectContext
+{
+    public ProjectFileData Data { get; set; } = new();
+    public string CurrentProjectPath { get; set; } = "";
+    public string ExportedBy { get; set; } = "";
+    public DateTime ExportedAt { get; set; } = DateTime.Now;
+    public decimal SensitivityMaterialPct { get; set; }
+    public decimal OfferNetAmountUf { get; set; }
+    public FinalReviewSummary? ReviewSummary { get; set; }
+    public string ProductVersion => ProductVersionInfo.ProductVersion;
+    public int ProjectFormatVersion => ProductVersionInfo.ProjectFormatVersion;
+    public int DatabaseSchemaVersion => ProductVersionInfo.DatabaseSchemaVersion;
+    public int CalculationEngineVersion => ProductVersionInfo.CalculationEngineVersion;
+    public string VersionSummary => ProductVersionInfo.TechnicalSummary;
+
+    public ProjectInfoRow Project => Data?.Proyecto ?? new ProjectInfoRow();
+    public IReadOnlyList<ItemizadoRow> Itemizado => Data?.Itemizado ?? new List<ItemizadoRow>();
+    public IReadOnlyList<MaterialRow> Materiales => Data?.Materiales ?? new List<MaterialRow>();
+    public IReadOnlyList<CubicacionRow> Cubicacion => Data?.Cubicacion ?? new List<CubicacionRow>();
+    public IReadOnlyList<ApuRow> Apus => Data?.Apus ?? new List<ApuRow>();
+    public IReadOnlyList<ChangeOrderRow> OrdenesCambio => Data?.OrdenesCambio ?? new List<ChangeOrderRow>();
+    public IReadOnlyDictionary<string, string[]> QtyHeadersByItem => Data?.QtyHeadersByItem ?? new Dictionary<string, string[]>();
+
+    public string ProjectTitle => string.IsNullOrWhiteSpace(Project.Nombre) ? "Proyecto sin nombre" : Project.Nombre;
+    public string ClientName => string.IsNullOrWhiteSpace(Project.Cliente) ? "Cliente sin nombre" : Project.Cliente;
+    public string Location => string.IsNullOrWhiteSpace(Project.Ubicacion) ? "Sin ubicación" : Project.Ubicacion;
+    public string BudgetStatus => string.IsNullOrWhiteSpace(Project.EstadoPresupuesto) ? "Borrador" : Project.EstadoPresupuesto;
+    public string CurrencyLabel => string.IsNullOrWhiteSpace(Project.MonedaPresupuesto) ? "UF" : Project.MonedaPresupuesto.Trim().ToUpperInvariant();
+    public BudgetSettings BudgetSettings => BudgetSettings.FromProject(Project);
+    public OfferPdfSettings OfferSettings => Project.OfertaPdf ?? new OfferPdfSettings();
+}

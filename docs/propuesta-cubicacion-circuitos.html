@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta — Módulo Cubicación por Circuitos</title>
+<style>
+  :root{
+    --bg:#f4f3ef; --card:#ffffff; --ink:#1f1f1d; --muted:#6b6a64; --faint:#9c9b93;
+    --line:#e3e1d9; --purple-bg:#eeedfe; --purple:#3c3489; --purple-mid:#534ab7;
+    --teal-bg:#e1f5ee; --teal:#085041; --teal-mid:#0f6e56;
+    --amber-bg:#faeeda; --amber:#854f0b;
+    --red-bg:#fcebeb; --red:#791f1f; --red-mid:#a32d2d;
+    --gray-bg:#f1efe8;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:"Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--ink); line-height:1.6;}
+  .wrap{max-width:960px; margin:0 auto; padding:40px 24px 80px;}
+  header{margin-bottom:36px;}
+  h1{font-size:26px; font-weight:600; margin:0 0 6px;}
+  .sub{color:var(--muted); font-size:15px;}
+  .pill{display:inline-block; background:var(--purple-bg); color:var(--purple); font-size:12px; padding:3px 12px; border-radius:99px; margin-bottom:14px; font-weight:600;}
+
+  .step{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; margin-bottom:28px;}
+  .step-head{display:flex; align-items:center; gap:14px; margin-bottom:8px;}
+  .step-num{width:34px; height:34px; border-radius:50%; background:var(--purple); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:15px; flex:none;}
+  .step h2{font-size:18px; font-weight:600; margin:0;}
+  .step p{color:var(--muted); font-size:14px; margin:8px 0 18px;}
+  .step p b{color:var(--ink); font-weight:600;}
+
+  .shot{background:var(--gray-bg); border-radius:12px; padding:16px;}
+  .win{background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:12px;}
+  .winbar{display:flex; align-items:center; gap:10px; padding:9px 14px; border-bottom:1px solid var(--line); background:#fafaf7;}
+  .winbar .dot{width:9px; height:9px; border-radius:50%; background:#d9d7cf;}
+  .winbar .ttl{font-weight:600; font-size:12.5px;}
+  .winbar .crumb{color:var(--faint); font-size:11.5px;}
+  .winbar .sp{flex:1;}
+
+  .btn{display:inline-block; border:1px solid var(--line); border-radius:7px; padding:4px 11px; font-size:11.5px; background:#fff; color:var(--ink);}
+  .btn.ok{border-color:#1d9e75; color:var(--teal-mid); font-weight:600;}
+  .btn.sm{padding:2px 8px; font-size:10.5px;}
+
+  table{width:100%; border-collapse:collapse; font-size:11.5px;}
+  th{text-align:left; padding:5px 7px; color:var(--muted); font-weight:600; font-size:10.5px; text-transform:uppercase; letter-spacing:.03em;}
+  td{padding:5px 7px; border-top:1px solid var(--line);}
+  .calc{background:var(--gray-bg); color:var(--muted);}
+  .tag{display:inline-block; padding:1px 8px; border-radius:6px; font-size:10.5px; font-weight:600;}
+  .tag.alum{background:var(--purple-bg); color:var(--purple);}
+  .tag.ench{background:var(--teal-bg); color:var(--teal);}
+  .tag.disp{background:var(--gray-bg); color:var(--muted);}
+  .tag.warn{background:var(--amber-bg); color:var(--amber);}
+  .tag.err{background:var(--red-bg); color:var(--red);}
+  .st-ok{color:var(--teal-mid); font-weight:600;}
+  .st-off{color:var(--faint);}
+  .st-half{color:var(--amber); font-weight:600;}
+  .dim{color:var(--faint);}
+  .mut{color:var(--muted);}
+
+  .panel{padding:14px;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px 16px;}
+  .field label{display:block; font-size:11px; color:var(--muted); margin-bottom:3px;}
+  .field .inp{border:1px solid var(--line); border-radius:7px; padding:5px 9px; font-size:12px; background:#fff;}
+  .sidewrap{display:grid; grid-template-columns:170px 1fr 190px;}
+  .side{border-right:1px solid var(--line); padding:12px 10px;}
+  .side .lbl{font-size:10.5px; color:var(--faint); text-transform:uppercase; letter-spacing:.04em; margin:0 0 7px; font-weight:600;}
+  .nav-item{padding:6px 9px; border-radius:7px; color:var(--muted); font-size:11.5px; display:flex; justify-content:space-between;}
+  .nav-item.on{background:var(--purple-bg); color:var(--purple); font-weight:600;}
+  .main{padding:12px; min-width:0;}
+  .aside{border-left:1px solid var(--line); padding:12px;}
+  .mcard{background:var(--gray-bg); border-radius:8px; padding:8px 10px; margin-bottom:7px;}
+  .mcard .k{font-size:10.5px; color:var(--muted);}
+  .mcard .v{font-size:15px; font-weight:600;}
+  .note{border-radius:8px; padding:8px 11px; font-size:11.5px; margin-top:10px;}
+  .note.err{background:var(--red-bg); color:var(--red);}
+  .note.ok{background:var(--teal-bg); color:var(--teal);}
+
+  .legend{display:flex; gap:18px; padding:9px 14px; border-top:1px solid var(--line); font-size:10.5px; color:var(--muted); background:#fafaf7;}
+  .arrowflow{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:4px 0 18px;}
+  .flowbox{background:var(--gray-bg); border-radius:8px; padding:7px 13px; font-size:12.5px; font-weight:600;}
+  .flowbox.hl{background:var(--purple-bg); color:var(--purple);}
+  .arr{color:var(--faint); font-size:15px;}
+  .cols{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .minicard{background:var(--gray-bg); border-radius:10px; padding:14px 16px; font-size:13px;}
+  .minicard b{display:block; margin-bottom:4px;}
+  .minicard span{color:var(--muted); font-size:12.5px;}
+  footer{color:var(--faint); font-size:12.5px; text-align:center; margin-top:40px;}
+  @media (max-width:760px){ .sidewrap{grid-template-columns:1fr;} .side,.aside{border:none; border-bottom:1px solid var(--line);} .cols,.grid2{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="pill">Propuesta de diseño · PresupuestoElectrico</span>
+  <h1>Módulo Cubicación por Circuitos</h1>
+  <div class="sub">Reemplazo profesional del Excel "RESUMEN SC V2" (edificio Cruz del Sur) — flujo paso a paso de cómo quedaría implementado en el programa.</div>
+  <div class="arrowflow" style="margin-top:18px;">
+    <span class="flowbox">1. Crear tableros</span><span class="arr">→</span>
+    <span class="flowbox">2. Alta en lote</span><span class="arr">→</span>
+    <span class="flowbox">3. Control por circuito</span><span class="arr">→</span>
+    <span class="flowbox hl">4. Resumen vivo</span><span class="arr">→</span>
+    <span class="flowbox hl">5. Enviar a presupuesto</span>
+  </div>
+</header>
+
+<!-- PASO 1 -->
+<div class="step">
+  <div class="step-head"><div class="step-num">1</div><h2>Crear el proyecto y sus tableros</h2></div>
+  <p>Al crear el proyecto pegas o escribes la <b>lista completa de tableros</b> de una vez. Cada tablero declara su tipo dominante y la <b>cantidad de circuitos proyectados</b> (los espacios del cuadro de carga). Esto reemplaza los bloques de filas separados que hoy manejas a mano en la hoja "CUBICACIONES SC".</p>
+  <div class="shot"><div class="win">
+    <div class="winbar"><span class="dot"></span><span class="ttl">Nuevo proyecto — Tableros</span><span class="crumb">Edificio Cruz del Sur</span><span class="sp"></span><span class="btn sm">Pegar lista</span></div>
+    <div class="panel">
+      <table>
+        <tr><th>Tablero</th><th>Descripción</th><th>Circuitos proyectados</th><th>Tipo dominante</th></tr>
+        <tr><td><b>TDA SC</b></td><td class="mut">Servicios comunes</td><td>40</td><td><span class="tag alum">Mixto</span></td></tr>
+        <tr><td><b>TDA EMERGENCIA</b></td><td class="mut">Alumbrado emergencia + señaléticas</td><td>12</td><td><span class="tag alum">Alumbrado</span></td></tr>
+        <tr><td><b>TDA DEPTO TIPO A</b></td><td class="mut">Se multiplica × 24 unidades</td><td>10</td><td><span class="tag ench">Mixto</span></td></tr>
+        <tr><td class="dim" colspan="4">+ Agregar tablero…</td></tr>
+      </table>
+      <div style="margin-top:10px; text-align:right;"><span class="btn">Cancelar</span> &nbsp;<span class="btn ok">Crear 3 tableros</span></div>
+    </div>
+  </div></div>
+</div>
+
+<!-- PASO 2 -->
+<div class="step">
+  <div class="step-head"><div class="step-num">2</div><h2>Alta de circuitos en lote, por grupos de tipo</h2></div>
+  <p>Nada de fila por fila: en un solo diálogo defines los grupos — <b>15 alumbrado, 15 enchufe, 10 disponible</b> — con sus valores por defecto (tubería, conductores, n° de conductores). El contador valida contra los 40 proyectados. Los valores por defecto son lo que en tu Excel se repite idéntico en todo un bloque (columnas E, F, H, I, J, K).</p>
+  <div class="shot"><div class="win">
+    <div class="winbar"><span class="dot"></span><span class="ttl">Agregar circuitos en lote</span><span class="crumb">Cuadro: TDA SC (40 proyectados)</span></div>
+    <div class="panel">
+      <table>
+        <tr><th>Cant.</th><th>Tipo</th><th>Tubería</th><th>Conductor distrib.</th><th>Numeración</th></tr>
+        <tr><td>15</td><td><span class="tag alum">Alumbrado ▾</span></td><td>PVCLH 20mm ▾</td><td>H07V-U 1.5mm² ▾</td><td class="mut">1 – 15</td></tr>
+        <tr><td>15</td><td><span class="tag ench">Enchufe ▾</span></td><td>PVCLH 20mm ▾</td><td>H07V-U 2.5mm² ▾</td><td class="mut">16 – 30</td></tr>
+        <tr><td>10</td><td><span class="tag disp">Disponible ▾</span></td><td class="dim">—</td><td class="dim">—</td><td class="mut">31 – 40</td></tr>
+      </table>
+      <div style="display:flex; align-items:center; margin-top:10px;">
+        <span class="btn sm">+ Agregar grupo</span>
+        <span class="sp" style="flex:1;"></span>
+        <span class="mut" style="font-size:11.5px; margin-right:12px;">Total: <b style="color:var(--teal-mid);">40 / 40 proyectados ✓</b></span>
+        <span class="btn ok">Crear 40 circuitos</span>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<!-- PASO 3 -->
+<div class="step">
+  <div class="step-head"><div class="step-num">3</div><h2>Control individual: tipo y estado por circuito</h2></div>
+  <p>La numeración pertenece al <b>espacio del tablero</b>, no al bloque. Si el N° 4 y el N° 10 quedan disponibles en medio de los de alumbrado, se marcan en su propia fila — sin mover la numeración del resto. Tres estados con cubicación distinta: <b>Activo</b> (cubica todo), <b>Reserva equipada</b> (solo la protección) y <b>Disponible</b> (no cubica, solo ocupa el espacio).</p>
+  <div class="shot"><div class="win">
+    <div class="winbar"><span class="dot"></span><span class="ttl">TDA SC — vista cuadro de carga</span><span class="crumb">40 espacios · 28 activos · 12 disponibles</span><span class="sp"></span><span class="btn sm">Filtro: Todos ▾</span></div>
+    <div class="panel" style="padding:8px 14px;">
+      <table>
+        <tr><th>N°</th><th>Tipo</th><th>Estado</th><th>Descripción</th><th>Cubicación</th></tr>
+        <tr><td>3</td><td><span class="tag alum">Alumbrado</span></td><td class="st-ok">● Activo</td><td class="mut">Pasillos piso 2 · dist. 28 · largo 94</td><td class="mut">deriv. 89,6 m</td></tr>
+        <tr><td class="dim">4</td><td><span class="tag disp">— ▾</span></td><td class="st-off">◌ Disponible ▾</td><td class="dim">Espacio reservado</td><td class="dim">no cubica</td></tr>
+        <tr><td>5</td><td><span class="tag alum">Alumbrado</span></td><td class="st-ok">● Activo</td><td class="mut">Hall acceso · dist. 51 · largo 105</td><td class="mut">deriv. 163,2 m · 35× INT 9/12</td></tr>
+        <tr><td class="dim" colspan="5">… 6 – 9 activos</td></tr>
+        <tr><td class="dim">10</td><td><span class="tag disp">— ▾</span></td><td class="st-half">◐ Reserva equipada ▾</td><td class="dim">Automático instalado, sin cablear</td><td class="dim">solo 1× INT 10A</td></tr>
+        <tr><td>11</td><td><span class="tag alum">Alumbrado</span></td><td class="st-ok">● Activo</td><td class="mut">Bodegas · dist. 77 · largo 63</td><td class="mut">deriv. 246,4 m</td></tr>
+        <tr><td>16</td><td><span class="tag ench">Enchufe</span></td><td class="st-ok">● Activo</td><td class="mut">Conserjería · dist. 49 · largo 145</td><td class="mut">8× ENCH D10</td></tr>
+        <tr><td class="dim" colspan="5">… resto del cuadro</td></tr>
+      </table>
+    </div>
+    <div class="legend">
+      <span><b style="color:var(--teal-mid);">●</b> Activo: cubica todo</span>
+      <span><b style="color:var(--amber);">◐</b> Reserva equipada: solo protección</span>
+      <span><b style="color:var(--faint);">◌</b> Disponible: no cubica</span>
+    </div>
+  </div></div>
+</div>
+
+<!-- PASO 4 -->
+<div class="step">
+  <div class="step-head"><div class="step-num">4</div><h2>La pantalla principal: grilla + resumen de materiales en vivo</h2></div>
+  <p>Tres zonas: <b>tableros</b> a la izquierda, <b>grilla de circuitos</b> al centro (las columnas calculadas — derivación = distancia × n° conductores, distribución = largo × n° conductores — van sombreadas y se recalculan al instante, como tus columnas L y N), y a la derecha el <b>resumen de materiales</b> equivalente a tu hoja RESUMEN, pero siempre actualizado y vinculado a precios. Las validaciones detectan errores que el Excel arrastra en silencio (como las secciones "1.5mm3…1.5mm10" que hoy generan materiales fantasma en tu RESUMEN real).</p>
+  <div class="shot"><div class="win">
+    <div class="winbar"><span class="dot"></span><span class="ttl">Cubicación por circuitos</span><span class="crumb">Edificio Cruz del Sur</span><span class="sp"></span><span class="btn sm">Importar Excel</span> <span class="btn sm ok">Enviar a presupuesto →</span></div>
+    <div class="sidewrap">
+      <div class="side">
+        <p class="lbl">Cuadros de carga</p>
+        <div class="nav-item on"><span>TDA SC</span><span>40</span></div>
+        <div class="nav-item"><span>TDA Emergencia</span><span>12</span></div>
+        <div class="nav-item"><span>Depto tipo A ×24</span><span>10</span></div>
+        <div style="margin-top:8px;"><span class="btn sm" style="width:100%; text-align:center; display:block;">+ Nuevo cuadro</span></div>
+      </div>
+      <div class="main">
+        <table>
+          <tr><th>N°</th><th>Dist.</th><th>Largo</th><th>Tubería</th><th>Conductor</th><th class="calc">Deriv. m</th><th class="calc">Distrib. m</th><th>Artefactos</th></tr>
+          <tr><td>1</td><td>50</td><td>160</td><td>PVCLH 20mm ▾</td><td>H07V-U 1.5 ▾</td><td class="calc">160,0</td><td class="calc">512,0</td><td class="mut">28 mont.</td></tr>
+          <tr><td>5</td><td>51</td><td>105</td><td>PVCLH 20mm ▾</td><td>H07V-U 1.5 ▾</td><td class="calc">163,2</td><td class="calc">336,0</td><td class="mut">35× INT 9/12</td></tr>
+          <tr style="background:var(--red-bg);"><td style="color:var(--red);">9</td><td style="color:var(--red);">56</td><td style="color:var(--red);">20</td><td style="color:var(--red);">PVCLH 20mm ▾</td><td style="color:var(--red-mid);"><b>⚠ 1.5mm3 ✗</b></td><td style="color:var(--red-mid);">179,2</td><td style="color:var(--red-mid);">64,0</td><td style="color:var(--red);">2× +IDRO</td></tr>
+          <tr><td class="dim" colspan="8">+ Agregar circuito…</td></tr>
+        </table>
+        <div class="note err">⚠ Validación: la sección "1.5mm3" no existe en el catálogo — corregir antes de enviar al presupuesto.</div>
+      </div>
+      <div class="aside">
+        <p class="lbl">Resumen de materiales (vivo)</p>
+        <div class="mcard"><div class="k">PVCLH 20mm</div><div class="v">1.243 m</div></div>
+        <div class="mcard"><div class="k">H07V-U 1.5mm²</div><div class="v">4.812 m</div></div>
+        <div class="mcard"><div class="k">INT 9/12</div><div class="v">83 un</div></div>
+        <div class="mcard"><div class="k">Caja 100×65</div><div class="v">95 un</div></div>
+        <div class="note ok">✓ 42 materiales vinculados a precios del catálogo</div>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<!-- PASO 5 -->
+<div class="step">
+  <div class="step-head"><div class="step-num">5</div><h2>Enviar al presupuesto — lo que el Excel nunca pudo hacer</h2></div>
+  <p>El resumen agregado se vuelca con un clic a los módulos existentes de <b>Cubicación / Itemizado / APU</b>: cada cantidad se asocia a su material del catálogo con precio, y entra al flujo normal de presupuesto, comparación y exportación. El RESUMEN deja de ser el final del camino y se convierte en el inicio del presupuesto.</p>
+  <div class="shot"><div class="win">
+    <div class="winbar"><span class="dot"></span><span class="ttl">Enviar a presupuesto</span><span class="crumb">42 materiales · 3 tableros</span></div>
+    <div class="panel">
+      <table>
+        <tr><th>Material (catálogo)</th><th>Cantidad</th><th>Precio unit.</th><th>Subtotal</th><th>Destino</th></tr>
+        <tr><td>Tubería PVCLH 20mm</td><td>1.243 m</td><td class="mut">$ 890</td><td><b>$ 1.106.270</b></td><td><span class="tag alum">Canalización</span></td></tr>
+        <tr><td>Conductor H07V-U 1.5mm²</td><td>4.812 m</td><td class="mut">$ 410</td><td><b>$ 1.972.920</b></td><td><span class="tag alum">Cableado</span></td></tr>
+        <tr><td>Interruptor 9/12</td><td>83 un</td><td class="mut">$ 4.350</td><td><b>$ 361.050</b></td><td><span class="tag ench">Artefactos</span></td></tr>
+        <tr><td class="dim" colspan="5">… 39 materiales más</td></tr>
+      </table>
+      <div style="display:flex; align-items:center; margin-top:10px;">
+        <span class="mut" style="font-size:11.5px;">Las cantidades quedan trazables: cada partida sabe de qué circuitos viene.</span>
+        <span class="sp" style="flex:1;"></span>
+        <span class="btn">Revisar</span> &nbsp;<span class="btn ok">Crear partidas en Itemizado</span>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<!-- PASO 6 -->
+<div class="step">
+  <div class="step-head"><div class="step-num">6</div><h2>Migración: importar tus Excel históricos</h2></div>
+  <p>Para proyectos que ya viven en planillas (como Cruz del Sur), el módulo incluye <b>pegado directo desde Excel</b> (Ctrl+V mapea las columnas N°, distancia, largo, tubería, conductor…) e <b>importador del archivo completo</b>, que detecta los bloques por cuadro de carga y reporta las celdas con errores en vez de arrastrarlas. Es utilidad de migración, no el flujo principal.</p>
+  <div class="cols">
+    <div class="minicard"><b>Pegar rango (Ctrl+V)</b><span>Seleccionas las filas en el Excel, pegas en la grilla y el programa asigna cada columna. Reutiliza la infraestructura de pegado que el programa ya tiene en Cubicación.</span></div>
+    <div class="minicard"><b>Importar archivo .xlsx</b><span>Lee "CUBICACIONES SC" completa, crea tableros y circuitos, y entrega un informe: «412 circuitos importados, 8 con sección inválida (corregir)».</span></div>
+  </div>
+</div>
+
+<!-- ARQUITECTURA -->
+<div class="step">
+  <div class="step-head"><div class="step-num" style="background:#5f5e5a;">+</div><h2>Dónde encaja en el código</h2></div>
+  <div class="cols">
+    <div class="minicard"><b>Domain</b><span><code>CuadroCarga</code>, <code>CircuitoCubicacion</code> (tipo, estado, espacio N°), <code>CircuitMaterialAggregator</code> — junto a los engines existentes.</span></div>
+    <div class="minicard"><b>Application</b><span><code>CircuitCubicacionService</code> (cálculo y agregación, mismo patrón que <code>CubicacionService</code>), validación contra catálogo, exportación a Itemizado.</span></div>
+    <div class="minicard"><b>WinForms</b><span>Pestaña nueva <code>MainForm.CubicacionCircuitos.*</code> reutilizando grillas virtuales, material picker y pegado Excel ya implementados.</span></div>
+    <div class="minicard"><b>Infrastructure</b><span>Persistencia junto al proyecto; los catálogos (hoja DATOS) salen de la base de materiales existente — no se duplican.</span></div>
+  </div>
+</div>
+
+<footer>Propuesta de diseño · Módulo Cubicación por Circuitos · basada en RESUMEN SC V2 (edificio Cruz del Sur)</footer>
+</div>
+</body>
+</html>

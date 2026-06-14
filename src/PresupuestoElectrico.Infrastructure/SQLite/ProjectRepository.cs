@@ -1,0 +1,123 @@
+using System;
+using System.IO;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace PresupuestoElectrico;
+
+public sealed class ProjectRepository : IProjectRepository
+{
+    public void SaveProjectFile(string path, ProjectFileData data, JsonSerializerOptions options)
+    {
+        string json = JsonSerializer.Serialize(data, options);
+        File.WriteAllText(path, json, Encoding.UTF8);
+    }
+
+    public ProjectFileData LoadProjectFile(string path, JsonSerializerOptions options)
+    {
+        string json = File.ReadAllText(path, Encoding.UTF8);
+        var data = JsonSerializer.Deserialize<ProjectFileData>(json, options);
+        return data ?? throw new InvalidOperationException("El archivo no contiene un proyecto válido.");
+    }
+
+    public async Task SaveProjectFileAsync(string path, ProjectFileData data, JsonSerializerOptions options, CancellationToken cancellationToken = default)
+    {
+        string json = JsonSerializer.Serialize(data, options);
+        string? directory = Path.GetDirectoryName(path);
+        if (!string.IsNullOrWhiteSpace(directory))
+            Directory.CreateDirectory(directory);
+
+        string tmp = path + ".tmp";
+        await File.WriteAllTextAsync(tmp, json, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
+        File.Copy(tmp, path, overwrite: true);
+        File.Delete(tmp);
+    }
+
+    public async Task<ProjectFileData> LoadProjectFileAsync(string path, JsonSerializerOptions options, CancellationToken cancellationToken = default)
+    {
+        string json = await File.ReadAllTextAsync(path, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
+        var data = JsonSerializer.Deserialize<ProjectFileData>(json, options);
+        return data ?? throw new InvalidOperationException("El archivo no contiene un proyecto válido.");
+    }
+
+    public string GetSQLiteDatabasePathForProject(string projectPath, string fallbackDirectory, string fallbackProjectName)
+    {
+        string dir = Path.GetDirectoryName(projectPath) ?? fallbackDirectory;
+        string name = Path.GetFileNameWithoutExtension(projectPath);
+        if (string.IsNullOrWhiteSpace(name)) name = fallbackProjectName;
+        return Path.Combine(dir, name + ".pepro.db");
+    }
+
+    public void SaveSQLiteSnapshot(string databasePath, ProjectFileData data)
+    {
+        SQLiteProjectStore.SaveSnapshot(databasePath, data);
+    }
+
+    public void SaveSQLiteIncremental(string databasePath, ProjectFileData data, string[] scopes)
+    {
+        SQLiteProjectStore.SaveIncremental(databasePath, data, scopes);
+    }
+
+    public Task SaveSQLiteSnapshotAsync(string databasePath, ProjectFileData data, CancellationToken cancellationToken = default)
+    {
+        return Task.Run(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            SaveSQLiteSnapshot(databasePath, data);
+        }, cancellationToken);
+    }
+
+    public Task SaveSQLiteIncrementalAsync(string databasePath, ProjectFileData data, string[] scopes, CancellationToken cancellationToken = default)
+    {
+        return Task.Run(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            SaveSQLiteIncremental(databasePath, data, scopes);
+        }, cancellationToken);
+    }
+
+    public ProjectFileData LoadSQLiteSnapshot(string databasePath)
+    {
+        return SQLiteProjectStore.LoadSnapshot(databasePath);
+    }
+
+    public Task<ProjectFileData> LoadSQLiteSnapshotAsync(string databasePath, CancellationToken cancellationToken = default)
+    {
+        return Task.Run(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return LoadSQLiteSnapshot(databasePath);
+        }, cancellationToken);
+    }
+
+    public DateTime GetSQLiteLastSavedAt(string databasePath)
+    {
+        return SQLiteProjectStore.GetLastSavedAt(databasePath);
+    }
+
+    public string CreateNumberedSQLiteBackup(string databasePath, int slots, string reason)
+    {
+        return SQLiteProjectStore.CreateNumberedBackup(databasePath, slots, reason);
+    }
+
+    public Task<string> CreateNumberedSQLiteBackupAsync(string databasePath, int slots, string reason, CancellationToken cancellationToken = default)
+    {
+        return Task.Run(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return CreateNumberedSQLiteBackup(databasePath, slots, reason);
+        }, cancellationToken);
+    }
+
+    public string GetLatestUsableSQLiteBackup(string databasePath)
+    {
+        return SQLiteProjectStore.GetLatestUsableBackup(databasePath);
+    }
+
+    public bool RestoreSQLiteBackup(string backupPath, string databasePath)
+    {
+        return SQLiteProjectStore.RestoreBackup(backupPath, databasePath);
+    }
+}

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+    <RestoreNoWarn>$(RestoreNoWarn);NU1701</RestoreNoWarn>
+    <AssemblyName>PresupuestoElectrico</AssemblyName>
+    <Version>3.140.0</Version>
+    <AssemblyVersion>3.140.0.0</AssemblyVersion>
+    <FileVersion>3.140.0.0</FileVersion>
+    <InformationalVersion>3.140.0</InformationalVersion>
+    <RootNamespace>PresupuestoElectrico</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <Optimize>true</Optimize>
+    <DebugType>embedded</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.0" />
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.WinForms" Version="2.0.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PresupuestoElectrico.Domain\PresupuestoElectrico.Domain.csproj" />
+    <ProjectReference Include="..\PresupuestoElectrico.Application\PresupuestoElectrico.Application.csproj" />
+    <ProjectReference Include="..\PresupuestoElectrico.Infrastructure\PresupuestoElectrico.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
