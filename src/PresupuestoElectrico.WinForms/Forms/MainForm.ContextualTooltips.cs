@@ -237,7 +237,7 @@ public sealed partial class MainForm
             "ÁREAS ASIGNADAS" =>
                 "Áreas asignadas\n\nPorcentaje de líneas de cubicación que tienen área real asignada y no quedaron en General o sin clasificar.",
             _ =>
-                $"{title}\n\nIndicador de avance del proyecto mostrado en el dashboard ejecutivo."
+                $"{title}\n\nIndicador de avance del proyecto mostrado en el resumen del presupuesto."
         };
     }
 

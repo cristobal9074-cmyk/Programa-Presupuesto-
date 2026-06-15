@@ -1370,7 +1370,7 @@ public sealed partial class MainForm
         Button itemizado = ActionButton("Itemizado", Color.White, AppTheme.Navy, 100);
         Button cubicacion = ActionButton("Cubicacion", AppTheme.Navy, Color.White, 110);
         Button apu = ActionButton("APU", Color.White, AppTheme.Navy, 72);
-        Button dashboard = ActionButton("Dashboard", Color.White, AppTheme.Navy, 108);
+        Button dashboard = ActionButton("Resumen", Color.White, AppTheme.Navy, 108);
         Button exportar = ActionButton("Exportar", Color.White, AppTheme.Navy, 96);
 
         itemizado.Click += (_, _) => Navigate("Itemizado");

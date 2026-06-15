@@ -187,7 +187,7 @@ public sealed class NavigationService
         NavigationPage.Calculadora => "Cálculos desde Excel",
         NavigationPage.RevisionFinal => "Revisión",
         NavigationPage.OrdenesCambio => "Órdenes de cambio",
-        NavigationPage.Dashboard => "Dashboard ejecutivo",
+        NavigationPage.Dashboard => "Resumen del presupuesto",
         NavigationPage.AnalisisPro => "Análisis técnico",
         NavigationPage.AnalisisLive => "Gráficos avanzados",
         NavigationPage.Sensibilidad => "Análisis de sensibilidad",

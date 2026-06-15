@@ -390,7 +390,7 @@ public sealed partial class MainForm
         SeedData();
         navigationPresenter.NavigateTo("Dashboard");
         RebuildCurrentPageAfterHistory();
-        status.Text = "Proyecto nuevo creado. Dashboard preparado.";
+        status.Text = "Proyecto nuevo creado. Resumen preparado.";
     }
 
     private void ShowKeyboardShortcutsHelp()
@@ -490,7 +490,7 @@ public sealed partial class MainForm
         AddShortcutRow(grid, "Ayuda de atajos", "F1 / ?", "Muestra este overlay de ayuda.");
         AddShortcutRow(grid, "Command Palette", "Ctrl + K", "Abre acciones, historial de comandos y búsqueda global.");
         AddShortcutRow(grid, "Compactar sidebar", "Ctrl + B", "Alterna sidebar de 56 px a 220 px para ganar espacio de cubicación.");
-        AddShortcutRow(grid, "Navegar módulos", "Alt + 1..9", "Abre Proyecto, Itemizado, Cubicación, APU, Revisión, Exportar, Materiales, Plantillas o Dashboard.");
+        AddShortcutRow(grid, "Navegar módulos", "Alt + 1..9", "Abre Proyecto, Itemizado, Cubicación, APU, Revisión, Exportar, Materiales, Plantillas o Resumen.");
         AddShortcutRow(grid, "Grilla completa", "F11", "Maximiza la grilla activa sin cambiar de módulo; Esc o F11 vuelve.");
         AddShortcutRow(grid, "Cambiar grilla de cubicación", "Ctrl + Tab", "Alterna foco entre Material, Cantidades, Encabezados y Costos.");
         AddShortcutRow(grid, "Notificaciones", "Click en Alertas", "Abre panel slide-in con historial y acciones directas.");

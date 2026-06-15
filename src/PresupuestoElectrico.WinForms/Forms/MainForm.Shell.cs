@@ -1575,7 +1575,7 @@ public sealed partial class MainForm
             "HojaCosto" => "APU",
             "RevisionFinal" => "Revisión",
             "OrdenesCambio" => "Ordenes de cambio",
-            "AnalisisPro" => "Dashboard > Analisis",
+            "AnalisisPro" => "Resumen > Análisis",
             _ => PageTitle(page)
         };
     }

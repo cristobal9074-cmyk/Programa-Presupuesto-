@@ -81,7 +81,7 @@ public sealed partial class MainForm
             BuildPageHeader();
             BuildSidebar();
             ShowDashboard();
-            status.Text = $"Dashboard del último proyecto abierto: {Path.GetFileName(path)}";
+            status.Text = $"Resumen del proyecto abierto: {Path.GetFileName(path)}";
         }
         catch (Exception ex)
         {
