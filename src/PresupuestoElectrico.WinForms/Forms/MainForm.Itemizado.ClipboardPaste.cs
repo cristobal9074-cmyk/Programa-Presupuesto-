@@ -58,6 +58,8 @@ public sealed partial class MainForm
                 : $"{partidas} partidas";
             status.Text = $"Itemizado pegado: {detail}.";
             ShowToast("Itemizado pegado", detail, ToastKind.Success);
+
+            Navigate("Cubicacion");
         }
         catch (Exception ex)
         {

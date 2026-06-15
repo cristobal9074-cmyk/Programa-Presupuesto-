@@ -62,8 +62,10 @@ public sealed partial class MainForm
             MarkProjectDirty("itemizado", "cubicacion", "qty_headers");
 
             LoadItemizadoGrid();
-            status.Text = $"Itemizado importado: {{parseResult.Rows.Count:N0}} filas.";
-            ShowToast("Itemizado importado", $"Filas cargadas: {{parseResult.Rows.Count:N0}}", ToastKind.Success);
+            status.Text = $"Itemizado importado: {parseResult.Rows.Count:N0} filas.";
+            ShowToast("Itemizado importado", $"Filas cargadas: {parseResult.Rows.Count:N0}", ToastKind.Success);
+
+            Navigate("Cubicacion");
         }
         catch (OperationCanceledException)
         {

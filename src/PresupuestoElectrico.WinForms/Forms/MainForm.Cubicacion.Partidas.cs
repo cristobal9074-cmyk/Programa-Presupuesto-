@@ -26,7 +26,6 @@ public sealed partial class MainForm
         gridPartidas.Columns.Add("Item", "ITEM");
         gridPartidas.Columns.Add("Descripcion", "DESCRIPCIÓN");
         gridPartidas.Columns.Add("Unidad", "UD");
-        gridPartidas.Columns.Add("Cantidad", "CANT");
         gridPartidas.Columns.Add("MontoUf", "UF");
 
         gridPartidas.Columns["Id"].Visible = false;
@@ -58,7 +57,7 @@ public sealed partial class MainForm
         gridPartidas.Columns["Estado"].DefaultCellStyle.Font = AppTheme.Fonts.Body(FontStyle.Bold);
         gridPartidas.Columns["Item"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
         gridPartidas.Columns["Unidad"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        gridPartidas.Columns["Cantidad"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+
         gridPartidas.Columns["MontoUf"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
         gridPartidas.Columns["MontoUf"].DefaultCellStyle.Font = AppTheme.Fonts.Monospace(AppTheme.FontTable, FontStyle.Regular);
         gridPartidas.Columns["MontoUf"].ToolTipText = "Costo directo cubicado de la partida (UF)";
@@ -105,7 +104,7 @@ public sealed partial class MainForm
                 : $"    {vm.DisplayDescription}";
             string displayItem = esTitulo ? x.Item : $"  {x.Item}";
 
-            int r = gridPartidas.Rows.Add(x.Id, FormatCompletionBadge(state, detail, esTitulo), displayItem, displayDesc, x.Unidad, FormatQty(x.Cantidad), ufText);
+            int r = gridPartidas.Rows.Add(x.Id, FormatCompletionBadge(state, detail, esTitulo), displayItem, displayDesc, x.Unidad, ufText);
             gridPartidas.Rows[r].Cells["Estado"].ToolTipText = FormatCompletionTooltip(state, detail, esTitulo);
             ApplyPartidaStatusCellStyle(gridPartidas.Rows[r].Cells["Estado"], state);
 
@@ -151,18 +150,16 @@ public sealed partial class MainForm
         // V2.8.7: Partidas del Itemizado fijo en 485 px.
         // Hist.: se agrega columna UF; se compactan ITEM/UD/CANT para que DESCRIPCIÓN respire.
         int available = Math.Max(340, gridPartidas.ClientSize.Width - 6);
-        int statusW = 78;
-        int itemW = 42;
-        int udW = 36;
-        int cantW = 44;
-        int ufW = 56;
-        int descW = Math.Max(120, available - statusW - itemW - udW - cantW - ufW - 8);
+        int statusW = 26;
+        int itemW = 38;
+        int udW = 30;
+        int ufW = 50;
+        int descW = Math.Max(120, available - statusW - itemW - udW - ufW - 8);
 
         if (gridPartidas.Columns.Contains("Estado")) gridPartidas.Columns["Estado"].Width = statusW;
         gridPartidas.Columns["Item"].Width = itemW;
         gridPartidas.Columns["Descripcion"].Width = descW;
         gridPartidas.Columns["Unidad"].Width = udW;
-        gridPartidas.Columns["Cantidad"].Width = cantW;
         if (gridPartidas.Columns.Contains("MontoUf")) gridPartidas.Columns["MontoUf"].Width = ufW;
     }
 
@@ -256,15 +253,14 @@ public sealed partial class MainForm
 
     private string FormatCompletionBadge(PartidaCompletionState state, PartidaCompletionDetail detail, bool isGroup)
     {
-        // Hist.: badges legibles y sin símbolos raros.
         if (isGroup && detail.TotalPartidas > 0 && detail.PendingPartidas > 0)
-            return detail.PendingPartidas > 99 ? "Pend. 99+" : $"Pend. {detail.PendingPartidas:N0}";
+            return detail.PendingPartidas > 99 ? "99+" : $"{detail.PendingPartidas:N0}";
 
         return state switch
         {
-            PartidaCompletionState.Completed => "Cubicada",
-            PartidaCompletionState.Incomplete => "Revisar",
-            _ => "Vacia"
+            PartidaCompletionState.Completed => "✓",
+            PartidaCompletionState.Incomplete => "P",
+            _ => "V"
         };
     }
 
@@ -344,6 +340,13 @@ public sealed partial class MainForm
         LoadCubicacionGrids();
         RefreshCubicacionCompletionIndicators();
         UpdateCubicacionFormulaBar();
+    }
+
+    private void RefreshPartidasIfCubicacionVisible()
+    {
+        if (!string.Equals(currentPage, "Cubicacion", StringComparison.OrdinalIgnoreCase)) return;
+        if (gridPartidas == null || gridPartidas.IsDisposed) return;
+        LoadPartidasCubicacionGrid(txtCubicacionSearch?.Text ?? "");
     }
 
     private void ToggleTitleCollapse(int rowIndex)

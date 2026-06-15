@@ -55,7 +55,7 @@ public sealed partial class MainForm
             Padding = AppTheme.Pad(0)
         };
         leftLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-        leftLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+        leftLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));
         leftLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         leftLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
         left.Controls.Add(leftLayout);
@@ -111,7 +111,7 @@ public sealed partial class MainForm
         };
 
         searchRow.Controls.Add(itemDrop, 1, 0);
-        leftLayout.Controls.Add(BuildCubicacionPartidaFilters(search), 0, 1);
+        // Filtros rápidos eliminados — el árbol colapsable + búsqueda de texto reemplazan ese flujo.
 
         gridPartidas = MakeGrid();
         gridPartidas.Dock = DockStyle.Fill;
