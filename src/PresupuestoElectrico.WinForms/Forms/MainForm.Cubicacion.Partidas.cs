@@ -23,7 +23,6 @@ public sealed partial class MainForm
 
             gridPartidas.Columns.Add("Id", "ID");
         gridPartidas.Columns.Add("Estado", "");
-        gridPartidas.Columns.Add("Item", "ITEM");
         gridPartidas.Columns.Add("Descripcion", "DESCRIPCIÓN");
         gridPartidas.Columns.Add("Unidad", "UD");
 
@@ -52,7 +51,6 @@ public sealed partial class MainForm
 
         gridPartidas.Columns["Estado"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
         gridPartidas.Columns["Estado"].DefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Bold);
-        gridPartidas.Columns["Item"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
         gridPartidas.Columns["Unidad"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
         AppTheme.ApplyGridHeaderTypography(gridPartidas);
 
@@ -84,12 +82,12 @@ public sealed partial class MainForm
             var state = completion.GetState(x.Id);
             var detail = completion.GetDetail(x.Id);
 
+            string itemPrefix = string.IsNullOrWhiteSpace(x.Item) ? "" : $"{x.Item} ";
             string displayDesc = esTitulo
-                ? $"{(sectionCollapsed ? "▶" : "▼")}  {vm.DisplayDescription}"
-                : $"    {vm.DisplayDescription}";
-            string displayItem = esTitulo ? x.Item : $"  {x.Item}";
+                ? $"{(sectionCollapsed ? "▶" : "▼")}  {itemPrefix}{vm.DisplayDescription}"
+                : $"    {itemPrefix}{vm.DisplayDescription}";
 
-            int r = gridPartidas.Rows.Add(x.Id, FormatCompletionBadge(state, detail, esTitulo), displayItem, displayDesc, x.Unidad);
+            int r = gridPartidas.Rows.Add(x.Id, FormatCompletionBadge(state, detail, esTitulo), displayDesc, x.Unidad);
             gridPartidas.Rows[r].Cells["Estado"].ToolTipText = FormatCompletionTooltip(state, detail, esTitulo);
             ApplyPartidaStatusCellStyle(gridPartidas.Rows[r].Cells["Estado"], state);
 
@@ -136,12 +134,10 @@ public sealed partial class MainForm
         // Hist.: se agrega columna UF; se compactan ITEM/UD/CANT para que DESCRIPCIÓN respire.
         int available = Math.Max(300, gridPartidas.ClientSize.Width - 6);
         int statusW = 32;
-        int itemW = 34;
         int udW = 30;
-        int descW = Math.Max(120, available - statusW - itemW - udW - 6);
+        int descW = Math.Max(120, available - statusW - udW - 4);
 
         if (gridPartidas.Columns.Contains("Estado")) gridPartidas.Columns["Estado"].Width = statusW;
-        gridPartidas.Columns["Item"].Width = itemW;
         gridPartidas.Columns["Descripcion"].Width = descW;
         gridPartidas.Columns["Unidad"].Width = udW;
     }
@@ -295,7 +291,7 @@ public sealed partial class MainForm
 
         var item = Itemizado.FirstOrDefault(x => x.Id == currentItemId);
 
-        string itemNumber = item?.Item ?? Convert.ToString(gridPartidas.CurrentRow.Cells["Item"].Value) ?? "";
+        string itemNumber = item?.Item ?? "";
         string fullDesc = item?.Descripcion ?? Convert.ToString(gridPartidas.CurrentRow.Cells["Descripcion"].Value) ?? "";
 
         fullDesc = CleanTreeText(fullDesc);
@@ -500,9 +496,8 @@ public sealed partial class MainForm
             RestoreCubicacionFocus(preferFixedGrid, restoreRow, restoreQtyCol);
             UpdateCubicacionFormulaBar();
 
-            string item = Convert.ToString(gridPartidas.Rows[nextIndex].Cells["Item"].Value) ?? "";
             string desc = CleanTreeText(Convert.ToString(gridPartidas.Rows[nextIndex].Cells["Descripcion"].Value) ?? "");
-            status.Text = $"Partida {(direction > 0 ? "siguiente" : "anterior")}: {item} {desc}".Trim();
+            status.Text = $"Partida {(direction > 0 ? "siguiente" : "anterior")}: {desc}".Trim();
         }
         catch (Exception ex)
         {
