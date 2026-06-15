@@ -136,7 +136,7 @@ public sealed partial class MainForm
         // Hist.: se agrega columna UF; se compactan ITEM/UD/CANT para que DESCRIPCIÓN respire.
         int available = Math.Max(300, gridPartidas.ClientSize.Width - 6);
         int statusW = 32;
-        int itemW = 50;
+        int itemW = 34;
         int udW = 30;
         int descW = Math.Max(120, available - statusW - itemW - udW - 6);
 
