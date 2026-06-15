@@ -800,103 +800,11 @@ public sealed partial class MainForm
     }
 
 
-    private int FindHeaderRow(List<List<string>> rows, string kind)
-    {
-        int maxRows = Math.Min(rows.Count, 40);
-
-        for (int r = 0; r < maxRows; r++)
-        {
-            var row = rows[r];
-
-            if (kind == "itemizado")
-            {
-                bool hasDesc = FindColumn(row, "DESCRIPCION", "DESCRIPCIÓN", "DETALLE", "NOMBRE") >= 0;
-                bool hasItem = FindColumn(row, "ITEM", "ÍTEM", "PARTIDA", "NITEM", "NUMEROITEM") >= 0;
-                if (hasDesc && hasItem) return r;
-            }
-            else
-            {
-                bool hasDesc = FindColumn(row, "DESCRIPCION", "DESCRIPCIÓN", "DETALLE", "NOMBRE", "MATERIAL") >= 0;
-                bool hasCode = FindColumn(row, "CODIGO", "CÓDIGO", "COD", "CODE") >= 0;
-                if (hasDesc && (hasCode || FindColumn(row, "PRECIO", "MATUF", "VALOR") >= 0)) return r;
-            }
-        }
-
-        return -1;
-    }
-
-
-    private int FindColumn(List<string> headers, params string[] names)
-    {
-        if (headers == null || headers.Count == 0) return -1;
-
-        var wanted = names.Select(HeaderKey).Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
-
-        for (int i = 0; i < headers.Count; i++)
-        {
-            string h = HeaderKey(headers[i]);
-            if (string.IsNullOrWhiteSpace(h)) continue;
-
-            foreach (var w in wanted)
-            {
-                if (h == w || h.Contains(w) || w.Contains(h))
-                    return i;
-            }
-        }
-
-        return -1;
-    }
-
-
-    private string HeaderKey(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return "";
-
-        string normalized = value.Normalize(NormalizationForm.FormD);
-        var sb = new StringBuilder();
-
-        foreach (char c in normalized)
-        {
-            var category = CharUnicodeInfo.GetUnicodeCategory(c);
-            if (category == UnicodeCategory.NonSpacingMark) continue;
-
-            if (char.IsLetterOrDigit(c))
-                sb.Append(char.ToUpperInvariant(c));
-        }
-
-        return sb.ToString();
-    }
-
-
-    private string GetCell(List<string> row, int column)
-    {
-        if (row == null || column < 0 || column >= row.Count) return "";
-        return row[column] ?? "";
-    }
-
-
-    private bool IsImportedTitleCode(string itemCode)
-    {
-        if (string.IsNullOrWhiteSpace(itemCode)) return false;
-
-        string raw = itemCode.Trim().Replace(",", ".");
-        return Regex.IsMatch(raw, @"^\d+(\.0)?$");
-    }
-
-
-    private string BuildImportedTitleId(string itemCode, int fallback)
-    {
-        string raw = (itemCode ?? "").Trim().Replace(",", ".");
-
-        if (string.IsNullOrWhiteSpace(raw))
-            return $"{fallback}.0";
-
-        if (Regex.IsMatch(raw, @"^\d+$"))
-            return raw + ".0";
-
-        if (Regex.IsMatch(raw, @"^\d+\.0$"))
-            return raw;
-
-        return $"{fallback}.0";
-    }
+    // Parseo delegado a ItemizadoImportParser (Application layer)
+    private int FindHeaderRow(List<List<string>> rows, string kind) => ItemizadoImportParser.FindHeaderRow(rows, kind);
+    private int FindColumn(List<string> headers, params string[] names) => ItemizadoImportParser.FindColumn(headers, names);
+    private string HeaderKey(string value) => ItemizadoImportParser.HeaderKey(value);
+    private string GetCell(List<string> row, int column) => ItemizadoImportParser.GetCell(row, column);
+    private bool IsImportedTitleCode(string itemCode) => ItemizadoImportParser.IsImportedTitleCode(itemCode);
+    private string BuildImportedTitleId(string itemCode, int fallback) => ItemizadoImportParser.BuildImportedTitleId(itemCode, fallback);
 }

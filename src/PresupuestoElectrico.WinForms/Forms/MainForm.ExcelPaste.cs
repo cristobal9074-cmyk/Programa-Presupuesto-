@@ -35,56 +35,68 @@ public sealed partial class MainForm
             {
                 if (!Clipboard.ContainsText()) return;
                 string text = Clipboard.GetText();
-                if (string.IsNullOrEmpty(text)) return;
-
-                var lines = text.Replace("\r\n", "\n").Replace('\r', '\n')
-                    .Split('\n').ToList();
-                while (lines.Count > 0 && string.IsNullOrEmpty(lines[^1]))
-                    lines.RemoveAt(lines.Count - 1);
-                if (lines.Count == 0) return;
-
-                // Una sola celda sin tabulación: dejar al control.
-                if (lines.Count == 1 && !lines[0].Contains('\t')) return;
-
-                int startRow = grid.CurrentCell.RowIndex;
-                int startCol = grid.CurrentCell.ColumnIndex;
-                int pasted = 0, skipped = 0;
-
-                for (int r = 0; r < lines.Count; r++)
+                if (DoCellPaste(grid, text, afterPaste))
                 {
-                    int targetRow = startRow + r;
-                    if (targetRow >= grid.RowCount) { skipped++; continue; }
-
-                    var cells = lines[r].Split('\t');
-                    for (int c = 0; c < cells.Length; c++)
-                    {
-                        int targetCol = startCol + c;
-                        if (targetCol >= grid.ColumnCount) { skipped++; continue; }
-
-                        var col = grid.Columns[targetCol];
-                        if (col.ReadOnly || !col.Visible) { skipped++; continue; }
-
-                        string val = cells[c].Trim();
-                        grid.Rows[targetRow].Cells[targetCol].Value = val;
-                        pasted++;
-                    }
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
                 }
-
-                if (pasted > 0)
-                {
-                    afterPaste?.Invoke();
-                    string suffix = skipped > 0 ? $" · {skipped} celdas omitidas" : "";
-                    ShowToast("Pegado Excel", $"{pasted} celdas pegadas{suffix}", ToastKind.Success);
-                }
-
-                e.Handled = true;
-                e.SuppressKeyPress = true;
             }
             catch (Exception ex)
             {
                 ReportHandledException(ex, "Pegado multi-celda", showUser: true);
             }
         };
+    }
+
+    /// <summary>
+    /// Pega texto tab-separado en la grilla a partir de la celda actual.
+    /// Devuelve true si se pegó al menos una celda.
+    /// </summary>
+    private bool DoCellPaste(DataGridView grid, string text, Action? afterPaste = null)
+    {
+        if (string.IsNullOrEmpty(text) || grid.CurrentCell == null) return false;
+
+        var lines = text.Replace("\r\n", "\n").Replace('\r', '\n')
+            .Split('\n').ToList();
+        while (lines.Count > 0 && string.IsNullOrEmpty(lines[^1]))
+            lines.RemoveAt(lines.Count - 1);
+        if (lines.Count == 0) return false;
+
+        // Una sola celda sin tabulación: dejar al control.
+        if (lines.Count == 1 && !lines[0].Contains('\t')) return false;
+
+        int startRow = grid.CurrentCell.RowIndex;
+        int startCol = grid.CurrentCell.ColumnIndex;
+        int pasted = 0, skipped = 0;
+
+        for (int r = 0; r < lines.Count; r++)
+        {
+            int targetRow = startRow + r;
+            if (targetRow >= grid.RowCount) { skipped++; continue; }
+
+            var cells = lines[r].Split('\t');
+            for (int c = 0; c < cells.Length; c++)
+            {
+                int targetCol = startCol + c;
+                if (targetCol >= grid.ColumnCount) { skipped++; continue; }
+
+                var col = grid.Columns[targetCol];
+                if (col.ReadOnly || !col.Visible) { skipped++; continue; }
+
+                string val = cells[c].Trim();
+                grid.Rows[targetRow].Cells[targetCol].Value = val;
+                pasted++;
+            }
+        }
+
+        if (pasted > 0)
+        {
+            afterPaste?.Invoke();
+            string suffix = skipped > 0 ? $" · {skipped} celdas omitidas" : "";
+            ShowToast("Pegado Excel", $"{pasted} celdas pegadas{suffix}", ToastKind.Success);
+        }
+
+        return pasted > 0;
     }
 
     // ─── Itemizado ───────────────────────────────────────────────────────

@@ -42,6 +42,7 @@ public sealed partial class MainForm
         };
 
         var importar = ActionButtonWithIcon("Importar", "", AppTheme.Green, Color.White, 114);
+        var pegar    = ActionButtonWithIcon("Pegar", "", AppTheme.Blue, Color.White, 90);
         var add = ActionButtonWithIcon("Partida", "", AppTheme.Navy, Color.White, 104);
         var titulo = ActionButtonWithIcon("Título", "", Color.White, AppTheme.Navy, 92);
         var otros = ActionButtonWithIcon("Otros", "", Color.White, AppTheme.Navy, 88);
@@ -53,6 +54,7 @@ public sealed partial class MainForm
         var clear = ActionButtonWithIcon("Vaciar", "", Color.White, AppTheme.Red, 86);
 
         SetContextualToolTip(importar, "Importar partidas desde Excel (Ctrl+O)");
+        SetContextualToolTip(pegar, "Pegar itemizado desde portapapeles (Ctrl+V) — detecta columnas automáticamente");
         SetContextualToolTip(add, "Agregar nueva partida asistida");
         SetContextualToolTip(titulo, "Insertar título de sección");
         SetContextualToolTip(otros, "Agregar línea 'Otros no mencionados'");
@@ -62,6 +64,7 @@ public sealed partial class MainForm
         SetContextualToolTip(clear, "Vaciar todo el itemizado");
 
         importar.Click += (_, _) => ImportItemizadoFromExcel();
+        pegar.Click    += (_, _) => PasteItemizadoFromClipboard();
         add.Click += (_, _) => AddAssistedPartidaFromDialog();
         titulo.Click += (_, _) => { PushUndoPoint("Agregar titulo de itemizado"); AddTituloItemizado(); };
         otros.Click += (_, _) => { PushUndoPoint("Agregar otros debajo"); AddItemizadoBelow("OTROS NO MENCIONADOS", "GL"); };
@@ -70,7 +73,7 @@ public sealed partial class MainForm
         del.Click += (_, _) => { PushUndoPoint("Eliminar partida"); DeleteItemizado(); };
         clear.Click += (_, _) => { PushUndoPoint("Vaciar itemizado"); ClearItemizado(); };
 
-        actions.Controls.AddRange(new Control[] { importar, add, titulo, otros, sep1, up, down, sep2, del, clear });
+        actions.Controls.AddRange(new Control[] { importar, pegar, add, titulo, otros, sep1, up, down, sep2, del, clear });
         root.Controls.Add(actions, 0, 0);
 
         gridItemizado = MakeGrid();
@@ -96,7 +99,7 @@ public sealed partial class MainForm
         gridItemizado.MouseMove += GridItemizado_MouseMoveForDragDrop;
         gridItemizado.DragOver += GridItemizado_DragOver;
         gridItemizado.DragDrop += GridItemizado_DragDrop;
-        InstallItemizadoExcelPasteHook();
+        InstallItemizadoSmartPasteHook();
         root.Controls.Add(gridItemizado, 0, 1);
 
         LoadItemizadoGrid();
