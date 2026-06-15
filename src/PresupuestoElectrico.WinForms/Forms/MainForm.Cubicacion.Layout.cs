@@ -35,8 +35,16 @@ public sealed partial class MainForm
             Panel1MinSize = 200,
             Panel2MinSize = 400
         };
-        split.SplitterDistance = Math.Max(200, Math.Min(_cubicacionLeftPanelWidth, split.Width - 400));
         split.SplitterMoved += (_, e) => _cubicacionLeftPanelWidth = e.SplitX;
+        EventHandler? onFirstSize = null;
+        onFirstSize = (_, _) =>
+        {
+            split.SizeChanged -= onFirstSize;
+            if (split.Width > split.Panel1MinSize + split.Panel2MinSize)
+                try { split.SplitterDistance = Math.Min(_cubicacionLeftPanelWidth, split.Width - split.Panel2MinSize); }
+                catch { }
+        };
+        split.SizeChanged += onFirstSize;
         cubicacionRootLayout = split;
         workspace.Controls.Add(split);
 
