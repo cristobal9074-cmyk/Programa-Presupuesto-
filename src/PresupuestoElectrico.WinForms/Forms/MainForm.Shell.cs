@@ -297,12 +297,10 @@ public sealed partial class MainForm
         };
 
         AddTopNavigationTab(tabs, "Inicio", "\uE80F", "Inicio", 112);
-        AddTopNavigationTab(tabs, "Proyecto", "\uE8A5", "Proyecto", 126);
         AddTopNavigationTab(tabs, "Itemizado", "\uE8FD", "Itemizado", 130);
         AddTopNavigationTab(tabs, "Cubicación", "\uE9D2", "Cubicacion", 148);
         AddTopNavigationTab(tabs, "APU", "\uE9D9", "HojaCosto", 92);
         AddTopNavigationTab(tabs, "Materiales", "\uE721", "Buscador", 136);
-        AddTopNavigationTab(tabs, "Revisión", "\uE9A8", "RevisionFinal", 126);
         AddTopNavigationTab(tabs, "Resumen", "\uE9D2", "Dashboard", 124);
         AddTopNavigationTab(tabs, "Exportación", "\uEDE1", "Exportar", 148);
         // Hist.: pesta\u00F1a "Config" eliminada; las preferencias quedan en el bot\u00F3n Config

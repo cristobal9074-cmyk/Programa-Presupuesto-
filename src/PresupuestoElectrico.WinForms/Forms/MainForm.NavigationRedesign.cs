@@ -66,7 +66,12 @@ public sealed partial class MainForm
             clean.Equals("AlertasProactivas", StringComparison.OrdinalIgnoreCase) ||
             clean.Equals("ReporteEjecutivo", StringComparison.OrdinalIgnoreCase) ||
             clean.Equals("ComparadorVisual", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("Calculadora", StringComparison.OrdinalIgnoreCase))
+            clean.Equals("Calculadora", StringComparison.OrdinalIgnoreCase) ||
+            clean.Equals("Varianza", StringComparison.OrdinalIgnoreCase) ||
+            clean.Equals("ManoObraJornada", StringComparison.OrdinalIgnoreCase) ||
+            clean.Equals("PreciosVencidos", StringComparison.OrdinalIgnoreCase) ||
+            clean.Equals("EstadosPago", StringComparison.OrdinalIgnoreCase) ||
+            clean.Equals("OrdenesCambio", StringComparison.OrdinalIgnoreCase))
         {
             dashboardActivePanel = "Resumen";
             return "Dashboard";
@@ -86,6 +91,9 @@ public sealed partial class MainForm
             menu.Items.Add(item);
         }
 
+        Add("Proyecto", () => Navigate("Proyecto"));
+        Add("Revisión final", () => Navigate("RevisionFinal"));
+        menu.Items.Add(new ToolStripSeparator());
         Add("Versiones del presupuesto", () => Navigate("Versiones"));
         Add("Comparador de versiones", () => Navigate("Comparador"));
         menu.Items.Add(new ToolStripSeparator());
