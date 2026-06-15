@@ -22,12 +22,10 @@ public sealed partial class MainForm
             gridPartidas.Rows.Clear();
 
             gridPartidas.Columns.Add("Id", "ID");
-        gridPartidas.Columns.Add("Estado", "");
         gridPartidas.Columns.Add("Descripcion", "DESCRIPCIÓN");
         gridPartidas.Columns.Add("Unidad", "UD");
 
         gridPartidas.Columns["Id"].Visible = false;
-        gridPartidas.Columns["Estado"].ToolTipText = "V=vacía  P=pendiente  ✓=cubicada";
 
         foreach (DataGridViewColumn col in gridPartidas.Columns)
         {
@@ -49,8 +47,6 @@ public sealed partial class MainForm
 
         AdjustPartidasColumnWidths();
 
-        gridPartidas.Columns["Estado"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        gridPartidas.Columns["Estado"].DefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Bold);
         gridPartidas.Columns["Unidad"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
         AppTheme.ApplyGridHeaderTypography(gridPartidas);
 
@@ -87,23 +83,9 @@ public sealed partial class MainForm
                 ? $"{(sectionCollapsed ? "▶" : "▼")}  {itemPrefix}{vm.DisplayDescription}"
                 : $"    {itemPrefix}{vm.DisplayDescription}";
 
-            int r = gridPartidas.Rows.Add(x.Id, FormatCompletionBadge(state, detail, esTitulo), displayDesc, x.Unidad);
-            gridPartidas.Rows[r].Cells["Estado"].ToolTipText = FormatCompletionTooltip(state, detail, esTitulo);
-            ApplyPartidaStatusCellStyle(gridPartidas.Rows[r].Cells["Estado"], state);
-
-            if (esTitulo)
-            {
-                gridPartidas.Rows[r].DefaultCellStyle.BackColor = AppTheme.GridHeaderSoft;
-                gridPartidas.Rows[r].DefaultCellStyle.ForeColor = AppTheme.Navy;
-                gridPartidas.Rows[r].DefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Bold);
-                gridPartidas.Rows[r].DefaultCellStyle.SelectionBackColor = AppTheme.LightBlue;
-                gridPartidas.Rows[r].DefaultCellStyle.SelectionForeColor = AppTheme.Navy;
-            }
-            else
-            {
-                gridPartidas.Rows[r].DefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Regular);
-                gridPartidas.Rows[r].DefaultCellStyle.ForeColor = AppTheme.TextDark;
-            }
+            int r = gridPartidas.Rows.Add(x.Id, displayDesc, x.Unidad);
+            gridPartidas.Rows[r].Cells["Descripcion"].ToolTipText = FormatCompletionTooltip(state, detail, esTitulo);
+            ApplyPartidaRowStyle(gridPartidas.Rows[r], state, detail, esTitulo);
         }
 
             gridPartidas.ClearSelection();
@@ -133,11 +115,9 @@ public sealed partial class MainForm
         // V2.8.7: Partidas del Itemizado fijo en 485 px.
         // Hist.: se agrega columna UF; se compactan ITEM/UD/CANT para que DESCRIPCIÓN respire.
         int available = Math.Max(300, gridPartidas.ClientSize.Width - 6);
-        int statusW = 32;
-        int udW = 30;
-        int descW = Math.Max(120, available - statusW - udW - 4);
+        int udW = 36;
+        int descW = Math.Max(120, available - udW - 4);
 
-        if (gridPartidas.Columns.Contains("Estado")) gridPartidas.Columns["Estado"].Width = statusW;
         gridPartidas.Columns["Descripcion"].Width = descW;
         gridPartidas.Columns["Unidad"].Width = udW;
     }
@@ -176,8 +156,7 @@ public sealed partial class MainForm
             var completion = cubicacionPresenter.GetCompletion(Itemizado, Cubicacion);
             UpdateCubicacionCompletionProgress(completion);
 
-            if (gridPartidas == null || gridPartidas.IsDisposed || !gridPartidas.Columns.Contains("Estado"))
-                return;
+            if (gridPartidas == null || gridPartidas.IsDisposed) return;
 
             foreach (DataGridViewRow row in gridPartidas.Rows)
             {
@@ -186,9 +165,8 @@ public sealed partial class MainForm
                 var state = completion.GetState(id);
                 var detail = completion.GetDetail(id);
                 bool esTitulo = Itemizado.Any(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase) && x.EsTitulo);
-                row.Cells["Estado"].Value = FormatCompletionBadge(state, detail, esTitulo);
-                row.Cells["Estado"].ToolTipText = FormatCompletionTooltip(state, detail, esTitulo);
-                ApplyPartidaStatusCellStyle(row.Cells["Estado"], state);
+                row.Cells["Descripcion"].ToolTipText = FormatCompletionTooltip(state, detail, esTitulo);
+                ApplyPartidaRowStyle(row, state, detail, esTitulo);
             }
         }
         catch (Exception ex)
@@ -260,7 +238,7 @@ public sealed partial class MainForm
     }
 
 
-    private void ApplyPartidaStatusCellStyle(DataGridViewCell cell, PartidaCompletionState state)
+    internal void ApplyPartidaStatusCellStyle(DataGridViewCell cell, PartidaCompletionState state)
     {
         cell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
         cell.Style.Font = AppTheme.Fonts.Micro(FontStyle.Bold);
@@ -276,6 +254,42 @@ public sealed partial class MainForm
             PartidaCompletionState.Incomplete => AppTheme.Amber,
             _ => AppTheme.Red
         };
+    }
+
+    private void ApplyPartidaRowStyle(DataGridViewRow row, PartidaCompletionState state, PartidaCompletionDetail detail, bool esTitulo)
+    {
+        if (esTitulo)
+        {
+            bool allDone  = detail.TotalPartidas > 0 && detail.PendingPartidas == 0;
+            bool noneDone = detail.TotalPartidas == 0 || detail.CompletedPartidas == 0;
+
+            (Color bg, Color fg, Color selBg) = allDone
+                ? (AppTheme.SuccessSoft, AppTheme.Green,  Color.FromArgb(180, AppTheme.SuccessSoft.R, AppTheme.SuccessSoft.G, AppTheme.SuccessSoft.B))
+                : noneDone
+                    ? (AppTheme.ErrorSoft,   AppTheme.Red,    Color.FromArgb(180, AppTheme.ErrorSoft.R,   AppTheme.ErrorSoft.G,   AppTheme.ErrorSoft.B))
+                    : (AppTheme.WarningSoft, AppTheme.Amber,  Color.FromArgb(180, AppTheme.WarningSoft.R, AppTheme.WarningSoft.G, AppTheme.WarningSoft.B));
+
+            row.DefaultCellStyle.BackColor = bg;
+            row.DefaultCellStyle.ForeColor = fg;
+            row.DefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Bold);
+            row.DefaultCellStyle.SelectionBackColor = selBg;
+            row.DefaultCellStyle.SelectionForeColor = fg;
+        }
+        else
+        {
+            (Color bg, Color fg) = state switch
+            {
+                PartidaCompletionState.Completed => (AppTheme.SuccessSoft, AppTheme.Green),
+                PartidaCompletionState.Incomplete => (AppTheme.WarningSoft, AppTheme.Amber),
+                _ => (AppTheme.ErrorSoft, AppTheme.Red)
+            };
+
+            row.DefaultCellStyle.BackColor = bg;
+            row.DefaultCellStyle.ForeColor = fg;
+            row.DefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Regular);
+            row.DefaultCellStyle.SelectionBackColor = bg;
+            row.DefaultCellStyle.SelectionForeColor = fg;
+        }
     }
 
 
