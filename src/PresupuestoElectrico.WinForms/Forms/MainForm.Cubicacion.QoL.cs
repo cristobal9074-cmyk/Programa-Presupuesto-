@@ -12,7 +12,8 @@ public sealed partial class MainForm
 {
     // Hist.: Cubicación QoL / Ergonomía Pro.
     // Mejoras de productividad sin cambiar el motor de cálculo ni el modo virtual.
-    private TableLayoutPanel? cubicacionRootLayout;
+    private SplitContainer? cubicacionRootLayout;
+    private int _cubicacionLeftPanelWidth = CubicacionLeftDefaultWidth;
     private Control? cubicacionLeftCard;
     private Button? btnCubicacionFocusMode;
     private Button? btnCubicacionZonesMode;
@@ -716,22 +717,12 @@ public sealed partial class MainForm
 
     private void ToggleCubicacionFocusMode()
     {
-        if (cubicacionRootLayout == null || cubicacionRootLayout.ColumnStyles.Count == 0) return;
+        if (cubicacionRootLayout == null || cubicacionRootLayout.IsDisposed) return;
 
         cubicacionFocusMode = !cubicacionFocusMode;
-        cubicacionRootLayout.SuspendLayout();
-        try
-        {
-            cubicacionRootLayout.ColumnStyles[0].Width = cubicacionFocusMode ? 0 : CubicacionLeftDefaultWidth;
-            if (cubicacionLeftCard != null && !cubicacionLeftCard.IsDisposed)
-                cubicacionLeftCard.Visible = !cubicacionFocusMode;
-            if (btnCubicacionFocusMode != null && !btnCubicacionFocusMode.IsDisposed)
-                btnCubicacionFocusMode.Text = cubicacionFocusMode ? "Salir foco" : "Foco";
-        }
-        finally
-        {
-            cubicacionRootLayout.ResumeLayout(true);
-        }
+        cubicacionRootLayout.Panel1Collapsed = cubicacionFocusMode;
+        if (btnCubicacionFocusMode != null && !btnCubicacionFocusMode.IsDisposed)
+            btnCubicacionFocusMode.Text = cubicacionFocusMode ? "Salir foco" : "Foco";
 
         gridFixed?.Focus();
         status.Text = cubicacionFocusMode

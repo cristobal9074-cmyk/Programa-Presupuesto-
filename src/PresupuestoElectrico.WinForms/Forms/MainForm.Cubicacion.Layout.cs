@@ -25,25 +25,26 @@ public sealed partial class MainForm
 
     private void ShowCubicacion()
     {
-        var mainLayout = new TableLayoutPanel
+        var split = new SplitContainer
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
+            Orientation = Orientation.Vertical,
+            FixedPanel = FixedPanel.Panel1,
+            SplitterWidth = 5,
             BackColor = AppTheme.Bg,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(AppTheme.SpaceSM, AppTheme.SpaceSM, AppTheme.SpaceMD, AppTheme.SpaceSM)
+            Panel1MinSize = 200,
+            Panel2MinSize = 400
         };
-        mainLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, CubicacionLeftDefaultWidth));
-        mainLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        cubicacionRootLayout = mainLayout;
-        workspace.Controls.Add(mainLayout);
+        split.SplitterDistance = Math.Max(200, Math.Min(_cubicacionLeftPanelWidth, split.Width - 400));
+        split.SplitterMoved += (_, e) => _cubicacionLeftPanelWidth = e.SplitX;
+        cubicacionRootLayout = split;
+        workspace.Controls.Add(split);
 
         var left = CleanCard("Partidas", $"{ProjectTitle()} / Cubicacion");
-        left.Margin = AppTheme.Pad(0, 0, 8, 0);
+        left.Margin = AppTheme.Pad(0, 0, 0, 0);
         left.Padding = AppTheme.Pad(8, 54, 8, 10);
         cubicacionLeftCard = left;
-        mainLayout.Controls.Add(left, 0, 0);
+        split.Panel1.Controls.Add(left);
 
         var leftLayout = new TableLayoutPanel
         {
@@ -145,9 +146,9 @@ public sealed partial class MainForm
         leftLayout.Controls.Add(lblCubicacionLeftProgress, 0, 3);
 
         var right = CleanCard("Detalle de partida", "Materiales, zonas y costos de la partida seleccionada");
-        right.Margin = AppTheme.Pad(0, 0, 0, 0);
+        right.Margin = AppTheme.Pad(8, 0, 0, 0);
         right.Padding = AppTheme.Pad(12, 54, 12, 8);
-        mainLayout.Controls.Add(right, 1, 0);
+        split.Panel2.Controls.Add(right);
 
         var layout = new TableLayoutPanel
         {

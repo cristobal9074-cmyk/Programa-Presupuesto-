@@ -81,7 +81,7 @@ public sealed partial class MainForm
             string itemPrefix = string.IsNullOrWhiteSpace(x.Item) ? "" : $"{x.Item} ";
             string displayDesc = esTitulo
                 ? $"{(sectionCollapsed ? "▶" : "▼")}  {itemPrefix}{vm.DisplayDescription}"
-                : $" {itemPrefix}{vm.DisplayDescription}";
+                : $"{itemPrefix}{vm.DisplayDescription}";
 
             int r = gridPartidas.Rows.Add(x.Id, displayDesc, x.Unidad);
             gridPartidas.Rows[r].Cells["Descripcion"].ToolTipText = FormatCompletionTooltip(state, detail, esTitulo);
