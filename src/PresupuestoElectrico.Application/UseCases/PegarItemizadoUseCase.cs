@@ -174,8 +174,9 @@ public sealed class PegarItemizadoUseCase
             if (string.IsNullOrWhiteSpace(itemCode) && string.IsNullOrWhiteSpace(desc))
                 continue;
 
-            // Saltar si la fila parece un encabezado repetido
-            if (!string.IsNullOrWhiteSpace(desc) && ItemizadoImportParser.HeaderKey(desc).Contains("DESCRIPCION"))
+            // Saltar si la fila repite el encabezado (desc == uno de los alias de descripción)
+            string descKey = ItemizadoImportParser.HeaderKey(desc);
+            if (descKey is "DESCRIPCION" or "DETALLE" or "NOMBRE" or "PARTIDADESCRIPCION")
                 continue;
 
             if (string.IsNullOrWhiteSpace(desc))

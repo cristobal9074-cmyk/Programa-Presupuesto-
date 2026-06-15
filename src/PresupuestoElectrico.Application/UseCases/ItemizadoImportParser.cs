@@ -63,7 +63,7 @@ public static class ItemizadoImportParser
 
             foreach (var w in wanted)
             {
-                if (h == w || h.Contains(w) || w.Contains(h))
+                if (h == w || h.Contains(w))
                     return i;
             }
         }

@@ -104,8 +104,10 @@ public sealed class ItemizadoImportParserTests
     [InlineData("1", 1)]
     [InlineData("1.5", 1.5)]
     [InlineData("1,5", 1.5)]
-    [InlineData("1.250", 1250)]       // miles con punto
-    [InlineData("1,250", 1250)]       // miles con coma
+    [InlineData("1.250", 1.25)]        // 1 dígito entero → decimal, no miles
+    [InlineData("1,250", 1.25)]        // ídem
+    [InlineData("12.250", 12250)]      // >1 dígito entero → miles con punto
+    [InlineData("12,250", 12250)]      // >1 dígito entero → miles con coma
     [InlineData("1.250,50", 1250.50)] // chileno
     [InlineData("1,250.50", 1250.50)] // inglés
     [InlineData("0.035", 0.035)]      // decimal con punto

@@ -15,6 +15,8 @@ namespace PresupuestoElectrico;
 
 public sealed partial class MainForm
 {
+    private readonly ImportarItemizadoUseCase _importarItemizadoUseCase = new();
+
     private void ImportItemizadoFromExcel()
     {
         using var dialog = new OpenFileDialog
@@ -35,26 +37,10 @@ public sealed partial class MainForm
                 return;
             }
 
-            int headerRow = FindHeaderRow(rows, "itemizado");
-            if (headerRow < 0)
+            var parseResult = _importarItemizadoUseCase.Execute(rows);
+            if (!string.IsNullOrEmpty(parseResult.Error))
             {
-                MessageBox.Show(
-                    "No encontré encabezados válidos.\n\nEl Excel debe tener columnas como:\nITEM, DESCRIPCIÓN, UNIDAD, CANTIDAD",
-                    "Importar itemizado",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
-                return;
-            }
-
-            var headers = rows[headerRow];
-            int cItem = FindColumn(headers, "ITEM", "ÍTEM", "NITEM", "NUMEROITEM", "PARTIDA");
-            int cDesc = FindColumn(headers, "DESCRIPCION", "DESCRIPCIÓN", "DETALLE", "NOMBRE", "PARTIDADESCRIPCION");
-            int cUnidad = FindColumn(headers, "UNIDAD", "UD", "UN", "UND");
-            int cCant = FindColumn(headers, "CANTIDAD", "CANT", "QTY", "CANTIDADITEM");
-
-            if (cDesc < 0)
-            {
-                ShowToast("Importar itemizado", "No encontré columna DESCRIPCIÓN en el Excel.", ToastKind.Warning);
+                MessageBox.Show(parseResult.Error, "Importar itemizado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -69,76 +55,15 @@ public sealed partial class MainForm
             }
 
             PushUndoPoint("Importar itemizado desde Excel");
-
-            var imported = new List<ItemizadoRow>();
-            string currentParentId = "";
-            int childSeq = 1;
-            int fallbackTitle = 1;
-
-            for (int i = headerRow + 1; i < rows.Count; i++)
-            {
-                var row = rows[i];
-                string itemCode = GetCell(row, cItem).Trim();
-                string desc = GetCell(row, cDesc).Trim();
-                string unidad = GetCell(row, cUnidad).Trim();
-                string cantText = GetCell(row, cCant).Trim();
-
-                if (string.IsNullOrWhiteSpace(itemCode) && string.IsNullOrWhiteSpace(desc))
-                    continue;
-
-                if (HeaderKey(desc).Contains("DESCRIPCION"))
-                    continue;
-
-                if (string.IsNullOrWhiteSpace(desc))
-                    desc = itemCode;
-
-                if (string.IsNullOrWhiteSpace(unidad))
-                    unidad = "GL";
-
-                decimal cant = string.IsNullOrWhiteSpace(cantText) ? 1 : ParseDecimal(cantText);
-
-                bool esTitulo = IsImportedTitleCode(itemCode);
-                string id;
-
-                if (esTitulo)
-                {
-                    id = BuildImportedTitleId(itemCode, fallbackTitle);
-                    currentParentId = id;
-                    childSeq = 1;
-                    fallbackTitle++;
-                }
-                else
-                {
-                    if (string.IsNullOrWhiteSpace(currentParentId))
-                    {
-                        currentParentId = $"{fallbackTitle}.0";
-                        fallbackTitle++;
-                    }
-
-                    id = $"{currentParentId}.{childSeq:00000}";
-                    childSeq++;
-                }
-
-                imported.Add(new ItemizadoRow
-                {
-                    Id = id,
-                    Item = itemCode,
-                    Descripcion = desc,
-                    Unidad = unidad,
-                    Cantidad = cant,
-                    EsTitulo = esTitulo
-                });
-            }
-
             Itemizado.Clear();
             Cubicacion.Clear();
             qtyHeadersByItem.Clear();
-            Itemizado.AddRange(imported);
+            Itemizado.AddRange(parseResult.Rows);
             MarkProjectDirty("itemizado", "cubicacion", "qty_headers");
 
             LoadItemizadoGrid();
-            status.Text = $"Itemizado importado: {imported.Count:N0} filas.";
-            ShowToast("Itemizado importado", $"Filas cargadas: {imported.Count:N0}", ToastKind.Success);
+            status.Text = $"Itemizado importado: {{parseResult.Rows.Count:N0}} filas.";
+            ShowToast("Itemizado importado", $"Filas cargadas: {{parseResult.Rows.Count:N0}}", ToastKind.Success);
         }
         catch (OperationCanceledException)
         {
