@@ -238,6 +238,26 @@ public sealed partial class MainForm
     }
 
 
+    private void OnPartidasCellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
+    {
+        if (e.RowIndex < 0 || gridPartidas == null) return;
+
+        string id = Convert.ToString(gridPartidas.Rows[e.RowIndex].Cells["Id"].Value) ?? "";
+        bool isCurrent = !string.IsNullOrWhiteSpace(currentItemId) &&
+                         string.Equals(id, currentItemId, StringComparison.OrdinalIgnoreCase);
+
+        e.Paint(e.CellBounds, DataGridViewPaintParts.All);
+
+        if (isCurrent)
+        {
+            using var pen = new Pen(AppTheme.Blue, 4);
+            int x = e.CellBounds.Left + 2;
+            e.Graphics.DrawLine(pen, x, e.CellBounds.Top, x, e.CellBounds.Bottom - 1);
+        }
+
+        e.Handled = true;
+    }
+
     internal void ApplyPartidaStatusCellStyle(DataGridViewCell cell, PartidaCompletionState state)
     {
         cell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
@@ -333,6 +353,7 @@ public sealed partial class MainForm
         LoadCubicacionGrids();
         RefreshCubicacionCompletionIndicators();
         UpdateCubicacionFormulaBar();
+        gridPartidas?.Invalidate();
     }
 
     private void RefreshPartidasIfCubicacionVisible()

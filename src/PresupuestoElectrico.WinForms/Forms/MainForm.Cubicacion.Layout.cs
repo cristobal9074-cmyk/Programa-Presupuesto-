@@ -126,6 +126,7 @@ public sealed partial class MainForm
         gridPartidas.AlternatingRowsDefaultCellStyle.Font = AppTheme.Fonts.Caption(FontStyle.Regular);
         gridPartidas.SelectionChanged += (_, _) => SelectPartida();
         gridPartidas.CellClick += (_, e) => ToggleTitleCollapse(e.RowIndex);
+        gridPartidas.CellPainting += OnPartidasCellPainting;
         gridPartidas.SizeChanged += (_, _) =>
         {
             if (gridPartidas.Columns.Contains("Descripcion"))
