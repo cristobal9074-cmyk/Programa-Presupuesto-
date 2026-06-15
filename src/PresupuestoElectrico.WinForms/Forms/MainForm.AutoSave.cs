@@ -11,23 +11,28 @@ namespace PresupuestoElectrico;
 public sealed partial class MainForm
 {
     private readonly System.Windows.Forms.Timer autoSaveTimer = new();
+    private readonly System.Windows.Forms.Timer statusClockTimer = new();
     private readonly string autoSaveSessionId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-    private const int AutoSaveIntervalMs = 30 * 60 * 1000;
+    // Debounce SQLite: guarda 8 s después del último cambio si el timer no está corriendo ya.
+    private const int AutoSaveIntervalMs = 8 * 1000;
     private bool autoSaveInProgress = false;
     private bool hasUnsavedChanges = false;
     private DateTime lastAutoSaveAt = DateTime.MinValue;
 
     private void InitializeAutoSave()
     {
-        // Hist.:
-        // Se desactiva el autoguardado JSON completo por timer fijo.
-        // El guardado real ahora es SQLite incremental por cambios.
         autoSaveTimer.Interval = AutoSaveIntervalMs;
         InitializeSQLitePersistence();
+
+        // Refresca el "guardado hace Xs" cada 10 s sin esperar a que el usuario haga algo.
+        statusClockTimer.Interval = 10_000;
+        statusClockTimer.Tick += (_, _) => UpdateAutoSaveStatusBar();
+        statusClockTimer.Start();
 
         FormClosing += (_, _) =>
         {
             autoSaveTimer.Stop();
+            statusClockTimer.Stop();
         };
     }
 

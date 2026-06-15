@@ -75,13 +75,8 @@ public sealed partial class MainForm
                 UserPreferencesStore.Save(_prefs);
             }
 
-            navigationPresenter.NavigateTo("Dashboard");
-            ClearWorkspaceControls();
-            BuildCustomTitleBar();
-            BuildPageHeader();
-            BuildSidebar();
-            ShowDashboard();
-            status.Text = $"Resumen del proyecto abierto: {Path.GetFileName(path)}";
+            NavigateAfterProjectLoad();
+            status.Text = $"Proyecto abierto: {Path.GetFileName(path)}";
         }
         catch (Exception ex)
         {

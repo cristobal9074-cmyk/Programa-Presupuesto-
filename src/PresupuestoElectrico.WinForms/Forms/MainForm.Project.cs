@@ -69,6 +69,22 @@ public sealed partial class MainForm
         }
     }
 
+    // Al abrir un proyecto con itemizado, ir directo a la mesa de trabajo (Cubicación).
+    // Si no hay itemizado todavía, el resumen es más útil como punto de partida.
+    private void NavigateAfterProjectLoad()
+    {
+        string target = Itemizado.Count > 0 ? "Cubicacion" : "Dashboard";
+        navigationPresenter.NavigateTo(target);
+        ClearWorkspaceControls();
+        BuildCustomTitleBar();
+        BuildPageHeader();
+        BuildSidebar();
+        if (target == "Cubicacion")
+            ShowCubicacion();
+        else
+            ShowDashboard();
+    }
+
 
     private ProjectFileData CreateProjectSnapshot()
     {
@@ -403,12 +419,7 @@ public sealed partial class MainForm
             {
                 await LoadProjectFromSQLiteAsync(dialog.FileName, keepProjectPath: "");
                 MarkProjectDirty();
-                navigationPresenter.NavigateTo("Dashboard");
-                ClearWorkspaceControls();
-                BuildCustomTitleBar();
-                BuildPageHeader();
-                BuildSidebar();
-                ShowDashboard();
+                NavigateAfterProjectLoad();
                 status.Text = $"Proyecto SQLite cargado: {Path.GetFileName(dialog.FileName)}";
                 return;
             }
@@ -426,12 +437,7 @@ public sealed partial class MainForm
             MarkProjectSaved();
             bool restoredAutoSave = OfferRestoreAutosaveForProject(dialog.FileName);
             bool restoredSQLite = !restoredAutoSave && await OfferRestoreSQLiteForProjectAsync(dialog.FileName);
-            navigationPresenter.NavigateTo("Dashboard");
-            ClearWorkspaceControls();
-            BuildCustomTitleBar();
-            BuildPageHeader();
-            BuildSidebar();
-            ShowDashboard();
+            NavigateAfterProjectLoad();
             QueueAllSQLiteScopes();
             await PersistProjectToSQLiteAsync("proyecto cargado", force: true);
             status.Text = restoredAutoSave

@@ -1266,8 +1266,13 @@ public sealed partial class MainForm
                     AppTheme.Orange,
                     Color.FromArgb(115, 82, 0),
                     animatePulse: true);
+                return;
             }
-            else if (lastAutoSaveAt == DateTime.MinValue)
+
+            // Usa el más reciente entre guardado JSON y guardado SQLite.
+            DateTime bestSaved = lastSQLiteSaveAt > lastAutoSaveAt ? lastSQLiteSaveAt : lastAutoSaveAt;
+
+            if (bestSaved == DateTime.MinValue)
             {
                 lblStatusAutosave.SetState(
                     "Preparado",
@@ -1278,7 +1283,7 @@ public sealed partial class MainForm
             else
             {
                 lblStatusAutosave.SetState(
-                    $"Guardado {lastAutoSaveAt:HH:mm}",
+                    $"Guardado hace {FormatSavedAgo(bestSaved)}",
                     Color.FromArgb(230, 247, 237),
                     AppTheme.Green,
                     Color.FromArgb(19, 115, 51));
@@ -1287,6 +1292,15 @@ public sealed partial class MainForm
         catch
         {
         }
+    }
+
+    private static string FormatSavedAgo(DateTime savedAt)
+    {
+        var elapsed = DateTime.Now - savedAt;
+        if (elapsed.TotalSeconds < 10) return "ahora";
+        if (elapsed.TotalSeconds < 60) return $"{(int)elapsed.TotalSeconds}s";
+        if (elapsed.TotalMinutes < 60) return $"{(int)elapsed.TotalMinutes} min";
+        return savedAt.ToString("HH:mm");
     }
 
     private void ShowBudgetStatusMenu(Control anchor)

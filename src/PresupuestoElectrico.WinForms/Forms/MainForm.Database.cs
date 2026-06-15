@@ -147,6 +147,7 @@ public sealed partial class MainForm
             SyncCurrentProjectToCrm();
             string backupInfo = RotateSQLiteBackupIfNeeded(dbPath, reason, force || firstDatabaseSync);
             UpdateSQLiteStatusBar($"{reason}: {savedScopes}{backupInfo}", dbPath);
+            MarkProjectSaved();
         }
         catch (Exception ex)
         {
@@ -220,6 +221,7 @@ public sealed partial class MainForm
             string backupInfo = await RotateSQLiteBackupIfNeededAsync(dbPath, reason, force || firstDatabaseSync);
             UpdateSQLiteStatusBar($"{reason}: {savedScopes}{backupInfo}", dbPath);
             ErrorReporter.Info("SQLite", $"{reason}: {savedScopes}{backupInfo}");
+            MarkProjectSaved();
         }
         catch (Exception ex)
         {
@@ -429,9 +431,8 @@ public sealed partial class MainForm
             if (resp != DialogResult.Yes) return;
 
             LoadProjectFromSQLite(latest.FullName, keepProjectPath: "");
-            navigationPresenter.NavigateTo("Dashboard");
-            RebuildCurrentPageAfterHistory();
             MarkProjectDirty();
+            NavigateAfterProjectLoad();
             status.Text = $"SQLite recuperado: {latest.Name}";
         }
         catch (Exception ex)

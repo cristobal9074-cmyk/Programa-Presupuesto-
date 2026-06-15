@@ -83,6 +83,7 @@ public sealed partial class MainForm
             Font = AppTheme.Fonts.BodySmall(),
             Margin = AppTheme.Pad(0, 0, 8, 0)
         };
+        txtCubicacionSearch = search;
         search.TextChanged += (_, _) => LoadPartidasCubicacionGrid(search.Text);
         searchRow.Controls.Add(search, 0, 0);
 
@@ -124,6 +125,7 @@ public sealed partial class MainForm
         gridPartidas.DefaultCellStyle.Font = AppTheme.Fonts.Caption(FontStyle.Regular);
         gridPartidas.AlternatingRowsDefaultCellStyle.Font = AppTheme.Fonts.Caption(FontStyle.Regular);
         gridPartidas.SelectionChanged += (_, _) => SelectPartida();
+        gridPartidas.CellClick += (_, e) => ToggleTitleCollapse(e.RowIndex);
         gridPartidas.SizeChanged += (_, _) =>
         {
             if (gridPartidas.Columns.Contains("Descripcion"))
@@ -175,7 +177,7 @@ public sealed partial class MainForm
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 56F));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 44F));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 132));
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 140));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
         header.Paint += (_, e) =>
         {
             using var pen = new Pen(AppTheme.Border);
@@ -218,16 +220,53 @@ public sealed partial class MainForm
         };
         header.Controls.Add(lblCubicacionProgress, 2, 0);
 
-        progressCubicacion = new ProgressBar
+        var navFlow = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Minimum = 0,
-            Maximum = 100,
-            Value = 0,
-            Style = ProgressBarStyle.Continuous,
-            Margin = AppTheme.Pad(0, 14, 14, 14)
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = AppTheme.PanelSoft,
+            Margin = AppTheme.Pad(0),
+            Padding = AppTheme.Pad(4, 8, 4, 8)
         };
-        header.Controls.Add(progressCubicacion, 3, 0);
+
+        btnPrevPartida = new Button
+        {
+            Text = "◄",
+            Width = 28,
+            Dock = DockStyle.None,
+            FlatStyle = FlatStyle.Flat,
+            Cursor = Cursors.Hand,
+            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
+            ForeColor = AppTheme.Navy,
+            BackColor = AppTheme.Panel,
+            Margin = AppTheme.Pad(0, 0, 2, 0),
+            TabStop = false
+        };
+        btnPrevPartida.FlatAppearance.BorderColor = AppTheme.Border;
+        btnPrevPartida.FlatAppearance.MouseOverBackColor = AppTheme.LightBlue;
+        btnPrevPartida.Click += (_, _) => NavigateCubicacionItem(-1);
+
+        btnNextPartida = new Button
+        {
+            Text = "►",
+            Width = 28,
+            Dock = DockStyle.None,
+            FlatStyle = FlatStyle.Flat,
+            Cursor = Cursors.Hand,
+            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
+            ForeColor = AppTheme.Navy,
+            BackColor = AppTheme.Panel,
+            Margin = AppTheme.Pad(2, 0, 0, 0),
+            TabStop = false
+        };
+        btnNextPartida.FlatAppearance.BorderColor = AppTheme.Border;
+        btnNextPartida.FlatAppearance.MouseOverBackColor = AppTheme.LightBlue;
+        btnNextPartida.Click += (_, _) => NavigateCubicacionItem(1);
+
+        navFlow.Controls.Add(btnPrevPartida);
+        navFlow.Controls.Add(btnNextPartida);
+        header.Controls.Add(navFlow, 3, 0);
 
         layout.Controls.Add(header, 0, 0);
 

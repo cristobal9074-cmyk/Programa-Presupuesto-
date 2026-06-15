@@ -83,25 +83,39 @@ public sealed partial class MainForm
             })
             .ToList();
 
+        bool sectionCollapsed = false;
         foreach (var vm in visibleData)
         {
             var x = vm.Source;
             bool esTitulo = x.EsTitulo;
+
+            if (esTitulo)
+                sectionCollapsed = collapsedTitleIds.Contains(x.Id);
+            else if (sectionCollapsed)
+                continue;
+
             var state = completion.GetState(x.Id);
             var detail = completion.GetDetail(x.Id);
             string ufText = !esTitulo && ufByItemId.TryGetValue(x.Id, out decimal uf) && uf != 0m
                 ? uf.ToString("N1", CultureInfo.CurrentCulture)
                 : "";
-            int r = gridPartidas.Rows.Add(x.Id, FormatCompletionBadge(state, detail, esTitulo), x.Item, vm.DisplayDescription, x.Unidad, FormatQty(x.Cantidad), ufText);
+
+            string displayDesc = esTitulo
+                ? $"{(sectionCollapsed ? "▶" : "▼")}  {vm.DisplayDescription}"
+                : $"    {vm.DisplayDescription}";
+            string displayItem = esTitulo ? x.Item : $"  {x.Item}";
+
+            int r = gridPartidas.Rows.Add(x.Id, FormatCompletionBadge(state, detail, esTitulo), displayItem, displayDesc, x.Unidad, FormatQty(x.Cantidad), ufText);
             gridPartidas.Rows[r].Cells["Estado"].ToolTipText = FormatCompletionTooltip(state, detail, esTitulo);
             ApplyPartidaStatusCellStyle(gridPartidas.Rows[r].Cells["Estado"], state);
 
             if (esTitulo)
             {
-                // Estilo de encabezado de grupo: fondo suave, texto navy en negrita.
                 gridPartidas.Rows[r].DefaultCellStyle.BackColor = AppTheme.GridHeaderSoft;
                 gridPartidas.Rows[r].DefaultCellStyle.ForeColor = AppTheme.Navy;
                 gridPartidas.Rows[r].DefaultCellStyle.Font = AppTheme.Fonts.Table(FontStyle.Bold);
+                gridPartidas.Rows[r].DefaultCellStyle.SelectionBackColor = AppTheme.LightBlue;
+                gridPartidas.Rows[r].DefaultCellStyle.SelectionForeColor = AppTheme.Navy;
             }
             else
             {
@@ -317,14 +331,48 @@ public sealed partial class MainForm
         string suggestionBase = item?.Descripcion ?? fullDesc;
         string unit = string.IsNullOrWhiteSpace(item?.Unidad) ? "UD" : item!.Unidad.Trim();
         string designerQty = item == null ? "-" : FormatQty(item.Cantidad);
-        lblSuggestion.Text = $"{unit} · Cant. diseñador: {designerQty} · Plantilla: {SuggestTemplate(suggestionBase)}";
+        decimal partUf = Cubicacion
+            .Where(x => string.Equals(x.ItemId, currentItemId, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(x.Codigo))
+            .Sum(x => x.UfTotal);
+        string ufSuffix = partUf > 0 ? $" · {partUf:N2} UF" : "";
+        lblSuggestion.Text = $"{unit} · Cant. diseñador: {designerQty} · Plantilla: {SuggestTemplate(suggestionBase)}{ufSuffix}";
 
         LoadCurrentPartidaObservacion();
+        UpdatePartidaNavButtons();
 
         ResetCubicacionPaging();
         LoadCubicacionGrids();
         RefreshCubicacionCompletionIndicators();
         UpdateCubicacionFormulaBar();
+    }
+
+    private void ToggleTitleCollapse(int rowIndex)
+    {
+        if (rowIndex < 0 || gridPartidas == null || gridPartidas.IsDisposed) return;
+        if (rowIndex >= gridPartidas.Rows.Count) return;
+
+        string id = Convert.ToString(gridPartidas.Rows[rowIndex].Cells["Id"].Value) ?? "";
+        var item = Itemizado.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+        if (item == null || !item.EsTitulo) return;
+
+        if (collapsedTitleIds.Contains(id))
+            collapsedTitleIds.Remove(id);
+        else
+            collapsedTitleIds.Add(id);
+
+        string filter = txtCubicacionSearch?.Text ?? "";
+        LoadPartidasCubicacionGrid(filter);
+    }
+
+    private void UpdatePartidaNavButtons()
+    {
+        if (btnPrevPartida == null || btnPrevPartida.IsDisposed) return;
+        if (btnNextPartida == null || btnNextPartida.IsDisposed) return;
+        if (gridPartidas == null || gridPartidas.IsDisposed) return;
+
+        int current = gridPartidas.CurrentRow?.Index ?? FindVisiblePartidaRowIndex(currentItemId);
+        btnPrevPartida.Enabled = current > 0 && FindNextNavigablePartidaIndex(current, -1) >= 0;
+        btnNextPartida.Enabled = FindNextNavigablePartidaIndex(current, 1) >= 0;
     }
 
 

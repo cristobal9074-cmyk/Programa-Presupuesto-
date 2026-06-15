@@ -110,6 +110,10 @@ public sealed partial class MainForm : Form
     private Label lblSuggestion = new();
     private Label lblCubicacionProgress = new();
     private ProgressBar progressCubicacion = new();
+    private Button btnPrevPartida = new();
+    private Button btnNextPartida = new();
+    private TextBox? txtCubicacionSearch;
+    private readonly HashSet<string> collapsedTitleIds = new(StringComparer.OrdinalIgnoreCase);
     private TextBox txtSector = new();
     private Label lblKpiMat = new();
     private Label lblKpiMo = new();
