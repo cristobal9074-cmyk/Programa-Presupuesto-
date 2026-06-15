@@ -26,13 +26,10 @@ public sealed partial class MainForm
         gridPartidas.Columns.Add("Item", "ITEM");
         gridPartidas.Columns.Add("Descripcion", "DESCRIPCIÓN");
         gridPartidas.Columns.Add("Unidad", "UD");
-        gridPartidas.Columns.Add("MontoUf", "UF");
 
         gridPartidas.Columns["Id"].Visible = false;
-        gridPartidas.Columns["Estado"].ToolTipText = "Estado de cubicación: OK cubicado / ! incompleto / - vacío";
+        gridPartidas.Columns["Estado"].ToolTipText = "V=vacía  P=pendiente  ✓=cubicada";
 
-        // V2.8.6:
-        // Quitar filtros/flechitas del encabezado.
         foreach (DataGridViewColumn col in gridPartidas.Columns)
         {
             col.SortMode = DataGridViewColumnSortMode.NotSortable;
@@ -42,35 +39,26 @@ public sealed partial class MainForm
         gridPartidas.EnableHeadersVisualStyles = false;
         gridPartidas.ColumnHeadersDefaultCellStyle.BackColor = AppTheme.GridHeaderSoft;
         gridPartidas.ColumnHeadersDefaultCellStyle.ForeColor = AppTheme.TextDark;
-        gridPartidas.ColumnHeadersDefaultCellStyle.Font = AppTheme.Fonts.Table(FontStyle.Bold);
+        gridPartidas.ColumnHeadersDefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Bold);
         gridPartidas.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
 
-        gridPartidas.Font = AppTheme.Fonts.Table(FontStyle.Regular);
-        gridPartidas.DefaultCellStyle.Font = AppTheme.Fonts.Table(FontStyle.Regular);
-        gridPartidas.AlternatingRowsDefaultCellStyle.Font = AppTheme.Fonts.Table(FontStyle.Regular);
-        gridPartidas.RowTemplate.Height = AppTheme.Metrics.GridRowHeight;
-        gridPartidas.ColumnHeadersHeight = AppTheme.Metrics.GridHeaderHeight;
+        gridPartidas.Font = AppTheme.Fonts.Micro(FontStyle.Regular);
+        gridPartidas.DefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Regular);
+        gridPartidas.AlternatingRowsDefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Regular);
+        gridPartidas.RowTemplate.Height = 26;
+        gridPartidas.ColumnHeadersHeight = 28;
 
         AdjustPartidasColumnWidths();
 
         gridPartidas.Columns["Estado"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        gridPartidas.Columns["Estado"].DefaultCellStyle.Font = AppTheme.Fonts.Body(FontStyle.Bold);
+        gridPartidas.Columns["Estado"].DefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Bold);
         gridPartidas.Columns["Item"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
         gridPartidas.Columns["Unidad"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-
-        gridPartidas.Columns["MontoUf"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-        gridPartidas.Columns["MontoUf"].DefaultCellStyle.Font = AppTheme.Fonts.Monospace(AppTheme.FontTable, FontStyle.Regular);
-        gridPartidas.Columns["MontoUf"].ToolTipText = "Costo directo cubicado de la partida (UF)";
         AppTheme.ApplyGridHeaderTypography(gridPartidas);
 
         var data = services.Itemizado.FilterForCubicacion(Itemizado, filter, partidasItemFilter).ToList();
         var completion = cubicacionPresenter.GetCompletion(Itemizado, Cubicacion);
 
-        // Hist.: total UF cubicado por partida visible directamente en la lista.
-        var ufByItemId = Cubicacion
-            .Where(x => !string.IsNullOrWhiteSpace(x.ItemId) && !string.IsNullOrWhiteSpace(x.Codigo))
-            .GroupBy(x => x.ItemId, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.UfTotal), StringComparer.OrdinalIgnoreCase);
 
         var visibleData = data
             .Where(vm =>
@@ -95,16 +83,13 @@ public sealed partial class MainForm
 
             var state = completion.GetState(x.Id);
             var detail = completion.GetDetail(x.Id);
-            string ufText = !esTitulo && ufByItemId.TryGetValue(x.Id, out decimal uf) && uf != 0m
-                ? uf.ToString("N1", CultureInfo.CurrentCulture)
-                : "";
 
             string displayDesc = esTitulo
                 ? $"{(sectionCollapsed ? "▶" : "▼")}  {vm.DisplayDescription}"
                 : $"    {vm.DisplayDescription}";
             string displayItem = esTitulo ? x.Item : $"  {x.Item}";
 
-            int r = gridPartidas.Rows.Add(x.Id, FormatCompletionBadge(state, detail, esTitulo), displayItem, displayDesc, x.Unidad, ufText);
+            int r = gridPartidas.Rows.Add(x.Id, FormatCompletionBadge(state, detail, esTitulo), displayItem, displayDesc, x.Unidad);
             gridPartidas.Rows[r].Cells["Estado"].ToolTipText = FormatCompletionTooltip(state, detail, esTitulo);
             ApplyPartidaStatusCellStyle(gridPartidas.Rows[r].Cells["Estado"], state);
 
@@ -112,13 +97,13 @@ public sealed partial class MainForm
             {
                 gridPartidas.Rows[r].DefaultCellStyle.BackColor = AppTheme.GridHeaderSoft;
                 gridPartidas.Rows[r].DefaultCellStyle.ForeColor = AppTheme.Navy;
-                gridPartidas.Rows[r].DefaultCellStyle.Font = AppTheme.Fonts.Table(FontStyle.Bold);
+                gridPartidas.Rows[r].DefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Bold);
                 gridPartidas.Rows[r].DefaultCellStyle.SelectionBackColor = AppTheme.LightBlue;
                 gridPartidas.Rows[r].DefaultCellStyle.SelectionForeColor = AppTheme.Navy;
             }
             else
             {
-                gridPartidas.Rows[r].DefaultCellStyle.Font = AppTheme.Fonts.Table(FontStyle.Regular);
+                gridPartidas.Rows[r].DefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Regular);
                 gridPartidas.Rows[r].DefaultCellStyle.ForeColor = AppTheme.TextDark;
             }
         }
@@ -149,18 +134,16 @@ public sealed partial class MainForm
 
         // V2.8.7: Partidas del Itemizado fijo en 485 px.
         // Hist.: se agrega columna UF; se compactan ITEM/UD/CANT para que DESCRIPCIÓN respire.
-        int available = Math.Max(340, gridPartidas.ClientSize.Width - 6);
-        int statusW = 26;
-        int itemW = 38;
+        int available = Math.Max(300, gridPartidas.ClientSize.Width - 6);
+        int statusW = 32;
+        int itemW = 50;
         int udW = 30;
-        int ufW = 50;
-        int descW = Math.Max(120, available - statusW - itemW - udW - ufW - 8);
+        int descW = Math.Max(120, available - statusW - itemW - udW - 6);
 
         if (gridPartidas.Columns.Contains("Estado")) gridPartidas.Columns["Estado"].Width = statusW;
         gridPartidas.Columns["Item"].Width = itemW;
         gridPartidas.Columns["Descripcion"].Width = descW;
         gridPartidas.Columns["Unidad"].Width = udW;
-        if (gridPartidas.Columns.Contains("MontoUf")) gridPartidas.Columns["MontoUf"].Width = ufW;
     }
 
 
@@ -284,7 +267,7 @@ public sealed partial class MainForm
     private void ApplyPartidaStatusCellStyle(DataGridViewCell cell, PartidaCompletionState state)
     {
         cell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        cell.Style.Font = AppTheme.Fonts.Table(FontStyle.Bold);
+        cell.Style.Font = AppTheme.Fonts.Micro(FontStyle.Bold);
         cell.Style.BackColor = state switch
         {
             PartidaCompletionState.Completed => AppTheme.SuccessSoft,
