@@ -71,6 +71,9 @@ public sealed partial class MainForm
     private bool scGridEventsWired;
     private string? scLastSentHash;        // hash del resumen al momento del último envío
     private Button? btnEnviarSC;           // referencia para actualizar el badge
+    private readonly Stack<string> scUndoStack = new();
+    private System.Windows.Forms.Timer? scAutoSyncTimer;
+    private Label? lblScSyncStatus;        // indicador de sincronización automática
 
     // Configuración C.SC del proyecto (catálogos + reglas). Reseede de defaults si viene vacía
     // (proyectos antiguos o config a medio llenar) para que los combos nunca queden sin opciones.
@@ -92,6 +95,7 @@ public sealed partial class MainForm
             if (cfg.TiposCaja.Count == 0) cfg.TiposCaja.AddRange(def.TiposCaja);
             if (cfg.Sistemas.Count == 0) cfg.Sistemas.AddRange(def.Sistemas);
             if (cfg.Flexibles.Count == 0) cfg.Flexibles.AddRange(def.Flexibles);
+            if (cfg.Artefactos.Count == 0) cfg.Artefactos.AddRange(def.Artefactos);
             return cfg;
         }
     }
@@ -173,6 +177,20 @@ public sealed partial class MainForm
         btnEnviarSC = Tool("Enviar a presupuesto", AppTheme.Green, Color.White, 178, "Volcar el resumen de materiales a la partida C.SC del Itemizado", SendCubicacionSCToBudget);
         Sep();
         Tool("Exportar Excel", Color.White, AppTheme.Navy, 120, "Exportar el resumen de materiales C.SC a un archivo Excel", ExportarResumenSCExcel);
+
+        lblScSyncStatus = new Label
+        {
+            AutoSize = false,
+            Width = 160,
+            Height = 30,
+            Text = "",
+            Font = AppTheme.Fonts.Caption(),
+            ForeColor = AppTheme.Muted,
+            TextAlign = ContentAlignment.MiddleLeft,
+            BackColor = Color.Transparent,
+            Margin = AppTheme.Pad(10, 0, 0, 0)
+        };
+        bar.Controls.Add(lblScSyncStatus);
 
         root.Controls.Add(bar, 0, 0);
 
@@ -426,9 +444,9 @@ public sealed partial class MainForm
         return panel;
     }
 
-    // Catálogo combinado para la lista de artefactos del circuito.
-    private static string[] ScCatalogoArtefactos =>
-        ScInterruptores.Concat(ScEnchufes).Where(s => s.Length > 0).ToArray();
+    // Catálogo de artefactos del circuito: viene del config editable del proyecto.
+    private string[] ScCatalogoArtefactos =>
+        ScConfig.Artefactos.Where(s => s.Length > 0).ToArray();
 
     // Panel maestro-detalle: artefactos del circuito seleccionado, sin scroll horizontal en la grilla.
     private Panel BuildArtefactosDetailSC()
@@ -915,6 +933,11 @@ public sealed partial class MainForm
             gridCircuitosSC.Paint += DrawGroupBandsSC;
             gridCircuitosSC.Scroll += (_, _) => gridCircuitosSC.Invalidate();
             gridCircuitosSC.ColumnWidthChanged += (_, _) => gridCircuitosSC.Invalidate();
+            gridCircuitosSC.CellBeginEdit += (_, _) => PushScUndoSnapshot();
+            gridCircuitosSC.KeyDown += (_, e) =>
+            {
+                if (e.Control && e.KeyCode == Keys.Z) { UndoSC(); e.Handled = true; }
+            };
             scGridEventsWired = true;
         }
     }
@@ -1309,6 +1332,7 @@ public sealed partial class MainForm
         var totals = AggregateCubicacionSC();
         UpdateEnviarBadge(BuildScResumenHash(totals));
         RefreshResumenKpiSC(totals);
+        ScheduleScAutoSync();
 
         // Redibujo suspendido: reconstruye sin parpadear (un solo repintado al final).
         BeginSmoothUpdate(panelResumenSC);
@@ -1572,6 +1596,7 @@ public sealed partial class MainForm
         if (MessageBox.Show(this, $"¿Eliminar el tablero {cuadro.Nombre} y sus {cuadro.Circuitos.Count} circuitos?",
                 "Cubicación C.SC", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
             return;
+        PushScUndoSnapshot();
         CubicacionScData.RemoveAt(cubicacionScSelectedIndex);
         cubicacionScSelectedIndex = Math.Min(cubicacionScSelectedIndex, CubicacionScData.Count - 1);
         MarkProjectDirty("cubicacion");
@@ -1582,6 +1607,7 @@ public sealed partial class MainForm
     {
         var cuadro = CurrentCuadroSC;
         if (cuadro == null) { ShowToast("Cree primero un tablero", "Use + Tablero para crear el cuadro de carga.", ToastKind.Warning); return; }
+        PushScUndoSnapshot();
         int numero = cuadro.Circuitos.Count == 0 ? 1 : cuadro.Circuitos.Max(c => c.Numero) + 1;
         var nuevo = new CircuitoSCRow { Numero = numero };
         ApplySistemaToCircuito(nuevo, ScConfig.Sistemas.FirstOrDefault()?.Nombre ?? "");
@@ -1594,6 +1620,7 @@ public sealed partial class MainForm
     {
         var cuadro = CurrentCuadroSC;
         if (cuadro == null || gridCircuitosSC.CurrentRow == null) return;
+        PushScUndoSnapshot();
         string? id = gridCircuitosSC.CurrentRow.Tag as string;
         int removed = cuadro.Circuitos.RemoveAll(c => c.Id == id);
         if (removed > 0)
@@ -1773,6 +1800,7 @@ public sealed partial class MainForm
         var condTipos = new List<string>(cfg.TiposConductor);
         var condSec = new List<string>(cfg.SeccionesConductor);
         var cajas = new List<string>(cfg.TiposCaja);
+        var artefactos = new List<string>(cfg.Artefactos);
 
         using var dialog = new Form
         {
@@ -1850,9 +1878,11 @@ public sealed partial class MainForm
         var bodyGrid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, BackColor = ScGrayBg };
         bodyGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         bodyGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        bodyGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 30));
-        bodyGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 38));
-        bodyGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 32));
+        bodyGrid.RowCount = 4;
+        bodyGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 26));
+        bodyGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 34));
+        bodyGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 22));
+        bodyGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 18));
         body.Controls.Add(bodyGrid);
 
         Panel NewCard()
@@ -2075,12 +2105,26 @@ public sealed partial class MainForm
         flexInner.Controls.Add(gridFlex, 0, 1);
         cardFlex.Controls.Add(flexInner);
 
+        // Card: Artefactos (interruptores, enchufes, etc.)
+        var cardArt = NewCard();
+        var artInner = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = Color.Transparent };
+        artInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
+        artInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 16));
+        artInner.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        artInner.Controls.Add(SectionTitle("Artefactos"), 0, 0);
+        artInner.Controls.Add(SectionCaption("Interruptores, enchufes y otros artefactos disponibles en la grilla de circuitos"), 0, 1);
+        var flowArtefactos = ChipFlow();
+        artInner.Controls.Add(flowArtefactos, 0, 2);
+        cardArt.Controls.Add(artInner);
+
         bodyGrid.Controls.Add(cardTub, 0, 0);
         bodyGrid.Controls.Add(cardCond, 1, 0);
         bodyGrid.Controls.Add(cardSis, 0, 1);
         bodyGrid.SetColumnSpan(cardSis, 2);
         bodyGrid.Controls.Add(cardCaja, 0, 2);
         bodyGrid.Controls.Add(cardFlex, 1, 2);
+        bodyGrid.Controls.Add(cardArt, 0, 3);
+        bodyGrid.SetColumnSpan(cardArt, 2);
 
         void LoadGridsFrom(IEnumerable<SistemaSC> sistemas, IEnumerable<FlexibleMapSC> flexibles)
         {
@@ -2102,6 +2146,7 @@ public sealed partial class MainForm
             RenderChips(flowCondTipos, condTipos, ScTealBg, ScTealFg);
             RenderChips(flowCondSec, condSec, ScGrayBg, AppTheme.TextDark);
             RenderChips(flowCajas, cajas, ScGrayBg, AppTheme.TextDark);
+            RenderChips(flowArtefactos, artefactos, ScAmberBg, ScAmberFg);
         }
 
         RenderAllChips();
@@ -2124,6 +2169,7 @@ public sealed partial class MainForm
             condTipos = new List<string>(def.TiposConductor);
             condSec = new List<string>(def.SeccionesConductor);
             cajas = new List<string>(def.TiposCaja);
+            artefactos = new List<string>(def.Artefactos);
             RenderAllChips();
             LoadGridsFrom(def.Sistemas, def.Flexibles);
         };
@@ -2136,6 +2182,10 @@ public sealed partial class MainForm
         cfg.TiposConductor = condTipos.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         cfg.SeccionesConductor = condSec.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         cfg.TiposCaja = cajas.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        cfg.Artefactos = artefactos.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (cfg.Artefactos.Count == 0) cfg.Artefactos.AddRange(CubicacionScConfig.Default().Artefactos);
+        if (gridArtefactosSC.Columns["Art"] is DataGridViewComboBoxColumn colArtUpdate)
+            colArtUpdate.DataSource = ScCatalogoArtefactos.ToList();
 
         cfg.Sistemas = new List<SistemaSC>();
         foreach (DataGridViewRow r in gridSis.Rows)
@@ -2315,5 +2365,111 @@ public sealed partial class MainForm
 
         ShowToast("Resumen C.SC exportado", System.IO.Path.GetFileName(dlg.FileName), ToastKind.Success);
         try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dlg.FileName) { UseShellExecute = true }); } catch { }
+    }
+
+    // ---- Undo en C.SC ----
+
+    private void PushScUndoSnapshot()
+    {
+        try
+        {
+            string json = System.Text.Json.JsonSerializer.Serialize(CubicacionScData);
+            if (scUndoStack.Count > 0 && scUndoStack.Peek() == json) return;
+            scUndoStack.Push(json);
+            while (scUndoStack.Count > 40) { /* can't remove from bottom of Stack; use queue trick */ break; }
+        }
+        catch { }
+    }
+
+    private void UndoSC()
+    {
+        if (scUndoStack.Count == 0) return;
+        string json = scUndoStack.Pop();
+        try
+        {
+            var restored = System.Text.Json.JsonSerializer.Deserialize<List<CuadroCargaSCRow>>(json);
+            if (restored == null) return;
+            CubicacionScData.Clear();
+            CubicacionScData.AddRange(restored);
+            ReloadTablerosSCList();
+            ReloadCircuitosSCGrid();
+            RefreshResumenSC();
+            MarkProjectDirty("cubicacion");
+        }
+        catch { }
+    }
+
+    // ---- Sincronización automática C.SC → Presupuesto ----
+
+    private void ScheduleScAutoSync()
+    {
+        if (scAutoSyncTimer == null)
+        {
+            scAutoSyncTimer = new System.Windows.Forms.Timer { Interval = 2500 };
+            scAutoSyncTimer.Tick += (_, _) =>
+            {
+                scAutoSyncTimer.Stop();
+                AutoSyncCubicacionSCToBudget();
+            };
+        }
+        scAutoSyncTimer.Stop();
+        scAutoSyncTimer.Start();
+        SetScSyncStatus("⟳  Sincronizando…", AppTheme.Muted);
+    }
+
+    private void SetScSyncStatus(string text, System.Drawing.Color color)
+    {
+        if (lblScSyncStatus == null || lblScSyncStatus.IsDisposed) return;
+        lblScSyncStatus.Text = text;
+        lblScSyncStatus.ForeColor = color;
+    }
+
+    private void AutoSyncCubicacionSCToBudget()
+    {
+        var totals = AggregateCubicacionSC();
+        if (totals.Count == 0) { SetScSyncStatus("", AppTheme.Muted); return; }
+
+        const string partidaDesc = "CUBICACION SERVICIOS COMUNES (C.SC)";
+        var partida = projectSession.Itemizado.FirstOrDefault(i =>
+            string.Equals(i.Descripcion, partidaDesc, StringComparison.OrdinalIgnoreCase));
+        if (partida == null)
+        {
+            partida = new ItemizadoRow
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Item = "C.SC",
+                Descripcion = partidaDesc,
+                Unidad = "GL",
+                Cantidad = 1
+            };
+            projectSession.Itemizado.Add(partida);
+        }
+
+        projectSession.Cubicacion.RemoveAll(c => c.ItemId == partida.Id);
+
+        int codigoSeq = 1;
+        foreach (var kv in totals.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            var material = projectSession.Data.Materiales.FirstOrDefault(m =>
+                string.Equals(m.Descripcion, kv.Key, StringComparison.OrdinalIgnoreCase));
+            projectSession.Cubicacion.Add(new CubicacionRow
+            {
+                ItemId = partida.Id,
+                Tipo = "MAT",
+                Codigo = material?.Codigo ?? $"CSC-{codigoSeq:000}",
+                Descripcion = kv.Key,
+                Unidad = material?.Unidad is { Length: > 0 } u ? u : kv.Value.Unidad,
+                Cantidad = Math.Round(kv.Value.Cantidad, 2),
+                MatUf = material?.MatUf ?? 0m,
+                MoUf = material?.MoUf ?? 0m,
+                Area = "C.SC"
+            });
+            codigoSeq++;
+        }
+
+        scLastSentHash = BuildScResumenHash(totals);
+        UpdateEnviarBadge(scLastSentHash);
+        MarkProjectDirty("itemizado", "cubicacion");
+        SetScSyncStatus($"✓  Sincronizado {DateTime.Now:HH:mm}", AppTheme.Green);
     }
 }
