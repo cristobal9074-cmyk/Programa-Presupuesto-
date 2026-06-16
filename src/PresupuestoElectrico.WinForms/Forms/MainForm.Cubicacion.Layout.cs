@@ -92,12 +92,11 @@ public sealed partial class MainForm
             Dock = DockStyle.Fill,
             DropDownStyle = ComboBoxStyle.DropDownList,
             FlatStyle = FlatStyle.Flat,
-            BackColor = AppTheme.Panel,
+            BackColor = AppTheme.PanelSoft,
             ForeColor = AppTheme.Navy,
             Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-            Margin = AppTheme.Pad(0)
+            Margin = AppTheme.Pad(4, 0, 0, 0)
         };
-        ProfessionalUiStyles.ApplyComboInput(itemDrop);
 
         itemDrop.Items.Add("Todos");
         foreach (var it in Itemizado.Select(x => x.Item).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct())
@@ -153,13 +152,14 @@ public sealed partial class MainForm
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 5,
+            RowCount = 6,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0),
             Padding = AppTheme.Pad(0)
         };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));  // header
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));  // toolbar
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));  // barra de fórmulas
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));  // grilla
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));   // panel medicion (oculto)
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));  // footer
@@ -373,8 +373,8 @@ public sealed partial class MainForm
         actions.Controls.Add(txtCubicacionObservacion, 1, 0);
 
         // Menu overflow: acciones secundarias que antes saturaban la barra.
-        var overflow = ActionButton("Mas", Color.White, AppTheme.Navy, 50);
-        SetContextualToolTip(overflow, "Mas acciones de cubicacion");
+        var overflow = ActionButton("Más ▾", Color.White, AppTheme.Navy, 72);
+        SetContextualToolTip(overflow, "Repetir, Modo foco, Copiar zona, Crear zonas por pisos…");
         var overflowMenu = new ContextMenuStrip { Font = AppTheme.Fonts.Body() };
         overflowMenu.Items.Add("Circuitos", null, (_, _) => Navigate("CubicacionSC"));
         overflowMenu.Items.Add(new ToolStripSeparator());
@@ -476,7 +476,8 @@ public sealed partial class MainForm
         gridFixed.CellFormatting += CubicacionQoL_CellFormatting;
         gridFixed.CellToolTipTextNeeded += CubicacionQoL_CellToolTipTextNeeded;
 
-        layout.Controls.Add(gridFixed, 0, 2);
+        layout.Controls.Add(BuildCubicacionFormulaBar(), 0, 2);
+        layout.Controls.Add(gridFixed, 0, 3);
         InstallCubicacionCommentHandlers();
 
         // Hist.: fila de totales (sumas por zona) eliminada a pedido del usuario.
@@ -530,7 +531,7 @@ public sealed partial class MainForm
         footer.Controls.Add(lblKpiMo, 3, 0);
         footer.Controls.Add(lblKpiTotal, 4, 0);
 
-        layout.Controls.Add(footer, 0, 4);
+        layout.Controls.Add(footer, 0, 5);
 
         BuildMedicionPanel(layout);
         WireMedicionF4Key();

@@ -135,7 +135,7 @@ public sealed partial class MainForm
         inner.Controls.Add(footerPanel, 0, 2);
 
         cubicacionMedicionPanel.Controls.Add(inner);
-        parentLayout.Controls.Add(cubicacionMedicionPanel, 0, 3);
+        parentLayout.Controls.Add(cubicacionMedicionPanel, 0, 4);
     }
 
     private void ShowMedicionPanel(int gridRow, int zoneOffset)
@@ -154,14 +154,14 @@ public sealed partial class MainForm
 
         LoadMedicionRows();
 
-        cubicacionDetailLayout.RowStyles[3] = new RowStyle(SizeType.Absolute, 200);
+        cubicacionDetailLayout.RowStyles[4] = new RowStyle(SizeType.Absolute, 200);
         if (cubicacionMedicionPanel != null) cubicacionMedicionPanel.Visible = true;
     }
 
     private void HideMedicionPanel()
     {
         if (cubicacionDetailLayout == null) return;
-        cubicacionDetailLayout.RowStyles[3] = new RowStyle(SizeType.Absolute, 0);
+        cubicacionDetailLayout.RowStyles[4] = new RowStyle(SizeType.Absolute, 0);
         if (cubicacionMedicionPanel != null) cubicacionMedicionPanel.Visible = false;
         medicionZoneOffset = -1;
         medicionRowId = "";
