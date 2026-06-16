@@ -30,7 +30,7 @@ public sealed partial class MainForm
     // Opciones de tipo/estado como código (lo que se ve en la grilla) ↔ valor (lo que se guarda).
     // El código de una letra mantiene la grilla compacta; el valor completo conserva la lógica.
     private static readonly (string Code, string Name)[] ScTipoOptions = { ("A", "Alumbrado"), ("E", "Enchufe"), ("C", "Clima") };
-    private static readonly (string Code, string Name)[] ScEstadoOptions = { ("A", "Activo"), ("D", "Disponible") };
+    private static readonly (string Code, string Name)[] ScEstadoOptions = { ("A", "Activo"), ("R", "Reserva equipada"), ("D", "Disponible") };
 
     // Paleta del diseño C.SC (alineada con la propuesta HTML).
     private static readonly Color ScPurpleBg = Color.FromArgb(238, 237, 254);
@@ -69,6 +69,8 @@ public sealed partial class MainForm
     private List<CuadroCargaSCRow> CubicacionScData => projectSession.Data.CubicacionSC;
 
     private bool scGridEventsWired;
+    private string? scLastSentHash;        // hash del resumen al momento del último envío
+    private Button? btnEnviarSC;           // referencia para actualizar el badge
 
     // Configuración C.SC del proyecto (catálogos + reglas). Reseede de defaults si viene vacía
     // (proyectos antiguos o config a medio llenar) para que los combos nunca queden sin opciones.
@@ -168,7 +170,7 @@ public sealed partial class MainForm
         Tool("Quitar circuito", Color.White, AppTheme.Red, 126, "Eliminar el circuito seleccionado", RemoveCircuitoSC);
         Sep();
         Tool("Parámetros", Color.White, AppTheme.Navy, 108, "Catálogos y reglas de cálculo C.SC: tuberías, conductores, cajas, sistemas (n° conductores y merma) y tubería flexible por diámetro", ShowCubicacionScParamsDialog);
-        Tool("Enviar a presupuesto", AppTheme.Green, Color.White, 178, "Volcar el resumen de materiales a la partida C.SC del Itemizado", SendCubicacionSCToBudget);
+        btnEnviarSC = Tool("Enviar a presupuesto", AppTheme.Green, Color.White, 178, "Volcar el resumen de materiales a la partida C.SC del Itemizado", SendCubicacionSCToBudget);
 
         root.Controls.Add(bar, 0, 0);
 
@@ -1320,10 +1322,36 @@ public sealed partial class MainForm
         return ("CAJAS", 3, Color.FromArgb(230, 241, 251), Color.FromArgb(12, 68, 124), "▢");
     }
 
+    private string BuildScResumenHash(Dictionary<string, (decimal Cantidad, string Unidad)> totals)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var kv in totals.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+            sb.Append(kv.Key).Append('=').Append(kv.Value.Cantidad.ToString("0.##", CultureInfo.InvariantCulture)).Append(';');
+        return sb.ToString();
+    }
+
+    private void UpdateEnviarBadge(string currentHash)
+    {
+        if (btnEnviarSC == null || btnEnviarSC.IsDisposed) return;
+        bool hasChanges = scLastSentHash != null && !string.Equals(scLastSentHash, currentHash, StringComparison.Ordinal);
+        bool neverSent = scLastSentHash == null && currentHash.Length > 0;
+        if (hasChanges || neverSent)
+        {
+            btnEnviarSC.Text = "⚠ Enviar a presupuesto";
+            btnEnviarSC.BackColor = Color.FromArgb(200, 80, 10);
+        }
+        else
+        {
+            btnEnviarSC.Text = "Enviar a presupuesto";
+            btnEnviarSC.BackColor = AppTheme.Green;
+        }
+    }
+
     private void RefreshResumenSC()
     {
         if (panelResumenSC.IsDisposed) return;
         var totals = AggregateCubicacionSC();
+        UpdateEnviarBadge(BuildScResumenHash(totals));
         RefreshResumenKpiSC(totals);
 
         // Redibujo suspendido: reconstruye sin parpadear (un solo repintado al final).
@@ -1366,7 +1394,11 @@ public sealed partial class MainForm
             {
                 bool enCatalogo = catalogo.Contains(x.Key);
                 if (enCatalogo) vinculados++;
-                panelResumenSC.Controls.Add(BuildMaterialCardSC(x.Key, x.Value.Cantidad, x.Value.Unidad, catInfo.Fg, enCatalogo, cardWidth));
+                var mat = enCatalogo
+                    ? projectSession.Data.Materiales.FirstOrDefault(m =>
+                        string.Equals(m.Descripcion, x.Key, StringComparison.OrdinalIgnoreCase))
+                    : null;
+                panelResumenSC.Controls.Add(BuildMaterialCardSC(x.Key, x.Value.Cantidad, x.Value.Unidad, catInfo.Fg, enCatalogo, cardWidth, mat));
             }
         }
 
@@ -1421,7 +1453,7 @@ public sealed partial class MainForm
         return card;
     }
 
-    private Panel BuildMaterialCardSC(string nombre, decimal cantidad, string unidad, Color accent, bool conPrecio, int width)
+    private Panel BuildMaterialCardSC(string nombre, decimal cantidad, string unidad, Color accent, bool conPrecio, int width, MaterialRow? catalogEntry = null)
     {
         // Fila compacta de una línea: acento · nombre (ellipsis) · valor (derecha) · semáforo.
         var card = new Panel { Width = width, Height = 28, BackColor = Color.Transparent, Margin = AppTheme.Pad(0, 0, 0, 3) };
@@ -1464,9 +1496,18 @@ public sealed partial class MainForm
             else
                 using (var p = new Pen(dotColor, 1.6f)) e.Graphics.DrawEllipse(p, dot);
         };
-        resumenSCToolTip.SetToolTip(card, conPrecio
-            ? $"{nombre} · {valor} · con precio de catálogo"
-            : $"{nombre} · {valor} · sin precio en catálogo");
+        string tipText;
+        if (conPrecio && catalogEntry != null)
+        {
+            decimal ufUnit = catalogEntry.MatUf + catalogEntry.MoUf;
+            decimal ufTotal = ufUnit * cantidad;
+            tipText = $"{nombre}\n{valor}\nPrecio unit.: {FormatMoneyFromUf(ufUnit)}\nCosto total: {FormatMoneyFromUf(ufTotal)}";
+        }
+        else
+        {
+            tipText = $"{nombre} · {valor} · sin precio en catálogo";
+        }
+        resumenSCToolTip.SetToolTip(card, tipText);
         return card;
     }
 
@@ -2190,6 +2231,20 @@ public sealed partial class MainForm
             return;
         }
 
+        // Advertencia si hay circuitos con cajas pero sin flexibles configurados.
+        bool hayFlexiblesSinConfig = CubicacionScData
+            .SelectMany(t => t.Circuitos)
+            .Any(c => c.EsActivo && c.TotalCajas > 0 &&
+                      ScConfig.Flexibles.All(f => !string.Equals(f.Diametro, c.SeccionTuberia, StringComparison.OrdinalIgnoreCase)));
+        if (hayFlexiblesSinConfig)
+        {
+            var r = MessageBox.Show(
+                "Hay circuitos activos con cajas cuya tubería no tiene tubería flexible configurada en Parámetros.\n\nLa tubería flexible de esos circuitos no se incluirá en el envío.\n\n¿Continuar de todas formas?",
+                "Tubería flexible sin configurar",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (r != DialogResult.Yes) return;
+        }
+
         const string partidaDesc = "CUBICACION SERVICIOS COMUNES (C.SC)";
         var partida = projectSession.Itemizado.FirstOrDefault(i =>
             string.Equals(i.Descripcion, partidaDesc, StringComparison.OrdinalIgnoreCase));
@@ -2230,6 +2285,8 @@ public sealed partial class MainForm
             codigoSeq++;
         }
 
+        scLastSentHash = BuildScResumenHash(totals);
+        UpdateEnviarBadge(scLastSentHash);
         MarkProjectDirty("itemizado", "cubicacion");
         ShowToast(
             "Enviado a presupuesto",
