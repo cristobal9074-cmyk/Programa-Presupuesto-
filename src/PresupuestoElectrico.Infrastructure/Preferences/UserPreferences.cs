@@ -147,4 +147,11 @@ public sealed class UserPreferences
     // ── Panel izquierdo de cubicación ─────────────────────────────────────
     /// <summary>Ancho del panel de partidas en la vista Cubicación.</summary>
     public int CubicacionPanelWidth { get; set; } = 485;
+
+    // ── Banco de precios conectado ────────────────────────────────────────
+    /// <summary>
+    /// URLs de feeds de precios. Cada entrada apunta a un JSON con estructura
+    /// [{"codigo":"XXX","matUf":0.0,"moUf":0.0,"fecha":"2025-01-01"}].
+    /// </summary>
+    public List<string> PriceFeedUrls { get; set; } = new();
 }

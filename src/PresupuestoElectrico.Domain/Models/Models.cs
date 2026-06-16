@@ -245,6 +245,7 @@ public sealed class OfferPdfSettings
     public string LogoPath { get; set; } = "";
 
     public string OfferNumber { get; set; } = "";
+    public string RevisionTag { get; set; } = "Rev 0";
     public string OfferTitle { get; set; } = "PRESUPUESTO INSTALACIONES ELÉCTRICAS";
     public DateTime OfferDate { get; set; } = DateTime.Today;
     public string RecipientName { get; set; } = "Sr.";

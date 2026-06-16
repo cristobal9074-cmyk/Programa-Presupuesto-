@@ -44,7 +44,7 @@ public sealed partial class MainForm
         var top = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 9,
+            ColumnCount = 10,
             RowCount = 1,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0, 0, 0, 8)
@@ -57,6 +57,7 @@ public sealed partial class MainForm
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 98));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 98));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 85));
+        top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 145));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
         txtMaterialGridSearch = new SearchBox
@@ -86,6 +87,7 @@ public sealed partial class MainForm
         var save = ActionButton("Guardar", Color.White, AppTheme.Navy, 88);
         var del = ActionButton("Eliminar", AppTheme.Red, Color.White, 88);
         var clear = ActionButton("Vaciar", Color.White, AppTheme.Red, 75);
+        var syncBtn = ActionButton("Sincronizar precios ↓", AppTheme.Blue, Color.White, 140);
 
         plantillas.Click += (_, _) => Navigate("Plantillas");
         importar.Click += (_, _) => ImportMaterialesFromExcel();
@@ -94,6 +96,7 @@ public sealed partial class MainForm
         save.Click += (_, _) => SaveMaterialesFromGrid();
         del.Click += (_, _) => { PushUndoPoint("Eliminar material de lista de precios"); DeleteSelectedMaterialPrice(); };
         clear.Click += (_, _) => { PushUndoPoint("Vaciar lista de precios"); ClearMateriales(); };
+        syncBtn.Click += async (_, _) => await SyncPriceFeedAsync(syncBtn);
 
         top.Controls.Add(txtMaterialGridSearch, 0, 0);
         top.Controls.Add(plantillas, 1, 0);
@@ -103,6 +106,7 @@ public sealed partial class MainForm
         top.Controls.Add(save, 5, 0);
         top.Controls.Add(del, 6, 0);
         top.Controls.Add(clear, 7, 0);
+        top.Controls.Add(syncBtn, 8, 0);
         body.Controls.Add(top, 0, 0);
         body.Controls.Add(BuildMaterialAdvancedFilterBar(), 0, 1);
         body.Controls.Add(BuildMaterialPagerBar(), 0, 2);
@@ -1007,5 +1011,70 @@ public sealed partial class MainForm
             : "Catálogo de materiales actualizado en memoria.";
     }
 
+    private async System.Threading.Tasks.Task SyncPriceFeedAsync(Button btn)
+    {
+        var urls = _prefs.PriceFeedUrls ?? new();
+        if (urls.Count == 0)
+        {
+            MessageBox.Show(
+                "No hay URLs de precios configuradas.\n\nVe a Preferencias → URLs de precios e ingresa al menos una URL JSON.",
+                "Sin URLs configuradas", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
 
+        btn.Enabled = false;
+        btn.Text = "Sincronizando…";
+        status.Text = "Sincronizando banco de precios…";
+
+        int updated = 0;
+        int errors  = 0;
+
+        try
+        {
+            using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            foreach (string url in urls)
+            {
+                try
+                {
+                    string json = await http.GetStringAsync(url);
+                    var rows = System.Text.Json.JsonSerializer.Deserialize<List<PriceFeedRow>>(json,
+                        new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    if (rows == null) continue;
+
+                    PushUndoPoint("Sincronizar banco de precios");
+                    foreach (var row in rows)
+                    {
+                        if (string.IsNullOrWhiteSpace(row.Codigo)) continue;
+                        var mat = Materiales.FirstOrDefault(m =>
+                            string.Equals(m.Codigo, row.Codigo, StringComparison.OrdinalIgnoreCase));
+                        if (mat == null) continue;
+                        mat.MatUf = row.MatUf;
+                        mat.MoUf  = row.MoUf;
+                        updated++;
+                    }
+                }
+                catch
+                {
+                    errors++;
+                }
+            }
+        }
+        finally
+        {
+            btn.Enabled = true;
+            btn.Text    = "Sincronizar precios ↓";
+        }
+
+        if (updated > 0)
+        {
+            MarkProjectDirty("materiales");
+            LoadMaterialesGrid(materialGridFilter, resetPage: false);
+        }
+
+        status.Text = errors > 0
+            ? $"Sincronización completada con errores: {updated} precios actualizados, {errors} URLs fallidas."
+            : $"Precios actualizados: {updated} materiales sincronizados.";
+    }
+
+    private sealed record PriceFeedRow(string Codigo, decimal MatUf, decimal MoUf, string? Fecha);
 }

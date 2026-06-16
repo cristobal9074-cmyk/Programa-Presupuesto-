@@ -430,6 +430,20 @@ public sealed partial class MainForm
         var btnLetterhead = MakeDialogBtn("Editar membrete PDF / Excel", 210);
         btnLetterhead.Click += (_, _) => ShowLetterheadDialog();
 
+        // ── URLs banco de precios ─────────────────────────────────────────
+        var txtFeedUrls = new TextBox
+        {
+            Dock        = DockStyle.Fill,
+            Multiline   = true,
+            ScrollBars  = ScrollBars.Vertical,
+            Text        = string.Join(Environment.NewLine, _prefs.PriceFeedUrls ?? new()),
+            Font        = AppTheme.Fonts.Micro(),
+            ForeColor   = AppTheme.TextDark,
+            BackColor   = Color.White,
+            BorderStyle = BorderStyle.None,
+            Height      = 72,
+        };
+
         // ── Sidebar ───────────────────────────────────────────────────────
         var chkCompactSidebar = new CheckBox
         {
@@ -477,6 +491,11 @@ public sealed partial class MainForm
             ApplySidebarCompactMode();
 
             _prefs.FontSize = Font.Size;
+            _prefs.PriceFeedUrls = txtFeedUrls.Lines
+                .Select(l => l.Trim())
+                .Where(l => l.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
             UserPreferencesStore.Save(_prefs);
 
             status.Text = $"Preferencias guardadas · Fuente {Font.Size:N1} pt";
@@ -490,7 +509,8 @@ public sealed partial class MainForm
             .Multiline("Tema", themePanel, height: 56)
             .Row("Tema corporativo", corporatePanel)
             .Row("Membrete exportaciones", btnLetterhead)
-            .Row("Sidebar", chkCompactSidebar);
+            .Row("Sidebar", chkCompactSidebar)
+            .Multiline("URLs de precios (una por línea)", txtFeedUrls, height: 80);
         builder.FullWidth(btnPanel, height: 44);
 
         var table = builder.Build();

@@ -185,6 +185,7 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
         Info(ws, r++, "Cliente", ctx.ClientName);
         Info(ws, r++, "Ubicación", ctx.Location);
         Info(ws, r++, "N° oferta", Offer.OfferNumber);
+        Info(ws, r++, "Revisión", Offer.RevisionTag);
         Info(ws, r++, "Fecha oferta", Offer.OfferDate == default ? DateTime.Today : Offer.OfferDate);
         Info(ws, r++, "Plazo ejecución", string.IsNullOrWhiteSpace(Offer.ProjectDuration) ? "Por definir" : Offer.ProjectDuration);
         Info(ws, r++, "Validez oferta", $"{Offer.ValidityDays} días");
@@ -506,6 +507,7 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
         Info(ws, r++, "Cliente", ctx.ClientName);
         Info(ws, r++, "Fecha", Offer.OfferDate == default ? DateTime.Today : Offer.OfferDate);
         Info(ws, r++, "N° oferta", Offer.OfferNumber);
+        Info(ws, r++, "Revisión", Offer.RevisionTag);
         Info(ws, r++, "Monto neto UF", netAmountUf, UfFmt);
         Info(ws, r++, "Monto neto " + Currency, ToCurrency(netAmountUf), ProjectFmt);
         Info(ws, r++, "IVA", Offer.IncludeIvaNote ? "Se debe agregar IVA cuando corresponda" : "Según condiciones comerciales");

@@ -182,7 +182,7 @@ public sealed partial class MainForm
             }
 
             var tabPortada = new TabPage("Portada");
-            var portada = MakeTable(14);
+            var portada = MakeTable(15);
             tabPortada.Controls.Add(portada);
             tabs.TabPages.Add(tabPortada);
 
@@ -213,6 +213,7 @@ public sealed partial class MainForm
 
             var txtOfferTitle = Txt(working.OfferTitle, 120);
             var txtOfferNumber = Txt(working.OfferNumber, 80);
+            var txtRevisionTag = Txt(working.RevisionTag, 20);
             var dtOfferDate = new DateTimePicker { Dock = DockStyle.Fill, Value = working.OfferDate == default ? DateTime.Today : working.OfferDate, Format = DateTimePickerFormat.Long };
             var txtRecipient = Txt(working.RecipientName, 100);
             var txtRecipientCompany = Txt(working.RecipientCompany, 120);
@@ -233,10 +234,11 @@ public sealed partial class MainForm
             AddRow(portada, 6, "Logo", logoPanel);
             AddRow(portada, 7, "Título oferta", txtOfferTitle);
             AddRow(portada, 8, "N° oferta", txtOfferNumber);
-            AddRow(portada, 9, "Fecha", dtOfferDate);
-            AddRow(portada, 10, "Destinatario", txtRecipient);
-            AddRow(portada, 11, "Empresa cliente", txtRecipientCompany);
-            AddRow(portada, 12, "Referencia", txtReference);
+            AddRow(portada, 9, "Revisión", txtRevisionTag);
+            AddRow(portada, 10, "Fecha", dtOfferDate);
+            AddRow(portada, 11, "Destinatario", txtRecipient);
+            AddRow(portada, 12, "Empresa cliente", txtRecipientCompany);
+            AddRow(portada, 13, "Referencia", txtReference);
 
             var tabComercial = new TabPage("Comercial");
             var comercial = MakeTable(9);
@@ -420,6 +422,7 @@ public sealed partial class MainForm
                 working.LogoPath = txtLogo.Text.Trim();
                 working.OfferTitle = AppTextValidator.NormalizeText(txtOfferTitle.Text, "PRESUPUESTO INSTALACIONES ELÉCTRICAS", 120);
                 working.OfferNumber = AppTextValidator.NormalizeText(txtOfferNumber.Text, DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture), 80);
+                working.RevisionTag = AppTextValidator.NormalizeText(txtRevisionTag.Text, "Rev 0", 20);
                 working.OfferDate = dtOfferDate.Value.Date;
                 working.RecipientName = AppTextValidator.NormalizeText(txtRecipient.Text, "Sr.", 100);
                 working.RecipientCompany = AppTextValidator.NormalizeText(txtRecipientCompany.Text, "", 120);
