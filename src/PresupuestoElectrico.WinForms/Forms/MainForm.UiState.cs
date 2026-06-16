@@ -125,29 +125,6 @@ public sealed partial class MainForm
         set => cubicacionUiState.LblCubicacionPageInfo = value;
     }
 
-    private Button? btnCubicacionFirstPage
-    {
-        get => cubicacionUiState.BtnCubicacionFirstPage;
-        set => cubicacionUiState.BtnCubicacionFirstPage = value;
-    }
-
-    private Button? btnCubicacionPrevPage
-    {
-        get => cubicacionUiState.BtnCubicacionPrevPage;
-        set => cubicacionUiState.BtnCubicacionPrevPage = value;
-    }
-
-    private Button? btnCubicacionNextPage
-    {
-        get => cubicacionUiState.BtnCubicacionNextPage;
-        set => cubicacionUiState.BtnCubicacionNextPage = value;
-    }
-
-    private Button? btnCubicacionLastPage
-    {
-        get => cubicacionUiState.BtnCubicacionLastPage;
-        set => cubicacionUiState.BtnCubicacionLastPage = value;
-    }
 
     private ComboBox? cboCubicacionPageSize
     {

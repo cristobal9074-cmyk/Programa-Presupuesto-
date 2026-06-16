@@ -731,4 +731,174 @@ public sealed partial class MainForm
             ReportHandledException(ex, "Comparar versiones de presupuesto", showUser: true);
         }
     }
+
+    // ── Timeline de cambios por partida ──────────────────────────────────────
+
+    private sealed record FeatureComboItem(string Id, string Text)
+    {
+        public override string ToString() => Text;
+    }
+
+    private void ShowPartidaTimeline()
+    {
+        EnsureTimelineFromVersions();
+        var card = CleanCard("TIMELINE DE CAMBIOS POR PARTIDA", "Historial de cantidades, precios y delta de costo por partida individual");
+        workspace.Controls.Add(card);
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        card.Controls.Add(root);
+        root.BringToFront();
+        var filter = new ComboBox { Dock = DockStyle.Left, Width = 420, DropDownStyle = ComboBoxStyle.DropDownList, Font = AppTheme.Fonts.Body() };
+        filter.Items.Add("Todas las partidas");
+        foreach (var item in Itemizado.Where(x => !x.EsTitulo)) filter.Items.Add(new FeatureComboItem(item.Id, $"{item.Item} · {item.Descripcion}"));
+        filter.SelectedIndex = 0;
+        root.Controls.Add(filter, 0, 0);
+        var grid = BuildTimelineGrid(null);
+        root.Controls.Add(grid, 0, 1);
+        filter.SelectedIndexChanged += (_, _) =>
+        {
+            root.Controls.Remove(grid);
+            grid.Dispose();
+            string? id = filter.SelectedItem is FeatureComboItem ci ? ci.Id : null;
+            grid = BuildTimelineGrid(id);
+            root.Controls.Add(grid, 0, 1);
+        };
+    }
+
+    private DataGridView BuildTimelineGrid(string? itemId)
+    {
+        var grid = MakeGrid();
+        grid.Dock = DockStyle.Fill;
+        grid.ReadOnly = true;
+        grid.Columns.Add("Fecha", "FECHA");
+        grid.Columns.Add("Item", "ITEM");
+        grid.Columns.Add("Usuario", "USUARIO");
+        grid.Columns.Add("Campo", "CAMPO");
+        grid.Columns.Add("Anterior", "ANTES");
+        grid.Columns.Add("Nuevo", "DESPUÉS");
+        grid.Columns.Add("Delta", "DELTA UF");
+        var itemMap = Itemizado.ToDictionary(x => x.Id, x => x, StringComparer.OrdinalIgnoreCase);
+        foreach (var row in PartidaTimeline.Where(x => string.IsNullOrWhiteSpace(itemId) || string.Equals(x.ItemId, itemId, StringComparison.OrdinalIgnoreCase)).OrderByDescending(x => x.Fecha).Take(500))
+        {
+            itemMap.TryGetValue(row.ItemId, out var item);
+            int idx = grid.Rows.Add(row.Fecha.ToString("dd/MM/yyyy HH:mm"), item?.Item ?? "", row.Usuario, row.Campo, row.ValorAnterior, row.ValorNuevo, row.DeltaCostoUf.ToString("+0.000;-0.000;0.000"));
+            if (row.DeltaCostoUf > 0) grid.Rows[idx].DefaultCellStyle.BackColor = Color.FromArgb(255, 248, 225);
+            if (row.DeltaCostoUf < 0) grid.Rows[idx].DefaultCellStyle.BackColor = Color.FromArgb(232, 245, 233);
+        }
+        return grid;
+    }
+
+    private void EnsureTimelineFromVersions()
+    {
+        if (PartidaTimeline.Any(x => x.Origen == "Versiones")) return;
+        if (BudgetVersions.Count < 2) return;
+        var ordered = BudgetVersions.OrderBy(x => x.FechaCreacion).ToList();
+        for (int i = 1; i < ordered.Count; i++)
+        {
+            var prev = ordered[i - 1];
+            var curr = ordered[i];
+            var prevByItem = (prev.Snapshot?.Cubicacion ?? new List<CubicacionRow>()).GroupBy(x => x.ItemId).ToDictionary(g => g.Key ?? "", g => g.Sum(x => x.UfTotal), StringComparer.OrdinalIgnoreCase);
+            var currByItem = (curr.Snapshot?.Cubicacion ?? new List<CubicacionRow>()).GroupBy(x => x.ItemId).ToDictionary(g => g.Key ?? "", g => g.Sum(x => x.UfTotal), StringComparer.OrdinalIgnoreCase);
+            foreach (string id in prevByItem.Keys.Union(currByItem.Keys, StringComparer.OrdinalIgnoreCase).Where(x => !string.IsNullOrWhiteSpace(x)))
+            {
+                decimal old = prevByItem.TryGetValue(id, out var o) ? o : 0m;
+                decimal neu = currByItem.TryGetValue(id, out var n) ? n : 0m;
+                if (old == neu) continue;
+                PartidaTimeline.Add(new PartidaChangeTimelineRow
+                {
+                    ItemId = id,
+                    Fecha = curr.FechaCreacion,
+                    Usuario = string.IsNullOrWhiteSpace(curr.CreadoPor) ? UserDisplayName() : curr.CreadoPor,
+                    Campo = "Costo versión",
+                    ValorAnterior = FormatUf(old),
+                    ValorNuevo = FormatUf(neu),
+                    DeltaCostoUf = neu - old,
+                    Origen = "Versiones"
+                });
+            }
+        }
+    }
+
+    // ── Comparador visual de versiones ───────────────────────────────────────
+
+    private void ShowVisualVersionDiff()
+    {
+        var card = CleanCard("COMPARADOR DE VERSIONES VISUAL", "Diff lado a lado entre dos versiones: agregadas, eliminadas y modificadas por color");
+        workspace.Controls.Add(card);
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        card.Controls.Add(root); root.BringToFront();
+        var selectors = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, BackColor = Color.White };
+        var a = new ComboBox { Width = 260, DropDownStyle = ComboBoxStyle.DropDownList, Font = AppTheme.Fonts.Body() };
+        var b = new ComboBox { Width = 260, DropDownStyle = ComboBoxStyle.DropDownList, Font = AppTheme.Fonts.Body() };
+        foreach (var v in BudgetVersions.OrderBy(x => x.FechaCreacion)) { a.Items.Add(new FeatureComboItem(v.Id, v.Codigo + " · " + v.Nombre)); b.Items.Add(new FeatureComboItem(v.Id, v.Codigo + " · " + v.Nombre)); }
+        if (a.Items.Count > 0) a.SelectedIndex = 0;
+        if (b.Items.Count > 1) b.SelectedIndex = 1; else if (b.Items.Count > 0) b.SelectedIndex = 0;
+        var refresh = ActionButton("Comparar", AppTheme.Navy, Color.White, 110);
+        selectors.Controls.Add(new Label { Text = "Versión A", Width = 70, TextAlign = ContentAlignment.MiddleLeft, Font = AppTheme.Fonts.Body(), ForeColor = AppTheme.Muted });
+        selectors.Controls.Add(a);
+        selectors.Controls.Add(new Label { Text = "Versión B", Width = 70, TextAlign = ContentAlignment.MiddleLeft, Font = AppTheme.Fonts.Body(), ForeColor = AppTheme.Muted });
+        selectors.Controls.Add(b);
+        selectors.Controls.Add(refresh);
+        root.Controls.Add(selectors, 0, 0);
+        root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Verde = agregado · Rojo = eliminado · Amarillo = modificado", Font = AppTheme.Fonts.Caption(), ForeColor = AppTheme.Muted, BackColor = Color.White }, 0, 1);
+        var grid = BuildVisualDiffGrid(SelectedVersion(a), SelectedVersion(b));
+        root.Controls.Add(grid, 0, 2);
+        refresh.Click += (_, _) =>
+        {
+            root.Controls.Remove(grid);
+            grid.Dispose();
+            grid = BuildVisualDiffGrid(SelectedVersion(a), SelectedVersion(b));
+            root.Controls.Add(grid, 0, 2);
+        };
+    }
+
+    private BudgetVersionRow? SelectedVersion(ComboBox box)
+        => box.SelectedItem is FeatureComboItem ci ? BudgetVersions.FirstOrDefault(x => x.Id == ci.Id) : null;
+
+    private DataGridView BuildVisualDiffGrid(BudgetVersionRow? va, BudgetVersionRow? vb)
+    {
+        var grid = MakeGrid();
+        grid.Dock = DockStyle.Fill;
+        grid.ReadOnly = true;
+        grid.Columns.Add("Estado", "ESTADO");
+        grid.Columns.Add("Item", "ITEM");
+        grid.Columns.Add("Descripcion", "DESCRIPCIÓN");
+        grid.Columns.Add("A", "VERSIÓN A UF");
+        grid.Columns.Add("B", "VERSIÓN B UF");
+        grid.Columns.Add("Delta", "DELTA UF");
+        if (va == null || vb == null)
+        {
+            grid.Rows.Add("Sin datos", "", "Necesitas al menos dos versiones guardadas.", "", "", "");
+            return grid;
+        }
+        var aRows = VersionTotalsByItem(va);
+        var bRows = VersionTotalsByItem(vb);
+        var itemMap = Itemizado.ToDictionary(x => x.Id, x => x, StringComparer.OrdinalIgnoreCase);
+        foreach (string id in aRows.Keys.Union(bRows.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(x => x))
+        {
+            decimal old = aRows.TryGetValue(id, out var o) ? o : 0m;
+            decimal neu = bRows.TryGetValue(id, out var n) ? n : 0m;
+            string estado = old == 0m && neu > 0m ? "Agregado" : old > 0m && neu == 0m ? "Eliminado" : old != neu ? "Modificado" : "Sin cambio";
+            if (estado == "Sin cambio") continue;
+            itemMap.TryGetValue(id, out var item);
+            int idx = grid.Rows.Add(estado, item?.Item ?? "", item?.Descripcion ?? id, old.ToString("N3"), neu.ToString("N3"), (neu - old).ToString("+0.000;-0.000;0.000"));
+            grid.Rows[idx].DefaultCellStyle.BackColor = estado switch
+            {
+                "Agregado" => Color.FromArgb(232, 245, 233),
+                "Eliminado" => Color.FromArgb(255, 235, 238),
+                _ => Color.FromArgb(255, 248, 225)
+            };
+        }
+        return grid;
+    }
+
+    private Dictionary<string, decimal> VersionTotalsByItem(BudgetVersionRow version)
+        => (version.Snapshot?.Cubicacion ?? new List<CubicacionRow>())
+            .GroupBy(x => x.ItemId ?? "")
+            .Where(g => !string.IsNullOrWhiteSpace(g.Key))
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.UfTotal), StringComparer.OrdinalIgnoreCase);
 }

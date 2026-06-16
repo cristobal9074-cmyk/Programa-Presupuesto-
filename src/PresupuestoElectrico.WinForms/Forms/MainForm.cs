@@ -127,7 +127,12 @@ public sealed partial class MainForm : Form
     public MainForm(AppServices? services)
     {
         this.services = services ?? AppServices.CreateDefault();
-        InitializePresenters();
+        budgetPresenter = new BudgetPresenter(this.services, projectSession);
+        dashboardPresenter = new DashboardPresenter(this.services, projectSession);
+        cubicacionPresenter = new CubicacionPresenter(this.services, projectSession);
+        apuPresenter = new ApuPresenter(this.services, projectSession);
+        exportPresenter = new ExportPresenter(this.services, projectSession);
+        navigationPresenter = new NavigationPresenter(navigationService);
         InitializePageRenderers();
         InstallProjectSessionSubscriptions();
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -220,6 +225,8 @@ public sealed partial class MainForm : Form
         offerPdfSettings = new OfferPdfSettings();
         activeBudgetVersionId = "";
         qtyHeadersByItem.Clear();
+        ZonasProyecto.Clear();
+        Mediciones.Clear();
         ClearCalculadoraMemory();
         InvalidateMaterialSearchIndex();
     }

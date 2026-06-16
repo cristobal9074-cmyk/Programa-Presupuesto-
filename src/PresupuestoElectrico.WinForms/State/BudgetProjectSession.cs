@@ -288,6 +288,7 @@ public sealed class BudgetProjectSession
                 break;
             case ProjectSessionChangeKind.Cubicacion:
             case ProjectSessionChangeKind.QtyHeaders:
+            case ProjectSessionChangeKind.Zonas:
                 CubicacionChanged?.Invoke(this, args);
                 break;
             case ProjectSessionChangeKind.Apu:

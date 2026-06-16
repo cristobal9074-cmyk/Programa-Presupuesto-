@@ -660,4 +660,127 @@ public sealed partial class MainForm
         });
     }
 
+    // ── Alertas proactivas configurables ─────────────────────────────────────
+
+    private void ShowProactiveAlertsConfig()
+    {
+        EnsureDefaultProactiveAlertRules();
+        var card = CleanCard("ALERTAS PROACTIVAS CONFIGURABLES", "Define umbrales propios para costo, variación y partidas pendientes de APU");
+        workspace.Controls.Add(card);
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        card.Controls.Add(root);
+        root.BringToFront();
+        root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Ejemplos: costo > X UF, varianza > X%, más de N partidas sin APU.", Font = AppTheme.Fonts.Body(), ForeColor = AppTheme.Muted, BackColor = Color.White }, 0, 0);
+        var grid = MakeGrid();
+        grid.Dock = DockStyle.Fill;
+        grid.Columns.Add("Id", "ID");
+        grid.Columns.Add("Activa", "ACTIVA");
+        grid.Columns.Add("Nombre", "NOMBRE");
+        grid.Columns.Add("Tipo", "TIPO");
+        grid.Columns.Add("Umbral", "UMBRAL");
+        grid.Columns.Add("Severidad", "SEVERIDAD");
+        grid.Columns.Add("Mensaje", "MENSAJE");
+        grid.Columns["Id"].Visible = false;
+        foreach (var rule in ProactiveAlertRules)
+            grid.Rows.Add(rule.Id, rule.Activa ? "Sí" : "No", rule.Nombre, rule.Tipo, rule.Umbral.ToString("N2"), rule.Severidad, rule.Mensaje);
+        root.Controls.Add(grid, 0, 1);
+        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White };
+        var save = ActionButton("Guardar reglas", AppTheme.Navy, Color.White, 140);
+        var eval = ActionButton("Evaluar ahora", Color.White, AppTheme.Navy, 130);
+        save.Click += (_, _) =>
+        {
+            SaveProactiveRulesFromGrid(grid);
+            UserPreferencesStore.Save(_prefs);
+            MarkProjectDirty("project_info");
+            MessageBox.Show("Reglas guardadas.", "Alertas", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        };
+        eval.Click += (_, _) => ShowProactiveAlertResults();
+        footer.Controls.Add(save);
+        footer.Controls.Add(eval);
+        root.Controls.Add(footer, 0, 2);
+    }
+
+    private void EnsureDefaultProactiveAlertRules()
+    {
+        if (ProactiveAlertRules.Count > 0) return;
+        ProactiveAlertRules.Add(new ProactiveAlertRuleRow { Nombre = "Costo total supera umbral", Tipo = "CostoTotalUf", Umbral = _prefs.BudgetTotalAlertUf, Severidad = "Crítica", Mensaje = "El presupuesto supera el monto máximo definido." });
+        ProactiveAlertRules.Add(new ProactiveAlertRuleRow { Nombre = "Varianza sobre base", Tipo = "VariacionPct", Umbral = _prefs.BudgetVarianceAlertThresholdPct <= 0m ? 8m : _prefs.BudgetVarianceAlertThresholdPct, Severidad = "Advertencia", Mensaje = "La desviación contra el presupuesto base supera el umbral." });
+        ProactiveAlertRules.Add(new ProactiveAlertRuleRow { Nombre = "Partidas sin APU", Tipo = "PartidasSinApu", Umbral = _prefs.PartidasSinApuAlertThreshold <= 0 ? 3 : _prefs.PartidasSinApuAlertThreshold, Severidad = "Advertencia", Mensaje = "Hay demasiadas partidas sin análisis de precio unitario." });
+        ProactiveAlertRules.Add(new ProactiveAlertRuleRow { Nombre = "Precios vencidos", Tipo = "PrecioVencido", Umbral = ProjectInfo.PriceExpiryCriticalDays <= 0 ? 180 : ProjectInfo.PriceExpiryCriticalDays, Severidad = "Advertencia", Mensaje = "Hay materiales con precio vencido que deben actualizarse antes de ofertar." });
+    }
+
+    private void SaveProactiveRulesFromGrid(DataGridView grid)
+    {
+        ProactiveAlertRules.Clear();
+        foreach (DataGridViewRow row in grid.Rows)
+        {
+            if (row.IsNewRow) continue;
+            string name = Convert.ToString(row.Cells["Nombre"].Value) ?? "";
+            if (string.IsNullOrWhiteSpace(name)) continue;
+            ProactiveAlertRules.Add(new ProactiveAlertRuleRow
+            {
+                Id = Convert.ToString(row.Cells["Id"].Value) ?? Guid.NewGuid().ToString("N"),
+                Activa = !string.Equals(Convert.ToString(row.Cells["Activa"].Value), "No", StringComparison.OrdinalIgnoreCase),
+                Nombre = name.Trim(),
+                Tipo = Convert.ToString(row.Cells["Tipo"].Value) ?? "CostoTotalUf",
+                Umbral = ParseDecimal(Convert.ToString(row.Cells["Umbral"].Value) ?? "0"),
+                Severidad = Convert.ToString(row.Cells["Severidad"].Value) ?? "Advertencia",
+                Mensaje = Convert.ToString(row.Cells["Mensaje"].Value) ?? ""
+            });
+        }
+        var costRule = ProactiveAlertRules.FirstOrDefault(x => x.Tipo == "CostoTotalUf");
+        var varRule = ProactiveAlertRules.FirstOrDefault(x => x.Tipo == "VariacionPct");
+        var apuRule = ProactiveAlertRules.FirstOrDefault(x => x.Tipo == "PartidasSinApu");
+        if (costRule != null) _prefs.BudgetTotalAlertUf = costRule.Umbral;
+        if (varRule != null) _prefs.BudgetVarianceAlertThresholdPct = varRule.Umbral;
+        if (apuRule != null) _prefs.PartidasSinApuAlertThreshold = (int)Math.Round(apuRule.Umbral);
+    }
+
+    private void ShowProactiveAlertResults()
+    {
+        var alerts = EvaluateProactiveAlerts();
+        MessageBox.Show(alerts.Count == 0 ? "Sin alertas activas." : string.Join(Environment.NewLine, alerts.Select(x => "• " + x)), "Alertas proactivas", MessageBoxButtons.OK, alerts.Count == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+    }
+
+    private List<string> EvaluateProactiveAlerts()
+    {
+        EnsureDefaultProactiveAlertRules();
+        var alerts = new List<string>();
+        var cost = GetFullCostBreakdown();
+        var variance = AnalyzeVariance();
+        int partidasSinApu = Itemizado.Count(i => !i.EsTitulo && !Apus.Any(a => string.Equals(a.ItemId, i.Id, StringComparison.OrdinalIgnoreCase)));
+        foreach (var rule in ProactiveAlertRules.Where(x => x.Activa))
+        {
+            bool hit = rule.Tipo switch
+            {
+                "CostoTotalUf" => rule.Umbral > 0m && cost.TotalVentaUf >= rule.Umbral,
+                "VariacionPct" => Math.Abs(variance.DeltaActualVsBasePct) >= rule.Umbral,
+                "PartidasSinApu" => partidasSinApu > rule.Umbral,
+                "MaterialesSinPrecio" => Materiales.Count(x => x.MatUf <= 0m && x.MoUf <= 0m) > rule.Umbral,
+                "PrecioVencido" => Materiales.Count(x => x.PrecioAntiguedadDias >= (rule.Umbral <= 0m ? 180m : rule.Umbral)) > 0,
+                _ => false
+            };
+            if (hit) alerts.Add($"{rule.Severidad}: {rule.Nombre} — {rule.Mensaje}");
+        }
+        return alerts;
+    }
+
+    // ── Acciones del command palette ─────────────────────────────────────────
+
+    private void AddElectricalPartidaFromCommandPalette()
+    {
+        PushUndoPoint("Nueva partida eléctrica desde Command Palette");
+        AddItemizadoBelow("Nueva partida eléctrica", "GL");
+        MarkProjectDirty("itemizado");
+        Navigate("Itemizado");
+    }
+
+    private void ChangeBudgetStatusFromCommandPalette(string statusName)
+    {
+        SetBudgetWorkflowStatus(statusName, markDirty: true, addHistory: true, note: "Command Palette");
+        status.Text = "Estado cambiado desde Command Palette: " + statusName;
+    }
 }

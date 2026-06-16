@@ -396,10 +396,6 @@ public sealed partial class MainForm
 
         // Grilla unificada: identidad congelada, zonas y costos.
         // Los botones de paginacion legacy ya no existen: el modo virtual muestra todo con scroll.
-        btnCubicacionFirstPage = null;
-        btnCubicacionPrevPage = null;
-        btnCubicacionNextPage = null;
-        btnCubicacionLastPage = null;
         cboCubicacionPageSize = null;
 
         gridFixed = MakeCubicacionGrid();

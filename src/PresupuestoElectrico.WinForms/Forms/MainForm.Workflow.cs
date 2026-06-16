@@ -87,4 +87,122 @@ public sealed partial class MainForm
         panel.Controls.Add(btn);
         return panel;
     }
+
+    // ── Kanban de workflow ───────────────────────────────────────────────────
+
+    private void ShowWorkflowKanban()
+    {
+        EnsureDefaultPartidaWorkflow();
+        var card = CleanCard("KANBAN DEL WORKFLOW", "Arrastra partidas entre Borrador / En revisión / Aprobado para cambiar el estado operativo");
+        workspace.Controls.Add(card);
+        var board = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
+        for (int i = 0; i < 3; i++) board.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333F));
+        card.Controls.Add(board);
+        board.BringToFront();
+        board.Controls.Add(BuildKanbanColumn(WorkflowDraft), 0, 0);
+        board.Controls.Add(BuildKanbanColumn(WorkflowReview), 1, 0);
+        board.Controls.Add(BuildKanbanColumn(WorkflowApproved), 2, 0);
+    }
+
+    private Control BuildKanbanColumn(string estado)
+    {
+        var root = new SmoothPanel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(248, 250, 253), Margin = AppTheme.Pad(AppTheme.SpaceSM), Padding = AppTheme.Pad(10) };
+        root.Paint += (_, e) => DrawBorder(root, e.Graphics);
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = root.BackColor };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.Controls.Add(layout);
+        int count = PartidaWorkflow.Count(x => WorkflowEquals(x.Estado, estado));
+        layout.Controls.Add(new Label { Dock = DockStyle.Fill, Text = $"{estado.ToUpperInvariant()}  ·  {count}", Font = AppTheme.Fonts.Body(FontStyle.Bold), ForeColor = WorkflowColor(estado), BackColor = root.BackColor, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
+        var list = new ListBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = Color.White, Font = AppTheme.Fonts.Table(), IntegralHeight = false, AllowDrop = true, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 54, Tag = estado };
+        list.DrawItem += DrawKanbanItem;
+        list.MouseDown += (s, e) => { if (list.SelectedItem is KanbanItem k) list.DoDragDrop(k.ItemId, DragDropEffects.Move); };
+        list.DragEnter += (_, e) => { if (e.Data?.GetDataPresent(typeof(string)) == true) e.Effect = DragDropEffects.Move; };
+        list.DragDrop += (_, e) =>
+        {
+            string id = Convert.ToString(e.Data?.GetData(typeof(string))) ?? "";
+            if (string.IsNullOrWhiteSpace(id)) return;
+            SetPartidaWorkflowState(id, estado, "Kanban");
+            ShowWorkflowKanban();
+        };
+        foreach (var item in Itemizado.Where(x => !x.EsTitulo))
+        {
+            var wf = PartidaWorkflow.FirstOrDefault(x => string.Equals(x.ItemId, item.Id, StringComparison.OrdinalIgnoreCase));
+            if (wf == null || !WorkflowEquals(wf.Estado, estado)) continue;
+            list.Items.Add(new KanbanItem(item.Id, item.Item, item.Descripcion, item.Unidad, wf.Responsable));
+        }
+        layout.Controls.Add(list, 0, 1);
+        return root;
+    }
+
+    private sealed record KanbanItem(string ItemId, string Item, string Descripcion, string Unidad, string Responsable)
+    {
+        public override string ToString() => $"{Item} · {Descripcion}";
+    }
+
+    private void DrawKanbanItem(object? sender, DrawItemEventArgs e)
+    {
+        if (sender is not ListBox list || e.Index < 0 || e.Index >= list.Items.Count) return;
+        var item = (KanbanItem)list.Items[e.Index];
+        bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+        using var b = new SolidBrush(selected ? Color.FromArgb(229, 241, 255) : Color.White);
+        e.Graphics.FillRectangle(b, e.Bounds);
+        var title = new Rectangle(e.Bounds.Left + 10, e.Bounds.Top + 6, e.Bounds.Width - 20, 18);
+        var desc = new Rectangle(e.Bounds.Left + 10, e.Bounds.Top + 25, e.Bounds.Width - 20, 18);
+        TextRenderer.DrawText(e.Graphics, $"{item.Item} · {item.Unidad}", AppTheme.Fonts.Table(FontStyle.Bold), title, AppTheme.TextDark, TextFormatFlags.EndEllipsis);
+        TextRenderer.DrawText(e.Graphics, item.Descripcion, AppTheme.Fonts.Caption(), desc, AppTheme.Muted, TextFormatFlags.EndEllipsis);
+    }
+
+    private void EnsureDefaultPartidaWorkflow()
+    {
+        foreach (var item in Itemizado.Where(x => !x.EsTitulo))
+        {
+            if (PartidaWorkflow.Any(x => string.Equals(x.ItemId, item.Id, StringComparison.OrdinalIgnoreCase))) continue;
+            PartidaWorkflow.Add(new PartidaWorkflowRow { ItemId = item.Id, Estado = WorkflowDraft, Responsable = UserDisplayName(), FechaCambio = DateTime.Now });
+        }
+        PartidaWorkflow.RemoveAll(x => !Itemizado.Any(i => string.Equals(i.Id, x.ItemId, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private bool WorkflowEquals(string a, string b) => string.Equals(NormalizePartidaWorkflow(a), NormalizePartidaWorkflow(b), StringComparison.OrdinalIgnoreCase);
+
+    private string NormalizePartidaWorkflow(string? estado)
+    {
+        string s = (estado ?? "").Trim().ToLowerInvariant();
+        if (s.Contains("apro")) return WorkflowApproved;
+        if (s.Contains("revi")) return WorkflowReview;
+        return WorkflowDraft;
+    }
+
+    private Color WorkflowColor(string estado)
+    {
+        estado = NormalizePartidaWorkflow(estado);
+        if (estado == WorkflowApproved) return AppTheme.Green;
+        if (estado == WorkflowReview) return AppTheme.Orange;
+        return AppTheme.Blue;
+    }
+
+    private void SetPartidaWorkflowState(string itemId, string estado, string origin)
+    {
+        EnsureDefaultPartidaWorkflow();
+        var wf = PartidaWorkflow.FirstOrDefault(x => string.Equals(x.ItemId, itemId, StringComparison.OrdinalIgnoreCase));
+        if (wf == null) return;
+        string previous = wf.Estado;
+        string next = NormalizePartidaWorkflow(estado);
+        if (WorkflowEquals(previous, next)) return;
+        wf.Estado = next;
+        wf.Responsable = UserDisplayName();
+        wf.FechaCambio = DateTime.Now;
+        PartidaTimeline.Add(new PartidaChangeTimelineRow
+        {
+            ItemId = itemId,
+            Fecha = DateTime.Now,
+            Usuario = UserDisplayName(),
+            Campo = "Workflow",
+            ValorAnterior = previous,
+            ValorNuevo = next,
+            DeltaCostoUf = 0m,
+            Origen = origin
+        });
+        MarkProjectDirty("project_info");
+    }
 }

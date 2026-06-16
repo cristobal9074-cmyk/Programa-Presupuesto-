@@ -29,6 +29,7 @@ public static class SQLiteSchemaMigrator
         new(13, "Índices profesionales adicionales de cubicación y catálogo", Migration013_ProfessionalSearchIndexes),
         new(14, "Tablas propias para las 11 colecciones embebidas en ProjectInfoRow", Migration014_SeparateCollections),
         new(15, "Eliminar tablas de features sin uso real (workspace_layouts, partida_schedules, cubicacion_attachments, offer_digital_signatures)", Migration015_DropUnusedCollections),
+        new(16, "Zonas de proyecto y libro de medición por celda", Migration016_ZonasYMediciones),
     };
 
     public static void MigrateToLatest(SqliteConnection connection)
@@ -520,6 +521,31 @@ public static class SQLiteSchemaMigrator
             DROP TABLE IF EXISTS partida_schedules;
             DROP TABLE IF EXISTS cubicacion_attachments;
             DROP TABLE IF EXISTS offer_digital_signatures;
+            """);
+    }
+
+    private static void Migration016_ZonasYMediciones(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        Execute(connection, transaction, """
+            CREATE TABLE IF NOT EXISTS zonas (
+                id          TEXT NOT NULL PRIMARY KEY,
+                sort_order  INTEGER NOT NULL DEFAULT 0,
+                json        TEXT NOT NULL,
+                updated_at  TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS mediciones (
+                id              TEXT NOT NULL PRIMARY KEY,
+                item_id         TEXT NOT NULL DEFAULT '',
+                cubicacion_row_id TEXT NOT NULL DEFAULT '',
+                zona_offset     INTEGER NOT NULL DEFAULT -1,
+                sort_order      INTEGER NOT NULL DEFAULT 0,
+                json            TEXT NOT NULL,
+                updated_at      TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_mediciones_item_id ON mediciones(item_id);
+            CREATE INDEX IF NOT EXISTS idx_mediciones_cubicacion_row_id ON mediciones(cubicacion_row_id);
             """);
     }
 

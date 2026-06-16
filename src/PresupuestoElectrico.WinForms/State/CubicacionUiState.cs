@@ -32,9 +32,5 @@ public sealed class CubicacionUiState
     public int CubicacionPageSize { get; set; } = 200;
     public int CubicacionTotalRows { get; set; } = 0;
     public Label? LblCubicacionPageInfo { get; set; }
-    public Button? BtnCubicacionFirstPage { get; set; }
-    public Button? BtnCubicacionPrevPage { get; set; }
-    public Button? BtnCubicacionNextPage { get; set; }
-    public Button? BtnCubicacionLastPage { get; set; }
     public ComboBox? CboCubicacionPageSize { get; set; }
 }

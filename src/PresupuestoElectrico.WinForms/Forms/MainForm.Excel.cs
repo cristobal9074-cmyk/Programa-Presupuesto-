@@ -10,6 +10,7 @@ using System.Text;
 using System.Text.Json;
 using System.IO.Compression;
 using System.Windows.Forms;
+using ClosedXML.Excel;
 
 namespace PresupuestoElectrico;
 
@@ -734,4 +735,137 @@ public sealed partial class MainForm
     private string GetCell(List<string> row, int column) => ItemizadoImportParser.GetCell(row, column);
     private bool IsImportedTitleCode(string itemCode) => ItemizadoImportParser.IsImportedTitleCode(itemCode);
     private string BuildImportedTitleId(string itemCode, int fallback) => ItemizadoImportParser.BuildImportedTitleId(itemCode, fallback);
+
+    // ── Importación Excel inteligente ────────────────────────────────────────
+
+    private void ShowIntelligentExcelImportPreview()
+    {
+        try
+        {
+            using var dialog = new OpenFileDialog { Title = "Importación Excel inteligente", Filter = "Excel (*.xlsx;*.xlsm)|*.xlsx;*.xlsm" };
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            using var wb = new XLWorkbook(dialog.FileName);
+            var ws = wb.Worksheets.First();
+            var range = ws.RangeUsed();
+            if (range == null) { MessageBox.Show("El archivo no tiene datos.", "Importación", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            var rows = range.RowsUsed().Take(120).ToList();
+            if (rows.Count == 0) return;
+            var headers = rows.First().Cells().Select(c => c.GetString().Trim()).ToList();
+            var map = BuildExcelColumnMap(headers);
+            using var preview = new Form { Text = "Preview de importación inteligente", StartPosition = FormStartPosition.CenterParent, Size = new Size(1100, 720), BackColor = AppTheme.Panel };
+            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = AppTheme.Panel };
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+            preview.Controls.Add(root);
+            root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = $"Hoja: {ws.Name} · columnas detectadas: {string.Join(", ", map.Select(kv => kv.Key + "=" + kv.Value))}", Font = AppTheme.Fonts.Body(FontStyle.Bold), ForeColor = AppTheme.TextDark, BackColor = AppTheme.Panel }, 0, 0);
+            var grid = MakeGrid();
+            grid.Dock = DockStyle.Fill;
+            foreach (var h in headers.Take(12)) grid.Columns.Add(SafeColumnName(h), h);
+            foreach (var r in rows.Skip(1).Take(80)) grid.Rows.Add(r.Cells(1, Math.Min(headers.Count, 12)).Select(c => c.GetString()).Cast<object>().ToArray());
+            root.Controls.Add(grid, 0, 1);
+            var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
+            var importItem = ActionButton("Importar como itemizado", AppTheme.Navy, Color.White, 180);
+            var importMat = ActionButton("Importar como materiales", AppTheme.Green, Color.White, 180);
+            var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 100);
+            cancel.Click += (_, _) => preview.Close();
+            importItem.Click += (_, _) => { ImportPreviewAsItemizado(rows, headers, map); preview.Close(); };
+            importMat.Click += (_, _) => { ImportPreviewAsMaterials(rows, headers, map); preview.Close(); };
+            footer.Controls.Add(importMat); footer.Controls.Add(importItem); footer.Controls.Add(cancel);
+            root.Controls.Add(footer, 0, 2);
+            preview.ShowDialog(this);
+        }
+        catch (Exception ex)
+        {
+            ReportHandledException(ex, "Importación Excel inteligente", showUser: true);
+        }
+    }
+
+    private Dictionary<string, int> BuildExcelColumnMap(List<string> headers)
+    {
+        var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < headers.Count; i++)
+        {
+            string h = (headers[i] ?? "").ToLowerInvariant();
+            if (!map.ContainsKey("item") && (h.Contains("item") || h.Contains("ítem") || h.Contains("wbs"))) map["item"] = i + 1;
+            if (!map.ContainsKey("descripcion") && (h.Contains("desc") || h.Contains("glosa") || h.Contains("partida"))) map["descripcion"] = i + 1;
+            if (!map.ContainsKey("unidad") && (h.Contains("unidad") || h == "ud" || h == "u")) map["unidad"] = i + 1;
+            if (!map.ContainsKey("cantidad") && h.Contains("cant")) map["cantidad"] = i + 1;
+            if (!map.ContainsKey("codigo") && (h.Contains("codigo") || h.Contains("código") || h == "cod")) map["codigo"] = i + 1;
+            if (!map.ContainsKey("precio") && (h.Contains("precio") || h.Contains("uf") || h.Contains("valor"))) map["precio"] = i + 1;
+        }
+        return map;
+    }
+
+    private void ImportPreviewAsItemizado(List<IXLRangeRow> rows, List<string> headers, Dictionary<string, int> map)
+    {
+        int imported = 0;
+        var existing = new HashSet<string>(Itemizado.Select(x => (x.Item + "|" + x.Descripcion).ToLowerInvariant()));
+        foreach (var r in rows.Skip(1))
+        {
+            string desc = CellString(r, map, "descripcion");
+            if (string.IsNullOrWhiteSpace(desc)) continue;
+            string item = CellString(r, map, "item");
+            string key = (item + "|" + desc).ToLowerInvariant();
+            if (existing.Contains(key)) continue;
+            Itemizado.Add(new ItemizadoRow
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Item = string.IsNullOrWhiteSpace(item) ? (Itemizado.Count + 1).ToString(CultureInfo.InvariantCulture) : item,
+                WBSCode = item,
+                Descripcion = desc,
+                Unidad = string.IsNullOrWhiteSpace(CellString(r, map, "unidad")) ? "GL" : CellString(r, map, "unidad").ToUpperInvariant(),
+                Cantidad = Math.Max(0m, ParseDecimal(CellString(r, map, "cantidad")))
+            });
+            imported++;
+        }
+        MarkProjectDirty("itemizado");
+        status.Text = $"Importación inteligente: {imported:N0} partidas agregadas.";
+        MessageBox.Show($"Se importaron {imported:N0} partidas nuevas. Duplicados fueron omitidos.", "Importación inteligente", MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
+    private void ImportPreviewAsMaterials(List<IXLRangeRow> rows, List<string> headers, Dictionary<string, int> map)
+    {
+        int added = 0, merged = 0;
+        foreach (var r in rows.Skip(1))
+        {
+            string code = CellString(r, map, "codigo");
+            string desc = CellString(r, map, "descripcion");
+            if (string.IsNullOrWhiteSpace(code) && string.IsNullOrWhiteSpace(desc)) continue;
+            var existing = Materiales.FirstOrDefault(x => string.Equals(x.Codigo, code, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(code));
+            decimal price = ParseDecimal(CellString(r, map, "precio"));
+            if (existing != null)
+            {
+                existing.Descripcion = string.IsNullOrWhiteSpace(desc) ? existing.Descripcion : desc;
+                if (price > 0m) existing.MatUf = price;
+                existing.FechaPrecio = DateTime.Today;
+                merged++;
+            }
+            else
+            {
+                Materiales.Add(new MaterialRow
+                {
+                    Codigo = string.IsNullOrWhiteSpace(code) ? "MAT-" + (Materiales.Count + 1).ToString("0000") : code,
+                    Descripcion = string.IsNullOrWhiteSpace(desc) ? "Material importado" : desc,
+                    Unidad = string.IsNullOrWhiteSpace(CellString(r, map, "unidad")) ? "UN" : CellString(r, map, "unidad").ToUpperInvariant(),
+                    MatUf = price,
+                    FechaPrecio = DateTime.Today,
+                    OrigenPrecio = "Importación inteligente"
+                });
+                added++;
+            }
+        }
+        InvalidateMaterialSearchIndex();
+        MarkProjectDirty("materiales");
+        MessageBox.Show($"Materiales agregados: {added:N0}\nMateriales actualizados/merge: {merged:N0}", "Importación inteligente", MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
+    private static string SafeColumnName(string value)
+    {
+        string s = new string((value ?? "Col").Select(ch => char.IsLetterOrDigit(ch) ? ch : '_').ToArray());
+        return string.IsNullOrWhiteSpace(s) ? "Col" : s;
+    }
+
+    private static string CellString(IXLRangeRow row, Dictionary<string, int> map, string key)
+        => map.TryGetValue(key, out int col) ? row.Cell(col).GetString().Trim() : "";
 }

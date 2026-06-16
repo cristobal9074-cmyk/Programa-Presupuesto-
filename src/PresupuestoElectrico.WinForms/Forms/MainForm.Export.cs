@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using System.Threading.Tasks;
@@ -591,4 +592,93 @@ public sealed partial class MainForm
         return sb.ToString();
     }
 
+    // ── Reporte ejecutivo automático ────────────────────────────────────────
+
+    private void ShowExecutiveReportPage()
+    {
+        var card = CleanCard("REPORTE EJECUTIVO AUTOMÁTICO", "PDF de una página con KPIs, workflow, varianza y firma digital");
+        workspace.Controls.Add(card);
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 80));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+        card.Controls.Add(root); root.BringToFront();
+        root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Genera un PDF ejecutivo de una página para cliente: total venta, margen, estado de workflow, alertas y firma/hash.", Font = AppTheme.Fonts.Body(FontStyle.Bold), ForeColor = AppTheme.TextDark, BackColor = Color.White }, 0, 0);
+        root.Controls.Add(BuildExecutiveReportPreview(), 0, 1);
+        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White };
+        var export = ActionButton("Exportar PDF ejecutivo", AppTheme.Navy, Color.White, 190);
+        export.Click += (_, _) => ExportExecutiveOnePagePdf();
+        footer.Controls.Add(export);
+        root.Controls.Add(footer, 0, 2);
+    }
+
+    private Control BuildExecutiveReportPreview()
+    {
+        var grid = MakeGrid();
+        grid.Dock = DockStyle.Fill;
+        grid.ReadOnly = true;
+        grid.Columns.Add("Concepto", "CONCEPTO");
+        grid.Columns.Add("Valor", "VALOR");
+        var cost = GetFullCostBreakdown();
+        var variance = AnalyzeVariance();
+        var alerts = EvaluateProactiveAlerts();
+        grid.Rows.Add("Proyecto", ProjectTitle());
+        grid.Rows.Add("Cliente", currentClientName);
+        grid.Rows.Add("Total venta", FormatMoneyFromUf(cost.TotalVentaUf));
+        grid.Rows.Add("Margen real", cost.MargenRealPct.ToString("N1") + "%");
+        grid.Rows.Add("Estado presupuesto", currentBudgetStatus);
+        grid.Rows.Add("Varianza", variance.DeltaActualVsBasePct.ToString("+0.0;-0.0;0.0") + "%");
+        grid.Rows.Add("Alertas activas", alerts.Count.ToString("N0"));
+        grid.Rows.Add("Firma", BuildExecutiveSignatureHash(cost.TotalVentaUf, variance.DeltaActualVsBaseUf));
+        return grid;
+    }
+
+    private void ExportExecutiveOnePagePdf()
+    {
+        try
+        {
+            using var dialog = new SaveFileDialog { Title = "Exportar reporte ejecutivo", Filter = "PDF (*.pdf)|*.pdf", FileName = SafeFileName(ProjectTitle()) + "_reporte_ejecutivo.pdf" };
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            var cost = GetFullCostBreakdown();
+            var variance = AnalyzeVariance();
+            var alerts = EvaluateProactiveAlerts();
+            var sb = new StringBuilder();
+            AppendText(sb, 48, 790, "REPORTE EJECUTIVO", 18, true, AppTheme.Navy);
+            AppendText(sb, 48, 762, ProjectTitle(), 13, true, AppTheme.TextDark);
+            AppendText(sb, 48, 742, "Cliente: " + currentClientName + " · Fecha: " + DateTime.Today.ToString("dd/MM/yyyy"), 9, false, AppTheme.Muted);
+            AppendText(sb, 48, 700, "Total venta", 9, true, AppTheme.Muted);
+            AppendText(sb, 48, 674, FormatMoneyFromUf(cost.TotalVentaUf), 20, true, AppTheme.Blue);
+            AppendText(sb, 260, 700, "Margen real", 9, true, AppTheme.Muted);
+            AppendText(sb, 260, 674, cost.MargenRealPct.ToString("N1") + "%", 20, true, AppTheme.Green);
+            AppendText(sb, 420, 700, "Estado", 9, true, AppTheme.Muted);
+            AppendText(sb, 420, 674, currentBudgetStatus, 16, true, AppTheme.Navy);
+            AppendText(sb, 48, 628, "Varianza vs base: " + variance.DeltaActualVsBasePct.ToString("+0.0;-0.0;0.0") + "%  (" + FormatUfDelta(variance.DeltaActualVsBaseUf) + ")", 11, true, VarianceColor(variance.DeltaActualVsBasePct, _prefs.BudgetVarianceAlertThresholdPct));
+            AppendText(sb, 48, 594, "Workflow", 12, true, AppTheme.Navy);
+            EnsureDefaultPartidaWorkflow();
+            int draft = PartidaWorkflow.Count(x => WorkflowEquals(x.Estado, WorkflowDraft));
+            int review = PartidaWorkflow.Count(x => WorkflowEquals(x.Estado, WorkflowReview));
+            int approved = PartidaWorkflow.Count(x => WorkflowEquals(x.Estado, WorkflowApproved));
+            AppendText(sb, 48, 572, $"Borrador: {draft} · En revisión: {review} · Aprobado: {approved}", 10, false, AppTheme.TextDark);
+            AppendText(sb, 48, 532, "Alertas", 12, true, AppTheme.Navy);
+            int y = 510;
+            foreach (string alert in alerts.Take(6)) { AppendText(sb, 58, y, "• " + alert, 9, false, AppTheme.Red, 480); y -= 18; }
+            if (alerts.Count == 0) AppendText(sb, 58, y, "Sin alertas activas.", 9, false, AppTheme.Green);
+            string hash = BuildExecutiveSignatureHash(cost.TotalVentaUf, variance.DeltaActualVsBaseUf);
+            AppendText(sb, 48, 86, "Firma digital/hash: " + hash, 8, false, AppTheme.Muted, 500);
+            AppendText(sb, 48, 66, "Generado por Presupuesto Eléctrico PRO · " + UserDisplayName(), 8, false, AppTheme.Muted, 500);
+            WritePdf(dialog.FileName, new List<string> { sb.ToString() }, logo: null);
+            status.Text = "Reporte ejecutivo PDF exportado.";
+        }
+        catch (Exception ex)
+        {
+            ReportHandledException(ex, "Reporte ejecutivo automático", showUser: true);
+        }
+    }
+
+    private string BuildExecutiveSignatureHash(decimal total, decimal delta)
+    {
+        string raw = $"{ProjectTitle()}|{currentClientName}|{total:0.0000}|{delta:0.0000}|{currentBudgetStatus}|{UserDisplayName()}";
+        using var sha = System.Security.Cryptography.SHA256.Create();
+        return Convert.ToHexString(sha.ComputeHash(Encoding.UTF8.GetBytes(raw)))[..20];
+    }
 }

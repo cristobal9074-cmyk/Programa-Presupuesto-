@@ -375,8 +375,8 @@ public sealed partial class MainForm
             {
                 decimal t = data.Sum(r => r.CostosPorZona[z]);
                 grandTotal += t;
-                totLine.Append($";{t:N2}");
                 totLine.Append(';');
+                totLine.Append($";{t:N2}");
             }
             totLine.Append($";{grandTotal:N2}");
             sw.WriteLine(totLine);

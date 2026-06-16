@@ -66,10 +66,6 @@ public sealed partial class MainForm
         bool canPrev = hasPages && cubicacionGridPageIndex > 0;
         bool canNext = hasPages && cubicacionGridPageIndex < pages - 1;
 
-        if (btnCubicacionFirstPage != null && !btnCubicacionFirstPage.IsDisposed) btnCubicacionFirstPage.Enabled = canPrev;
-        if (btnCubicacionPrevPage != null && !btnCubicacionPrevPage.IsDisposed) btnCubicacionPrevPage.Enabled = canPrev;
-        if (btnCubicacionNextPage != null && !btnCubicacionNextPage.IsDisposed) btnCubicacionNextPage.Enabled = canNext;
-        if (btnCubicacionLastPage != null && !btnCubicacionLastPage.IsDisposed) btnCubicacionLastPage.Enabled = canNext;
     }
 
     private void ChangeCubicacionPage(int delta)
