@@ -186,6 +186,123 @@ public sealed class SQLiteProjectStoreTests : IDisposable
         Assert.Equal("Versión 2", loaded.Proyecto?.Nombre);
     }
 
+    // --- Error paths ---
+
+    [Fact]
+    public void LoadSnapshot_ArchivoInexistente_LanzaFileNotFoundException()
+    {
+        Assert.Throws<FileNotFoundException>(() =>
+            SQLiteProjectStore.LoadSnapshot(Path.Combine(Path.GetTempPath(), $"no_existe_{Guid.NewGuid():N}.db")));
+    }
+
+    [Fact]
+    public void SaveSnapshot_RutaVacia_LanzaArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            SQLiteProjectStore.SaveSnapshot("", BuildTestData()));
+    }
+
+    [Fact]
+    public void LoadSnapshot_DBCorrupta_LanzaExcepcion()
+    {
+        string corruptPath = Path.Combine(Path.GetTempPath(), $"pe_corrupt_{Guid.NewGuid():N}.db");
+        try
+        {
+            File.WriteAllBytes(corruptPath, new byte[] { 0x00, 0x01, 0x02, 0xFF });
+            Assert.ThrowsAny<Exception>(() => SQLiteProjectStore.LoadSnapshot(corruptPath));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            try { if (File.Exists(corruptPath)) File.Delete(corruptPath); } catch (IOException) { /* lock SQLite liberado por el SO */ }
+        }
+    }
+
+    [Fact]
+    public void IsDatabaseHealthy_DBCorrupta_RetornaFalse()
+    {
+        string corruptPath = Path.Combine(Path.GetTempPath(), $"pe_corrupt_{Guid.NewGuid():N}.db");
+        try
+        {
+            File.WriteAllBytes(corruptPath, new byte[] { 0x00, 0x01, 0x02, 0xFF });
+            Assert.False(SQLiteProjectStore.IsDatabaseHealthy(corruptPath));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            try { if (File.Exists(corruptPath)) File.Delete(corruptPath); } catch (IOException) { /* lock SQLite liberado por el SO */ }
+        }
+    }
+
+    // --- Ciclo completo con cubicación compleja ---
+
+    [Fact]
+    public void SaveSnapshot_ThenLoad_PreservaApus()
+    {
+        var original = BuildTestData();
+        original.Apus.Add(new ApuRow
+        {
+            Id = "APU001",
+            ItemId = "P001",
+            Descripcion = "APU Canalización PVC",
+            CantidadPartida = 50m
+        });
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Single(loaded.Apus);
+        Assert.Equal("APU001", loaded.Apus[0].Id);
+        Assert.Equal(50m, loaded.Apus[0].CantidadPartida);
+    }
+
+    [Fact]
+    public void SaveSnapshot_ThenLoad_CubicacionConMultiplesPartidas_TodosLosRegistros()
+    {
+        var original = BuildTestData();
+        // Añadir cubicación compleja con múltiples partidas y tipos
+        for (int i = 0; i < 20; i++)
+        {
+            original.Cubicacion.Add(new CubicacionRow
+            {
+                Id = $"C{100 + i:D3}",
+                ItemId = $"P{i % 3 + 1:D3}",
+                Tipo = i % 2 == 0 ? "MAT" : "MO",
+                Codigo = $"COD{i:D3}",
+                Descripcion = $"Material de prueba {i}",
+                Unidad = "ML",
+                Cantidad = i * 1.5m,
+                MatUf = i * 0.1m,
+                MoUf = i * 0.05m
+            });
+        }
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Equal(original.Cubicacion.Count, loaded.Cubicacion.Count);
+        var lastLoaded = loaded.Cubicacion.Last();
+        var lastOriginal = original.Cubicacion.Last();
+        Assert.Equal(lastOriginal.Codigo, lastLoaded.Codigo);
+        Assert.Equal(lastOriginal.Cantidad, lastLoaded.Cantidad);
+        Assert.Equal(lastOriginal.MatUf, lastLoaded.MatUf);
+    }
+
+    [Fact]
+    public void SaveSnapshot_ThenLoad_PreservaZonasProyecto()
+    {
+        var original = BuildTestData();
+        original.Zonas.Add(new ZonaProyecto { Id = "Z001", Nombre = "Piso 1" });
+        original.Zonas.Add(new ZonaProyecto { Id = "Z002", Nombre = "Piso 2" });
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Equal(2, loaded.Zonas.Count);
+        Assert.Equal("Piso 1", loaded.Zonas[0].Nombre);
+        Assert.Equal("Piso 2", loaded.Zonas[1].Nombre);
+    }
+
     private static ProjectFileData BuildTestData()
     {
         string p1Id = "P001";

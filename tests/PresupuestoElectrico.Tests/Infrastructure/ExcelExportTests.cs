@@ -1,0 +1,115 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using PresupuestoElectrico;
+using Xunit;
+
+namespace PresupuestoElectrico.Tests.Infrastructure;
+
+/// <summary>
+/// Verifica que ExcelExportInfrastructure produce archivos xlsx válidos y no silencia errores.
+/// No valida el contenido celda a celda: eso es responsabilidad de los tests de dominio.
+/// </summary>
+public sealed class ExcelExportTests : IDisposable
+{
+    private readonly string _outputPath;
+
+    public ExcelExportTests()
+    {
+        _outputPath = Path.Combine(Path.GetTempPath(), $"pe_excel_test_{Guid.NewGuid():N}.xlsx");
+    }
+
+    public void Dispose()
+    {
+        if (File.Exists(_outputPath)) File.Delete(_outputPath);
+    }
+
+    private static ExportProjectContext MinimalContext()
+    {
+        var data = new ProjectFileData
+        {
+            Proyecto = new ProjectInfoRow
+            {
+                Nombre = "Proyecto Test Excel",
+                Cliente = "Cliente Test",
+                GastosGeneralesPct = 14m,
+                UtilidadPct = 18m,
+                ValorUfClp = 37000m
+            },
+            Itemizado = new List<ItemizadoRow>
+            {
+                new() { Id = "TIT001", Item = "1", Descripcion = "INSTALACIONES ELÉCTRICAS", Unidad = "", Cantidad = 0m, EsTitulo = true },
+                new() { Id = "P001",   Item = "1.1", Descripcion = "Canalización PVC 20mm", Unidad = "ML", Cantidad = 50m }
+            },
+            Cubicacion = new List<CubicacionRow>
+            {
+                new() { Id = "C001", ItemId = "P001", Tipo = "MAT", Codigo = "MAT001", Descripcion = "Tubo PVC 20mm", Unidad = "ML", Cantidad = 50m, MatUf = 0.12m, MoUf = 0m },
+                new() { Id = "C002", ItemId = "P001", Tipo = "MO",  Codigo = "MO001",  Descripcion = "Instalación PVC", Unidad = "ML", Cantidad = 50m, MatUf = 0m, MoUf = 0.08m }
+            },
+            Materiales = new List<MaterialRow>
+            {
+                new() { Codigo = "MAT001", Descripcion = "Tubo PVC 20mm", Unidad = "ML", Categoria = "Tubería", MatUf = 0.12m },
+                new() { Codigo = "MO001",  Descripcion = "Instalación PVC", Unidad = "ML", Categoria = "MO", MoUf = 0.08m }
+            }
+        };
+        return new ExportProjectContext { Data = data, ExportedBy = "Test" };
+    }
+
+    [Fact]
+    public void Export_ConDatosMinimos_ProduceArchivoXlsx()
+    {
+        var exporter = new ExcelExportInfrastructure();
+        exporter.Export(MinimalContext(), _outputPath);
+
+        Assert.True(File.Exists(_outputPath), "El archivo xlsx no fue creado.");
+        var bytes = File.ReadAllBytes(_outputPath);
+        Assert.True(bytes.Length > 0, "El archivo xlsx está vacío.");
+        // XLSX es un ZIP: empieza con PK (0x50 0x4B)
+        Assert.Equal(0x50, bytes[0]);
+        Assert.Equal(0x4B, bytes[1]);
+    }
+
+    [Fact]
+    public void Export_ProyectoVacio_NoLanzaExcepcion()
+    {
+        var exporter = new ExcelExportInfrastructure();
+        var ctx = new ExportProjectContext
+        {
+            Data = new ProjectFileData { Proyecto = new ProjectInfoRow() },
+            ExportedBy = "Test"
+        };
+
+        var ex = Record.Exception(() => exporter.Export(ctx, _outputPath));
+        Assert.Null(ex);
+        Assert.True(File.Exists(_outputPath));
+    }
+
+    [Fact]
+    public void Export_RutaVacia_LanzaArgumentException()
+    {
+        var exporter = new ExcelExportInfrastructure();
+        Assert.Throws<ArgumentException>(() => exporter.Export(MinimalContext(), ""));
+    }
+
+    [Fact]
+    public void Export_ContextNull_LanzaArgumentNullException()
+    {
+        var exporter = new ExcelExportInfrastructure();
+        Assert.Throws<ArgumentNullException>(() => exporter.Export(null!, _outputPath));
+    }
+
+    [Fact]
+    public void Export_ItemizadoConTitulosYPartidas_ArchivoTieneContenido()
+    {
+        var ctx = MinimalContext();
+        // Agregar más filas para forzar más rutas de código
+        ctx.Data.Itemizado.Add(new ItemizadoRow { Id = "TIT002", Item = "2", Descripcion = "TABLEROS", Unidad = "", Cantidad = 0m, EsTitulo = true });
+        ctx.Data.Itemizado.Add(new ItemizadoRow { Id = "P002", Item = "2.1", Descripcion = "Tablero 12 circuitos", Unidad = "UN", Cantidad = 2m });
+
+        var exporter = new ExcelExportInfrastructure();
+        exporter.Export(ctx, _outputPath);
+
+        var info = new FileInfo(_outputPath);
+        Assert.True(info.Length > 5000, $"Archivo demasiado pequeño ({info.Length} bytes): posiblemente vacío.");
+    }
+}
