@@ -225,6 +225,7 @@ public sealed partial class MainForm
         sidebar.Controls.Clear();
         navButtons.Clear();
         topNavTabs.Clear();
+        topNavBadgeDots.Clear();
         navGroups.Clear();
         sidebar.BackColor = AppTheme.SidebarDark;
         InstallConnectivityStatusUpdates();
@@ -761,9 +762,25 @@ public sealed partial class MainForm
                 tab.Invalidate();
             }
         };
-        tab.Controls.Add(titleLabel);
-        tab.Controls.Add(iconLabel);
+        var badgeDot = new Label
+        {
+            AutoSize = false,
+            Width = 8,
+            Height = 8,
+            BackColor = AppTheme.Orange,
+            Visible = false,
+            Cursor = Cursors.Hand
+        };
+        badgeDot.Click += ClickTab;
+        tab.Controls.Add(badgeDot);
+        badgeDot.BringToFront();
+        tab.Paint += (_, e) =>
+        {
+            if (badgeDot.Visible)
+                badgeDot.Location = new System.Drawing.Point(tab.Width - 10, 6);
+        };
         topNavTabs[page] = tab;
+        topNavBadgeDots[page] = badgeDot;
         host.Controls.Add(tab);
     }
 

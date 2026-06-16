@@ -33,6 +33,7 @@ public sealed partial class MainForm : Form
     private FlowLayoutPanel? headerBreadcrumbFlow = null;
     private readonly Dictionary<string, SidebarNavButton> navButtons = new();
     private readonly Dictionary<string, Control> topNavTabs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Label> topNavBadgeDots = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<SidebarModuleGroup> navGroups = new();
     private SidebarProjectCard? sidebarProjectCard = null;
     private Label? lblSidebarFooter = null;

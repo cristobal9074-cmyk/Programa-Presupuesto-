@@ -360,10 +360,68 @@ public sealed partial class MainForm
                 lblTitleBarAlerts.ForeColor = count == 0 ? AppTheme.SidebarText : Color.White;
                 lblTitleBarAlerts.BackColor = count == 0 ? AppTheme.SidebarDark : AppTheme.SidebarHover;
             }
+
+            UpdateNavTabSyncBadges();
         }
         catch
         {
         }
+    }
+
+    private void UpdateNavTabSyncBadges()
+    {
+        if (topNavBadgeDots.Count == 0) return;
+
+        // Cubicación: ítems del itemizado sin ninguna cantidad en ninguna zona
+        bool cubicacionPendiente = false;
+        try
+        {
+            var itemIds = new System.Collections.Generic.HashSet<string>(
+                Itemizado.Where(i => !string.IsNullOrEmpty(i.Id)).Select(i => i.Id!),
+                StringComparer.OrdinalIgnoreCase);
+            var cubIds = new System.Collections.Generic.HashSet<string>(
+                Cubicacion.Where(c => !string.IsNullOrEmpty(c.ItemId) &&
+                                       c.QtyExpressions != null &&
+                                       c.QtyExpressions.Any(q => !string.IsNullOrWhiteSpace(q)))
+                          .Select(c => c.ItemId!),
+                StringComparer.OrdinalIgnoreCase);
+            cubicacionPendiente = itemIds.Count > 0 && itemIds.Any(id => !cubIds.Contains(id));
+        }
+        catch { }
+
+        // C.SC: resumen cambiado desde el último envío a presupuesto
+        bool scPendiente = false;
+        try
+        {
+            if (scLastSentHash != null)
+            {
+                var currentHash = BuildScResumenHash(AggregateCubicacionSC());
+                scPendiente = !string.Equals(scLastSentHash, currentHash, StringComparison.Ordinal);
+            }
+        }
+        catch { }
+
+        // Precios vencidos: badge en Exportar
+        bool preciosVencidos = false;
+        try
+        {
+            int critDays = ProjectInfo.PriceExpiryCriticalDays <= 0 ? 180 : ProjectInfo.PriceExpiryCriticalDays;
+            preciosVencidos = Materiales.Any(m => m.PrecioAntiguedadDias >= critDays);
+        }
+        catch { }
+
+        SetNavTabBadge("Cubicacion", cubicacionPendiente, AppTheme.Orange);
+        SetNavTabBadge("CubicacionSC", scPendiente, AppTheme.Orange);
+        SetNavTabBadge("Exportar", preciosVencidos, AppTheme.Red);
+    }
+
+    private void SetNavTabBadge(string page, bool visible, System.Drawing.Color color)
+    {
+        if (!topNavBadgeDots.TryGetValue(page, out var dot) || dot.IsDisposed) return;
+        dot.Visible = visible;
+        dot.BackColor = color;
+        if (topNavTabs.TryGetValue(page, out var tab) && !tab.IsDisposed)
+            tab.Invalidate();
     }
 
     private void ShowAlertsPanel()

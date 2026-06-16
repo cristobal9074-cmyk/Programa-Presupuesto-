@@ -38,17 +38,61 @@ public sealed partial class MainForm
         root.BringToFront();
 
         // ───────────────── Zona roja: hoja de resumen por ítem del itemizado ─────────────────
+        int critDays = ProjectInfo.PriceExpiryCriticalDays <= 0 ? 180 : ProjectInfo.PriceExpiryCriticalDays;
+        var staleMats = Materiales.Where(m => m.PrecioAntiguedadDias >= critDays).ToList();
+
         var left = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 2,
+            RowCount = 3,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0, 0, AppTheme.SpaceMD, 0)
         };
+        int bannerH = staleMats.Count > 0 ? 42 : 0;
+        left.RowStyles.Add(new RowStyle(SizeType.Absolute, bannerH));
         left.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
         left.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.Controls.Add(left, 0, 0);
+
+        if (staleMats.Count > 0)
+        {
+            var banner = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.FromArgb(254, 243, 199),
+                Padding = new Padding(10, 0, 6, 0),
+                Margin = AppTheme.Pad(0, 0, 0, 4)
+            };
+            var bannerLbl = new Label
+            {
+                Dock = DockStyle.Fill,
+                Text = $"⚠  {staleMats.Count} material{(staleMats.Count > 1 ? "es" : "")} con precio > {critDays} días: {string.Join(", ", staleMats.Take(4).Select(m => m.Codigo))}{(staleMats.Count > 4 ? "…" : "")}",
+                Font = AppTheme.Fonts.Caption(FontStyle.Bold),
+                ForeColor = Color.FromArgb(120, 60, 0),
+                TextAlign = ContentAlignment.MiddleLeft,
+                AutoEllipsis = true,
+                BackColor = Color.Transparent
+            };
+            var btnVerDetalle = new Button
+            {
+                Text = "Ver detalle",
+                Dock = DockStyle.Right,
+                Width = 88,
+                Height = 28,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(251, 191, 36),
+                ForeColor = Color.FromArgb(60, 30, 0),
+                Font = AppTheme.Fonts.Caption(FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Margin = new Padding(0, 7, 4, 7)
+            };
+            btnVerDetalle.FlatAppearance.BorderSize = 0;
+            btnVerDetalle.Click += (_, _) => Navigate(NavigationPage.AuditoriaPrecios);
+            banner.Controls.Add(bannerLbl);
+            banner.Controls.Add(btnVerDetalle);
+            left.Controls.Add(banner, 0, 0);
+        }
 
         var header = new Label
         {
@@ -59,7 +103,7 @@ public sealed partial class MainForm
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true
         };
-        left.Controls.Add(header, 0, 0);
+        left.Controls.Add(header, 0, 1);
 
         var grid = MakeGrid();
         grid.Dock = DockStyle.Fill;
@@ -86,7 +130,7 @@ public sealed partial class MainForm
             grid.Columns[numeric].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
         PopulateExportResumenGrid(grid, markup);
         ProfessionalUiStyles.ApplyTableGrid(grid);
-        left.Controls.Add(grid, 0, 1);
+        left.Controls.Add(grid, 0, 2);
 
         // ───────────────── Zona verde: acciones de exportación ─────────────────
         var actions = new FlowLayoutPanel

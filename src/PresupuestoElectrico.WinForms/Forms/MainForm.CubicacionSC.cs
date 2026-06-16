@@ -171,6 +171,8 @@ public sealed partial class MainForm
         Sep();
         Tool("Parámetros", Color.White, AppTheme.Navy, 108, "Catálogos y reglas de cálculo C.SC: tuberías, conductores, cajas, sistemas (n° conductores y merma) y tubería flexible por diámetro", ShowCubicacionScParamsDialog);
         btnEnviarSC = Tool("Enviar a presupuesto", AppTheme.Green, Color.White, 178, "Volcar el resumen de materiales a la partida C.SC del Itemizado", SendCubicacionSCToBudget);
+        Sep();
+        Tool("Exportar Excel", Color.White, AppTheme.Navy, 120, "Exportar el resumen de materiales C.SC a un archivo Excel", ExportarResumenSCExcel);
 
         root.Controls.Add(bar, 0, 0);
 
@@ -1369,20 +1371,24 @@ public sealed partial class MainForm
     private void RefreshResumenKpiSC(IReadOnlyDictionary<string, CubicacionSCEngine.MaterialSC> totals)
     {
         if (panelResumenKpiSC.IsDisposed) return;
-        var catalogo = new HashSet<string>(
-            projectSession.Data.Materiales.Select(m => m.Descripcion),
-            StringComparer.OrdinalIgnoreCase);
-        int conPrecio = totals.Keys.Count(catalogo.Contains);
+        var catalogoDict = projectSession.Data.Materiales
+            .ToDictionary(m => m.Descripcion, m => m, StringComparer.OrdinalIgnoreCase);
+        int conPrecio = totals.Keys.Count(catalogoDict.ContainsKey);
         int sinPrecio = Math.Max(0, totals.Count - conPrecio);
         int circuitos = CubicacionScData.Sum(t => t.Circuitos.Count(c => c.EsActivo || c.EsReservaEquipada));
+        decimal costoTotalUf = totals.Sum(kv =>
+            catalogoDict.TryGetValue(kv.Key, out var mat)
+                ? (mat.MatUf + mat.MoUf) * kv.Value.Cantidad
+                : 0m);
 
-        // Tres KPI compactos repartiendo el ancho del panel en una sola fila.
-        int kpiWidth = Math.Max(56, (panelResumenKpiSC.ClientSize.Width - 4) / 3 - 4);
+        int kpiWidth = Math.Max(48, (panelResumenKpiSC.ClientSize.Width - 4) / 4 - 4);
         BeginSmoothUpdate(panelResumenKpiSC);
         panelResumenKpiSC.Controls.Clear();
         panelResumenKpiSC.Controls.Add(BuildResumenKpiSC("Circ.", circuitos.ToString("N0", CultureInfo.CurrentCulture), ScGrayBg, AppTheme.TextDark, kpiWidth));
         panelResumenKpiSC.Controls.Add(BuildResumenKpiSC("Mat.", totals.Count.ToString("N0", CultureInfo.CurrentCulture), ScTealBg, ScTealFg, kpiWidth));
         panelResumenKpiSC.Controls.Add(BuildResumenKpiSC("S/prec.", sinPrecio.ToString("N0", CultureInfo.CurrentCulture), sinPrecio > 0 ? Color.FromArgb(252, 235, 235) : ScGrayBg, sinPrecio > 0 ? Color.FromArgb(121, 31, 31) : ScFaint, kpiWidth));
+        string costoLabel = costoTotalUf == 0m ? "—" : costoTotalUf.ToString("N1", CultureInfo.CurrentCulture) + " UF";
+        panelResumenKpiSC.Controls.Add(BuildResumenKpiSC("Costo est.", costoLabel, ScPurpleBg, ScPurpleFg, kpiWidth));
         EndSmoothUpdate(panelResumenKpiSC);
     }
 
@@ -2242,5 +2248,72 @@ public sealed partial class MainForm
             "Enviado a presupuesto",
             $"{totals.Count} materiales en la partida {partidaDesc}. {conPrecio} con precio de catálogo, {totals.Count - conPrecio} pendientes de precio.",
             ToastKind.Success);
+    }
+
+    private void ExportarResumenSCExcel()
+    {
+        var totals = AggregateCubicacionSC();
+        if (totals.Count == 0)
+        {
+            ShowToast("Sin materiales para exportar", "Agregue circuitos activos al cuadro de carga.", ToastKind.Warning);
+            return;
+        }
+
+        using var dlg = new SaveFileDialog
+        {
+            Title = "Exportar resumen C.SC",
+            Filter = "Excel (*.xlsx)|*.xlsx",
+            FileName = $"Resumen_CSC_{ProjectTitle().Replace(" ", "_")}_{DateTime.Today:yyyyMMdd}.xlsx"
+        };
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+        var catalogoDict = projectSession.Data.Materiales
+            .ToDictionary(m => m.Descripcion, m => m, StringComparer.OrdinalIgnoreCase);
+
+        using var wb = new ClosedXML.Excel.XLWorkbook();
+        var ws = wb.Worksheets.Add("Resumen C.SC");
+
+        ws.Cell(1, 1).Value = $"Resumen C.SC — {ProjectTitle()} — {DateTime.Today:dd/MM/yyyy}";
+        ws.Range(1, 1, 1, 6).Merge().Style.Font.Bold = true;
+
+        string[] headers = { "Categoría", "Material", "Cantidad", "Unidad", "UF Unit.", "UF Total" };
+        for (int i = 0; i < headers.Length; i++)
+        {
+            ws.Cell(2, i + 1).Value = headers[i];
+            ws.Cell(2, i + 1).Style.Font.Bold = true;
+            ws.Cell(2, i + 1).Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromArgb(15, 111, 214);
+            ws.Cell(2, i + 1).Style.Font.FontColor = ClosedXML.Excel.XLColor.White;
+        }
+
+        var grupos = totals
+            .Select(kv => new { kv.Key, kv.Value, Cat = ScCategoriaMaterial(kv.Key) })
+            .GroupBy(x => x.Cat.Cat)
+            .OrderBy(g => g.First().Cat.Orden);
+
+        int row = 3;
+        foreach (var grupo in grupos)
+        {
+            foreach (var x in grupo.OrderByDescending(i => i.Value.Cantidad))
+            {
+                decimal ufUnit = catalogoDict.TryGetValue(x.Key, out var mat) ? mat.MatUf + mat.MoUf : 0m;
+                decimal ufTotal = ufUnit * x.Value.Cantidad;
+                ws.Cell(row, 1).Value = grupo.Key;
+                ws.Cell(row, 2).Value = x.Key;
+                ws.Cell(row, 3).Value = (double)x.Value.Cantidad;
+                ws.Cell(row, 4).Value = x.Value.Unidad;
+                if (ufUnit != 0m) ws.Cell(row, 5).Value = (double)ufUnit;
+                if (ufTotal != 0m) ws.Cell(row, 6).Value = (double)ufTotal;
+                ws.Cell(row, 3).Style.NumberFormat.Format = "#,##0.##";
+                ws.Cell(row, 5).Style.NumberFormat.Format = "#,##0.0000";
+                ws.Cell(row, 6).Style.NumberFormat.Format = "#,##0.0000";
+                row++;
+            }
+        }
+
+        ws.Columns().AdjustToContents();
+        wb.SaveAs(dlg.FileName);
+
+        ShowToast("Resumen C.SC exportado", System.IO.Path.GetFileName(dlg.FileName), ToastKind.Success);
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dlg.FileName) { UseShellExecute = true }); } catch { }
     }
 }
