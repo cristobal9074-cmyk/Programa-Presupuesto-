@@ -137,6 +137,7 @@ public sealed partial class MainForm
             Cubicacion = Cubicacion.ToList(),
             Plantillas = Plantillas.ToList(),
             QtyHeadersByItem = qtyHeadersByItem.ToDictionary(x => x.Key, x => x.Value),
+            Zonas = ZonasProyecto.Select(z => new ZonaProyecto { Id = z.Id, Nombre = z.Nombre, Orden = z.Orden, Activa = z.Activa }).ToList(),
             Calculadora = GetCalculadoraSnapshot(),
             Versiones = BudgetVersions.ToList(),
             Apus = Apus.ToList(),
@@ -177,6 +178,16 @@ public sealed partial class MainForm
         {
             foreach (var kv in data.QtyHeadersByItem)
                 qtyHeadersByItem[kv.Key] = kv.Value ?? Array.Empty<string>();
+        }
+
+        ZonasProyecto.Clear();
+        if (data.Zonas != null && data.Zonas.Count > 0)
+        {
+            ZonasProyecto.AddRange(data.Zonas);
+        }
+        else
+        {
+            MigrateQtyHeadersToZonas();
         }
 
         if (data.Proyecto != null)

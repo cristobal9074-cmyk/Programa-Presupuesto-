@@ -308,8 +308,9 @@ public sealed partial class MainForm
         var redoBtn = ActionButton("Rehacer", Color.White, AppTheme.Navy, 78);
         var variables = ActionButton("Variables", Color.White, AppTheme.Navy, 92);
         btnCubicacionFocusMode = ActionButton("Foco", Color.White, AppTheme.Navy, 72);
-        btnCubicacionZonesMode = ActionButton("Zonas", Color.White, AppTheme.Navy, 88);
+        btnCubicacionZonesMode = ActionButton("Vista zonas", Color.White, AppTheme.Navy, 104);
         var goZone = ActionButton("Ir zona", Color.White, AppTheme.Navy, 78);
+        var btnZonasProyecto = ActionButton("⊞ Zonas", AppTheme.Blue, Color.White, 88);
 
         add.Click += (_, _) => { PushUndoPoint("Agregar material a cubicación"); AddEmptyMaterialToCurrent(); };
         apply.Click += (_, _) => ShowApplyTemplateDialog();
@@ -323,10 +324,12 @@ public sealed partial class MainForm
         btnCubicacionFocusMode.Click += (_, _) => ToggleCubicacionFocusMode();
         btnCubicacionZonesMode.Click += (_, _) => ToggleCubicacionZonesMode();
         goZone.Click += (_, _) => GoToCubicacionZoneDialog();
+        btnZonasProyecto.Click += (_, _) => ShowZonasProyectoDialog();
 
         SetCubicacionShortcutTooltips(add, apply, dup, dupOnly, repeat, del, variables, btnCubicacionFocusMode, btnCubicacionZonesMode, goZone);
         SetContextualToolTip(undoBtn, "Deshacer (Ctrl+Z)");
         SetContextualToolTip(redoBtn, "Rehacer (Ctrl+Y)");
+        SetContextualToolTip(btnZonasProyecto, "Configurar las zonas del proyecto (se aplican a todas las partidas)");
 
         actionsFlow.Controls.Add(add);
         actionsFlow.Controls.Add(apply);
@@ -335,6 +338,8 @@ public sealed partial class MainForm
         actionsFlow.Controls.Add(CubicacionToolbarSeparator());
         actionsFlow.Controls.Add(undoBtn);
         actionsFlow.Controls.Add(redoBtn);
+        actionsFlow.Controls.Add(CubicacionToolbarSeparator());
+        actionsFlow.Controls.Add(btnZonasProyecto);
         actions.Controls.Add(actionsFlow, 0, 0);
 
         // Hist.: en lugar del botón "Buscar", un campo editable de OBSERVACIÓN de la partida.

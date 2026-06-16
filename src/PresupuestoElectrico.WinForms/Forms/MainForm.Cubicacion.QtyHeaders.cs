@@ -25,35 +25,29 @@ public sealed partial class MainForm
         if (gridFixed == null || gridFixed.IsDisposed) return;
         if (gridFixed.Columns.Count == 0) return;
 
-        var values = services.Cubicacion.GetHeadersForItem(qtyHeadersByItem, currentItemId, QtyColumnCount);
-
-        for (int i = 0; i < QtyColumnCount && i < values.Length; i++)
-            ApplyQtyHeaderToColumn(i, values[i]);
+        var activas = ZonasProyecto.Where(z => z.Activa).OrderBy(z => z.Orden).ToList();
+        for (int i = 0; i < activas.Count && i < QtyColumnCount; i++)
+            ApplyQtyHeaderToColumn(i, activas[i].Nombre);
     }
 
 
     private void SaveZoneHeaderLabel(int zoneOffset, string? label)
     {
-        if (string.IsNullOrWhiteSpace(currentItemId)) return;
         if (zoneOffset < 0 || zoneOffset >= QtyColumnCount) return;
 
-        var current = GetQtyHeadersForCurrentItem();
-        var rawValues = new List<string?>(QtyColumnCount);
-        for (int i = 0; i < QtyColumnCount; i++)
-            rawValues.Add(i < current.Length ? current[i] : "");
-        rawValues[zoneOffset] = label ?? "";
+        var activas = ZonasProyecto.Where(z => z.Activa).OrderBy(z => z.Orden).ToList();
+        if (zoneOffset >= activas.Count) return;
 
-        var result = services.Cubicacion.SaveHeadersForItem(qtyHeadersByItem, currentItemId, rawValues, QtyColumnCount);
+        string nombre = string.IsNullOrWhiteSpace(label) ? $"Zona {zoneOffset + 1}" : label.Trim();
+        activas[zoneOffset].Nombre = nombre;
+        ApplyQtyHeaderToColumn(zoneOffset, nombre);
 
-        for (int i = 0; i < QtyColumnCount && i < result.Values.Length; i++)
-            ApplyQtyHeaderToColumn(i, result.Values[i]);
-
-        if (result.Changed && !loadingCubicacion)
-            MarkProjectDirty("qty_headers");
+        if (!loadingCubicacion)
+            MarkProjectDirty("zonas");
 
         ApplyCubicacionZoneVisibility();
         UpdateCubicacionFormulaBar();
-        status.Text = $"Zona {zoneOffset + 1} renombrada: {NormalizeQtyHeaderLabel(zoneOffset, label)}";
+        status.Text = $"Zona {zoneOffset + 1} renombrada: {nombre}";
     }
 
 

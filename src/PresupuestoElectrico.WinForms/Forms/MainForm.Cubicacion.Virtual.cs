@@ -94,15 +94,19 @@ public sealed partial class MainForm
         gridFixed.Columns["EstadoFila"].ReadOnly = true;
         gridFixed.Columns["EstadoFila"].SortMode = DataGridViewColumnSortMode.NotSortable;
 
-        // Zonas/planos: columnas reales con scroll horizontal; el encabezado es la etiqueta.
-        for (int i = 0; i < QtyColumnCount; i++)
+        // Zonas/planos: una columna por cada ZonaProyecto activa.
+        var activas = ZonasProyecto.Where(z => z.Activa).OrderBy(z => z.Orden).ToList();
+        if (activas.Count == 0)
+            activas = Enumerable.Range(0, 5).Select(i => new ZonaProyecto { Nombre = $"Zona {i + 1}", Orden = i, Activa = true }).ToList();
+
+        for (int i = 0; i < activas.Count && i < QtyColumnCount; i++)
         {
-            string defaultHeader = DefaultQtyHeaderLabel(i);
-            gridFixed.Columns.Add($"Q{i + 1}", defaultHeader);
+            string label = activas[i].Nombre;
+            gridFixed.Columns.Add($"Q{i + 1}", label);
             var col = gridFixed.Columns[$"Q{i + 1}"];
             if (col == null) continue;
             col.Width = QtyColumnWidth;
-            col.ToolTipText = $"{defaultHeader} · acepta fórmulas: 14.5*2+3 o largo_corredor*1.1 · doble clic en el encabezado para renombrar";
+            col.ToolTipText = $"{label} · acepta fórmulas: 14.5*2+3 o largo_corredor*1.1 · doble clic en el encabezado para renombrar";
             col.SortMode = DataGridViewColumnSortMode.NotSortable;
         }
 
@@ -250,12 +254,18 @@ public sealed partial class MainForm
 
     private string[] GetQtyHeadersForCurrentItem()
     {
-        if (!string.IsNullOrWhiteSpace(currentItemId) && qtyHeadersByItem.TryGetValue(currentItemId, out var headers))
-            return NormalizeQtyExpressions(headers);
+        var activas = ZonasProyecto.Where(z => z.Activa).OrderBy(z => z.Orden).ToList();
+        if (activas.Count > 0)
+        {
+            var names = new string[activas.Count];
+            for (int i = 0; i < activas.Count; i++)
+                names[i] = activas[i].Nombre;
+            return names;
+        }
 
-        var defaults = new string[QtyColumnCount];
-        for (int i = 0; i < QtyColumnCount; i++)
-            defaults[i] = DefaultQtyHeaderLabel(i);
+        var defaults = new string[5];
+        for (int i = 0; i < 5; i++)
+            defaults[i] = $"Zona {i + 1}";
         return defaults;
     }
 

@@ -16,6 +16,7 @@ public enum ProjectSessionChangeKind
     OrdenesCambio,
     Versiones,
     QtyHeaders,
+    Zonas,
     Calculadora,
     Saved,
     Reset
@@ -130,6 +131,7 @@ public sealed class BudgetProjectSession
     public List<ApuRow> Apus => Data.Apus;
     public List<ChangeOrderRow> OrdenesCambio => Data.OrdenesCambio;
     public Dictionary<string, string[]> QtyHeadersByItem => Data.QtyHeadersByItem;
+    public List<ZonaProyecto> ZonasProyecto => Data.Zonas;
     public List<CalcCellRow> Calculadora => Data.Calculadora;
 
     public List<BudgetStatusHistoryRow> BudgetStatusHistory => ProjectInfo.HistorialEstados;
@@ -328,6 +330,7 @@ public sealed class BudgetProjectSession
         "ordenes_cambio" => ProjectSessionChangeKind.OrdenesCambio,
         "versiones" => ProjectSessionChangeKind.Versiones,
         "qty_headers" => ProjectSessionChangeKind.QtyHeaders,
+        "zonas" => ProjectSessionChangeKind.Zonas,
         "calculadora" => ProjectSessionChangeKind.Calculadora,
         "saved" => ProjectSessionChangeKind.Saved,
         "reset" => ProjectSessionChangeKind.Reset,
@@ -342,6 +345,7 @@ public sealed class BudgetProjectSession
         value.Cubicacion ??= new List<CubicacionRow>();
         value.Plantillas ??= new List<TemplateRow>();
         value.QtyHeadersByItem ??= new Dictionary<string, string[]>();
+        value.Zonas ??= new List<ZonaProyecto>();
         value.Calculadora ??= new List<CalcCellRow>();
         value.Versiones ??= new List<BudgetVersionRow>();
         value.Apus ??= new List<ApuRow>();

@@ -23,6 +23,7 @@ public sealed partial class MainForm
     private List<ProactiveAlertRuleRow> ProactiveAlertRules => projectSession.ProactiveAlertRules;
     private LaborDaySettingsRow LaborDaySettings => projectSession.LaborDaySettings;
     private Dictionary<string, string[]> qtyHeadersByItem => projectSession.QtyHeadersByItem;
+    private List<ZonaProyecto> ZonasProyecto => projectSession.ZonasProyecto;
     private Dictionary<string, decimal> projectVariables => projectSession.ProjectVariables;
 
     private string activeBudgetVersionId

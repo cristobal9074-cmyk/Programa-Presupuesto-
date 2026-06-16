@@ -4,7 +4,7 @@ public static class ProductVersionInfo
 {
     public const string ProductVersion = "3.140.0";
     public const int DatabaseSchemaVersion = 15;
-    public const int ProjectFormatVersion = 5;
+    public const int ProjectFormatVersion = 6;
     public const int CalculationEngineVersion = 2;
 
     public static string ProductVersionLabel => $"v{ProductVersion}";

@@ -45,6 +45,7 @@ public sealed partial class MainForm
             Apus = CloneForVersion(Apus),
             OrdenesCambio = CloneForVersion(OrdenesCambio),
             QtyHeadersByItem = qtyHeadersByItem.ToDictionary(x => x.Key, x => (x.Value ?? Array.Empty<string>()).ToArray()),
+            Zonas = ZonasProyecto.Select(z => new ZonaProyecto { Id = z.Id, Nombre = z.Nombre, Orden = z.Orden, Activa = z.Activa }).ToList(),
             Calculadora = CloneForVersion(GetCalculadoraSnapshot())
         };
 
@@ -84,6 +85,12 @@ public sealed partial class MainForm
             foreach (var kv in data.QtyHeadersByItem)
                 qtyHeadersByItem[kv.Key] = kv.Value ?? Array.Empty<string>();
         }
+
+        ZonasProyecto.Clear();
+        if (data.Zonas != null && data.Zonas.Count > 0)
+            ZonasProyecto.AddRange(data.Zonas);
+        else
+            MigrateQtyHeadersToZonas();
 
         if (data.Proyecto != null)
         {

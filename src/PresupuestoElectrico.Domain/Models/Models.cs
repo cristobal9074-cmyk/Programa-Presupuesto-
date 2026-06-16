@@ -661,6 +661,7 @@ public sealed class BudgetVersionData
     public List<CubicacionRow> Cubicacion { get; set; } = new();
     public List<TemplateRow> Plantillas { get; set; } = new();
     public Dictionary<string, string[]> QtyHeadersByItem { get; set; } = new();
+    public List<ZonaProyecto> Zonas { get; set; } = new();
     public List<CalcCellRow> Calculadora { get; set; } = new();
     public List<ApuRow> Apus { get; set; } = new();
     public List<ChangeOrderRow> OrdenesCambio { get; set; } = new();
@@ -679,6 +680,14 @@ public sealed class BudgetVersionRow
     public BudgetVersionData Snapshot { get; set; } = new();
 }
 
+public sealed class ZonaProyecto
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Nombre { get; set; } = "";
+    public int Orden { get; set; }
+    public bool Activa { get; set; } = true;
+}
+
 public sealed class ProjectFileData
 {
     public ProjectInfoRow Proyecto { get; set; } = new();
@@ -687,6 +696,7 @@ public sealed class ProjectFileData
     public List<CubicacionRow> Cubicacion { get; set; } = new();
     public List<TemplateRow> Plantillas { get; set; } = new();
     public Dictionary<string, string[]> QtyHeadersByItem { get; set; } = new();
+    public List<ZonaProyecto> Zonas { get; set; } = new();
     public List<CalcCellRow> Calculadora { get; set; } = new();
     public List<BudgetVersionRow> Versiones { get; set; } = new();
     public List<ApuRow> Apus { get; set; } = new();
