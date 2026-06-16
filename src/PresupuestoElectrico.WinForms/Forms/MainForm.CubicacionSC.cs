@@ -1262,54 +1262,8 @@ public sealed partial class MainForm
 
     // ---- Resumen agregado (equivalente de la hoja RESUMEN del Excel) ----
 
-    private Dictionary<string, (decimal Cantidad, string Unidad)> AggregateCubicacionSC()
-    {
-        var totals = new Dictionary<string, (decimal, string)>(StringComparer.OrdinalIgnoreCase);
-        void Add(string material, decimal qty, string unidad)
-        {
-            if (qty <= 0m || string.IsNullOrWhiteSpace(material)) return;
-            material = material.Trim();
-            totals[material] = totals.TryGetValue(material, out var cur)
-                ? (cur.Item1 + qty, unidad)
-                : (qty, unidad);
-        }
-
-        foreach (var cuadro in CubicacionScData)
-        foreach (var c in cuadro.Circuitos)
-        {
-            if (c.EsActivo)
-            {
-                Add($"TUBERIA {c.TipoTuberia} {c.SeccionTuberia}", c.LargoTuberia, "ML");
-                Add($"CONDUCTOR {c.ConductorDerivacion} {c.SeccionDerivacion}", c.LargoDerivacion, "ML");
-                Add($"CONDUCTOR {c.ConductorDistribucion} {c.SeccionDistribucion}", c.LargoDistribucion, "ML");
-                // Tubería flexible: se deriva del diámetro de la tubería × cajas del circuito.
-                var flex = ScConfig.Flexibles.FirstOrDefault(f =>
-                    string.Equals(f.Diametro, c.SeccionTuberia, StringComparison.OrdinalIgnoreCase));
-                if (flex != null && c.TotalCajas > 0 && flex.MetrosPorCaja > 0m)
-                    Add(flex.TipoFlexible, c.TotalCajas * flex.MetrosPorCaja, "ML");
-                foreach (var a in c.Artefactos)
-                    Add(a.Nombre, a.Cantidad, "UN");
-                Add("SENSOR DE MOVIMIENTO", c.SensoresMovimiento, "UN");
-                Add("SEÑALETICA EMERGENCIA", c.Senaleticas, "UN");
-                Add("CINTA LED", c.CintaLedMts, "ML");
-                Add("MONTAJE LUMINARIA", c.MontajesAlumbrado, "UN");
-                Add("CAJA 5/8", c.Cajas58, "UN");
-                Add("CAJA 100X100", c.Cajas100x100, "UN");
-                Add("CAJA 100X65", c.Cajas100x65, "UN");
-            }
-            else if (c.EsReservaEquipada)
-            {
-                // Reserva equipada: cubica solo la protección instalada (sus artefactos, no canalización).
-                if (c.Artefactos.Count == 0)
-                    Add("INT 9/12", 1m, "UN");
-                else
-                    foreach (var a in c.Artefactos)
-                        Add(a.Nombre, a.Cantidad, "UN");
-            }
-        }
-
-        return totals;
-    }
+    private IReadOnlyDictionary<string, CubicacionSCEngine.MaterialSC> AggregateCubicacionSC()
+        => CubicacionSCEngine.Aggregate(CubicacionScData, ScConfig);
 
     // Categoría visual de cada material para agrupar y colorear el resumen.
     private static (string Cat, int Orden, Color Bg, Color Fg, string Icono) ScCategoriaMaterial(string nombre)
@@ -1322,7 +1276,7 @@ public sealed partial class MainForm
         return ("CAJAS", 3, Color.FromArgb(230, 241, 251), Color.FromArgb(12, 68, 124), "▢");
     }
 
-    private string BuildScResumenHash(Dictionary<string, (decimal Cantidad, string Unidad)> totals)
+    private string BuildScResumenHash(IReadOnlyDictionary<string, CubicacionSCEngine.MaterialSC> totals)
     {
         var sb = new System.Text.StringBuilder();
         foreach (var kv in totals.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
@@ -1412,7 +1366,7 @@ public sealed partial class MainForm
     }
 
     // Tarjeta de material: bordes redondeados, acento de categoría y semáforo de precio. Todo por Paint.
-    private void RefreshResumenKpiSC(Dictionary<string, (decimal Cantidad, string Unidad)> totals)
+    private void RefreshResumenKpiSC(IReadOnlyDictionary<string, CubicacionSCEngine.MaterialSC> totals)
     {
         if (panelResumenKpiSC.IsDisposed) return;
         var catalogo = new HashSet<string>(
@@ -2231,11 +2185,7 @@ public sealed partial class MainForm
             return;
         }
 
-        // Advertencia si hay circuitos con cajas pero sin flexibles configurados.
-        bool hayFlexiblesSinConfig = CubicacionScData
-            .SelectMany(t => t.Circuitos)
-            .Any(c => c.EsActivo && c.TotalCajas > 0 &&
-                      ScConfig.Flexibles.All(f => !string.Equals(f.Diametro, c.SeccionTuberia, StringComparison.OrdinalIgnoreCase)));
+        bool hayFlexiblesSinConfig = CubicacionSCEngine.HasFlexiblesWithoutConfig(CubicacionScData, ScConfig);
         if (hayFlexiblesSinConfig)
         {
             var r = MessageBox.Show(
