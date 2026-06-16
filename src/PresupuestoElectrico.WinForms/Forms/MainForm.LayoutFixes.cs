@@ -179,8 +179,20 @@ public sealed partial class MainForm
         if (control is StatusPill)
             return;
 
+        if (control is GroupBox gb)
+        {
+            if (!string.IsNullOrWhiteSpace(gb.Text))
+            {
+                gb.Text = AppTheme.ToDisplaySentenceCase(gb.Text);
+            }
+        }
+
         if (control is Label label)
         {
+            if (!string.IsNullOrWhiteSpace(label.Text))
+            {
+                label.Text = AppTheme.ToDisplaySentenceCase(label.Text);
+            }
             label.UseMnemonic = false;
 
             // En formularios de datos y cards de contenido es mejor mostrar el texto
@@ -234,6 +246,10 @@ public sealed partial class MainForm
 
         if (control is Button button)
         {
+            if (!string.IsNullOrWhiteSpace(button.Text))
+            {
+                button.Text = AppTheme.ToDisplaySentenceCase(button.Text);
+            }
             button.Font = EnsureMinimumFont(button.Font, AppTheme.Fonts.BodySmall().SizeInPoints);
             int buttonMinHeight = AppTheme.Scale(AppTheme.Metrics.ButtonHeight, button);
             button.MinimumSize = new Size(button.MinimumSize.Width, buttonMinHeight);
@@ -304,13 +320,13 @@ public sealed partial class MainForm
                     continue;
 
                 if (child is TextBox or ComboBox or SearchBox)
-                    minHeight = Math.Max(minHeight, AppTheme.Metrics.InputHeight + 8);
+                    minHeight = Math.Max(minHeight, AppTheme.Scale(AppTheme.Metrics.InputHeight + 8, child));
 
                 if (child is Button)
-                    minHeight = Math.Max(minHeight, AppTheme.Metrics.ButtonHeight + 8);
+                    minHeight = Math.Max(minHeight, AppTheme.Scale(AppTheme.Metrics.ButtonHeight + 8, child));
 
                 if (child is FlowLayoutPanel flow && flow.Controls.OfType<Button>().Any())
-                    minHeight = Math.Max(minHeight, AppTheme.Metrics.ButtonHeight + 12);
+                    minHeight = Math.Max(minHeight, AppTheme.Scale(AppTheme.Metrics.ButtonHeight + 12, child));
 
                 if (child is Label label)
                 {
@@ -319,13 +335,13 @@ public sealed partial class MainForm
                     int estimated = lineHeight * manualLines;
 
                     if ((label.Text?.Length ?? 0) > 70 || manualLines > 1)
-                        minHeight = Math.Max(minHeight, Math.Min(92, estimated));
+                        minHeight = Math.Max(minHeight, Math.Min(AppTheme.Scale(92, label), estimated));
                     else
                         minHeight = Math.Max(minHeight, lineHeight);
                 }
 
                 if (table.GetColumnSpan(child) > 1 && child is Label spanLabel && (spanLabel.Text?.Length ?? 0) > 90)
-                    minHeight = Math.Max(minHeight, 64);
+                    minHeight = Math.Max(minHeight, AppTheme.Scale(64, spanLabel));
             }
 
             if (minHeight > 0 && style.Height < minHeight)
@@ -337,6 +353,14 @@ public sealed partial class MainForm
     {
         if (grid.IsDisposed)
             return;
+
+        // Doble búfer por reflexión para evitar parpadeos al redibujar
+        try
+        {
+            typeof(DataGridView).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                ?.SetValue(grid, true, null);
+        }
+        catch { }
 
         grid.EnableHeadersVisualStyles = false;
         grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
@@ -355,6 +379,94 @@ public sealed partial class MainForm
             column.ToolTipText = string.IsNullOrWhiteSpace(column.ToolTipText)
                 ? column.HeaderText
                 : column.ToolTipText;
+
+            if (column is DataGridViewCheckBoxColumn)
+            {
+                column.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                continue;
+            }
+
+            string nameLower = (column.Name ?? string.Empty).ToLowerInvariant();
+            string headerLower = (column.HeaderText ?? string.Empty).ToLowerInvariant();
+
+            bool isText = nameLower.Contains("descripcion") || nameLower.Contains("desc") ||
+                          nameLower.Contains("detalle") || nameLower.Contains("nombre") ||
+                          nameLower.Contains("proveedor") || nameLower.Contains("marca") ||
+                          nameLower.Contains("comentario") || nameLower.Contains("nota") ||
+                          nameLower.Contains("material") || nameLower.Contains("insumo") ||
+                          nameLower.Contains("codigo") || nameLower.Contains("cod") ||
+                          headerLower.Contains("descripcion") || headerLower.Contains("desc") ||
+                          headerLower.Contains("detalle") || headerLower.Contains("nombre") ||
+                          headerLower.Contains("proveedor") || headerLower.Contains("marca") ||
+                          headerLower.Contains("comentario") || headerLower.Contains("nota") ||
+                          headerLower.Contains("material") || headerLower.Contains("insumo") ||
+                          headerLower.Contains("código") || headerLower.Contains("codigo");
+
+            bool isCenter = nameLower.Equals("unidad") || nameLower.Equals("un") || nameLower.Equals("medida") ||
+                            nameLower.Equals("item") || nameLower.Equals("wbs") || nameLower.Equals("orden") ||
+                            nameLower.Equals("numero") || nameLower.Equals("num") || nameLower.Equals("estado") ||
+                            headerLower.Equals("unidad") || headerLower.Equals("un") || headerLower.Equals("medida") ||
+                            headerLower.Equals("item") || headerLower.Equals("wbs") || headerLower.Equals("orden") ||
+                            headerLower.Equals("número") || headerLower.Equals("numero") || headerLower.Equals("nº") ||
+                            headerLower.Equals("n°") || headerLower.Equals("estado");
+
+            if (isText)
+            {
+                column.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            }
+            else if (isCenter)
+            {
+                column.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            }
+            else
+            {
+                bool isNumeric = nameLower.Contains("precio") || nameLower.Contains("monto") || nameLower.Contains("total") ||
+                                 nameLower.Contains("cantidad") || nameLower.Contains("cant") || nameLower.Contains("costo") ||
+                                 nameLower.Contains("valor") || nameLower.Contains("subtotal") || nameLower.Contains("mat") ||
+                                 nameLower.Contains("mo") || nameLower.Contains("hh") || nameLower.Contains("uf") ||
+                                 nameLower.Contains("clp") || nameLower.Contains("usd") || nameLower.Contains("reajuste") ||
+                                 nameLower.Contains("descuento") || nameLower.Contains("factor") || nameLower.Contains("peso") ||
+                                 nameLower.Contains("delta") || nameLower.Contains("porcentaje") || nameLower.Contains("pct") ||
+                                 nameLower.Contains("riesgo") || nameLower.Contains("utilidad") || nameLower.Contains("gg") ||
+                                 headerLower.Contains("precio") || headerLower.Contains("monto") || headerLower.Contains("total") ||
+                                 headerLower.Contains("cantidad") || headerLower.Contains("cant") || headerLower.Contains("costo") ||
+                                 headerLower.Contains("valor") || headerLower.Contains("subtotal") || headerLower.Contains("mat") ||
+                                 headerLower.Contains("mo") || headerLower.Contains("hh") || headerLower.Contains("uf") ||
+                                 headerLower.Contains("clp") || headerLower.Contains("usd") || headerLower.Contains("reajuste") ||
+                                 headerLower.Contains("descuento") || headerLower.Contains("factor") || headerLower.Contains("peso") ||
+                                 headerLower.Contains("delta") || headerLower.Contains("porcentaje") || headerLower.Contains("pct") ||
+                                 headerLower.Contains("riesgo") || headerLower.Contains("utilidad") || headerLower.Contains("gg");
+
+                if (isNumeric)
+                {
+                    column.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+
+                    if (headerLower.Contains("uf") || nameLower.Contains("uf"))
+                    {
+                        column.DefaultCellStyle.Format = "N4";
+                    }
+                    else if (headerLower.Contains("clp") || nameLower.Contains("clp") || headerLower.Contains("$") || nameLower.Contains("$"))
+                    {
+                        column.DefaultCellStyle.Format = "C0";
+                    }
+                    else if (headerLower.Contains("usd") || nameLower.Contains("usd"))
+                    {
+                        column.DefaultCellStyle.Format = "C2";
+                    }
+                    else if (headerLower.Contains("factor") || nameLower.Contains("factor") || headerLower.Contains("peso") || nameLower.Contains("peso"))
+                    {
+                        column.DefaultCellStyle.Format = "N4";
+                    }
+                    else if (headerLower.Contains("porcentaje") || headerLower.Contains("pct") || headerLower.Contains("%") || nameLower.Contains("pct") || nameLower.Contains("porcentaje"))
+                    {
+                        column.DefaultCellStyle.Format = "N2";
+                    }
+                    else
+                    {
+                        column.DefaultCellStyle.Format = "N2";
+                    }
+                }
+            }
         }
 
         foreach (DataGridViewRow row in grid.Rows)

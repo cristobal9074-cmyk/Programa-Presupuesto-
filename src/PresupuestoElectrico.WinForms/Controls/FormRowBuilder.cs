@@ -79,17 +79,18 @@ public sealed class FormRowBuilder
 
     public TableLayoutPanel Build()
     {
+        int scaledLabelWidth = AppTheme.Scale(_labelColumnWidth);
         var table = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 2,
             RowCount = _rows.Count,
             AutoScroll = true,
-            Padding = AppTheme.Pad(AppTheme.SpaceMD),
+            Padding = AppTheme.Pad(AppTheme.Scale(AppTheme.SpaceMD)),
             BackColor = AppTheme.Panel,
             GrowStyle = TableLayoutPanelGrowStyle.AddRows
         };
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, _labelColumnWidth));
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, scaledLabelWidth));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 
         for (int i = 0; i < _rows.Count; i++)
@@ -97,7 +98,7 @@ public sealed class FormRowBuilder
             var spec = _rows[i];
             table.RowStyles.Add(spec.Grow
                 ? new RowStyle(SizeType.Percent, 100f)
-                : new RowStyle(SizeType.Absolute, spec.Height));
+                : new RowStyle(SizeType.Absolute, AppTheme.Scale(spec.Height)));
 
             if (spec.IsSection)
             {
@@ -109,7 +110,7 @@ public sealed class FormRowBuilder
 
             if (spec.IsFullWidth)
             {
-                spec.Control!.Margin = AppTheme.Pad(0, AppTheme.SpaceXS);
+                spec.Control!.Margin = AppTheme.Pad(0, AppTheme.Scale(AppTheme.SpaceXS));
                 table.Controls.Add(spec.Control, 0, i);
                 table.SetColumnSpan(spec.Control, 2);
                 continue;
@@ -121,7 +122,7 @@ public sealed class FormRowBuilder
             table.Controls.Add(label, 0, i);
 
             spec.Control!.Dock = DockStyle.Fill;
-            spec.Control.Margin = AppTheme.Pad(0, AppTheme.SpaceXS);
+            spec.Control.Margin = AppTheme.Pad(0, AppTheme.Scale(AppTheme.SpaceXS));
             table.Controls.Add(spec.Control, 1, i);
         }
 

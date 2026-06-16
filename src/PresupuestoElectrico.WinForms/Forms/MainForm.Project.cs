@@ -482,30 +482,15 @@ public sealed partial class MainForm
         {
             Text = "Datos del proyecto",
             StartPosition = FormStartPosition.CenterParent,
-            Size = new Size(900, 860),
-            MinimumSize = new Size(860, 720),
+            Size = AppTheme.Scale(new Size(900, 860)),
+            MinimumSize = AppTheme.Scale(new Size(860, 720)),
             AutoScaleMode = AutoScaleMode.Dpi,
             AutoScroll = true,
             MinimizeBox = false,
             MaximizeBox = false,
             FormBorderStyle = FormBorderStyle.FixedDialog,
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
-
-        var table = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 21,
-            Padding = AppTheme.Pad(AppTheme.SpaceMD),
-            BackColor = Color.White
-        };
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AppTheme.FormLabelColumnWidth));
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        for (int i = 0; i < 19; i++) table.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        table.RowStyles.Add(new RowStyle(SizeType.Absolute, 86));
-        table.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
-        form.Controls.Add(table);
 
         TextBox Txt(string value, int maxLength) => new MaterialTextBox
         {
@@ -514,7 +499,7 @@ public sealed partial class MainForm
             BorderStyle = BorderStyle.None,
             MaxLength = maxLength
         };
-        Label Lbl(string text) => new Label { Dock = DockStyle.Fill, Text = text, TextAlign = ContentAlignment.MiddleLeft, ForeColor = AppTheme.TextDark, Font = AppTheme.Fonts.Body(FontStyle.Bold), AutoEllipsis = false, UseMnemonic = false, Padding = AppTheme.Pad(0, 0, AppTheme.SpaceSM, 0) };
+
         string ApuModeLabel(BudgetApuMode mode) => mode switch
         {
             BudgetApuMode.CubicacionManda => "Modo 1 · Cubicación manda",
@@ -523,6 +508,7 @@ public sealed partial class MainForm
             BudgetApuMode.Manual => "Modo 4 · Manual",
             _ => "Modo 3 · Cubicación + APU complementario"
         };
+
         BudgetApuMode ParseApuModeLabel(string? value)
         {
             value ??= string.Empty;
@@ -576,45 +562,36 @@ public sealed partial class MainForm
         cboApuMode.SelectedItem = ApuModeLabel(apuCostingMode);
         if (cboApuMode.SelectedIndex < 0) cboApuMode.SelectedIndex = 2;
 
-        (string label, Control box)[] rows =
-        {
-            ("Nombre proyecto", txtNombre),
-            ("Cliente", txtCliente),
-            ("Ubicación", txtUbicacion),
-            ("Usuario", txtUsuario),
-            ("Cargo / rol", txtRol),
-            ("Valor UF en CLP", txtUf),
-            ("Moneda presupuesto", cboMoneda),
-            ("Dólar observado CLP", txtUsd),
-            ("Indicadores", chkAuto),
-            ("m² construidos", txtM2),
-            ("Gastos generales %", txtGg),
-            ("Utilidad / margen %", txtUtil),
-            ("Herramientas %", txtHerr),
-            ("Mermas %", txtMerma),
-            ("Riesgo / imprevistos %", txtRiesgo),
-            ("Descuento %", txtDesc),
-            ("IVA %", txtIva),
-            ("Total con IVA", chkIva),
-            ("Política Cubicación/APU", cboApuMode)
-        };
-
-        for (int i = 0; i < rows.Length; i++)
-        {
-            table.Controls.Add(Lbl(rows[i].label), 0, i);
-            table.Controls.Add(rows[i].box, 1, i);
-        }
+        var builder = new FormRowBuilder(AppTheme.FormLabelColumnWidth, boldLabels: true)
+            .Row("Nombre proyecto", txtNombre)
+            .Row("Cliente", txtCliente)
+            .Row("Ubicación", txtUbicacion)
+            .Row("Usuario", txtUsuario)
+            .Row("Cargo / rol", txtRol)
+            .Row("Valor UF en CLP", txtUf)
+            .Row("Moneda presupuesto", cboMoneda)
+            .Row("Dólar observado CLP", txtUsd)
+            .Row("Indicadores", chkAuto)
+            .Row("m² construidos", txtM2)
+            .Row("Gastos generales %", txtGg)
+            .Row("Utilidad / margen %", txtUtil)
+            .Row("Herramientas %", txtHerr)
+            .Row("Mermas %", txtMerma)
+            .Row("Riesgo / imprevistos %", txtRiesgo)
+            .Row("Descuento %", txtDesc)
+            .Row("IVA %", txtIva)
+            .Row("Total con IVA", chkIva)
+            .Row("Política Cubicación/APU", cboApuMode);
 
         var help = new Label
         {
-            Dock = DockStyle.Fill,
             Text = "Validación activa: nombre del proyecto máximo 80 caracteres y compatible con nombres de archivo. Cliente, usuario y cargo tienen largo máximo. No se permiten saltos de línea ni caracteres invisibles.",
             ForeColor = AppTheme.Muted,
             Font = AppTheme.Fonts.BodySmall(),
-            Padding = AppTheme.Pad(0, 4, 0, 0)
+            Padding = AppTheme.Pad(0, 4, 0, 0),
+            AutoSize = true
         };
-        table.Controls.Add(help, 0, 19);
-        table.SetColumnSpan(help, 2);
+        builder.Multiline("Ayuda", help, height: 48);
 
         var errorProvider = new ErrorProvider
         {
@@ -678,10 +655,10 @@ public sealed partial class MainForm
                 if (showMessage)
                 {
                     MessageBox.Show(
-                        "Corrige estos datos antes de guardar:\n\n" + string.Join("\n", errors),
-                        "Validación de datos",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
+                         "Corrige estos datos antes de guardar:\n\n" + string.Join("\n", errors),
+                         "Validación de datos",
+                         MessageBoxButtons.OK,
+                         MessageBoxIcon.Warning);
 
                     var firstInvalid = validations.FirstOrDefault(v => !v.Result.IsValid).Box;
                     if (firstInvalid != null)
@@ -702,18 +679,25 @@ public sealed partial class MainForm
             return true;
         }
 
-        foreach (var row in rows)
+        var controlsForEvents = new Control[] { txtNombre, txtCliente, txtUbicacion, txtUsuario, txtRol, txtUf, cboMoneda, txtUsd, chkAuto, txtM2, txtGg, txtUtil, txtHerr, txtMerma, txtRiesgo, txtDesc, txtIva, chkIva, cboApuMode };
+        foreach (var ctrl in controlsForEvents)
         {
-            if (row.box is TextBox tb) tb.TextChanged += (_, _) => ValidateDialog(showMessage: false);
-            else if (row.box is ComboBox cb)
+            if (ctrl is TextBox tb) tb.TextChanged += (_, _) => ValidateDialog(showMessage: false);
+            else if (ctrl is ComboBox cb)
             {
                 cb.SelectedIndexChanged += (_, _) => ValidateDialog(showMessage: false);
                 cb.TextChanged += (_, _) => ValidateDialog(showMessage: false);
             }
-            else if (row.box is CheckBox ch) ch.CheckedChanged += (_, _) => ValidateDialog(showMessage: false);
+            else if (ctrl is CheckBox ch) ch.CheckedChanged += (_, _) => ValidateDialog(showMessage: false);
         }
 
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, Height = 52, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White, WrapContents = false, Padding = AppTheme.Pad(0, AppTheme.SpaceSM, 0, 0) };
+        var buttons = new FlowLayoutPanel 
+        { 
+            FlowDirection = FlowDirection.RightToLeft, 
+            BackColor = AppTheme.Panel, 
+            WrapContents = false, 
+            Margin = Padding.Empty 
+        };
         var ok = ActionButton("Guardar", AppTheme.Navy, Color.White, 110);
         var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
         cancel.DialogResult = DialogResult.Cancel;
@@ -725,8 +709,13 @@ public sealed partial class MainForm
         };
         buttons.Controls.Add(ok);
         buttons.Controls.Add(cancel);
-        table.Controls.Add(buttons, 0, 20);
-        table.SetColumnSpan(buttons, 2);
+
+        builder.FullWidth(buttons, height: 44);
+
+        var table = builder.Build();
+        table.BackColor = AppTheme.Panel;
+        form.Controls.Add(table);
+
         form.AcceptButton = ok;
         form.CancelButton = cancel;
 

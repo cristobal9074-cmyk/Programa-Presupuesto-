@@ -359,39 +359,14 @@ public sealed partial class MainForm
         {
             Text             = "Preferencias de la aplicación",
             StartPosition    = FormStartPosition.CenterParent,
-            Size             = new Size(720, 560),
+            Size             = AppTheme.Scale(new Size(720, 560)),
             MinimizeBox      = false,
             MaximizeBox      = false,
             FormBorderStyle  = FormBorderStyle.FixedDialog,
-            BackColor        = BudgetSurface,
-        };
-
-        var table = new TableLayoutPanel
-        {
-            Dock        = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount    = 8,
-            Padding     = AppTheme.Pad(18),
-            BackColor   = BudgetSurface,
-        };
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 220));
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        for (int i = 0; i < 7; i++) table.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-        table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        dlg.Controls.Add(table);
-
-        Label Lbl(string text) => new()
-        {
-            Text      = text,
-            Dock      = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleLeft,
-            ForeColor = AppTheme.TextDark,
-            Font      = AppTheme.Fonts.Body(FontStyle.Bold),
+            BackColor        = AppTheme.Panel,
         };
 
         // ── Zoom ──────────────────────────────────────────────────────────
-        table.Controls.Add(Lbl("Tamaño de fuente (zoom)"), 0, 0);
-
         var zoomPanel = new FlowLayoutPanel
         {
             Dock        = DockStyle.Fill,
@@ -416,30 +391,21 @@ public sealed partial class MainForm
         btnZoomDef.Click += (_, _) => { ZoomReset();lblZoomVal.Text = $"{Font.Size:N1} pt"; };
 
         zoomPanel.Controls.AddRange(new Control[] { btnZoomOut, lblZoomVal, btnZoomIn, btnZoomDef });
-        table.Controls.Add(zoomPanel, 1, 0);
 
         // ── Página de materiales ──────────────────────────────────────────
-        table.Controls.Add(Lbl("Filas por página (materiales)"), 0, 1);
-
         var cboPage = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList };
         foreach (var opt in new[] { 50, 100, 250, 500, 1000 })
             cboPage.Items.Add(opt.ToString());
         cboPage.SelectedItem = materialGridPageSize.ToString();
         if (cboPage.SelectedIndex < 0) cboPage.SelectedIndex = 2;
-        table.Controls.Add(cboPage, 1, 1);
 
         // ── Última página al abrir ────────────────────────────────────────
-        table.Controls.Add(Lbl("Abrir siempre en"), 0, 2);
-
         var cboPage2 = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList };
         cboPage2.Items.AddRange(new object[] { "Proyecto", "Itemizado", "Cubicacion", "HojaCosto", "RevisionFinal", "Exportar", "Buscador", "Plantillas", "Dashboard" });
         cboPage2.SelectedItem = _prefs.LastPage;
         if (cboPage2.SelectedIndex < 0) cboPage2.SelectedIndex = 0;
-        table.Controls.Add(cboPage2, 1, 2);
 
         // ── Tema ──────────────────────────────────────────────────────────
-        table.Controls.Add(Lbl("Tema"), 0, 3);
-
         var cboTheme = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList };
         cboTheme.Items.Add("Default (azul marino)");
         cboTheme.Items.Add("Dark (modo oscuro completo)");
@@ -451,7 +417,7 @@ public sealed partial class MainForm
         {
             Text      = "El tema se guarda en UserPreferences; el modo corporativo usa colores/logo editables para UI y exportaciones.",
             ForeColor = AppTheme.Muted,
-            Font      = AppTheme.Fonts.Micro(FontStyle.Italic),
+            Font = AppTheme.Fonts.Micro(FontStyle.Italic),
             Dock      = DockStyle.Bottom,
             Height    = 16,
         };
@@ -459,10 +425,8 @@ public sealed partial class MainForm
         themePanel.Controls.Add(cboTheme);
         themePanel.Controls.Add(lblThemeNote);
         cboTheme.Dock = DockStyle.Top;
-        table.Controls.Add(themePanel, 1, 3);
 
         // ── Tema corporativo ──────────────────────────────────────────────
-        table.Controls.Add(Lbl("Tema corporativo"), 0, 4);
         var corporatePanel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false };
         var btnCorporateTheme = MakeDialogBtn("Editar colores / logo", 175);
         var btnReportDesigner = MakeDialogBtn("Diseñador informe", 155);
@@ -470,16 +434,12 @@ public sealed partial class MainForm
         btnReportDesigner.Click += (_, _) => ShowReportDesignerDialog();
         corporatePanel.Controls.Add(btnCorporateTheme);
         corporatePanel.Controls.Add(btnReportDesigner);
-        table.Controls.Add(corporatePanel, 1, 4);
 
         // ── Membrete corporativo ──────────────────────────────────────────
-        table.Controls.Add(Lbl("Membrete exportaciones"), 0, 5);
         var btnLetterhead = MakeDialogBtn("Editar membrete PDF / Excel", 210);
         btnLetterhead.Click += (_, _) => ShowLetterheadDialog();
-        table.Controls.Add(btnLetterhead, 1, 5);
 
         // ── Sidebar ───────────────────────────────────────────────────────
-        table.Controls.Add(Lbl("Sidebar"), 0, 6);
         var chkCompactSidebar = new CheckBox
         {
             Dock = DockStyle.Fill,
@@ -490,19 +450,33 @@ public sealed partial class MainForm
             Font = AppTheme.Fonts.BodySmall(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft
         };
-        table.Controls.Add(chkCompactSidebar, 1, 6);
 
         // ── Botones OK / Cancelar ─────────────────────────────────────────
         var btnPanel = new FlowLayoutPanel
         {
-            Dock          = DockStyle.Fill,
             FlowDirection = FlowDirection.RightToLeft,
+            BackColor = AppTheme.Panel,
+            WrapContents = false,
+            Margin = Padding.Empty
         };
         var btnOk     = MakeDialogBtn("Guardar", 90);
         var btnCancel = MakeDialogBtn("Cancelar", 90);
         btnPanel.Controls.AddRange(new Control[] { btnOk, btnCancel });
-        table.Controls.Add(btnPanel, 0, 7);
-        table.SetColumnSpan(btnPanel, 2);
+
+        var builder = new FormRowBuilder(220, boldLabels: true)
+            .Row("Tamaño de fuente (zoom)", zoomPanel)
+            .Row("Filas por página (materiales)", cboPage)
+            .Row("Abrir siempre en", cboPage2)
+            .Multiline("Tema", themePanel, height: 56)
+            .Row("Tema corporativo", corporatePanel)
+            .Row("Membrete exportaciones", btnLetterhead)
+            .Row("Sidebar", chkCompactSidebar);
+
+        builder.FullWidth(btnPanel, height: 44);
+
+        var table = builder.Build();
+        table.BackColor = AppTheme.Panel;
+        dlg.Controls.Add(table);
 
         btnCancel.Click += (_, _) => dlg.DialogResult = DialogResult.Cancel;
         btnOk.Click     += (_, _) =>
@@ -553,8 +527,8 @@ public sealed partial class MainForm
         {
             Text = "Membrete configurable",
             StartPosition = FormStartPosition.CenterParent,
-            Size = new Size(700, 420),
-            MinimumSize = new Size(640, 380),
+            Size = AppTheme.Scale(new Size(700, 420)),
+            MinimumSize = AppTheme.Scale(new Size(640, 380)),
             BackColor = AppTheme.Panel,
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MinimizeBox = false,
@@ -597,28 +571,6 @@ public sealed partial class MainForm
         header.Controls.Add(title);
         root.Controls.Add(header, 0, 0);
 
-        var table = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 8,
-            Padding = AppTheme.Pad(0, 10, 0, 0),
-            BackColor = AppTheme.Panel,
-        };
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        for (int i = 0; i < 8; i++) table.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
-        root.Controls.Add(table, 0, 1);
-
-        Label Lbl(string text) => new()
-        {
-            Text = text,
-            Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleLeft,
-            Font = AppTheme.Fonts.Body(FontStyle.Bold),
-            ForeColor = AppTheme.TextDark,
-        };
-
         TextBox Txt(string value, int maxLength = 180) => new MaterialTextBox
         {
             Dock = DockStyle.Fill,
@@ -658,29 +610,28 @@ public sealed partial class MainForm
         logoPanel.Controls.Add(btnBrowse, 1, 0);
         logoPanel.Controls.Add(btnClear, 2, 0);
 
-        void AddRow(int row, string label, Control control)
-        {
-            table.Controls.Add(Lbl(label), 0, row);
-            table.Controls.Add(control, 1, row);
-        }
-
-        AddRow(0, "Razón social", txtCompany);
-        AddRow(1, "RUT", txtRut);
-        AddRow(2, "Dirección", txtAddress);
-        AddRow(3, "Teléfono", txtPhone);
-        AddRow(4, "Correo", txtEmail);
-        AddRow(5, "Web", txtWebsite);
-        AddRow(6, "Logo JPG/PNG", logoPanel);
+        var builder = new FormRowBuilder(150, boldLabels: true)
+            .Row("Razón social", txtCompany)
+            .Row("RUT", txtRut)
+            .Row("Dirección", txtAddress)
+            .Row("Teléfono", txtPhone)
+            .Row("Correo", txtEmail)
+            .Row("Web", txtWebsite)
+            .Row("Logo JPG/PNG", logoPanel);
 
         var note = new Label
         {
-            Dock = DockStyle.Fill,
             Text = "Recomendación: usa un logo PNG/JPG horizontal, idealmente con fondo blanco o transparente.",
             ForeColor = AppTheme.Muted,
             Font = AppTheme.Fonts.BodySmall(FontStyle.Italic),
             TextAlign = ContentAlignment.MiddleLeft,
+            AutoSize = true
         };
-        table.Controls.Add(note, 1, 7);
+        builder.Multiline("Nota", note, height: 36);
+
+        var table = builder.Build();
+        table.BackColor = AppTheme.Panel;
+        root.Controls.Add(table, 0, 1);
 
         var footer = new FlowLayoutPanel
         {
