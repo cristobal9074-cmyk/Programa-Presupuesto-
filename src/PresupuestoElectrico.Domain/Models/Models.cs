@@ -662,6 +662,7 @@ public sealed class BudgetVersionData
     public List<TemplateRow> Plantillas { get; set; } = new();
     public Dictionary<string, string[]> QtyHeadersByItem { get; set; } = new();
     public List<ZonaProyecto> Zonas { get; set; } = new();
+    public List<MeasurementLineRow> Mediciones { get; set; } = new();
     public List<CalcCellRow> Calculadora { get; set; } = new();
     public List<ApuRow> Apus { get; set; } = new();
     public List<ChangeOrderRow> OrdenesCambio { get; set; } = new();
@@ -697,6 +698,7 @@ public sealed class ProjectFileData
     public List<TemplateRow> Plantillas { get; set; } = new();
     public Dictionary<string, string[]> QtyHeadersByItem { get; set; } = new();
     public List<ZonaProyecto> Zonas { get; set; } = new();
+    public List<MeasurementLineRow> Mediciones { get; set; } = new();
     public List<CalcCellRow> Calculadora { get; set; } = new();
     public List<BudgetVersionRow> Versiones { get; set; } = new();
     public List<ApuRow> Apus { get; set; } = new();

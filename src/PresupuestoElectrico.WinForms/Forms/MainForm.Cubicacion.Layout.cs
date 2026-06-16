@@ -153,15 +153,17 @@ public sealed partial class MainForm
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 4,
+            RowCount = 5,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0),
             Padding = AppTheme.Pad(0)
         };
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));  // header
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));  // toolbar
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));  // grilla
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));   // panel medicion (oculto)
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));  // footer
+        cubicacionDetailLayout = layout;
         right.Controls.Add(layout);
         layout.BringToFront();
 
@@ -528,7 +530,10 @@ public sealed partial class MainForm
         footer.Controls.Add(lblKpiMo, 3, 0);
         footer.Controls.Add(lblKpiTotal, 4, 0);
 
-        layout.Controls.Add(footer, 0, 3);
+        layout.Controls.Add(footer, 0, 4);
+
+        BuildMedicionPanel(layout);
+        WireMedicionF4Key();
 
         LoadPartidasCubicacionGrid();
         var proyectoVm = services.ProyectoViewModel.Build(

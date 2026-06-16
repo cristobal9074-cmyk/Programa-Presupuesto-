@@ -46,6 +46,7 @@ public sealed partial class MainForm
             OrdenesCambio = CloneForVersion(OrdenesCambio),
             QtyHeadersByItem = qtyHeadersByItem.ToDictionary(x => x.Key, x => (x.Value ?? Array.Empty<string>()).ToArray()),
             Zonas = ZonasProyecto.Select(z => new ZonaProyecto { Id = z.Id, Nombre = z.Nombre, Orden = z.Orden, Activa = z.Activa }).ToList(),
+            Mediciones = CloneForVersion(Mediciones),
             Calculadora = CloneForVersion(GetCalculadoraSnapshot())
         };
 
@@ -91,6 +92,10 @@ public sealed partial class MainForm
             ZonasProyecto.AddRange(data.Zonas);
         else
             MigrateQtyHeadersToZonas();
+
+        Mediciones.Clear();
+        if (data.Mediciones != null)
+            Mediciones.AddRange(CloneForVersion(data.Mediciones));
 
         if (data.Proyecto != null)
         {

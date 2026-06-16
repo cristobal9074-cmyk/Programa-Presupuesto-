@@ -138,6 +138,7 @@ public sealed partial class MainForm
             Plantillas = Plantillas.ToList(),
             QtyHeadersByItem = qtyHeadersByItem.ToDictionary(x => x.Key, x => x.Value),
             Zonas = ZonasProyecto.Select(z => new ZonaProyecto { Id = z.Id, Nombre = z.Nombre, Orden = z.Orden, Activa = z.Activa }).ToList(),
+            Mediciones = Mediciones.ToList(),
             Calculadora = GetCalculadoraSnapshot(),
             Versiones = BudgetVersions.ToList(),
             Apus = Apus.ToList(),
@@ -189,6 +190,10 @@ public sealed partial class MainForm
         {
             MigrateQtyHeadersToZonas();
         }
+
+        Mediciones.Clear();
+        if (data.Mediciones != null)
+            Mediciones.AddRange(data.Mediciones);
 
         if (data.Proyecto != null)
         {

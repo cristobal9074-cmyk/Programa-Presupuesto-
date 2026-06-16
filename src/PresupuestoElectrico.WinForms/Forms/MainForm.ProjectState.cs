@@ -24,6 +24,7 @@ public sealed partial class MainForm
     private LaborDaySettingsRow LaborDaySettings => projectSession.LaborDaySettings;
     private Dictionary<string, string[]> qtyHeadersByItem => projectSession.QtyHeadersByItem;
     private List<ZonaProyecto> ZonasProyecto => projectSession.ZonasProyecto;
+    private List<MeasurementLineRow> Mediciones => projectSession.Mediciones;
     private Dictionary<string, decimal> projectVariables => projectSession.ProjectVariables;
 
     private string activeBudgetVersionId

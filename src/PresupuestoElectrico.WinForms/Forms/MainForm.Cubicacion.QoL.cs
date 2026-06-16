@@ -13,6 +13,8 @@ public sealed partial class MainForm
     // Hist.: Cubicación QoL / Ergonomía Pro.
     // Mejoras de productividad sin cambiar el motor de cálculo ni el modo virtual.
     private TableLayoutPanel? cubicacionRootLayout;
+    private TableLayoutPanel? cubicacionDetailLayout;
+    private Panel? cubicacionMedicionPanel;
     private int _cubicacionLeftPanelWidth = CubicacionLeftDefaultWidth;
     private Control? cubicacionLeftCard;
     private Button? btnCubicacionFocusMode;

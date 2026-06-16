@@ -37,4 +37,16 @@ public sealed class MeasurementLineRow
 
     /// <summary>Etiqueta de zona/área para agrupar y filtrar mediciones.</summary>
     public string Area { get; set; } = "General";
+
+    /// <summary>
+    /// Id de la CubicacionRow a la que pertenece este desglose.
+    /// Vacío si la línea es de una medición suelta (MedicionesForm).
+    /// </summary>
+    public string CubicacionRowId { get; set; } = "";
+
+    /// <summary>
+    /// Índice de zona (0-based) dentro de QtyExpressions de la CubicacionRow.
+    /// -1 cuando no está asociado a una celda de zona específica.
+    /// </summary>
+    public int ZonaOffset { get; set; } = -1;
 }

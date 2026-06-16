@@ -132,6 +132,7 @@ public sealed class BudgetProjectSession
     public List<ChangeOrderRow> OrdenesCambio => Data.OrdenesCambio;
     public Dictionary<string, string[]> QtyHeadersByItem => Data.QtyHeadersByItem;
     public List<ZonaProyecto> ZonasProyecto => Data.Zonas;
+    public List<MeasurementLineRow> Mediciones => Data.Mediciones;
     public List<CalcCellRow> Calculadora => Data.Calculadora;
 
     public List<BudgetStatusHistoryRow> BudgetStatusHistory => ProjectInfo.HistorialEstados;
@@ -346,6 +347,7 @@ public sealed class BudgetProjectSession
         value.Plantillas ??= new List<TemplateRow>();
         value.QtyHeadersByItem ??= new Dictionary<string, string[]>();
         value.Zonas ??= new List<ZonaProyecto>();
+        value.Mediciones ??= new List<MeasurementLineRow>();
         value.Calculadora ??= new List<CalcCellRow>();
         value.Versiones ??= new List<BudgetVersionRow>();
         value.Apus ??= new List<ApuRow>();
