@@ -313,6 +313,7 @@ public sealed partial class MainForm
         btnCubicacionZonesMode = ActionButton("Vista zonas", Color.White, AppTheme.Navy, 104);
         var goZone = ActionButton("Ir zona", Color.White, AppTheme.Navy, 78);
         var btnZonasProyecto = ActionButton("⊞ Zonas", AppTheme.Blue, Color.White, 88);
+        var btnMatrizZonas = ActionButton("Matriz", Color.White, AppTheme.Navy, 74);
 
         add.Click += (_, _) => { PushUndoPoint("Agregar material a cubicación"); AddEmptyMaterialToCurrent(); };
         apply.Click += (_, _) => ShowApplyTemplateDialog();
@@ -327,11 +328,13 @@ public sealed partial class MainForm
         btnCubicacionZonesMode.Click += (_, _) => ToggleCubicacionZonesMode();
         goZone.Click += (_, _) => GoToCubicacionZoneDialog();
         btnZonasProyecto.Click += (_, _) => ShowZonasProyectoDialog();
+        btnMatrizZonas.Click += (_, _) => ShowMatrizZonasDialog();
 
         SetCubicacionShortcutTooltips(add, apply, dup, dupOnly, repeat, del, variables, btnCubicacionFocusMode, btnCubicacionZonesMode, goZone);
         SetContextualToolTip(undoBtn, "Deshacer (Ctrl+Z)");
         SetContextualToolTip(redoBtn, "Rehacer (Ctrl+Y)");
         SetContextualToolTip(btnZonasProyecto, "Configurar las zonas del proyecto (se aplican a todas las partidas)");
+        SetContextualToolTip(btnMatrizZonas, "Vista cruzada Partidas × Zonas — ver costo por zona de un vistazo");
 
         actionsFlow.Controls.Add(add);
         actionsFlow.Controls.Add(apply);
@@ -342,6 +345,7 @@ public sealed partial class MainForm
         actionsFlow.Controls.Add(redoBtn);
         actionsFlow.Controls.Add(CubicacionToolbarSeparator());
         actionsFlow.Controls.Add(btnZonasProyecto);
+        actionsFlow.Controls.Add(btnMatrizZonas);
         actions.Controls.Add(actionsFlow, 0, 0);
 
         // Hist.: en lugar del botón "Buscar", un campo editable de OBSERVACIÓN de la partida.
