@@ -17,12 +17,12 @@ public sealed partial class MainForm
 
         var steps = new List<WorkflowStepStatusRow>
         {
-            new() { Step = "1 Proyecto", Status = string.IsNullOrWhiteSpace(currentProjectName) || currentProjectName == "Proyecto sin nombre" ? "Pendiente" : "OK", Detail = ProjectTitle() },
-            new() { Step = "2 Itemizado", Status = totalPartidas > 0 ? "OK" : "Pendiente", Detail = $"{totalPartidas:N0} partidas" },
-            new() { Step = "3 Cubicación", Status = summary.EmptyPartidas == 0 && totalPartidas > 0 ? "OK" : "Revisar", Detail = $"{Math.Max(0, cubicadas):N0}/{totalPartidas:N0}" },
-            new() { Step = "4 APU", Status = summary.MissingApus == 0 && totalPartidas > 0 ? "OK" : "Revisar", Detail = $"{Math.Max(0, apuOk):N0}/{totalPartidas:N0}" },
-            new() { Step = "5 Revisión", Status = summary.ReadyToExport ? "OK" : "Bloqueado", Detail = $"{summary.BlockingCount:N0} bloqueantes", IsBlocked = !summary.ReadyToExport },
-            new() { Step = "6 Exportar", Status = summary.ReadyToExport ? "Disponible" : "Bloqueado", Detail = summary.ReadyToExport ? "Listo" : "Corregir revisión", IsBlocked = !summary.ReadyToExport }
+            new() { Step = "1 Proyecto",  NavPage = "Proyecto",      Status = string.IsNullOrWhiteSpace(currentProjectName) || currentProjectName == "Proyecto sin nombre" ? "Pendiente" : "OK", Detail = ProjectTitle() },
+            new() { Step = "2 Itemizado", NavPage = "Itemizado",     Status = totalPartidas > 0 ? "OK" : "Pendiente", Detail = $"{totalPartidas:N0} partidas" },
+            new() { Step = "3 Cubicación",NavPage = "Cubicacion",    Status = summary.EmptyPartidas == 0 && totalPartidas > 0 ? "OK" : "Revisar", Detail = $"{Math.Max(0, cubicadas):N0}/{totalPartidas:N0}" },
+            new() { Step = "4 APU",       NavPage = "HojaCosto",     Status = summary.MissingApus == 0 && totalPartidas > 0 ? "OK" : "Revisar", Detail = $"{Math.Max(0, apuOk):N0}/{totalPartidas:N0}" },
+            new() { Step = "5 Revisión",  NavPage = "RevisionFinal", Status = summary.ReadyToExport ? "OK" : "Bloqueado", Detail = $"{summary.BlockingCount:N0} bloqueantes", IsBlocked = !summary.ReadyToExport },
+            new() { Step = "6 Exportar",  NavPage = "Exportar",      Status = summary.ReadyToExport ? "Disponible" : "Bloqueado", Detail = summary.ReadyToExport ? "Listo" : "Corregir revisión", IsBlocked = !summary.ReadyToExport }
         };
 
         var bar = new WorkflowTimelineBar
@@ -32,7 +32,7 @@ public sealed partial class MainForm
             Margin = AppTheme.Pad(0)
         };
         bar.SetSteps(steps);
-        bar.StepClicked += step => NavigateWorkflowStep(step.Step);
+        bar.StepClicked += step => { if (!string.IsNullOrEmpty(step.NavPage)) Navigate(step.NavPage); };
 
         return bar;
     }
@@ -43,16 +43,6 @@ public sealed partial class MainForm
         if (string.Equals(step.Status, "OK", StringComparison.OrdinalIgnoreCase) || string.Equals(step.Status, "Disponible", StringComparison.OrdinalIgnoreCase)) return AppTheme.Green;
         if (string.Equals(step.Status, "Revisar", StringComparison.OrdinalIgnoreCase)) return AppTheme.Orange;
         return AppTheme.Muted;
-    }
-
-    private void NavigateWorkflowStep(string step)
-    {
-        if (step.StartsWith("1")) Navigate("Proyecto");
-        else if (step.StartsWith("2")) Navigate("Itemizado");
-        else if (step.StartsWith("3")) Navigate("Cubicacion");
-        else if (step.StartsWith("4")) Navigate("HojaCosto");
-        else if (step.StartsWith("5")) Navigate("RevisionFinal");
-        else if (step.StartsWith("6")) Navigate("Exportar");
     }
 
     private Control BuildPersistentAlertPanel(FinalReviewSummary summary)

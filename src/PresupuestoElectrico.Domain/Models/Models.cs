@@ -356,6 +356,7 @@ public sealed class WorkflowStepStatusRow
     public string Status { get; set; } = "Pendiente";
     public string Detail { get; set; } = "";
     public bool IsBlocked { get; set; }
+    public string NavPage { get; set; } = "";
 }
 
 

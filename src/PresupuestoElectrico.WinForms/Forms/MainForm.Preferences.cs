@@ -353,27 +353,20 @@ public sealed partial class MainForm
     /// Abre un diálogo para que el usuario ajuste sus preferencias.
     /// Llamar desde un botón en el sidebar o desde Ctrl+,
     /// </summary>
-    internal void ShowPreferencesDialog()
+    internal void ShowPreferencesDialog() => ShowPreferences();
+
+    private void ShowPreferences()
     {
-        using var dlg = new Form
-        {
-            Text             = "Preferencias de la aplicación",
-            StartPosition    = FormStartPosition.CenterParent,
-            Size             = AppTheme.Scale(new Size(720, 560)),
-            MinimizeBox      = false,
-            MaximizeBox      = false,
-            FormBorderStyle  = FormBorderStyle.FixedDialog,
-            BackColor        = AppTheme.Panel,
-        };
+        var card = CleanCard("PREFERENCIAS", "Apariencia, zoom, tema y comportamiento de la aplicación");
+        workspace.Controls.Add(card);
 
         // ── Zoom ──────────────────────────────────────────────────────────
         var zoomPanel = new FlowLayoutPanel
         {
-            Dock        = DockStyle.Fill,
+            Dock          = DockStyle.Fill,
             FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
+            WrapContents  = false,
         };
-
         var btnZoomOut = MakeDialogBtn("A−", 44);
         var lblZoomVal = new Label
         {
@@ -385,11 +378,9 @@ public sealed partial class MainForm
         };
         var btnZoomIn  = MakeDialogBtn("A+", 44);
         var btnZoomDef = MakeDialogBtn("Reset", 58);
-
-        btnZoomOut.Click += (_, _) => { ZoomOut();  lblZoomVal.Text = $"{Font.Size:N1} pt"; };
-        btnZoomIn .Click += (_, _) => { ZoomIn();   lblZoomVal.Text = $"{Font.Size:N1} pt"; };
-        btnZoomDef.Click += (_, _) => { ZoomReset();lblZoomVal.Text = $"{Font.Size:N1} pt"; };
-
+        btnZoomOut.Click += (_, _) => { ZoomOut();   lblZoomVal.Text = $"{Font.Size:N1} pt"; };
+        btnZoomIn .Click += (_, _) => { ZoomIn();    lblZoomVal.Text = $"{Font.Size:N1} pt"; };
+        btnZoomDef.Click += (_, _) => { ZoomReset(); lblZoomVal.Text = $"{Font.Size:N1} pt"; };
         zoomPanel.Controls.AddRange(new Control[] { btnZoomOut, lblZoomVal, btnZoomIn, btnZoomDef });
 
         // ── Página de materiales ──────────────────────────────────────────
@@ -417,7 +408,7 @@ public sealed partial class MainForm
         {
             Text      = "El tema se guarda en UserPreferences; el modo corporativo usa colores/logo editables para UI y exportaciones.",
             ForeColor = AppTheme.Muted,
-            Font = AppTheme.Fonts.Micro(FontStyle.Italic),
+            Font      = AppTheme.Fonts.Micro(FontStyle.Italic),
             Dock      = DockStyle.Bottom,
             Height    = 16,
         };
@@ -442,57 +433,38 @@ public sealed partial class MainForm
         // ── Sidebar ───────────────────────────────────────────────────────
         var chkCompactSidebar = new CheckBox
         {
-            Dock = DockStyle.Fill,
-            Text = "Modo compacto: sólo íconos (56 px)",
-            Checked = sidebarCompactMode,
+            Dock      = DockStyle.Fill,
+            Text      = "Modo compacto: sólo íconos (56 px)",
+            Checked   = sidebarCompactMode,
             ForeColor = AppTheme.TextDark,
             BackColor = AppTheme.Panel,
-            Font = AppTheme.Fonts.BodySmall(FontStyle.Bold),
+            Font      = AppTheme.Fonts.BodySmall(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft
         };
 
-        // ── Botones OK / Cancelar ─────────────────────────────────────────
+        // ── Botones Guardar / Cancelar ────────────────────────────────────
         var btnPanel = new FlowLayoutPanel
         {
             FlowDirection = FlowDirection.RightToLeft,
-            BackColor = AppTheme.Panel,
-            WrapContents = false,
-            Margin = Padding.Empty
+            BackColor     = AppTheme.Panel,
+            WrapContents  = false,
+            Margin        = Padding.Empty
         };
-        var btnOk     = MakeDialogBtn("Guardar", 90);
+        var btnOk     = ActionButton("Guardar", Color.White, AppTheme.Navy, 100);
         var btnCancel = MakeDialogBtn("Cancelar", 90);
         btnPanel.Controls.AddRange(new Control[] { btnOk, btnCancel });
 
-        var builder = new FormRowBuilder(220, boldLabels: true)
-            .Row("Tamaño de fuente (zoom)", zoomPanel)
-            .Row("Filas por página (materiales)", cboPage)
-            .Row("Abrir siempre en", cboPage2)
-            .Multiline("Tema", themePanel, height: 56)
-            .Row("Tema corporativo", corporatePanel)
-            .Row("Membrete exportaciones", btnLetterhead)
-            .Row("Sidebar", chkCompactSidebar);
-
-        builder.FullWidth(btnPanel, height: 44);
-
-        var table = builder.Build();
-        table.BackColor = AppTheme.Panel;
-        dlg.Controls.Add(table);
-
-        btnCancel.Click += (_, _) => dlg.DialogResult = DialogResult.Cancel;
-        btnOk.Click     += (_, _) =>
+        btnCancel.Click += (_, _) => Navigate("Dashboard");
+        btnOk.Click += (_, _) =>
         {
-            // Aplicar cambios de página size
             if (int.TryParse(cboPage.SelectedItem?.ToString(), out int ps) && ps > 0)
             {
                 materialGridPageSize = ps;
                 _prefs.MaterialsPageSize = ps;
             }
-
-            // Última página preferida
             if (cboPage2.SelectedItem is string pg)
                 _prefs.LastPage = pg;
 
-            // Tema
             bool dark = cboTheme.SelectedIndex == 1;
             bool corporate = cboTheme.SelectedIndex == 2;
             _prefs.DarkMode = dark;
@@ -504,15 +476,27 @@ public sealed partial class MainForm
             ApplyThemeFromPreferences();
             ApplySidebarCompactMode();
 
-            // Guardar preferencias inmediatamente
             _prefs.FontSize = Font.Size;
             UserPreferencesStore.Save(_prefs);
 
             status.Text = $"Preferencias guardadas · Fuente {Font.Size:N1} pt";
-            dlg.DialogResult = DialogResult.OK;
+            Navigate("Dashboard");
         };
 
-        dlg.ShowDialog(this);
+        var builder = new FormRowBuilder(220, boldLabels: true)
+            .Row("Tamaño de fuente (zoom)", zoomPanel)
+            .Row("Filas por página (materiales)", cboPage)
+            .Row("Abrir siempre en", cboPage2)
+            .Multiline("Tema", themePanel, height: 56)
+            .Row("Tema corporativo", corporatePanel)
+            .Row("Membrete exportaciones", btnLetterhead)
+            .Row("Sidebar", chkCompactSidebar);
+        builder.FullWidth(btnPanel, height: 44);
+
+        var table = builder.Build();
+        table.BackColor = AppTheme.Panel;
+        card.Controls.Add(table);
+        table.BringToFront();
     }
 
 

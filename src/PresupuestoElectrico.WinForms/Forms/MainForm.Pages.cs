@@ -24,7 +24,7 @@ public sealed partial class MainForm
             .Register(NavigationPage.RevisionFinal, ShowRevisionFinal)
             .Register(NavigationPage.ImportacionInteligente, ShowIntelligentExcelImportPreview)
             .Register(NavigationPage.Exportar, ShowExportar)
-            .Register(NavigationPage.Preferencias, () => { ShowPreferencesDialog(); ShowDashboard(); })
+            .Register(NavigationPage.Preferencias, ShowPreferences)
             .Register(NavigationPage.Mediciones, () => { ShowMedicionesDialog(); ShowDashboard(); })
             .Register(NavigationPage.ReajustePrecios, ShowReajustePreciosDialog);
     }

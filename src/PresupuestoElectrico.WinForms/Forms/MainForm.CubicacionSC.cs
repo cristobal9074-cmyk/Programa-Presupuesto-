@@ -32,19 +32,19 @@ public sealed partial class MainForm
     private static readonly (string Code, string Name)[] ScTipoOptions = { ("A", "Alumbrado"), ("E", "Enchufe"), ("C", "Clima") };
     private static readonly (string Code, string Name)[] ScEstadoOptions = { ("A", "Activo"), ("R", "Reserva equipada"), ("D", "Disponible") };
 
-    // Paleta del diseño C.SC (alineada con la propuesta HTML).
-    private static readonly Color ScPurpleBg = Color.FromArgb(238, 237, 254);
-    private static readonly Color ScPurpleFg = Color.FromArgb(60, 52, 137);
-    private static readonly Color ScPurpleMid = Color.FromArgb(83, 74, 183);
-    private static readonly Color ScTealBg = Color.FromArgb(225, 245, 238);
-    private static readonly Color ScTealFg = Color.FromArgb(8, 80, 65);
-    private static readonly Color ScTealMid = Color.FromArgb(15, 110, 86);
-    private static readonly Color ScAmberBg = Color.FromArgb(250, 238, 218);
-    private static readonly Color ScAmberFg = Color.FromArgb(133, 79, 11);
-    private static readonly Color ScGrayBg = Color.FromArgb(241, 239, 232);
-    private static readonly Color ScCalcBg = Color.FromArgb(243, 245, 249);
-    private static readonly Color ScLine = Color.FromArgb(227, 225, 217);
-    private static readonly Color ScFaint = Color.FromArgb(156, 155, 147);
+    // Paleta C.SC delegada a AppTheme: sigue automáticamente al tema corporativo y al modo oscuro.
+    private static Color ScPurpleBg  => AppTheme.InfoSoft;
+    private static Color ScPurpleFg  => AppTheme.Navy;
+    private static Color ScPurpleMid => AppTheme.Blue;
+    private static Color ScTealBg    => AppTheme.SuccessSoft;
+    private static Color ScTealFg    => AppTheme.SuccessFg;
+    private static Color ScTealMid   => AppTheme.Green;
+    private static Color ScAmberBg   => AppTheme.WarningSoft;
+    private static Color ScAmberFg   => AppTheme.WarningFg;
+    private static Color ScGrayBg    => AppTheme.PanelSoft;
+    private static Color ScCalcBg    => AppTheme.Bg;
+    private static Color ScLine      => AppTheme.Border;
+    private static Color ScFaint     => AppTheme.Muted;
 
     private ListBox listTablerosSC = new();
     private DataGridView gridCircuitosSC = new();

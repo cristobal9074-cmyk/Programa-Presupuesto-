@@ -163,7 +163,7 @@ public sealed partial class MainForm
                 case "Sensibilidad": dashboardActivePanel = "Sensibilidad"; ShowDashboard(); break;
                 case "Proyecto": ShowProyecto(); break;
                 case "Monedas": ShowProyecto(); break;
-                case "Preferencias": ShowPreferencesDialog(); ShowDashboard(); break;
+                case "Preferencias": ShowPreferences(); break;
                 case "Exportar": ShowExportar(); break;
                 default: ShowDashboard(); break;
             }
