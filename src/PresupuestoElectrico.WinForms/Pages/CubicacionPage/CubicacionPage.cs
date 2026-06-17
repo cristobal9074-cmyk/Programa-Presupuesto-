@@ -216,7 +216,7 @@ public sealed partial class CubicacionPage : IAppPageRenderer, IWin32Window
     private static void EnableDoubleBuffer(Control control)
     {
         typeof(Control).InvokeMember("DoubleBuffered",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance,
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.SetProperty,
             null, control, new object[] { true });
     }
 
