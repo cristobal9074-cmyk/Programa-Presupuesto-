@@ -772,6 +772,8 @@ public sealed partial class MainForm
             Cursor = Cursors.Hand
         };
         badgeDot.Click += ClickTab;
+        tab.Controls.Add(titleLabel);
+        tab.Controls.Add(iconLabel);
         tab.Controls.Add(badgeDot);
         badgeDot.BringToFront();
         tab.Paint += (_, e) =>
