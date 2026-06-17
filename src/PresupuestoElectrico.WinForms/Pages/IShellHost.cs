@@ -1,0 +1,25 @@
+using System;
+using System.Windows.Forms;
+
+namespace PresupuestoElectrico;
+
+/// <summary>
+/// Contrato mínimo que las páginas necesitan del shell para operar sin acoplarse a MainForm.
+/// Implementado explícitamente por MainForm en Forms/MainForm.IShellHost.cs.
+/// </summary>
+public interface IShellHost
+{
+    BudgetProjectSession ProjectSession { get; }
+    AppServices Services { get; }
+    Panel Workspace { get; }
+    string CurrentPageKey { get; }
+
+    void Navigate(NavigationPage page);
+    void ClearWorkspace();
+    void SetStatus(string text);
+    void MarkProjectDirty();
+    void PushUndoPoint(string description);
+    void RefreshChrome();
+    void ReportError(Exception ex, string context);
+    CostBreakdown GetCostBreakdown();
+}

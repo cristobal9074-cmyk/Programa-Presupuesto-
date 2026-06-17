@@ -15,6 +15,12 @@ public sealed class PageRenderRegistry
         return this;
     }
 
+    public PageRenderRegistry Register(IAppPageRenderer renderer)
+    {
+        renderers[renderer.Page] = renderer;
+        return this;
+    }
+
     public bool TryRender(NavigationPage page)
     {
         if (!renderers.TryGetValue(page, out var renderer))

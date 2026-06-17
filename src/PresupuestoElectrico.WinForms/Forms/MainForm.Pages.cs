@@ -20,7 +20,7 @@ public sealed partial class MainForm
             .Register(NavigationPage.Versiones, ShowVersiones)
             .Register(NavigationPage.Comparador, ShowComparador)
             .Register(NavigationPage.AuditoriaPrecios, ShowPriceAudit)
-            .Register(NavigationPage.Monedas, ShowMonedas)
+            .Register(new MonedasPage(this, FetchDailyIndicatorsAsync))
             .Register(NavigationPage.RevisionFinal, ShowRevisionFinal)
             .Register(NavigationPage.ImportacionInteligente, ShowIntelligentExcelImportPreview)
             .Register(NavigationPage.Exportar, ShowExportar)
