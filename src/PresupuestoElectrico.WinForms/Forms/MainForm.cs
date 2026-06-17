@@ -20,6 +20,7 @@ public sealed partial class MainForm : Form
 {
     private readonly AppServices services;
     private readonly BudgetProjectSession projectSession = new();
+    private CubicacionPage cubicacionPage = null!;
 
     private Panel sidebar = new();
     private Panel main = new();

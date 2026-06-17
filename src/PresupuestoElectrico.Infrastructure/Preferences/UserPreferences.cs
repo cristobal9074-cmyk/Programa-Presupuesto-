@@ -154,4 +154,8 @@ public sealed class UserPreferences
     /// [{"codigo":"XXX","matUf":0.0,"moUf":0.0,"fecha":"2025-01-01"}].
     /// </summary>
     public List<string> PriceFeedUrls { get; set; } = new();
+
+    // ── Funciones experimentales ──────────────────────────────────────────
+    /// <summary>Habilita el acceso a funciones experimentales en el menú secundario.</summary>
+    public bool ExperimentalFeaturesEnabled { get; set; } = false;
 }

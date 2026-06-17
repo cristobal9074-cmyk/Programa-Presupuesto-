@@ -213,7 +213,7 @@ public sealed partial class MainForm
         if (currentPage == "Proyecto")
         {
             ClearWorkspaceControls();
-            ShowProyecto();
+            pageRenderers.RenderOrDefault(NavigationPage.Proyecto);
         }
     }
 

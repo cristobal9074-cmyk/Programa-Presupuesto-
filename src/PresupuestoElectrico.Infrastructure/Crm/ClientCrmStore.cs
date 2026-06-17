@@ -43,7 +43,7 @@ public sealed class ClientCrmStatsRow
 /// </summary>
 public static class ClientCrmStore
 {
-    private const int LatestSchemaVersion = 1;
+    private const int LatestSchemaVersion = 2;
 
     public static string DatabasePath
     {
@@ -68,16 +68,16 @@ public static class ClientCrmStore
         var list = new List<ClientCrmRow>();
         while (reader.Read())
         {
-            list.Add(new ClientCrmRow
+        list.Add(new ClientCrmRow
             {
                 Id = ReadText(reader, 0),
                 Nombre = ReadText(reader, 1),
-                Rut = ReadText(reader, 2),
-                Contacto = ReadText(reader, 3),
-                Telefono = ReadText(reader, 4),
-                Email = ReadText(reader, 5),
-                Direccion = ReadText(reader, 6),
-                Notas = ReadText(reader, 7),
+                Rut = CrmDataProtector.Unprotect(ReadText(reader, 2)),
+                Contacto = CrmDataProtector.Unprotect(ReadText(reader, 3)),
+                Telefono = CrmDataProtector.Unprotect(ReadText(reader, 4)),
+                Email = CrmDataProtector.Unprotect(ReadText(reader, 5)),
+                Direccion = CrmDataProtector.Unprotect(ReadText(reader, 6)),
+                Notas = CrmDataProtector.Unprotect(ReadText(reader, 7)),
                 CreatedAt = ReadDate(reader, 8),
                 UpdatedAt = ReadDate(reader, 9),
             });
@@ -121,12 +121,12 @@ public static class ClientCrmStore
         {
             Id = ReadText(reader, 0),
             Nombre = ReadText(reader, 1),
-            Rut = ReadText(reader, 2),
-            Contacto = ReadText(reader, 3),
-            Telefono = ReadText(reader, 4),
-            Email = ReadText(reader, 5),
-            Direccion = ReadText(reader, 6),
-            Notas = ReadText(reader, 7),
+            Rut = CrmDataProtector.Unprotect(ReadText(reader, 2)),
+            Contacto = CrmDataProtector.Unprotect(ReadText(reader, 3)),
+            Telefono = CrmDataProtector.Unprotect(ReadText(reader, 4)),
+            Email = CrmDataProtector.Unprotect(ReadText(reader, 5)),
+            Direccion = CrmDataProtector.Unprotect(ReadText(reader, 6)),
+            Notas = CrmDataProtector.Unprotect(ReadText(reader, 7)),
             CreatedAt = ReadDate(reader, 8),
             UpdatedAt = ReadDate(reader, 9),
         };
@@ -162,12 +162,12 @@ public static class ClientCrmStore
             insert.Parameters.AddWithValue("$id", id);
             insert.Parameters.AddWithValue("$nombre", name);
             insert.Parameters.AddWithValue("$normalized", normalized);
-            insert.Parameters.AddWithValue("$rut", Trim(client.Rut));
-            insert.Parameters.AddWithValue("$contacto", Trim(client.Contacto));
-            insert.Parameters.AddWithValue("$telefono", Trim(client.Telefono));
-            insert.Parameters.AddWithValue("$email", Trim(client.Email));
-            insert.Parameters.AddWithValue("$direccion", Trim(client.Direccion));
-            insert.Parameters.AddWithValue("$notas", Trim(client.Notas));
+            insert.Parameters.AddWithValue("$rut", CrmDataProtector.Protect(Trim(client.Rut)));
+            insert.Parameters.AddWithValue("$contacto", CrmDataProtector.Protect(Trim(client.Contacto)));
+            insert.Parameters.AddWithValue("$telefono", CrmDataProtector.Protect(Trim(client.Telefono)));
+            insert.Parameters.AddWithValue("$email", CrmDataProtector.Protect(Trim(client.Email)));
+            insert.Parameters.AddWithValue("$direccion", CrmDataProtector.Protect(Trim(client.Direccion)));
+            insert.Parameters.AddWithValue("$notas", CrmDataProtector.Protect(Trim(client.Notas)));
             insert.Parameters.AddWithValue("$created", now);
             insert.Parameters.AddWithValue("$updated", now);
             insert.ExecuteNonQuery();
@@ -190,12 +190,12 @@ public static class ClientCrmStore
                 """;
             update.Parameters.AddWithValue("$id", existingId);
             update.Parameters.AddWithValue("$nombre", name);
-            update.Parameters.AddWithValue("$rut", Trim(client.Rut));
-            update.Parameters.AddWithValue("$contacto", Trim(client.Contacto));
-            update.Parameters.AddWithValue("$telefono", Trim(client.Telefono));
-            update.Parameters.AddWithValue("$email", Trim(client.Email));
-            update.Parameters.AddWithValue("$direccion", Trim(client.Direccion));
-            update.Parameters.AddWithValue("$notas", Trim(client.Notas));
+            update.Parameters.AddWithValue("$rut", CrmDataProtector.Protect(Trim(client.Rut)));
+            update.Parameters.AddWithValue("$contacto", CrmDataProtector.Protect(Trim(client.Contacto)));
+            update.Parameters.AddWithValue("$telefono", CrmDataProtector.Protect(Trim(client.Telefono)));
+            update.Parameters.AddWithValue("$email", CrmDataProtector.Protect(Trim(client.Email)));
+            update.Parameters.AddWithValue("$direccion", CrmDataProtector.Protect(Trim(client.Direccion)));
+            update.Parameters.AddWithValue("$notas", CrmDataProtector.Protect(Trim(client.Notas)));
             update.Parameters.AddWithValue("$updated", now);
             update.ExecuteNonQuery();
             return existingId;
@@ -290,10 +290,10 @@ public static class ClientCrmStore
             {
                 ClientId = ReadText(reader, 0),
                 Nombre = ReadText(reader, 1),
-                Rut = ReadText(reader, 2),
-                Contacto = ReadText(reader, 3),
-                Telefono = ReadText(reader, 4),
-                Email = ReadText(reader, 5),
+                Rut = CrmDataProtector.Unprotect(ReadText(reader, 2)),
+                Contacto = CrmDataProtector.Unprotect(ReadText(reader, 3)),
+                Telefono = CrmDataProtector.Unprotect(ReadText(reader, 4)),
+                Email = CrmDataProtector.Unprotect(ReadText(reader, 5)),
                 Proyectos = proyectos,
                 Aprobados = aprobados,
                 TasaAprobacionPct = proyectos > 0 ? (decimal)aprobados / proyectos * 100m : 0m,
@@ -376,39 +376,16 @@ public static class ClientCrmStore
         using var tx = cn.BeginTransaction();
         try
         {
-            Execute(cn, tx, """
-                CREATE TABLE IF NOT EXISTS clients (
-                    id TEXT PRIMARY KEY,
-                    nombre TEXT NOT NULL,
-                    normalized_name TEXT NOT NULL UNIQUE,
-                    rut TEXT NOT NULL DEFAULT '',
-                    contacto TEXT NOT NULL DEFAULT '',
-                    telefono TEXT NOT NULL DEFAULT '',
-                    email TEXT NOT NULL DEFAULT '',
-                    direccion TEXT NOT NULL DEFAULT '',
-                    notas TEXT NOT NULL DEFAULT '',
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                );
-
-                CREATE TABLE IF NOT EXISTS client_projects (
-                    id TEXT PRIMARY KEY,
-                    client_id TEXT NOT NULL,
-                    project_key TEXT NOT NULL UNIQUE,
-                    project_path TEXT NOT NULL DEFAULT '',
-                    project_name TEXT NOT NULL DEFAULT '',
-                    status TEXT NOT NULL DEFAULT 'Borrador',
-                    total_venta_uf REAL NOT NULL DEFAULT 0,
-                    modified_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL,
-                    FOREIGN KEY(client_id) REFERENCES clients(id) ON DELETE CASCADE
-                );
-
-                CREATE INDEX IF NOT EXISTS idx_clients_name ON clients(nombre COLLATE NOCASE);
-                CREATE INDEX IF NOT EXISTS idx_client_projects_client ON client_projects(client_id);
-                CREATE INDEX IF NOT EXISTS idx_client_projects_modified ON client_projects(modified_at);
-                """);
-            Execute(cn, tx, $"PRAGMA user_version = {LatestSchemaVersion};");
+            Execute(cn, tx, SchemaV1);
+            if (version < 2)
+            {
+                MigrateToEncryption(cn, tx);
+                Execute(cn, tx, "PRAGMA user_version = 2;");
+            }
+            else
+            {
+                Execute(cn, tx, $"PRAGMA user_version = {LatestSchemaVersion};");
+            }
             tx.Commit();
         }
         catch (Exception ex)
@@ -416,6 +393,73 @@ public static class ClientCrmStore
             AppLog.Critical("CRM", "Falló la creación/migración del esquema de la base CRM; se revierte la transacción", ex);
             tx.Rollback();
             throw;
+        }
+    }
+
+    private const string SchemaV1 = """
+        CREATE TABLE IF NOT EXISTS clients (
+            id TEXT PRIMARY KEY,
+            nombre TEXT NOT NULL,
+            normalized_name TEXT NOT NULL UNIQUE,
+            rut TEXT NOT NULL DEFAULT '',
+            contacto TEXT NOT NULL DEFAULT '',
+            telefono TEXT NOT NULL DEFAULT '',
+            email TEXT NOT NULL DEFAULT '',
+            direccion TEXT NOT NULL DEFAULT '',
+            notas TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS client_projects (
+            id TEXT PRIMARY KEY,
+            client_id TEXT NOT NULL,
+            project_key TEXT NOT NULL UNIQUE,
+            project_path TEXT NOT NULL DEFAULT '',
+            project_name TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'Borrador',
+            total_venta_uf REAL NOT NULL DEFAULT 0,
+            modified_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            FOREIGN KEY(client_id) REFERENCES clients(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_clients_name ON clients(nombre COLLATE NOCASE);
+        CREATE INDEX IF NOT EXISTS idx_client_projects_client ON client_projects(client_id);
+        CREATE INDEX IF NOT EXISTS idx_client_projects_modified ON client_projects(modified_at);
+        """;
+
+    private static void MigrateToEncryption(SqliteConnection cn, SqliteTransaction? tx)
+    {
+        using var select = cn.CreateCommand();
+        select.Transaction = tx;
+        select.CommandText = "SELECT id, rut, contacto, telefono, email, direccion, notas FROM clients;";
+        using var reader = select.ExecuteReader();
+        while (reader.Read())
+        {
+            string id = reader.GetString(0);
+            string rut = CrmDataProtector.Protect(ReadText(reader, 1));
+            string contacto = CrmDataProtector.Protect(ReadText(reader, 2));
+            string telefono = CrmDataProtector.Protect(ReadText(reader, 3));
+            string email = CrmDataProtector.Protect(ReadText(reader, 4));
+            string direccion = CrmDataProtector.Protect(ReadText(reader, 5));
+            string notas = CrmDataProtector.Protect(ReadText(reader, 6));
+
+            using var update = cn.CreateCommand();
+            update.Transaction = tx;
+            update.CommandText = """
+                UPDATE clients SET rut = $rut, contacto = $contacto, telefono = $telefono,
+                    email = $email, direccion = $direccion, notas = $notas
+                WHERE id = $id;
+                """;
+            update.Parameters.AddWithValue("$id", id);
+            update.Parameters.AddWithValue("$rut", rut);
+            update.Parameters.AddWithValue("$contacto", contacto);
+            update.Parameters.AddWithValue("$telefono", telefono);
+            update.Parameters.AddWithValue("$email", email);
+            update.Parameters.AddWithValue("$direccion", direccion);
+            update.Parameters.AddWithValue("$notas", notas);
+            update.ExecuteNonQuery();
         }
     }
 

@@ -21,4 +21,8 @@
     <ProjectReference Include="..\..\src\PresupuestoElectrico.Application\PresupuestoElectrico.Application.csproj" />
     <ProjectReference Include="..\..\src\PresupuestoElectrico.Infrastructure\PresupuestoElectrico.Infrastructure.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

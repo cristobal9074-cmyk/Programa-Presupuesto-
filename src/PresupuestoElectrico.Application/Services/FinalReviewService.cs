@@ -24,7 +24,8 @@ public enum FinalReviewCategory
     ZeroTotalSale,
     IvaInconsistent,
     ApuIncomplete,
-    PriceTraceability
+    PriceTraceability,
+    MarkupInvalid
 }
 
 public sealed record FinalReviewIssue(
@@ -61,6 +62,7 @@ public sealed record FinalReviewIssue(
         FinalReviewCategory.IvaInconsistent => "IVA inconsistente",
         FinalReviewCategory.ApuIncomplete => "APU incompleto",
         FinalReviewCategory.PriceTraceability => "Trazabilidad de precio",
+        FinalReviewCategory.MarkupInvalid => "Markup inválido",
         _ => "Revisión"
     };
 }
@@ -267,6 +269,9 @@ public sealed class FinalReviewService : IFinalReviewService
         if (settings.Markup == null || settings.Markup.IvaPct < 0m || settings.Markup.IvaPct > 30m)
             issues.Add(new FinalReviewIssue("IVA|PCT", FinalReviewSeverity.Blocker, FinalReviewCategory.IvaInconsistent, "", "", "Datos del proyecto", "IVA", "IVA", 1, "El IVA configurado está fuera de rango razonable.", "Configurar IVA entre 0% y 30%. Para Chile, usar 19%."));
 
+        foreach (var markupError in (settings.Markup?.Validate() ?? Array.Empty<string>()))
+            issues.Add(new FinalReviewIssue("MARKUP|INVALID", FinalReviewSeverity.Blocker, FinalReviewCategory.MarkupInvalid, "", "", "Política de recargo", "", "Markup", 1, markupError, "Corregir el porcentaje a un valor entre 0% y 100%."));
+
         var cost = new BudgetEngine().Calculate(cubList, settings, apuList, itemList, changeOrders);
         if (cost.TotalVentaUf <= 0m)
             issues.Add(new FinalReviewIssue("TOTAL|ZERO", FinalReviewSeverity.Blocker, FinalReviewCategory.ZeroTotalSale, "", "", "Presupuesto", "", "Total venta", 1, "El total de venta es cero.", "Revisar cubicación, APU, precios y políticas de recargo antes de exportar."));
@@ -330,6 +335,7 @@ public sealed class FinalReviewService : IFinalReviewService
         FinalReviewCategory.ApuIncomplete => 7,
         FinalReviewCategory.MissingApu => 8,
         FinalReviewCategory.AreaNotAssigned => 9,
+        FinalReviewCategory.MarkupInvalid => 10,
         _ => 20
     };
 

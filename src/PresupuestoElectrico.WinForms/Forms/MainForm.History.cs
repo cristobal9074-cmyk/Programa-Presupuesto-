@@ -149,7 +149,7 @@ public sealed partial class MainForm
             switch (currentPage)
             {
                 case "Itemizado": ShowItemizado(); break;
-                case "Cubicacion": ShowCubicacion(); break;
+                case "Cubicacion": pageRenderers.RenderOrDefault(NavigationPage.Cubicacion); break;
                 case "Calculadora": ShowCalculadora(); break;
                 case "Versiones": ShowVersiones(); break;
                 case "Comparador": ShowComparador(); break;
@@ -161,10 +161,10 @@ public sealed partial class MainForm
                 case "AnalisisPro": dashboardActivePanel = "Resumen"; ShowDashboard(); break;
                 case "AnalisisLive": dashboardActivePanel = "Resumen"; ShowDashboard(); break;
                 case "Sensibilidad": dashboardActivePanel = "Sensibilidad"; ShowDashboard(); break;
-                case "Proyecto": ShowProyecto(); break;
-                case "Monedas": ShowProyecto(); break;
+                case "Proyecto": pageRenderers.RenderOrDefault(NavigationPage.Proyecto); break;
+                case "Monedas": pageRenderers.RenderOrDefault(NavigationPage.Proyecto); break;
                 case "Preferencias": ShowPreferences(); break;
-                case "Exportar": ShowExportar(); break;
+                case "Exportar": pageRenderers.RenderOrDefault(NavigationPage.Exportar); break;
                 default: ShowDashboard(); break;
             }
 

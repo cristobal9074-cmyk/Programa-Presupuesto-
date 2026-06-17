@@ -456,6 +456,18 @@ public sealed partial class MainForm
             TextAlign = ContentAlignment.MiddleLeft
         };
 
+        // ── Funciones experimentales ──────────────────────────────────────
+        var chkExperimental = new CheckBox
+        {
+            Dock      = DockStyle.Fill,
+            Text      = "Habilitar funciones experimentales (menú secundario)",
+            Checked   = _prefs.ExperimentalFeaturesEnabled,
+            ForeColor = AppTheme.TextDark,
+            BackColor = AppTheme.Panel,
+            Font      = AppTheme.Fonts.BodySmall(FontStyle.Bold),
+            TextAlign = ContentAlignment.MiddleLeft
+        };
+
         // ── Botones Guardar / Cancelar ────────────────────────────────────
         var btnPanel = new FlowLayoutPanel
         {
@@ -487,6 +499,7 @@ public sealed partial class MainForm
             _prefs.CorporateTheme.Enabled = corporate;
             sidebarCompactMode = chkCompactSidebar.Checked;
             _prefs.SidebarCompactMode = sidebarCompactMode;
+            _prefs.ExperimentalFeaturesEnabled = chkExperimental.Checked;
             ApplyThemeFromPreferences();
             ApplySidebarCompactMode();
 
@@ -510,6 +523,7 @@ public sealed partial class MainForm
             .Row("Tema corporativo", corporatePanel)
             .Row("Membrete exportaciones", btnLetterhead)
             .Row("Sidebar", chkCompactSidebar)
+            .Row("Funciones experimentales", chkExperimental)
             .Multiline("URLs de precios (una por línea)", txtFeedUrls, height: 80);
         builder.FullWidth(btnPanel, height: 44);
 

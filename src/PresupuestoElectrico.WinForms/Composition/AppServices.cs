@@ -176,7 +176,7 @@ public sealed class AppServices
         var pdfExporter = new Lazy<IPdfProjectExporter>(() => new QuestPdfProjectExporter(budgetCalculation, currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
         var wordLetterExporter = new Lazy<IPresentationLetterDocxExporter>(() => new PresentationLetterDocxExporter(), LazyThreadSafetyMode.ExecutionAndPublication);
         var cubicacionReportExcelExporter = new Lazy<ICubicacionReportExcelExporter>(() => new CubicacionReportExcelExporter(currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
-        var cubicacionReportPdfExporter = new Lazy<ICubicacionReportPdfExporter>(() => new CubicacionReportPdfExporter(currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
+        var cubicacionReportPdfExporter = new Lazy<ICubicacionReportPdfExporter>(() => new QuestPdfCubicacionReportExporter(currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
 
         return new AppServices(
             budgetCalculation,

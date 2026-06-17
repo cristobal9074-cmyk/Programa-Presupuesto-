@@ -368,9 +368,9 @@ public sealed class BudgetProjectSession
         project.EstadoPresupuesto = string.IsNullOrWhiteSpace(project.EstadoPresupuesto) ? "Borrador" : project.EstadoPresupuesto;
         project.FechaCreacion = project.FechaCreacion == default ? DateTime.Now : project.FechaCreacion;
         project.FechaModificacion = project.FechaModificacion == default ? DateTime.Now : project.FechaModificacion;
-        project.GastosGeneralesPct = project.GastosGeneralesPct <= 0 ? 14m : project.GastosGeneralesPct;
-        project.UtilidadPct = project.UtilidadPct <= 0 ? 18m : project.UtilidadPct;
-        project.IvaPct = project.IvaPct <= 0 ? 19m : project.IvaPct;
+        project.GastosGeneralesPct = project.GastosGeneralesPct < 0 ? 0m : project.GastosGeneralesPct;
+        project.UtilidadPct = project.UtilidadPct < 0 ? 0m : project.UtilidadPct;
+        project.IvaPct = project.IvaPct < 0 ? 0m : project.IvaPct;
         project.HistorialEstados ??= new List<BudgetStatusHistoryRow>();
         project.Variables ??= new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         project.OfertaPdf ??= new OfferPdfSettings();

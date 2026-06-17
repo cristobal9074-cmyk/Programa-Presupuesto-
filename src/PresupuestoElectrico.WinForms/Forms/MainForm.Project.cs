@@ -80,7 +80,7 @@ public sealed partial class MainForm
         BuildPageHeader();
         BuildSidebar();
         if (target == "Cubicacion")
-            ShowCubicacion();
+            pageRenderers.RenderOrDefault(NavigationPage.Cubicacion);
         else
             ShowDashboard();
     }
@@ -752,7 +752,7 @@ public sealed partial class MainForm
         if (mermasPct < 0) mermasPct = 0;
         if (riesgoPct < 0) riesgoPct = 0;
         if (descuentoPct < 0) descuentoPct = 0;
-        if (ivaPct <= 0) ivaPct = 19m;
+        if (ivaPct < 0) ivaPct = 0;
         projectModifiedAt = DateTime.Now;
         SyncCurrentProjectToCrm();
         MarkProjectDirty();
@@ -760,13 +760,13 @@ public sealed partial class MainForm
         RefreshChrome();
 
         ClearWorkspaceControls();
-        if (currentPage == "Proyecto") ShowProyecto();
+        if (currentPage == "Proyecto") pageRenderers.RenderOrDefault(NavigationPage.Proyecto);
         else if (currentPage == "Dashboard") ShowDashboard();
         else if (currentPage == "AnalisisPro") ShowAnalisisPro();
         else if (currentPage == "AnalisisLive") ShowAnalisisLiveCharts();
         else if (currentPage == "Sensibilidad") ShowSensibilidad();
         else if (currentPage == "HojaCosto") ShowHojaCosto();
-        else if (currentPage == "Exportar") ShowExportar();
+        else if (currentPage == "Exportar") pageRenderers.RenderOrDefault(NavigationPage.Exportar);
         status.Text = "Datos del proyecto actualizados.";
     }
 

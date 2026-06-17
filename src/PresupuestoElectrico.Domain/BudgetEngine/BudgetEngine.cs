@@ -34,11 +34,11 @@ public sealed class MarkupPolicy
     public decimal IvaPct { get; set; } = 19m;
     public bool IncluirIvaEnTotal { get; set; } = false;
 
-    public decimal SafeGastosGeneralesPct => GastosGeneralesPct;
-    public decimal SafeUtilidadPct => UtilidadPct;
-    public decimal SafeRiesgoPct => RiesgoPct;
-    public decimal SafeDescuentoPct => DescuentoPct;
-    public decimal SafeIvaPct => IvaPct;
+    public decimal SafeGastosGeneralesPct => ClampPct(GastosGeneralesPct);
+    public decimal SafeUtilidadPct => ClampPct(UtilidadPct);
+    public decimal SafeRiesgoPct => ClampPct(RiesgoPct);
+    public decimal SafeDescuentoPct => ClampPct(DescuentoPct);
+    public decimal SafeIvaPct => ClampPct(IvaPct);
 
     /// <summary>
     /// Clampea entre 0 y 100 exclusivamente para porcentajes aditivos internos
@@ -527,7 +527,10 @@ public sealed class BudgetEngine
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var itemsWithValuedCubicacion = rows
-            .Where(x => !string.IsNullOrWhiteSpace(x.ItemId) && !string.IsNullOrWhiteSpace(x.Codigo))
+            .Where(x => !string.IsNullOrWhiteSpace(x.ItemId)
+                     && !string.IsNullOrWhiteSpace(x.Codigo)
+                     && x.Cantidad > 0m
+                     && (x.MatUf > 0m || x.MoUf > 0m))
             .Select(x => x.ItemId)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -653,9 +656,9 @@ public sealed class BudgetEngine
                 ItemId = apu.ItemId,
                 Descripcion = apu.Descripcion,
                 Tipo = "CantidadCero",
-                Detalle = $"APU '{apu.Descripcion}' recibió cantidad 0; se usó 1 para el cálculo."
+                Detalle = $"APU '{apu.Descripcion}' tiene cantidad 0; el costo de esta partida es 0."
             });
-            cantidadPartida = 1m;
+            return;
         }
 
         decimal materiales = fullApu ? apu.CostoMaterialUf * cantidadPartida : 0m;
@@ -824,9 +827,9 @@ public sealed class BudgetEngine
                 ItemId = itemId,
                 Descripcion = item.Descripcion,
                 Tipo = "CantidadCero",
-                Detalle = $"Partida '{item.Item}' tiene cantidad 0; se usó 1 para el cálculo."
+                Detalle = $"Partida '{item.Item}' tiene cantidad 0; se retorna 0."
             });
-            return 1m;
+            return 0m;
         }
         return item.Cantidad;
     }

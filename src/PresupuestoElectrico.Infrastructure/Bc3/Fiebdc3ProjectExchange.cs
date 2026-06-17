@@ -157,6 +157,7 @@ public static class Fiebdc3ProjectExchange
         public List<ItemizadoRow> Itemizado { get; } = new();
         public List<MaterialRow> Materiales { get; } = new();
         public List<CubicacionRow> Cubicacion { get; } = new();
+        public List<MeasurementLineRow> Mediciones { get; } = new();
         public string ProjectName { get; set; } = "";
         public int ConceptCount { get; set; }
         public List<string> Warnings { get; } = new();
@@ -182,6 +183,7 @@ public static class Fiebdc3ProjectExchange
         var concepts = new Dictionary<string, Bc3Concept>(StringComparer.OrdinalIgnoreCase);
         var decomposition = new Dictionary<string, List<(string Child, decimal Yield)>>(StringComparer.OrdinalIgnoreCase);
         var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var rawMeasurements = new Dictionary<string, List<(string ParentCode, decimal N, decimal L, decimal A, decimal H, string Comentario, string Plano)>>(StringComparer.OrdinalIgnoreCase);
 
         foreach (string record in ReadRecords(path))
         {
@@ -232,6 +234,27 @@ public static class Fiebdc3ProjectExchange
                     texts[fields[0].Trim()] = fields[1].Trim();
                     break;
                 }
+                case 'M':
+                {
+                    if (fields.Length < 2) break;
+                    string parentCode = fields[0].Trim();
+                    string nStr = fields.Length > 1 ? FirstSubfield(fields[1]) : "";
+                    string longStr = fields.Length > 2 ? FirstSubfield(fields[2]) : "";
+                    string anchStr = fields.Length > 3 ? FirstSubfield(fields[3]) : "";
+                    string altStr = fields.Length > 4 ? FirstSubfield(fields[4]) : "";
+                    string comentario = fields.Length > 5 ? fields[5].Trim() : "";
+                    string plano = fields.Length > 6 ? fields[6].Trim() : "";
+
+                    decimal n = ParseNum(nStr);
+                    decimal longitud = ParseNum(longStr);
+                    decimal anchura = ParseNum(anchStr);
+                    decimal altura = ParseNum(altStr);
+
+                    if (!rawMeasurements.TryGetValue(parentCode, out var list))
+                        rawMeasurements[parentCode] = list = new List<(string ParentCode, decimal N, decimal L, decimal A, decimal H, string Comentario, string Plano)>();
+                    list.Add((parentCode, n, longitud, anchura, altura, comentario, plano));
+                    break;
+                }
             }
         }
 
@@ -248,6 +271,14 @@ public static class Fiebdc3ProjectExchange
 
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var materialCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var conceptToItemId = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        string NewItemId(string conceptCode)
+        {
+            string id = Guid.NewGuid().ToString("N");
+            conceptToItemId[conceptCode] = id;
+            return id;
+        }
 
         void WalkChapter(string code, int level)
         {
@@ -270,9 +301,10 @@ public static class Fiebdc3ProjectExchange
 
                 if (child.IsChapter && !child.IsRoot)
                 {
+                    string childId = NewItemId(child.Code);
                     result.Itemizado.Add(new ItemizadoRow
                     {
-                        Id = Guid.NewGuid().ToString("N"),
+                        Id = childId,
                         Item = child.CleanCode,
                         WBSCode = child.CleanCode,
                         Descripcion = TextFor(child, texts),
@@ -285,9 +317,10 @@ public static class Fiebdc3ProjectExchange
                 }
                 else if (hasChildren && childrenAreLeaves)
                 {
+                    string partidaId = NewItemId(child.Code);
                     var partida = new ItemizadoRow
                     {
-                        Id = Guid.NewGuid().ToString("N"),
+                        Id = partidaId,
                         Item = child.CleanCode,
                         WBSCode = child.CleanCode,
                         Descripcion = TextFor(child, texts),
@@ -305,7 +338,7 @@ public static class Fiebdc3ProjectExchange
                         bool isLabor = res.Type == "2" || res.Type == "3";
                         result.Cubicacion.Add(new CubicacionRow
                         {
-                            ItemId = partida.Id,
+                            ItemId = partidaId,
                             Tipo = isLabor ? "MO" : "MAT",
                             Codigo = res.CleanCode,
                             Descripcion = TextFor(res, texts),
@@ -318,9 +351,10 @@ public static class Fiebdc3ProjectExchange
                 }
                 else if (hasChildren)
                 {
+                    string childId = NewItemId(child.Code);
                     result.Itemizado.Add(new ItemizadoRow
                     {
-                        Id = Guid.NewGuid().ToString("N"),
+                        Id = childId,
                         Item = child.CleanCode,
                         WBSCode = child.CleanCode,
                         Descripcion = TextFor(child, texts),
@@ -332,9 +366,10 @@ public static class Fiebdc3ProjectExchange
                 }
                 else
                 {
+                    string partidaId = NewItemId(child.Code);
                     var partida = new ItemizadoRow
                     {
-                        Id = Guid.NewGuid().ToString("N"),
+                        Id = partidaId,
                         Item = child.CleanCode,
                         WBSCode = child.CleanCode,
                         Descripcion = TextFor(child, texts),
@@ -349,7 +384,7 @@ public static class Fiebdc3ProjectExchange
                     {
                         result.Cubicacion.Add(new CubicacionRow
                         {
-                            ItemId = partida.Id,
+                            ItemId = partidaId,
                             Tipo = "MAT",
                             Codigo = child.CleanCode,
                             Descripcion = TextFor(child, texts),
@@ -366,6 +401,32 @@ public static class Fiebdc3ProjectExchange
 
         if (root != null) WalkChapter(root.Code, 1);
         else result.Warnings.Add("No se encontró concepto raíz; no se importó la estructura.");
+
+        foreach (var kv in rawMeasurements)
+        {
+            string parentCode = kv.Key.TrimEnd('#');
+            if (!conceptToItemId.TryGetValue(parentCode, out var itemId) &&
+                !conceptToItemId.TryGetValue(parentCode + "#", out itemId))
+            {
+                result.Warnings.Add($"Medición sin partida destino: {kv.Key}");
+                continue;
+            }
+            int orden = 0;
+            foreach (var m in kv.Value)
+            {
+                result.Mediciones.Add(new MeasurementLineRow
+                {
+                    ItemId = itemId,
+                    Orden = ++orden,
+                    Comentario = m.Comentario,
+                    Unidades = m.N,
+                    Longitud = m.L,
+                    Anchura = m.A,
+                    Altura = m.H,
+                    Plano = m.Plano
+                });
+            }
+        }
 
         return result;
     }

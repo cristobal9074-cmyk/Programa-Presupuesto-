@@ -82,9 +82,9 @@ public sealed partial class MainForm
             closed = true;
         }
 
-        if (inlineMaterialPanel != null && inlineMaterialPanel.Visible)
+        if (cubicacionPage!.InlineMaterialSuggestVisible)
         {
-            HideInlineMaterialSuggest();
+            cubicacionPage.HideInlineMaterialSuggest();
             closed = true;
         }
 

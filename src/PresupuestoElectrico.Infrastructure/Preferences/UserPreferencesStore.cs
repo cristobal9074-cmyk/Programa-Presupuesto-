@@ -152,6 +152,9 @@ public static class UserPreferencesStore
         while (p.RecentFiles.Count > 8)
             p.RecentFiles.RemoveAt(p.RecentFiles.Count - 1);
 
+        // Funciones experimentales: default false si no existe en archivo antiguo.
+        // No requiere sanitización adicional (bool).
+
         return p;
     }
 

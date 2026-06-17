@@ -8,6 +8,7 @@ public sealed partial class MainForm : IShellHost
     BudgetProjectSession IShellHost.ProjectSession => projectSession;
     AppServices IShellHost.Services => services;
     Panel IShellHost.Workspace => workspace;
+    ProjectFileData IShellHost.ProjectData => projectSession.Data;
     string IShellHost.CurrentPageKey => currentPage;
 
     void IShellHost.Navigate(NavigationPage page) => Navigate(page);

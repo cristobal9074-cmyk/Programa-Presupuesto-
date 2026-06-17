@@ -12,6 +12,7 @@ public interface IShellHost
     BudgetProjectSession ProjectSession { get; }
     AppServices Services { get; }
     Panel Workspace { get; }
+    ProjectFileData ProjectData { get; }
     string CurrentPageKey { get; }
 
     void Navigate(NavigationPage page);

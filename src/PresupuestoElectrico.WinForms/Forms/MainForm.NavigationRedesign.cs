@@ -72,24 +72,46 @@ public sealed partial class MainForm
             menu.Items.Add(item);
         }
 
-        Add("Centro de proyectos", () => Navigate("Inicio"));
-        Add("Resumen / Dashboard", () => Navigate("Dashboard"));
+        bool experimental = _prefs?.ExperimentalFeaturesEnabled ?? false;
+
+        // Accesos secundarios principales (siempre visibles)
         Add("Materiales", () => Navigate("Buscador"));
+        Add("Cubicación S.C.", () => Navigate("CubicacionSC"));
+        Add("Mediciones", () => Navigate("Mediciones"));
         menu.Items.Add(new ToolStripSeparator());
-        Add("Versiones del presupuesto", () => Navigate("Versiones"));
-        Add("Comparador de versiones", () => Navigate("Comparador"));
-        menu.Items.Add(new ToolStripSeparator());
-        Add("Órdenes de cambio", () => Navigate("OrdenesCambio"));
-        Add("Estados de pago", () => Navigate("EstadosPago"));
-        Add("Clientes", () => Navigate("Clientes"));
-        menu.Items.Add(new ToolStripSeparator());
-        Add("Panel de varianza", () => Navigate("Varianza"));
-        Add("Mano de obra por jornada", () => Navigate("ManoObraJornada"));
-        Add("Vencimiento de precios", () => Navigate("PreciosVencidos"));
-        Add("Hoja de cálculos", () => Navigate("Calculadora"));
-        menu.Items.Add(new ToolStripSeparator());
-        Add("Moneda / UF", () => Navigate("Proyecto"));
-        Add("Preferencias", () => Navigate("Preferencias"));
+        Add("Versiones", () => Navigate("Versiones"));
+        Add("Configuración", () => Navigate("Preferencias"));
+
+        if (experimental)
+        {
+            menu.Items.Add(new ToolStripSeparator());
+            var expHeader = new ToolStripMenuItem("Funciones experimentales");
+            expHeader.Enabled = false;
+            expHeader.ForeColor = AppTheme.Muted;
+            menu.Items.Add(expHeader);
+
+            Add("  Centro de proyectos", () => Navigate("Inicio"));
+            Add("  Resumen / Dashboard", () => Navigate("Dashboard"));
+            Add("  Lista de compra", () => Navigate("ListaCompra"));
+            Add("  Comparador de versiones", () => Navigate("Comparador"));
+            menu.Items.Add(new ToolStripSeparator());
+            Add("  Órdenes de cambio", () => Navigate("OrdenesCambio"));
+            Add("  Estados de pago", () => Navigate("EstadosPago"));
+            Add("  Clientes / CRM", () => Navigate("Clientes"));
+            menu.Items.Add(new ToolStripSeparator());
+            Add("  Panel de varianza", () => Navigate("Varianza"));
+            Add("  Mano de obra por jornada", () => Navigate("ManoObraJornada"));
+            Add("  Vencimiento de precios", () => Navigate("PreciosVencidos"));
+            Add("  Hoja de cálculos", () => Navigate("Calculadora"));
+            Add("  Análisis Pro / Live", () => Navigate("AnalisisPro"));
+            Add("  Análisis de sensibilidad", () => Navigate("Sensibilidad"));
+            Add("  Auditoría de precios", () => Navigate("AuditoriaPrecios"));
+            Add("  Importación inteligente", () => Navigate("ImportacionInteligente"));
+            Add("  Reajuste de precios", () => Navigate("ReajustePrecios"));
+            Add("  Monedas (pantalla separada)", () => Navigate("Monedas"));
+            menu.Items.Add(new ToolStripSeparator());
+            Add("  Preferencias", () => Navigate("Preferencias"));
+        }
 
         Point location;
         try
