@@ -37,8 +37,7 @@ public sealed class AppServices
     public ICubicacionReportPdfExporter CubicacionReportPdfExporter => cubicacionReportPdfExporter.Value;
     public BudgetVarianceService BudgetVariance { get; }
 
-    /// <summary>Banco de precios reutilizable entre proyectos (catálogo central en SQLite).</summary>
-    public PriceBankApplicationService PriceBank { get; } = new PriceBankApplicationService(new PriceBankRepository());
+    public PriceBankApplicationService PriceBank { get; }
 
     public AppServices(
         IBudgetCalculationService budgetCalculation,
@@ -64,7 +63,8 @@ public sealed class AppServices
         IPresentationLetterDocxExporter wordLetterExporter,
         ICubicacionReportExcelExporter cubicacionReportExcelExporter,
         ICubicacionReportPdfExporter cubicacionReportPdfExporter,
-        BudgetVarianceService budgetVariance)
+        BudgetVarianceService budgetVariance,
+        PriceBankApplicationService priceBank)
     {
         BudgetCalculation = budgetCalculation;
         MaterialSearch = materialSearch;
@@ -90,6 +90,7 @@ public sealed class AppServices
         this.cubicacionReportExcelExporter = new Lazy<ICubicacionReportExcelExporter>(() => cubicacionReportExcelExporter, LazyThreadSafetyMode.ExecutionAndPublication);
         this.cubicacionReportPdfExporter = new Lazy<ICubicacionReportPdfExporter>(() => cubicacionReportPdfExporter, LazyThreadSafetyMode.ExecutionAndPublication);
         BudgetVariance = budgetVariance;
+        PriceBank = priceBank;
     }
 
     private AppServices(
@@ -116,7 +117,8 @@ public sealed class AppServices
         Lazy<IPresentationLetterDocxExporter> wordLetterExporter,
         Lazy<ICubicacionReportExcelExporter> cubicacionReportExcelExporter,
         Lazy<ICubicacionReportPdfExporter> cubicacionReportPdfExporter,
-        BudgetVarianceService budgetVariance)
+        BudgetVarianceService budgetVariance,
+        PriceBankApplicationService priceBank)
     {
         BudgetCalculation = budgetCalculation;
         MaterialSearch = materialSearch;
@@ -142,6 +144,7 @@ public sealed class AppServices
         this.cubicacionReportExcelExporter = cubicacionReportExcelExporter;
         this.cubicacionReportPdfExporter = cubicacionReportPdfExporter;
         BudgetVariance = budgetVariance;
+        PriceBank = priceBank;
     }
 
     public static AppServices CreateDefault()
@@ -164,6 +167,7 @@ public sealed class AppServices
         var finalReview = new FinalReviewService();
         var priceTraceability = new PriceTraceabilityService();
         var budgetVariance = new BudgetVarianceService();
+        var priceBank = new PriceBankApplicationService(new PriceBankRepository());
 
         // Hist.: módulos pesados se crean bajo demanda. En equipos lentos reduce el tiempo
         // de apertura porque Excel/PDF/Word/Sensibilidad ya no se construyen al iniciar la app.
@@ -198,6 +202,7 @@ public sealed class AppServices
             wordLetterExporter,
             cubicacionReportExcelExporter,
             cubicacionReportPdfExporter,
-            budgetVariance);
+            budgetVariance,
+            priceBank);
     }
 }

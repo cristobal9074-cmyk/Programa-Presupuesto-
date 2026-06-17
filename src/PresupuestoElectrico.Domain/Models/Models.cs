@@ -10,7 +10,7 @@ public sealed class ItemizadoRow
     public string ParentId { get; set; } = "";
     public int NivelJerarquico { get; set; }
     public string Descripcion { get; set; } = "";
-    public string Unidad { get; set; } = "GL";
+    public string Unidad { get; set; } = Unidades.GL;
     public decimal Cantidad { get; set; } = 1;
     public bool EsTitulo { get; set; }
     // Hist.: observación libre de la partida. Editable en Cubicación y exportada en la
@@ -33,7 +33,7 @@ public sealed class MaterialRow
     public decimal MatUf { get; set; }
     public decimal MoUf { get; set; }
     // Hist.: trazabilidad profesional del precio.
-    public string MonedaPrecio { get; set; } = "UF";
+    public string MonedaPrecio { get; set; } = Moneda.UF;
     public decimal UfUsadaClp { get; set; }
     public string Proveedor { get; set; } = "";
     public string Marca { get; set; } = "";
@@ -46,14 +46,14 @@ public sealed class MaterialRow
     public int PrecioAntiguedadDias => FechaPrecio == default ? 0 : Math.Max(0, (DateTime.Today - FechaPrecio.Date).Days);
     public string UsuarioPrecio { get; set; } = "";
     public DateTime UltimaActualizacionPrecio { get; set; } = DateTime.Now;
-    public string EstadoPrecio { get; set; } = "OK";
+    public string EstadoPrecio { get; set; } = EstadoRecurso.OK;
 }
 
 public sealed class CubicacionRow
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string ItemId { get; set; } = "";
-    public string Tipo { get; set; } = "MAT";
+    public string Tipo { get; set; } = TipoRecurso.MAT;
     public string Codigo { get; set; } = "";
     public string Descripcion { get; set; } = "";
     public string Unidad { get; set; } = "";
@@ -72,7 +72,7 @@ public sealed class CubicacionRow
     public decimal HerramientasPctOverride { get; set; } = -1m;
     // Redondeo profesional para rollos/cortes: 100 ML, 50 ML, etc.
     public decimal RedondeoMultiplo { get; set; } = 0m;
-    public string RedondeoModo { get; set; } = "Ninguno"; // Ninguno / Arriba / Abajo / Cercano
+    public string RedondeoModo { get; set; } = ModoRedondeo.Ninguno;
     public decimal UfUnit => MatUf + MoUf;
     public decimal UfTotal => Cantidad * UfUnit;
 }
@@ -117,7 +117,7 @@ public sealed class ApuRecursoRow
     public string FuentePrecio { get; set; } = "Lista de precios";
     public DateTime FechaPrecio { get; set; } = DateTime.Today;
     public string Proveedor { get; set; } = "";
-    public string Estado { get; set; } = "OK";
+    public string Estado { get; set; } = EstadoRecurso.OK;
     public string Nota { get; set; } = "";
 
     public decimal ConsumoUnitario => Rendimiento;
@@ -149,7 +149,7 @@ public sealed class ApuRow
     public string FuentePrecio { get; set; } = "APU del proyecto";
     public DateTime FechaPrecio { get; set; } = DateTime.Today;
     public string Proveedor { get; set; } = "";
-    public string Estado { get; set; } = "OK";
+    public string Estado { get; set; } = EstadoRecurso.OK;
     public string NotaRevision { get; set; } = "";
     public List<ApuRecursoRow> Recursos { get; set; } = new();
 
@@ -179,14 +179,14 @@ public sealed class TemplateItemRow
     public string SubPlantilla { get; set; } = "";
     public decimal Factor { get; set; } = 1;
     public decimal Minimo { get; set; }
-    public string Tipo { get; set; } = "MAT";
+    public string Tipo { get; set; } = TipoRecurso.MAT;
 }
 
 public sealed class TemplateRow
 {
     public string Nombre { get; set; } = "";
     public string Descripcion { get; set; } = "";
-    public string UnidadBase { get; set; } = "ML";
+    public string UnidadBase { get; set; } = Unidades.ML;
     public string Keywords { get; set; } = "";
     public string Area { get; set; } = "General";
     public List<TemplateItemRow> Items { get; set; } = new();
@@ -206,7 +206,7 @@ public sealed class BudgetStatusHistoryRow
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string EstadoAnterior { get; set; } = "";
-    public string EstadoNuevo { get; set; } = "Borrador";
+    public string EstadoNuevo { get; set; } = EstadoPartida.Borrador;
     public DateTime Fecha { get; set; } = DateTime.Now;
     public string Usuario { get; set; } = "";
     public string Nota { get; set; } = "";
@@ -328,7 +328,7 @@ public sealed class PriceTraceabilityRow
     public string Descripcion { get; set; } = "";
     public string Unidad { get; set; } = "";
     public decimal PrecioUf { get; set; }
-    public string Moneda { get; set; } = "UF";
+    public string Moneda { get; set; } = PresupuestoElectrico.Moneda.UF;
     public decimal UfUsadaClp { get; set; }
     public string Proveedor { get; set; } = "";
     public string Origen { get; set; } = "Lista de precios";
@@ -354,7 +354,7 @@ public sealed class PriceTraceabilityRow
 public sealed class WorkflowStepStatusRow
 {
     public string Step { get; set; } = "";
-    public string Status { get; set; } = "Pendiente";
+    public string Status { get; set; } = EstadoWorkflowStep.Pendiente;
     public string Detail { get; set; } = "";
     public bool IsBlocked { get; set; }
     public string NavPage { get; set; } = "";
@@ -404,7 +404,7 @@ public sealed class RealCostRow
 public sealed class PartidaWorkflowRow
 {
     public string ItemId { get; set; } = "";
-    public string Estado { get; set; } = "Borrador"; // Borrador / En revisión / Aprobado
+    public string Estado { get; set; } = EstadoPartida.Borrador;
     public string Responsable { get; set; } = "";
     public DateTime FechaCambio { get; set; } = DateTime.Now;
     public string Nota { get; set; } = "";
@@ -499,7 +499,7 @@ public sealed class ChangeOrderHistoryRow
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string EstadoAnterior { get; set; } = "";
-    public string EstadoNuevo { get; set; } = "Borrador";
+    public string EstadoNuevo { get; set; } = EstadoPartida.Borrador;
     public DateTime Fecha { get; set; } = DateTime.Now;
     public string Usuario { get; set; } = "";
     public string Nota { get; set; } = "";
