@@ -388,19 +388,20 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
         WriteCost(ws, 7, "Subcontratos", cost.SubcontratosUf, "Subcontratos desde APU");
         WriteCost(ws, 8, "Herramientas", cost.HerramientasUf, $"Herramientas {Project.HerramientasPct:N2}% cuando aplica");
         WriteCost(ws, 9, "Mermas", cost.MermasUf, $"Mermas {Project.MermasPct:N2}% cuando aplica");
-        WriteCost(ws, 10, "Costo directo", cost.CostoDirectoUf, "Costo base del presupuesto");
-        WriteCost(ws, 11, $"Riesgo {Project.RiesgoPct:N2}%", cost.RiesgoUf, "Imprevistos / riesgo comercial");
-        WriteCost(ws, 12, $"Gastos generales {Project.GastosGeneralesPct:N2}%", cost.GastosGeneralesUf, "GG sobre costo directo según política");
-        WriteCost(ws, 13, "Subtotal", cost.SubtotalUf, "Costo directo + riesgo + GG");
-        WriteCost(ws, 14, $"Utilidad {Project.UtilidadPct:N2}%", cost.UtilidadUf, "Utilidad sobre subtotal");
-        WriteCost(ws, 15, $"Descuento {Project.DescuentoPct:N2}%", cost.DescuentoUf, "Descuento comercial");
-        WriteCost(ws, 16, "Total venta neto", cost.TotalVentaNetoUf, "Total antes de IVA");
-        WriteCost(ws, 17, $"IVA {Project.IvaPct:N2}%", cost.IvaUf, Project.IncluirIvaEnTotal ? "IVA incluido" : "IVA informativo");
-        WriteCost(ws, 18, "TOTAL VENTA", cost.TotalVentaUf, Project.IncluirIvaEnTotal ? "Neto + IVA" : "Neto");
-        WriteCost(ws, 19, "UF/m²", cost.UfM2, "Total venta / m²");
-        StyleTable(ws, 3, 1, 19, 4, "tbl_hoja_costo");
-        ws.Range(4, 2, 19, 2).Style.NumberFormat.Format = UfFmt;
-        ws.Range(4, 3, 19, 3).Style.NumberFormat.Format = ProjectFmt;
+        WriteCost(ws, 10, "Órdenes de cambio", cost.OrdenesCambioUf, "OC aprobadas — separadas de subcontratos");
+        WriteCost(ws, 11, "Costo directo", cost.CostoDirectoUf, "Costo base del presupuesto");
+        WriteCost(ws, 12, $"Riesgo {Project.RiesgoPct:N2}%", cost.RiesgoUf, "Imprevistos / riesgo comercial");
+        WriteCost(ws, 13, $"Gastos generales {Project.GastosGeneralesPct:N2}%", cost.GastosGeneralesUf, "GG sobre costo directo según política");
+        WriteCost(ws, 14, "Subtotal", cost.SubtotalUf, "Costo directo + riesgo + GG");
+        WriteCost(ws, 15, $"Utilidad {Project.UtilidadPct:N2}%", cost.UtilidadUf, "Utilidad sobre subtotal");
+        WriteCost(ws, 16, $"Descuento {Project.DescuentoPct:N2}%", cost.DescuentoUf, "Descuento comercial");
+        WriteCost(ws, 17, "Total venta neto", cost.TotalVentaNetoUf, "Total antes de IVA");
+        WriteCost(ws, 18, $"IVA {Project.IvaPct:N2}%", cost.IvaUf, Project.IncluirIvaEnTotal ? "IVA incluido" : "IVA informativo");
+        WriteCost(ws, 19, "TOTAL VENTA", cost.TotalVentaUf, Project.IncluirIvaEnTotal ? "Neto + IVA" : "Neto");
+        WriteCost(ws, 20, "UF/m²", cost.UfM2, "Total venta / m²");
+        StyleTable(ws, 3, 1, 20, 4, "tbl_hoja_costo");
+        ws.Range(4, 2, 20, 2).Style.NumberFormat.Format = UfFmt;
+        ws.Range(4, 3, 20, 3).Style.NumberFormat.Format = ProjectFmt;
 
         void WriteCost(IXLWorksheet s, int row, string label, decimal uf, string note)
         {

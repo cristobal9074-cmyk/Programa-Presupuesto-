@@ -75,13 +75,23 @@ public sealed partial class MainForm
             try
             {
                 gridPartidasApu.Rows.Clear();
+                var apuMode = BudgetSettings.ParseApuMode(ProjectInfo.ApuCostingMode);
+                var doubleRisk = BudgetEngine.DetectDoubleCountingRisk(Cubicacion, Apus, apuMode)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
                 foreach (var item in Itemizado.Where(x => !x.EsTitulo).ToList())
                 {
                     var apu = GetApuByItemId(item.Id, createIfMissing: false);
                     string estado = apu == null ? "Sin APU" : GetApuProfessionalStatus(apu);
+                    if (doubleRisk.Contains(item.Id))
+                        estado = "⚠ Mat/MO ignorados";
                     int rowIndex = gridPartidasApu.Rows.Add(item.Id, item.Item, item.Descripcion, item.Unidad, estado);
                     var row = gridPartidasApu.Rows[rowIndex];
-                    row.DefaultCellStyle.ForeColor = estado == "OK" ? AppTheme.Green : estado.Contains("Falta", StringComparison.OrdinalIgnoreCase) ? AppTheme.Red : AppTheme.Orange;
+                    bool isDoubleCount = doubleRisk.Contains(item.Id);
+                    row.DefaultCellStyle.ForeColor = isDoubleCount ? AppTheme.Amber
+                        : estado == "OK" ? AppTheme.Green
+                        : estado.Contains("Falta", StringComparison.OrdinalIgnoreCase) ? AppTheme.Red
+                        : AppTheme.Orange;
                     if (!string.IsNullOrWhiteSpace(selectedItemId) && string.Equals(selectedItemId, item.Id, StringComparison.OrdinalIgnoreCase))
                     {
                         row.Selected = true;

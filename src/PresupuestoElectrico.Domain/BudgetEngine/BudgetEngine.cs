@@ -159,11 +159,12 @@ public sealed class CostOriginBreakdown
     public decimal HerramientasUf { get; set; }
     public decimal TransporteUf { get; set; }
     public decimal MermasUf { get; set; }
+    public decimal OrdenesCambioUf { get; set; }
     // Hist.: permite auditar si esta línea usa un recargo por partida
     // y no la regla global del proyecto. -1 = usar global.
     public decimal MermaPctOverride { get; set; } = -1m;
     public decimal HerramientasPctOverride { get; set; } = -1m;
-    public decimal TotalUf => MaterialesUf + ManoObraUf + EquiposUf + SubcontratosUf + HerramientasUf + TransporteUf + MermasUf;
+    public decimal TotalUf => MaterialesUf + ManoObraUf + EquiposUf + SubcontratosUf + HerramientasUf + TransporteUf + MermasUf + OrdenesCambioUf;
 }
 
 public sealed class CostOriginSummary
@@ -176,6 +177,7 @@ public sealed class CostOriginSummary
     public decimal HerramientasUf { get; set; }
     public decimal TransporteUf { get; set; }
     public decimal MermasUf { get; set; }
+    public decimal OrdenesCambioUf { get; set; }
     public decimal TotalUf { get; set; }
 }
 
@@ -192,6 +194,7 @@ public sealed class CostBreakdown
     public decimal HerramientasUf { get; set; }
     public decimal TransporteUf { get; set; }
     public decimal MermasUf { get; set; }
+    public decimal OrdenesCambioUf { get; set; }
     public decimal CostoDirectoUf { get; set; }
     public decimal RiesgoUf { get; set; }
     public decimal BaseCostoUf { get; set; }
@@ -234,6 +237,7 @@ public sealed class AreaCostBreakdown
     public decimal HerramientasUf { get; set; }
     public decimal TransporteUf { get; set; }
     public decimal MermasUf { get; set; }
+    public decimal OrdenesCambioUf { get; set; }
     public decimal TotalUf { get; set; }
 }
 
@@ -255,9 +259,10 @@ internal sealed class DirectCostResult
     public decimal HerramientasUf { get; set; }
     public decimal TransporteUf { get; set; }
     public decimal MermasUf { get; set; }
+    public decimal OrdenesCambioUf { get; set; }
     public List<CostOriginBreakdown> Origenes { get; } = new();
     public List<MaterialCostTotal> Materiales { get; } = new();
-    public decimal TotalUf => MaterialesUf + ManoObraUf + EquiposUf + SubcontratosUf + HerramientasUf + TransporteUf + MermasUf;
+    public decimal TotalUf => MaterialesUf + ManoObraUf + EquiposUf + SubcontratosUf + HerramientasUf + TransporteUf + MermasUf + OrdenesCambioUf;
 
     public AreaCostBreakdown ToArea(string area = "General") => new()
     {
@@ -269,6 +274,7 @@ internal sealed class DirectCostResult
         HerramientasUf = HerramientasUf,
         TransporteUf = TransporteUf,
         MermasUf = MermasUf,
+        OrdenesCambioUf = OrdenesCambioUf,
         TotalUf = TotalUf
     };
 }
@@ -386,6 +392,7 @@ public sealed class BudgetEngine
         HerramientasUf = source.HerramientasUf,
         TransporteUf = source.TransporteUf,
         MermasUf = source.MermasUf,
+        OrdenesCambioUf = source.OrdenesCambioUf,
         MermaPctOverride = source.MermaPctOverride,
         HerramientasPctOverride = source.HerramientasPctOverride
     };
@@ -417,6 +424,7 @@ public sealed class BudgetEngine
                 HerramientasUf = g.Sum(x => x.HerramientasUf),
                 TransporteUf = g.Sum(x => x.TransporteUf),
                 MermasUf = g.Sum(x => x.MermasUf),
+                OrdenesCambioUf = g.Sum(x => x.OrdenesCambioUf),
                 TotalUf = g.Sum(x => x.TotalUf)
             })
             .OrderByDescending(x => x.TotalUf)
@@ -676,7 +684,7 @@ public sealed class BudgetEngine
                 Codigo = oc.Numero,
                 Descripcion = oc.Titulo,
                 Area = "OC aprobadas",
-                SubcontratosUf = oc.DeltaCostoUf
+                OrdenesCambioUf = oc.DeltaCostoUf
             });
         }
     }
@@ -744,6 +752,7 @@ public sealed class BudgetEngine
         result.HerramientasUf += origin.HerramientasUf;
         result.TransporteUf += origin.TransporteUf;
         result.MermasUf += origin.MermasUf;
+        result.OrdenesCambioUf += origin.OrdenesCambioUf;
         result.Origenes.Add(origin);
     }
 
@@ -777,9 +786,37 @@ public sealed class BudgetEngine
                 HerramientasUf = g.Sum(x => x.HerramientasUf),
                 TransporteUf = g.Sum(x => x.TransporteUf),
                 MermasUf = g.Sum(x => x.MermasUf),
+                OrdenesCambioUf = g.Sum(x => x.OrdenesCambioUf),
                 TotalUf = g.Sum(x => x.TotalUf)
             })
             .OrderByDescending(x => x.TotalUf)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Devuelve los ItemId que tienen TANTO cubicación valorizada COMO APU con materiales o MO,
+    /// en el modo CubicacionMasApuComplementarios. En ese modo, el APU silenciosamente ignora
+    /// sus materiales/MO para esas partidas — lo cual puede ser correcto o un error involuntario.
+    /// </summary>
+    public static IReadOnlyList<string> DetectDoubleCountingRisk(
+        IEnumerable<CubicacionRow>? cubicacion,
+        IEnumerable<ApuRow>? apus,
+        BudgetApuMode mode)
+    {
+        if (mode != BudgetApuMode.CubicacionMasApuComplementarios)
+            return Array.Empty<string>();
+
+        var itemsWithValuedCubicacion = (cubicacion ?? Enumerable.Empty<CubicacionRow>())
+            .Where(x => !string.IsNullOrWhiteSpace(x.ItemId) && !string.IsNullOrWhiteSpace(x.Codigo) && x.Cantidad > 0)
+            .Select(x => x.ItemId)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return (apus ?? Enumerable.Empty<ApuRow>())
+            .Where(a => !string.IsNullOrWhiteSpace(a.ItemId)
+                     && itemsWithValuedCubicacion.Contains(a.ItemId)
+                     && (a.CostoMaterialUf > 0m || a.CostoMoUf > 0m || a.CostoHhUf > 0m))
+            .Select(a => a.ItemId)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 }

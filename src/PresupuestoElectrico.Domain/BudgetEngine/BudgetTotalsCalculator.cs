@@ -36,6 +36,7 @@ internal static class BudgetTotalsCalculator
             HerramientasUf = direct.HerramientasUf,
             TransporteUf = direct.TransporteUf,
             MermasUf = direct.MermasUf,
+            OrdenesCambioUf = direct.OrdenesCambioUf,
             CostoDirectoUf = direct.TotalUf,
             RiesgoUf = riesgo,
             BaseCostoUf = baseCosto,
@@ -70,6 +71,7 @@ internal static class BudgetTotalsCalculator
                 HerramientasUf = g.Sum(x => x.HerramientasUf),
                 TransporteUf = g.Sum(x => x.TransporteUf),
                 MermasUf = g.Sum(x => x.MermasUf),
+                OrdenesCambioUf = g.Sum(x => x.OrdenesCambioUf),
                 TotalUf = g.Sum(x => x.TotalUf)
             })
             .OrderByDescending(x => x.TotalUf)

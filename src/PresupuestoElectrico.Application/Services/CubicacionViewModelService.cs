@@ -90,7 +90,7 @@ public sealed class CubicacionViewModelService : ICubicacionViewModelService
             cost.MaterialesUf,
             cost.ManoObraUf,
             cost.EquiposUf,
-            cost.SubcontratosUf + cost.HerramientasUf + cost.MermasUf,
+            cost.SubcontratosUf + cost.HerramientasUf + cost.MermasUf + cost.OrdenesCambioUf,
             cost.CostoDirectoUf,
             cost.GastosGeneralesUf,
             cost.SubtotalUf,
