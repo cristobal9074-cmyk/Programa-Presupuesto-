@@ -121,6 +121,12 @@ public static class AppLogo
     {
         var path = new GraphicsPath();
         float d = radius * 2f;
+        // AddArc lanza si d <= 0 o si el diámetro supera las dimensiones del rect.
+        if (d <= 0 || d >= r.Width || d >= r.Height)
+        {
+            path.AddRectangle(r);
+            return path;
+        }
         path.AddArc(r.X, r.Y, d, d, 180, 90);
         path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
         path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
