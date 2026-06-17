@@ -99,7 +99,7 @@ public sealed class ProjectRepository : IProjectRepository
 
     public string CreateNumberedSQLiteBackup(string databasePath, int slots, string reason)
     {
-        return SQLiteProjectStore.CreateNumberedBackup(databasePath, slots, reason);
+        return SQLiteProjectBackup.CreateNumberedBackup(databasePath, slots, reason);
     }
 
     public Task<string> CreateNumberedSQLiteBackupAsync(string databasePath, int slots, string reason, CancellationToken cancellationToken = default)
@@ -113,11 +113,11 @@ public sealed class ProjectRepository : IProjectRepository
 
     public string GetLatestUsableSQLiteBackup(string databasePath)
     {
-        return SQLiteProjectStore.GetLatestUsableBackup(databasePath);
+        return SQLiteProjectBackup.GetLatestUsableBackup(databasePath);
     }
 
     public bool RestoreSQLiteBackup(string backupPath, string databasePath)
     {
-        return SQLiteProjectStore.RestoreBackup(backupPath, databasePath);
+        return SQLiteProjectBackup.RestoreBackup(backupPath, databasePath);
     }
 }

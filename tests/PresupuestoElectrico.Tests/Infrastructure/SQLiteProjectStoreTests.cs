@@ -149,13 +149,13 @@ public sealed class SQLiteProjectStoreTests : IDisposable
     public void IsDatabaseHealthy_ReturnsTrueAfterSave()
     {
         SQLiteProjectStore.SaveSnapshot(_dbPath, BuildTestData());
-        Assert.True(SQLiteProjectStore.IsDatabaseHealthy(_dbPath));
+        Assert.True(SQLiteProjectBackup.IsDatabaseHealthy(_dbPath));
     }
 
     [Fact]
     public void IsDatabaseHealthy_ReturnsFalseForNonexistent()
     {
-        Assert.False(SQLiteProjectStore.IsDatabaseHealthy("/tmp/no_existe_este_archivo.db"));
+        Assert.False(SQLiteProjectBackup.IsDatabaseHealthy("/tmp/no_existe_este_archivo.db"));
     }
 
     [Fact]
@@ -225,7 +225,7 @@ public sealed class SQLiteProjectStoreTests : IDisposable
         try
         {
             File.WriteAllBytes(corruptPath, new byte[] { 0x00, 0x01, 0x02, 0xFF });
-            Assert.False(SQLiteProjectStore.IsDatabaseHealthy(corruptPath));
+            Assert.False(SQLiteProjectBackup.IsDatabaseHealthy(corruptPath));
         }
         finally
         {

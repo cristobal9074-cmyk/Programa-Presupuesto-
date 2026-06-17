@@ -75,7 +75,7 @@ public sealed class SQLiteMigrationTests : IDisposable
         SQLiteProjectStore.SaveSnapshot(_dbPath, BuildTestData());
         RollbackUserVersionTo(13);
         SQLiteProjectStore.LoadSnapshot(_dbPath); // dispara migración
-        Assert.True(SQLiteProjectStore.IsDatabaseHealthy(_dbPath));
+        Assert.True(SQLiteProjectBackup.IsDatabaseHealthy(_dbPath));
     }
 
     [Fact]
