@@ -128,7 +128,7 @@ internal sealed class BreadcrumbBuilder
         {
             "Proyecto" or "Itemizado" or "Cubicacion" or "HojaCosto" or "RevisionFinal" or "Exportar" or "Monedas" => "Flujo de trabajo",
             "Buscador" or "ListaCompra" or "AuditoriaPrecios" or "Plantillas" or "Dashboard" or "Sensibilidad" or "AnalisisPro" or "AnalisisLive" => "Recursos",
-            "Versiones" or "Comparador" or "ComparadorVisual" or "AdjuntosCubicacion" or "ManoObraJornada" or "CurvaSAvance" or "OfertaFirmaDigital" or "PreciosVencidos" or "Varianza" or "KanbanWorkflow" or "TimelinePartidas" or "AlertasProactivas" or "ImportacionInteligente" or "ReporteEjecutivo" or "Calculadora" or "Preferencias" or "OrdenesCambio" or "Clientes" => "Herramientas",
+            "Versiones" or "Comparador" or "AdjuntosCubicacion" or "ManoObraJornada" or "CurvaSAvance" or "OfertaFirmaDigital" or "PreciosVencidos" or "Varianza" or "ImportacionInteligente" or "Calculadora" or "Preferencias" or "OrdenesCambio" or "Clientes" => "Herramientas",
             _ => "Flujo de trabajo"
         };
     }

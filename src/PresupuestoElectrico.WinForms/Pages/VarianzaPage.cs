@@ -67,11 +67,8 @@ public sealed class VarianzaPage : UserControl
 
         var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, BackColor = Color.White, WrapContents = false };
         var config = MakeButton("Configurar umbrales", Color.White, AppTheme.Navy);
-        var alerts = MakeButton("Ver alertas", AppTheme.Navy, Color.White);
         config.Click += (_, _) => showAlertsConfig();
-        alerts.Click += (_, _) => navigate("AlertasProactivas");
         actions.Controls.Add(config);
-        actions.Controls.Add(alerts);
         root.Controls.Add(actions, 0, 1);
 
         var grid = BuildGrid();

@@ -61,11 +61,6 @@ public sealed partial class MainForm
         // Páginas congeladas: código preservado, excluidas de la navegación activa.
         // Para reactivar una: quitar la línea correspondiente y agregar acceso en el menú.
         if (clean.Equals("Clientes", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("KanbanWorkflow", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("TimelinePartidas", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("AlertasProactivas", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("ReporteEjecutivo", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("ComparadorVisual", StringComparison.OrdinalIgnoreCase) ||
             clean.Equals("Calculadora", StringComparison.OrdinalIgnoreCase) ||
             clean.Equals("Varianza", StringComparison.OrdinalIgnoreCase) ||
             clean.Equals("ManoObraJornada", StringComparison.OrdinalIgnoreCase) ||
