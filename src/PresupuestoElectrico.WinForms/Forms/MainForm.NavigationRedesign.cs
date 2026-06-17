@@ -72,8 +72,9 @@ public sealed partial class MainForm
             menu.Items.Add(item);
         }
 
-        Add("Proyecto", () => Navigate("Proyecto"));
-        Add("Revisión final", () => Navigate("RevisionFinal"));
+        Add("Centro de proyectos", () => Navigate("Inicio"));
+        Add("Resumen / Dashboard", () => Navigate("Dashboard"));
+        Add("Materiales", () => Navigate("Buscador"));
         menu.Items.Add(new ToolStripSeparator());
         Add("Versiones del presupuesto", () => Navigate("Versiones"));
         Add("Comparador de versiones", () => Navigate("Comparador"));

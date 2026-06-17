@@ -28,7 +28,7 @@ public sealed partial class MainForm
             bool topNavigation = sidebar.Dock == DockStyle.Top;
             if (topNavigation)
             {
-                sidebar.Height = 116;
+                sidebar.Height = 174;
             }
             else
             {

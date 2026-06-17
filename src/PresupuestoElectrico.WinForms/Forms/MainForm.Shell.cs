@@ -245,7 +245,7 @@ public sealed partial class MainForm
     private void BuildTopNavigationBar()
     {
         sidebar.BackColor = AppTheme.Panel;
-        sidebar.Height = 126;
+        sidebar.Height = 174;
         sidebarProjectCard = null;
         lblSidebarFooter = null;
 
@@ -253,12 +253,13 @@ public sealed partial class MainForm
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 2,
+            RowCount = 3,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0),
             Padding = AppTheme.Pad(0)
         };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         sidebar.Controls.Add(root);
 
@@ -297,16 +298,15 @@ public sealed partial class MainForm
             e.Graphics.DrawLine(pen, 0, tabs.Height - 1, tabs.Width, tabs.Height - 1);
         };
 
-        AddTopNavigationTab(tabs, "Inicio", "\uE80F", "Inicio", 112);
-        AddTopNavigationTab(tabs, "Itemizado", "\uE8FD", "Itemizado", 130);
-        AddTopNavigationTab(tabs, "Cubicación", "\uE9D2", "Cubicacion", 148);
-        AddTopNavigationTab(tabs, "APU", "\uE9D9", "HojaCosto", 92);
-        AddTopNavigationTab(tabs, "Materiales", "\uE721", "Buscador", 136);
-        AddTopNavigationTab(tabs, "Resumen", "\uE9D2", "Dashboard", 124);
-        AddTopNavigationTab(tabs, "Exportación", "\uEDE1", "Exportar", 148);
-        // Hist.: pesta\u00F1a "Config" eliminada; las preferencias quedan en el bot\u00F3n Config
-        // de la barra superior derecha.
+        AddTopNavigationTab(tabs, "Proyecto",   "", "Proyecto",      120);
+        AddTopNavigationTab(tabs, "Itemizado",  "", "Itemizado",     130);
+        AddTopNavigationTab(tabs, "Cubicación", "", "Cubicacion",    148);
+        AddTopNavigationTab(tabs, "Costos",     "", "HojaCosto",     112);
+        AddTopNavigationTab(tabs, "Revisión",   "", "RevisionFinal", 120);
+        AddTopNavigationTab(tabs, "Exportar",   "", "Exportar",      120);
         root.Controls.Add(tabs, 0, 1);
+
+        root.Controls.Add(BuildWorkflowBar(), 0, 2);
     }
 
     private Control BuildTopNavigationBrand()
