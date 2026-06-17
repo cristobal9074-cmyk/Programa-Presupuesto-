@@ -26,6 +26,13 @@ public sealed partial class MainForm
             .Register(NavigationPage.Exportar, ShowExportar)
             .Register(NavigationPage.Preferencias, ShowPreferences)
             .Register(NavigationPage.Mediciones, () => { ShowMedicionesDialog(); ShowDashboard(); })
-            .Register(NavigationPage.ReajustePrecios, ShowReajustePreciosDialog);
+            .Register(NavigationPage.ReajustePrecios, ShowReajustePreciosDialog)
+            .Register(NavigationPage.Calculadora, ShowCalculadora)
+            .Register(NavigationPage.Varianza, ShowVariancePanelPage)
+            .Register(NavigationPage.ManoObraJornada, ShowLaborByDayPage)
+            .Register(NavigationPage.PreciosVencidos, ShowPriceExpiryAlertsPage)
+            .Register(NavigationPage.EstadosPago, ShowEstadosPagoPage)
+            .Register(NavigationPage.OrdenesCambio, ShowOrdenesCambio)
+            .Register(NavigationPage.Clientes, ShowClientesCrm);
     }
 }

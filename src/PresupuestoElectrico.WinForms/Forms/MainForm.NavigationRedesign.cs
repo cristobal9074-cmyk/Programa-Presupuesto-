@@ -58,20 +58,6 @@ public sealed partial class MainForm
             return "Dashboard";
         }
 
-        // Páginas congeladas: código preservado, excluidas de la navegación activa.
-        // Para reactivar una: quitar la línea correspondiente y agregar acceso en el menú.
-        if (clean.Equals("Clientes", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("Calculadora", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("Varianza", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("ManoObraJornada", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("PreciosVencidos", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("EstadosPago", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("OrdenesCambio", StringComparison.OrdinalIgnoreCase))
-        {
-            dashboardActivePanel = "Resumen";
-            return "Dashboard";
-        }
-
         return clean;
     }
 
@@ -91,6 +77,15 @@ public sealed partial class MainForm
         menu.Items.Add(new ToolStripSeparator());
         Add("Versiones del presupuesto", () => Navigate("Versiones"));
         Add("Comparador de versiones", () => Navigate("Comparador"));
+        menu.Items.Add(new ToolStripSeparator());
+        Add("Órdenes de cambio", () => Navigate("OrdenesCambio"));
+        Add("Estados de pago", () => Navigate("EstadosPago"));
+        Add("Clientes", () => Navigate("Clientes"));
+        menu.Items.Add(new ToolStripSeparator());
+        Add("Panel de varianza", () => Navigate("Varianza"));
+        Add("Mano de obra por jornada", () => Navigate("ManoObraJornada"));
+        Add("Vencimiento de precios", () => Navigate("PreciosVencidos"));
+        Add("Hoja de cálculos", () => Navigate("Calculadora"));
         menu.Items.Add(new ToolStripSeparator());
         Add("Moneda / UF", () => Navigate("Proyecto"));
         Add("Preferencias", () => Navigate("Preferencias"));
