@@ -239,7 +239,7 @@ public sealed partial class MainForm
                 await RunBackgroundAsync("Exportar lista de compra", () => ExportListaCompraToXlsx(dialog.FileName, tolerancia), showProgressDialog: true);
             }
             status.Text = $"Lista de compra exportada: {System.IO.Path.GetFileName(dialog.FileName)}";
-            MessageBox.Show("Lista de compra exportada correctamente.", "Lista de compra", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            AppToast.ShowSuccess("Lista de compra exportada correctamente.");
         }
         catch (Exception ex)
         {

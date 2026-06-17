@@ -270,7 +270,7 @@ public sealed partial class MainForm
             await RunBackgroundAsync("Exportar carta DOCX", () => services.WordLetterExporter.Export(exportContext, dialog.FileName), showProgressDialog: true);
         }
         status.Text = $"Carta DOCX exportada: {Path.GetFileName(dialog.FileName)}";
-        MessageBox.Show("Carta DOCX exportada correctamente.", "Exportar Word", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        AppToast.ShowSuccess("Carta DOCX exportada correctamente.");
     }
 
 }

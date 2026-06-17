@@ -234,7 +234,7 @@ public sealed partial class MainForm
 
                 if (CountCubicacionRows(src.Id) == 0)
                 {
-                    MessageBox.Show("La partida origen no tiene cubicación para copiar.", "Copiar cubicación", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    AppToast.ShowWarning("La partida origen no tiene cubicación para copiar.");
                     return;
                 }
 

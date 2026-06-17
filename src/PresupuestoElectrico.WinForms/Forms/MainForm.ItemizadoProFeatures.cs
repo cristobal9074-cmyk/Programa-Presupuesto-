@@ -112,7 +112,7 @@ public sealed partial class MainForm
         {
             if (string.IsNullOrWhiteSpace(txtName.Text))
             {
-                MessageBox.Show("Escribe el nombre de la partida.", "Nueva partida", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                AppToast.ShowWarning("Escribe el nombre de la partida.");
                 return;
             }
             dlg.Tag = (txtCode.Text.Trim(), AppTextValidator.NormalizeText(txtName.Text, "Nueva partida", 180), string.IsNullOrWhiteSpace(txtUnit.Text) ? "GL" : txtUnit.Text.Trim().ToUpperInvariant());

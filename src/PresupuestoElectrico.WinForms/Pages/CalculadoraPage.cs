@@ -459,7 +459,7 @@ internal sealed class CalculadoraPage : UserControl
             int lastCol = LastUsedCol();
             if (lastRow < 0 || lastCol < 0)
             {
-                MessageBox.Show("La hoja de cálculos está vacía.", "Exportar CSV", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                AppToast.ShowWarning("La hoja de cálculos está vacía.");
                 return;
             }
 
@@ -474,7 +474,7 @@ internal sealed class CalculadoraPage : UserControl
 
             File.WriteAllText(dialog.FileName, sb.ToString(), Encoding.UTF8);
             _setStatus($"Hoja de cálculos exportada: {Path.GetFileName(dialog.FileName)}");
-            MessageBox.Show("CSV exportado correctamente.", "Exportar CSV", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            AppToast.ShowSuccess("CSV exportado correctamente.");
         }
         catch (Exception ex)
         {

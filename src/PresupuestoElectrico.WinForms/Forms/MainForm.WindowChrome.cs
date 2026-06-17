@@ -91,7 +91,14 @@ public sealed partial class MainForm
     private const int WM_SETREDRAW = 0x000B;
     private const int WM_NCLBUTTONDOWN = 0x00A1;
     private const int WM_NCHITTEST = 0x0084;
-    private const int HTCAPTION = 0x0002;
+    private const int WM_SYSCOMMAND = 0x0112;
+    private const int SC_MAXIMIZE = 0xF030;
+    private const int SC_RESTORE  = 0xF120;
+    private const int SC_MINIMIZE = 0xF020;
+    private const int HTCAPTION    = 0x0002;
+    private const int HTMINBUTTON  = 8;
+    private const int HTMAXBUTTON  = 9;
+    private const int HTCLOSE      = 20;
     private const int HTLEFT = 10;
     private const int HTRIGHT = 11;
     private const int HTTOP = 12;
@@ -119,6 +126,19 @@ public sealed partial class MainForm
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool ReleaseCapture();
 
+    // Restaura WS_MAXIMIZEBOX/WS_MINIMIZEBOX para que Windows 11 Snap Layouts
+    // detecte la ventana como maximizable y muestre el flyout de snap.
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var cp = base.CreateParams;
+            cp.Style |= 0x00010000; // WS_MAXIMIZEBOX
+            cp.Style |= 0x00020000; // WS_MINIMIZEBOX
+            return cp;
+        }
+    }
+
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
@@ -135,6 +155,33 @@ public sealed partial class MainForm
             base.WndProc(ref m);
             ConstrainMaximizedSizeToWorkingArea(m.LParam);
             return;
+        }
+
+        // Snap Layouts (Windows 11): al pasar el cursor sobre el botón de maximizar
+        // personalizado, retornamos HTMAXBUTTON para que el OS muestre el flyout de snap.
+        if (m.Msg == WM_NCHITTEST && appTitleBar != null && appTitleBar.Visible)
+        {
+            int lp32 = m.LParam.ToInt32();
+            int sx = (short)(lp32 & 0xFFFF);
+            int sy = (short)((lp32 >> 16) & 0xFFFF);
+            var pt = appTitleBar.PointToClient(new Point(sx, sy));
+            if (pt.Y >= 0 && pt.Y < appTitleBar.Height)
+            {
+                // Botones a la derecha en un panel de 226px: Close=0-48, Max=48-96, Min=96-144
+                int fr = appTitleBar.Width - pt.X;
+                if (fr >= 0  && fr < 48)  { m.Result = (IntPtr)HTCLOSE;     return; }
+                if (fr >= 48 && fr < 96)  { m.Result = (IntPtr)HTMAXBUTTON; return; }
+                if (fr >= 96 && fr < 144) { m.Result = (IntPtr)HTMINBUTTON; return; }
+            }
+        }
+
+        // SC_MAXIMIZE/SC_RESTORE/SC_MINIMIZE: redirige al handler personalizado para que
+        // Snap Layouts pueda triggear maximize desde el menú del OS.
+        if (m.Msg == WM_SYSCOMMAND)
+        {
+            int sc = m.WParam.ToInt32() & 0xFFF0;
+            if (sc == SC_MAXIMIZE || sc == SC_RESTORE) { ToggleCustomWindowState(); return; }
+            if (sc == SC_MINIMIZE)                     { WindowState = FormWindowState.Minimized; return; }
         }
 
         base.WndProc(ref m);

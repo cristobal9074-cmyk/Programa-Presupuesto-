@@ -753,7 +753,7 @@ public sealed partial class MainForm
             SaveProactiveRulesFromGrid(grid);
             UserPreferencesStore.Save(_prefs);
             MarkProjectDirty("project_info");
-            MessageBox.Show("Reglas guardadas.", "Alertas", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            AppToast.ShowSuccess("Reglas de alerta guardadas.");
         };
         eval.Click += (_, _) => ShowProactiveAlertResults();
         footer.Controls.Add(save);
@@ -800,7 +800,10 @@ public sealed partial class MainForm
     private void ShowProactiveAlertResults()
     {
         var alerts = EvaluateProactiveAlerts();
-        MessageBox.Show(alerts.Count == 0 ? "Sin alertas activas." : string.Join(Environment.NewLine, alerts.Select(x => "• " + x)), "Alertas proactivas", MessageBoxButtons.OK, alerts.Count == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+        if (alerts.Count == 0)
+            AppToast.ShowSuccess("Sin alertas activas.");
+        else
+            AppToast.ShowWarning($"{alerts.Count} alerta(s) activa(s): {alerts[0]}{(alerts.Count > 1 ? $" (+{alerts.Count - 1} más)" : "")}.");
     }
 
     private List<string> EvaluateProactiveAlerts()

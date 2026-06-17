@@ -20,12 +20,12 @@ public interface IDiagnosticLogger
 
 /// <summary>
 /// Hist.: separa notificación al usuario de logging técnico.
-/// Los servicios/background deben usar logger; la UI puede usar notifier.
+/// Info/Warn van al toast; Error sigue como diálogo porque requiere lectura activa.
 /// </summary>
 public sealed class WinFormsUserNotifier : IUserNotifier
 {
-    public void Info(string title, string message) => MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
-    public void Warn(string title, string message) => MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+    public void Info(string title, string message) => AppToast.ShowInfo(message);
+    public void Warn(string title, string message) => AppToast.ShowWarning($"{title}: {message}");
     public void Error(string title, string message) => MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
 }
 

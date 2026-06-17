@@ -747,7 +747,7 @@ public sealed partial class MainForm
             using var wb = new XLWorkbook(dialog.FileName);
             var ws = wb.Worksheets.First();
             var range = ws.RangeUsed();
-            if (range == null) { MessageBox.Show("El archivo no tiene datos.", "Importación", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            if (range == null) { AppToast.ShowWarning("El archivo no tiene datos."); return; }
             var rows = range.RowsUsed().Take(120).ToList();
             if (rows.Count == 0) return;
             var headers = rows.First().Cells().Select(c => c.GetString().Trim()).ToList();
@@ -821,7 +821,7 @@ public sealed partial class MainForm
         }
         MarkProjectDirty("itemizado");
         status.Text = $"Importación inteligente: {imported:N0} partidas agregadas.";
-        MessageBox.Show($"Se importaron {imported:N0} partidas nuevas. Duplicados fueron omitidos.", "Importación inteligente", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        AppToast.ShowSuccess($"Se importaron {imported:N0} partidas nuevas. Duplicados omitidos.");
     }
 
     private void ImportPreviewAsMaterials(List<IXLRangeRow> rows, List<string> headers, Dictionary<string, int> map)
@@ -857,7 +857,7 @@ public sealed partial class MainForm
         }
         InvalidateMaterialSearchIndex();
         MarkProjectDirty("materiales");
-        MessageBox.Show($"Materiales agregados: {added:N0}\nMateriales actualizados/merge: {merged:N0}", "Importación inteligente", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        AppToast.ShowSuccess($"Materiales: {added:N0} nuevos, {merged:N0} actualizados.");
     }
 
     private static string SafeColumnName(string value)

@@ -346,7 +346,7 @@ public sealed partial class MainForm
     {
         if (oc == null)
         {
-            MessageBox.Show("Primero crea o selecciona una orden de cambio.", "Orden de cambio", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            AppToast.ShowWarning("Primero crea o selecciona una orden de cambio.");
             return;
         }
 
@@ -488,7 +488,7 @@ public sealed partial class MainForm
         var oc = SelectedChangeOrder();
         if (oc == null)
         {
-            MessageBox.Show("Selecciona una OC para cambiar su estado.", "Orden de cambio", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            AppToast.ShowWarning("Selecciona una OC para cambiar su estado.");
             return;
         }
 
