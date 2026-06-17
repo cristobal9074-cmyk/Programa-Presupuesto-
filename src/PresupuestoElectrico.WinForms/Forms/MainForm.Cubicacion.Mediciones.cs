@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
@@ -11,8 +13,8 @@ public sealed partial class MainForm
     private DataGridView? gridMedicion;
     private Label? lblMedicionTitulo;
     private Label? lblMedicionTotal;
-    private int medicionZoneOffset = -1;
-    private string medicionRowId = "";
+    private string medicionItemId = "";
+    private bool medicionPanelUserClosed = false;
 
     private void BuildMedicionPanel(TableLayoutPanel parentLayout)
     {
@@ -35,11 +37,9 @@ public sealed partial class MainForm
         };
         inner.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
         inner.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        inner.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+        inner.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
 
-        // Header
         var headerPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
-
         lblMedicionTitulo = new Label
         {
             AutoSize = false,
@@ -49,7 +49,6 @@ public sealed partial class MainForm
             ForeColor = AppTheme.Blue,
             Text = "Libro de medición"
         };
-
         var btnCerrar = new Button
         {
             Text = "✕",
@@ -62,13 +61,15 @@ public sealed partial class MainForm
             Cursor = Cursors.Hand
         };
         btnCerrar.FlatAppearance.BorderSize = 0;
-        btnCerrar.Click += (_, _) => HideMedicionPanel();
-
+        btnCerrar.Click += (_, _) =>
+        {
+            medicionPanelUserClosed = true;
+            HideMedicionPanel();
+        };
         headerPanel.Controls.Add(lblMedicionTitulo);
         headerPanel.Controls.Add(btnCerrar);
         inner.Controls.Add(headerPanel, 0, 0);
 
-        // Grid
         gridMedicion = new DataGridView
         {
             Dock = DockStyle.Fill,
@@ -88,25 +89,59 @@ public sealed partial class MainForm
             BindingFlags.Instance | BindingFlags.NonPublic)
             ?.SetValue(gridMedicion, true);
 
-        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Comentario", HeaderText = "Comentario", FillWeight = 40 });
-        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "N", HeaderText = "Nº", FillWeight = 10 });
-        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Largo", HeaderText = "Largo", FillWeight = 12 });
-        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Ancho", HeaderText = "Ancho", FillWeight = 12 });
-        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Alto", HeaderText = "Alto", FillWeight = 12 });
-        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Parcial", HeaderText = "Parcial", FillWeight = 14, ReadOnly = true });
+        var colZona = new DataGridViewComboBoxColumn
+        {
+            Name = "Zona",
+            HeaderText = "Zona",
+            FillWeight = 18,
+            DisplayStyleForCurrentCellOnly = true
+        };
+        gridMedicion.Columns.Add(colZona);
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Plano", HeaderText = "Plano/Ref", FillWeight = 14 });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Comentario", HeaderText = "Comentario", FillWeight = 34 });
+
+        var colSigno = new DataGridViewComboBoxColumn
+        {
+            Name = "Signo",
+            HeaderText = "+/−",
+            FillWeight = 7,
+            DisplayStyleForCurrentCellOnly = true
+        };
+        colSigno.Items.AddRange("+", "-");
+        gridMedicion.Columns.Add(colSigno);
+
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "N", HeaderText = "Nº", FillWeight = 9 });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Largo", HeaderText = "Largo", FillWeight = 11 });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Ancho", HeaderText = "Ancho", FillWeight = 11 });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Alto", HeaderText = "Alto", FillWeight = 11 });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Formula", HeaderText = "Fórmula", FillWeight = 14 });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Parcial", HeaderText = "Parcial", FillWeight = 13, ReadOnly = true });
+
+        var colEstado = new DataGridViewComboBoxColumn
+        {
+            Name = "Estado",
+            HeaderText = "Estado",
+            FillWeight = 14,
+            DisplayStyleForCurrentCellOnly = true
+        };
+        colEstado.Items.AddRange("Pendiente", "Revisado", "Excluido");
+        gridMedicion.Columns.Add(colEstado);
 
         foreach (DataGridViewColumn col in gridMedicion.Columns)
         {
-            col.DefaultCellStyle.Alignment = col.Name == "Comentario"
+            col.DefaultCellStyle.Alignment = col.Name is "Comentario" or "Plano" or "Zona" or "Formula"
                 ? DataGridViewContentAlignment.MiddleLeft
                 : DataGridViewContentAlignment.MiddleRight;
+            col.SortMode = DataGridViewColumnSortMode.NotSortable;
         }
+        gridMedicion.Columns["Signo"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        gridMedicion.Columns["Estado"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
 
         gridMedicion.CellEndEdit += GridMedicion_CellEndEdit;
         gridMedicion.UserDeletedRow += (_, _) => RecalcMedicionTotals();
+        gridMedicion.DataError += (_, e) => e.Cancel = true;
         inner.Controls.Add(gridMedicion, 0, 1);
 
-        // Footer
         var footerPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
         lblMedicionTotal = new Label
         {
@@ -115,7 +150,7 @@ public sealed partial class MainForm
             TextAlign = ContentAlignment.MiddleLeft,
             Font = new Font("Segoe UI", 8.5f),
             ForeColor = Color.FromArgb(60, 60, 80),
-            Text = "Total: —"
+            Text = "Total medido: —"
         };
         var btnAplicar = new Button
         {
@@ -138,23 +173,27 @@ public sealed partial class MainForm
         parentLayout.Controls.Add(cubicacionMedicionPanel, 0, 4);
     }
 
-    private void ShowMedicionPanel(int gridRow, int zoneOffset)
+    private void ShowMedicionPanel(string itemId)
     {
-        if (cubicacionDetailLayout == null) return;
+        if (cubicacionDetailLayout == null || string.IsNullOrEmpty(itemId)) return;
 
-        medicionZoneOffset = zoneOffset;
-        medicionRowId = GetCubicacionVirtualRow(gridRow)?.Id ?? "";
+        medicionItemId = itemId;
+        medicionPanelUserClosed = false;
 
+        RefreshMedicionZonaCombo();
+
+        var item = Itemizado.FirstOrDefault(x => x.Id == itemId);
         if (lblMedicionTitulo != null)
         {
-            var zona = GetZonaNombre(zoneOffset);
-            var codigo = GetCubicacionVirtualRow(gridRow)?.Codigo ?? "";
-            lblMedicionTitulo.Text = $"Libro de medición — {codigo} / {zona}";
+            string lbl = item != null
+                ? $"Libro de medición — {item.Item} {item.Descripcion}".TrimEnd()
+                : "Libro de medición";
+            lblMedicionTitulo.Text = lbl;
         }
 
         LoadMedicionRows();
 
-        cubicacionDetailLayout.RowStyles[4] = new RowStyle(SizeType.Absolute, 200);
+        cubicacionDetailLayout.RowStyles[4] = new RowStyle(SizeType.Absolute, 280);
         if (cubicacionMedicionPanel != null) cubicacionMedicionPanel.Visible = true;
     }
 
@@ -163,30 +202,50 @@ public sealed partial class MainForm
         if (cubicacionDetailLayout == null) return;
         cubicacionDetailLayout.RowStyles[4] = new RowStyle(SizeType.Absolute, 0);
         if (cubicacionMedicionPanel != null) cubicacionMedicionPanel.Visible = false;
-        medicionZoneOffset = -1;
-        medicionRowId = "";
+    }
+
+    private void RefreshMedicionZonaCombo()
+    {
+        if (gridMedicion?.Columns["Zona"] is not DataGridViewComboBoxColumn colZona) return;
+        colZona.Items.Clear();
+        for (int i = 0; i < ActiveZoneCount; i++)
+            colZona.Items.Add(GetZonaNombre(i));
     }
 
     private void LoadMedicionRows()
     {
-        if (gridMedicion == null) return;
+        if (gridMedicion == null || string.IsNullOrEmpty(medicionItemId)) return;
         gridMedicion.Rows.Clear();
 
+        var cubRowIds = Cubicacion
+            .Where(c => string.Equals(c.ItemId, medicionItemId, StringComparison.OrdinalIgnoreCase))
+            .Select(c => c.Id)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         var lineas = Mediciones
-            .Where(m => m.CubicacionRowId == medicionRowId && m.ZonaOffset == medicionZoneOffset)
-            .OrderBy(m => m.Orden)
+            .Where(m => string.Equals(m.ItemId, medicionItemId, StringComparison.OrdinalIgnoreCase)
+                     || cubRowIds.Contains(m.CubicacionRowId))
+            .OrderBy(m => m.Area)
+            .ThenBy(m => m.Orden)
             .ToList();
 
         foreach (var m in lineas)
         {
             decimal parcial = MeasurementLineService.ComputeParcial(m);
+            string zona = string.IsNullOrWhiteSpace(m.Area) ? GetZonaNombre(m.ZonaOffset) : m.Area;
+            string estado = string.IsNullOrEmpty(m.Estado) ? "Pendiente" : m.Estado;
             gridMedicion.Rows.Add(
+                zona,
+                m.Plano,
                 m.Comentario,
+                m.Signo < 0 ? "-" : "+",
                 FormatMedNum(m.Unidades),
                 FormatMedNum(m.Longitud),
                 FormatMedNum(m.Anchura),
                 FormatMedNum(m.Altura),
-                FormatMedNum(parcial));
+                m.FormulaParcial,
+                FormatMedNum(parcial),
+                estado);
         }
 
         RecalcMedicionTotals();
@@ -196,12 +255,15 @@ public sealed partial class MainForm
     {
         if (gridMedicion == null) return;
         var row = gridMedicion.Rows[e.RowIndex];
+        bool isNeg = string.Equals(row.Cells["Signo"].Value?.ToString(), "-");
         var tmp = new MeasurementLineRow
         {
+            Signo = isNeg ? -1 : 1,
             Unidades = ParseMedNum(row.Cells["N"].Value),
             Longitud = ParseMedNum(row.Cells["Largo"].Value),
             Anchura = ParseMedNum(row.Cells["Ancho"].Value),
-            Altura = ParseMedNum(row.Cells["Alto"].Value)
+            Altura = ParseMedNum(row.Cells["Alto"].Value),
+            FormulaParcial = row.Cells["Formula"].Value?.ToString() ?? ""
         };
         decimal parcial = MeasurementLineService.ComputeParcial(tmp);
         row.Cells["Parcial"].Value = FormatMedNum(parcial);
@@ -218,53 +280,94 @@ public sealed partial class MainForm
             total += ParseMedNum(row.Cells["Parcial"].Value);
         }
         if (lblMedicionTotal != null)
-            lblMedicionTotal.Text = $"Total: {total:N3}";
+            lblMedicionTotal.Text = $"Total medido: {total:N3}";
     }
 
     private void BtnAplicarMedicion_Click(object? sender, EventArgs e)
     {
-        if (gridMedicion == null || medicionRowId == "" || medicionZoneOffset < 0) return;
+        if (gridMedicion == null || string.IsNullOrEmpty(medicionItemId)) return;
 
-        Mediciones.RemoveAll(m => m.CubicacionRowId == medicionRowId && m.ZonaOffset == medicionZoneOffset);
+        var cubRowIds = Cubicacion
+            .Where(c => string.Equals(c.ItemId, medicionItemId, StringComparison.OrdinalIgnoreCase))
+            .Select(c => c.Id)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        Mediciones.RemoveAll(m =>
+            string.Equals(m.ItemId, medicionItemId, StringComparison.OrdinalIgnoreCase) ||
+            cubRowIds.Contains(m.CubicacionRowId));
+
+        string user = UserDisplayName();
+        var now = DateTime.Now;
         int orden = 0;
-        decimal total = 0;
+        var newLines = new List<MeasurementLineRow>();
+
         foreach (DataGridViewRow row in gridMedicion.Rows)
         {
             if (row.IsNewRow) continue;
-            var linea = new MeasurementLineRow
+            bool isNeg = string.Equals(row.Cells["Signo"].Value?.ToString(), "-");
+            var line = new MeasurementLineRow
             {
-                CubicacionRowId = medicionRowId,
-                ZonaOffset = medicionZoneOffset,
+                ItemId = medicionItemId,
+                Area = row.Cells["Zona"].Value?.ToString() ?? "",
+                ZonaOffset = GetZoneOffsetByName(row.Cells["Zona"].Value?.ToString()),
+                Orden = orden++,
+                Plano = row.Cells["Plano"].Value?.ToString() ?? "",
                 Comentario = row.Cells["Comentario"].Value?.ToString() ?? "",
+                Signo = isNeg ? -1 : 1,
                 Unidades = ParseMedNum(row.Cells["N"].Value),
                 Longitud = ParseMedNum(row.Cells["Largo"].Value),
                 Anchura = ParseMedNum(row.Cells["Ancho"].Value),
                 Altura = ParseMedNum(row.Cells["Alto"].Value),
-                Orden = orden++
+                FormulaParcial = row.Cells["Formula"].Value?.ToString() ?? "",
+                Estado = row.Cells["Estado"].Value?.ToString() ?? "Pendiente",
+                UsuarioModificacion = user,
+                FechaModificacion = now
             };
-            decimal parcial = MeasurementLineService.ComputeParcial(linea);
-            total += parcial;
-            Mediciones.Add(linea);
+            newLines.Add(line);
+            Mediciones.Add(line);
         }
 
-        // Escribir total en la celda de cantidad de la zona
-        var cubRow = Cubicacion.FirstOrDefault(r => r.Id == medicionRowId);
-        if (cubRow != null)
+        // Agrupar por zona → actualizar QtyExpressions en todas las CubicacionRow de esta partida
+        var totalsByZona = newLines
+            .Where(l => l.ZonaOffset >= 0)
+            .GroupBy(l => l.ZonaOffset)
+            .ToDictionary(g => g.Key, g => g.Sum(l => MeasurementLineService.ComputeParcial(l)));
+
+        var cubRows = Cubicacion
+            .Where(c => string.Equals(c.ItemId, medicionItemId, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        foreach (var (zoneOffset, total) in totalsByZona)
         {
-            var exprs = cubRow.QtyExpressions ?? Array.Empty<string>();
-            if (exprs.Length <= medicionZoneOffset)
+            foreach (var cubRow in cubRows)
             {
-                var arr = new string[medicionZoneOffset + 1];
-                exprs.CopyTo(arr, 0);
-                cubRow.QtyExpressions = arr;
+                var exprs = cubRow.QtyExpressions;
+                if (exprs == null || exprs.Length <= zoneOffset)
+                {
+                    var arr = new string[zoneOffset + 1];
+                    if (exprs != null) exprs.CopyTo(arr, 0);
+                    cubRow.QtyExpressions = arr;
+                    exprs = arr;
+                }
+                exprs[zoneOffset] = total == 0 ? "" : total.ToString("G", CultureInfo.InvariantCulture);
             }
-            cubRow.QtyExpressions![medicionZoneOffset] = total == 0 ? "" : total.ToString("G", System.Globalization.CultureInfo.InvariantCulture);
         }
 
         MarkProjectDirty("cubicacion");
         gridFixed?.Invalidate();
-        HideMedicionPanel();
+        LoadCubicacionGrids();
+    }
+
+    private int GetZoneOffsetByName(string? zonaNombre)
+    {
+        if (string.IsNullOrWhiteSpace(zonaNombre)) return -1;
+        var activas = ZonasProyecto.Where(z => z.Activa).OrderBy(z => z.Orden).ToList();
+        for (int i = 0; i < activas.Count; i++)
+        {
+            if (string.Equals(activas[i].Nombre, zonaNombre, StringComparison.OrdinalIgnoreCase))
+                return i;
+        }
+        return -1;
     }
 
     private void WireMedicionF4Key()
@@ -273,22 +376,15 @@ public sealed partial class MainForm
         gridFixed.KeyDown += (_, e) =>
         {
             if (e.KeyCode != Keys.F4) return;
-            if (gridFixed.CurrentCell == null) return;
-
-            int gridRow = gridFixed.CurrentCell.RowIndex;
-            int col = gridFixed.CurrentCell.ColumnIndex;
-            int zoneOffset = col - 4; // 4 columnas fijas: Codigo, Descripcion, Unidad, EstadoFila
-            if (zoneOffset < 0 || zoneOffset >= ActiveZoneCount) return;
-
-            string rowId = GetCubicacionVirtualRow(gridRow)?.Id ?? "";
-            if (cubicacionMedicionPanel?.Visible == true &&
-                medicionRowId == rowId && medicionZoneOffset == zoneOffset)
+            if (string.IsNullOrEmpty(currentItemId)) return;
+            if (cubicacionMedicionPanel?.Visible == true && medicionItemId == currentItemId)
             {
+                medicionPanelUserClosed = true;
                 HideMedicionPanel();
             }
             else
             {
-                ShowMedicionPanel(gridRow, zoneOffset);
+                ShowMedicionPanel(currentItemId);
             }
             e.Handled = true;
         };
@@ -297,10 +393,10 @@ public sealed partial class MainForm
     private static decimal ParseMedNum(object? v)
     {
         if (v == null) return 0;
-        return decimal.TryParse(v.ToString(), System.Globalization.NumberStyles.Any,
-            System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0;
+        return decimal.TryParse(v.ToString(), NumberStyles.Any,
+            CultureInfo.InvariantCulture, out var d) ? d : 0;
     }
 
     private static string FormatMedNum(decimal v) =>
-        v == 0 ? "" : v.ToString("G", System.Globalization.CultureInfo.InvariantCulture);
+        v == 0 ? "" : v.ToString("G", CultureInfo.InvariantCulture);
 }

@@ -354,6 +354,9 @@ public sealed partial class MainForm
         RefreshCubicacionCompletionIndicators();
         UpdateCubicacionFormulaBar();
         gridPartidas?.Invalidate();
+
+        if (!medicionPanelUserClosed && !string.IsNullOrEmpty(currentItemId))
+            ShowMedicionPanel(currentItemId);
     }
 
     private void RefreshPartidasIfCubicacionVisible()

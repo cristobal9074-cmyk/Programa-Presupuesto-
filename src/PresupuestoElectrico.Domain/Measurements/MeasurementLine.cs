@@ -49,4 +49,16 @@ public sealed class MeasurementLineRow
     /// -1 cuando no está asociado a una celda de zona específica.
     /// </summary>
     public int ZonaOffset { get; set; } = -1;
+
+    /// <summary>Referencia al plano del que se tomó la medición (ej. "E-03 Rev.2").</summary>
+    public string Plano { get; set; } = "";
+
+    /// <summary>Estado de revisión: Pendiente | Revisado | Excluido.</summary>
+    public string Estado { get; set; } = "Pendiente";
+
+    /// <summary>Origen de la medición (ej. "Plano entregado", "Medición in situ", "Estimación").</summary>
+    public string Origen { get; set; } = "";
+
+    public string UsuarioModificacion { get; set; } = "";
+    public DateTime? FechaModificacion { get; set; }
 }
