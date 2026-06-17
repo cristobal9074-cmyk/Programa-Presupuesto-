@@ -92,7 +92,7 @@ public sealed partial class MainForm
             page.SuspendLayout();
             ClearControls(page);
 
-            page.Controls.Add(BuildPersistentAlertPanel(dashboardReview), 0, 0);
+            page.Controls.Add(BuildPersistentAlertPanel(dashboardReview, dashboardCost.Inconsistencias), 0, 0);
             page.Controls.Add(BuildExecutiveKpiCards(dashboardCost, dashboardReview), 0, 1);
 
             var top = new TableLayoutPanel

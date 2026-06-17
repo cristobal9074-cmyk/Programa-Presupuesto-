@@ -34,17 +34,41 @@ public sealed class MarkupPolicy
     public decimal IvaPct { get; set; } = 19m;
     public bool IncluirIvaEnTotal { get; set; } = false;
 
-    public decimal SafeGastosGeneralesPct => ClampPct(GastosGeneralesPct);
-    public decimal SafeUtilidadPct => ClampPct(UtilidadPct);
-    public decimal SafeRiesgoPct => ClampPct(RiesgoPct);
-    public decimal SafeDescuentoPct => ClampPct(DescuentoPct);
-    public decimal SafeIvaPct => ClampPct(IvaPct);
+    public decimal SafeGastosGeneralesPct => GastosGeneralesPct;
+    public decimal SafeUtilidadPct => UtilidadPct;
+    public decimal SafeRiesgoPct => RiesgoPct;
+    public decimal SafeDescuentoPct => DescuentoPct;
+    public decimal SafeIvaPct => IvaPct;
 
+    /// <summary>
+    /// Clampea entre 0 y 100 exclusivamente para porcentajes aditivos internos
+    /// (herramientas, mermas). No usar para markup de venta: ahí se valida con Validate().
+    /// </summary>
     public static decimal ClampPct(decimal value)
     {
         if (value < 0m) return 0m;
         if (value > 100m) return 100m;
         return value;
+    }
+
+    /// <summary>
+    /// Devuelve los errores de configuración sin modificar los valores ni interrumpir el cálculo.
+    /// La UI usa esta lista para advertir o bloquear antes de exportar.
+    /// </summary>
+    public IReadOnlyList<string> Validate()
+    {
+        var errors = new List<string>();
+        if (GastosGeneralesPct < 0m || GastosGeneralesPct > 100m)
+            errors.Add($"Gastos generales {GastosGeneralesPct:0.##}% fuera de rango [0-100].");
+        if (UtilidadPct < 0m || UtilidadPct > 100m)
+            errors.Add($"Utilidad {UtilidadPct:0.##}% fuera de rango [0-100].");
+        if (RiesgoPct < 0m || RiesgoPct > 100m)
+            errors.Add($"Riesgo {RiesgoPct:0.##}% fuera de rango [0-100].");
+        if (DescuentoPct < 0m || DescuentoPct > 100m)
+            errors.Add($"Descuento {DescuentoPct:0.##}% fuera de rango [0-100].");
+        if (IvaPct < 0m || IvaPct > 100m)
+            errors.Add($"IVA {IvaPct:0.##}% fuera de rango [0-100].");
+        return errors;
     }
 }
 
@@ -98,11 +122,11 @@ public sealed class BudgetSettings
             ApuMode = ParseApuMode(project.ApuCostingMode),
             Markup = new MarkupPolicy
             {
-                GastosGeneralesPct = project.GastosGeneralesPct <= 0m ? 14m : project.GastosGeneralesPct,
-                UtilidadPct = project.UtilidadPct <= 0m ? 18m : project.UtilidadPct,
+                GastosGeneralesPct = project.GastosGeneralesPct,
+                UtilidadPct = project.UtilidadPct,
                 RiesgoPct = project.RiesgoPct,
                 DescuentoPct = project.DescuentoPct,
-                IvaPct = project.IvaPct <= 0m ? 19m : project.IvaPct,
+                IvaPct = project.IvaPct,
                 IncluirIvaEnTotal = project.IncluirIvaEnTotal
             },
             Currency = new CurrencyPolicy
@@ -140,6 +164,19 @@ public sealed class BudgetSettings
             _ => BudgetApuMode.CubicacionMasApuComplementarios
         };
     }
+}
+
+/// <summary>
+/// Error o anomalía detectada durante el cálculo. No interrumpe el cálculo;
+/// se acumula en CostBreakdown.Inconsistencias para que la UI decida si bloquear o advertir.
+/// </summary>
+public sealed class BudgetInconsistencia
+{
+    public string? ItemId { get; set; }
+    public string? Descripcion { get; set; }
+    /// <summary>CantidadCero | PorcentajeInvalido | ValorNegativo</summary>
+    public string Tipo { get; set; } = "";
+    public string Detalle { get; set; } = "";
 }
 
 /// <summary>
@@ -219,6 +256,12 @@ public sealed class CostBreakdown
     /// </summary>
     public List<MaterialCostTotal> MaterialesCriticos { get; set; } = new();
 
+    /// <summary>
+    /// Anomalías detectadas durante el cálculo. Si hay entradas aquí, la oferta debería
+    /// pedir confirmación antes de exportar o emitir.
+    /// </summary>
+    public List<BudgetInconsistencia> Inconsistencias { get; set; } = new();
+
     // Alias para mantener legibilidad en las pantallas antiguas.
     public decimal Directo => CostoDirectoUf;
     public decimal GastosGenerales => GastosGeneralesUf;
@@ -262,6 +305,7 @@ internal sealed class DirectCostResult
     public decimal OrdenesCambioUf { get; set; }
     public List<CostOriginBreakdown> Origenes { get; } = new();
     public List<MaterialCostTotal> Materiales { get; } = new();
+    public List<BudgetInconsistencia> Inconsistencias { get; } = new();
     public decimal TotalUf => MaterialesUf + ManoObraUf + EquiposUf + SubcontratosUf + HerramientasUf + TransporteUf + MermasUf + OrdenesCambioUf;
 
     public AreaCostBreakdown ToArea(string area = "General") => new()
@@ -502,12 +546,12 @@ public sealed class BudgetEngine
         {
             case BudgetApuMode.CubicacionManda:
                 foreach (var apu in apuList.Where(a => !itemsWithValuedCubicacion.Contains(a.ItemId)))
-                    AddApuRow(result, apu, GetItemQuantity(itemList, apu.ItemId), fullApu: true, area: InferArea(rows, apu.ItemId));
+                    AddApuRow(result, apu, GetItemQuantity(itemList, apu.ItemId, result), fullApu: true, area: InferArea(rows, apu.ItemId));
                 break;
 
             case BudgetApuMode.ApuManda:
                 foreach (var apu in apuList)
-                    AddApuRow(result, apu, GetItemQuantity(itemList, apu.ItemId), fullApu: true, area: InferArea(rows, apu.ItemId));
+                    AddApuRow(result, apu, GetItemQuantity(itemList, apu.ItemId, result), fullApu: true, area: InferArea(rows, apu.ItemId));
                 foreach (var row in rows.Where(x => string.IsNullOrWhiteSpace(x.ItemId) || !itemsWithApu.Contains(x.ItemId)))
                     AddCubicacionRow(result, row);
                 break;
@@ -516,7 +560,7 @@ public sealed class BudgetEngine
                 foreach (var apu in apuList)
                 {
                     bool hasCubicacion = !string.IsNullOrWhiteSpace(apu.ItemId) && itemsWithValuedCubicacion.Contains(apu.ItemId);
-                    AddApuRow(result, apu, GetItemQuantity(itemList, apu.ItemId), fullApu: !hasCubicacion, area: InferArea(rows, apu.ItemId));
+                    AddApuRow(result, apu, GetItemQuantity(itemList, apu.ItemId, result), fullApu: !hasCubicacion, area: InferArea(rows, apu.ItemId));
                 }
                 break;
         }
@@ -602,7 +646,17 @@ public sealed class BudgetEngine
     private static void AddApuRow(DirectCostResult result, ApuRow apu, decimal cantidadPartida, bool fullApu, string area)
     {
         if (apu == null) return;
-        if (cantidadPartida == 0m) cantidadPartida = 1m;
+        if (cantidadPartida == 0m)
+        {
+            result.Inconsistencias.Add(new BudgetInconsistencia
+            {
+                ItemId = apu.ItemId,
+                Descripcion = apu.Descripcion,
+                Tipo = "CantidadCero",
+                Detalle = $"APU '{apu.Descripcion}' recibió cantidad 0; se usó 1 para el cálculo."
+            });
+            cantidadPartida = 1m;
+        }
 
         decimal materiales = fullApu ? apu.CostoMaterialUf * cantidadPartida : 0m;
         decimal manoObra = fullApu ? (apu.CostoMoUf + apu.CostoHhUf) * cantidadPartida : 0m;
@@ -701,7 +755,7 @@ public sealed class BudgetEngine
 
     private static void AddMaterialTotal(DirectCostResult result, string? codigo, string? descripcion, string? unidad, decimal cantidad, decimal totalUf)
     {
-        if (totalUf <= 0m) return;
+        if (totalUf == 0m) return;
         result.Materiales.Add(new MaterialCostTotal
         {
             Codigo = (codigo ?? string.Empty).Trim(),
@@ -717,7 +771,7 @@ public sealed class BudgetEngine
         static string Clean(string? value) => (value ?? string.Empty).Trim();
 
         return (rows ?? Enumerable.Empty<MaterialCostTotal>())
-            .Where(x => x.TotalUf > 0m)
+            .Where(x => x.TotalUf != 0m)
             .Select(x => new MaterialCostTotal
             {
                 Codigo = Clean(x.Codigo),
@@ -758,12 +812,23 @@ public sealed class BudgetEngine
 
     private static decimal RowTotalUf(CubicacionRow row) => row.Cantidad * (row.MatUf + row.MoUf);
 
-    private static decimal GetItemQuantity(IEnumerable<ItemizadoRow> itemizado, string? itemId)
+    private static decimal GetItemQuantity(IEnumerable<ItemizadoRow> itemizado, string? itemId, DirectCostResult result)
     {
         if (string.IsNullOrWhiteSpace(itemId)) return 1m;
         var item = itemizado.FirstOrDefault(x => string.Equals(x.Id, itemId, StringComparison.OrdinalIgnoreCase));
         if (item == null) return 1m;
-        return item.Cantidad == 0m ? 1m : item.Cantidad;
+        if (item.Cantidad == 0m)
+        {
+            result.Inconsistencias.Add(new BudgetInconsistencia
+            {
+                ItemId = itemId,
+                Descripcion = item.Descripcion,
+                Tipo = "CantidadCero",
+                Detalle = $"Partida '{item.Item}' tiene cantidad 0; se usó 1 para el cálculo."
+            });
+            return 1m;
+        }
+        return item.Cantidad;
     }
 
     private static string InferArea(IEnumerable<CubicacionRow> rows, string? itemId)

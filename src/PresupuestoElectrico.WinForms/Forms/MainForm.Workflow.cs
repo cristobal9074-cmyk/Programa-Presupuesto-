@@ -45,26 +45,45 @@ public sealed partial class MainForm
         return AppTheme.Muted;
     }
 
-    private Control BuildPersistentAlertPanel(FinalReviewSummary summary)
+    private Control BuildPersistentAlertPanel(FinalReviewSummary summary, IEnumerable<BudgetInconsistencia>? motorErrors = null)
     {
+        var errores = (motorErrors ?? Enumerable.Empty<BudgetInconsistencia>()).ToList();
+        bool hasMotorErrors = errores.Count > 0;
+
         var panel = new SmoothPanel
         {
             Dock = DockStyle.Fill,
             Margin = AppTheme.Pad(AppTheme.SpaceXS),
             Padding = AppTheme.Pad(AppTheme.SpaceMD),
-            BackColor = summary.ReadyToExport ? AppTheme.SuccessSoft : AppTheme.WarningSoft
+            BackColor = hasMotorErrors ? AppTheme.WarningSoft : (summary.ReadyToExport ? AppTheme.SuccessSoft : AppTheme.WarningSoft)
         };
         panel.Paint += (_, e) => DrawCard(panel, e.Graphics);
 
-        string text = summary.ReadyToExport
-            ? "Oferta lista para exportar · sin bloqueantes"
-            : $"Alertas de oferta: {summary.BlockingCount:N0} bloqueantes · {summary.CriticalCount:N0} críticos · {summary.WarningCount:N0} advertencias";
+        string text;
+        Color fg;
+        if (hasMotorErrors)
+        {
+            var primer = errores[0];
+            string extra = errores.Count > 1 ? $" (+{errores.Count - 1} más)" : "";
+            text = $"⚠ Motor de cálculo: {primer.Detalle}{extra}";
+            fg = AppTheme.Amber;
+        }
+        else if (summary.ReadyToExport)
+        {
+            text = "Oferta lista para exportar · sin bloqueantes";
+            fg = AppTheme.Green;
+        }
+        else
+        {
+            text = $"Alertas de oferta: {summary.BlockingCount:N0} bloqueantes · {summary.CriticalCount:N0} críticos · {summary.WarningCount:N0} advertencias";
+            fg = AppTheme.Red;
+        }
 
         var lbl = new Label
         {
             Dock = DockStyle.Fill,
             Text = text,
-            ForeColor = summary.ReadyToExport ? AppTheme.Green : AppTheme.Red,
+            ForeColor = fg,
             Font = AppTheme.Fonts.Body(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true

@@ -13,6 +13,7 @@ internal static class BudgetTotalsCalculator
     public static CostBreakdown Build(DirectCostResult direct, BudgetSettings settings)
     {
         var policy = settings.Markup ?? new MarkupPolicy();
+        var markupErrors = policy.Validate();
         decimal riesgo = direct.TotalUf * policy.SafeRiesgoPct / 100m;
         decimal baseCosto = direct.TotalUf + riesgo;
         decimal gg = baseCosto * policy.SafeGastosGeneralesPct / 100m;
@@ -53,7 +54,8 @@ internal static class BudgetTotalsCalculator
             ApuMode = settings.ApuMode,
             Origenes = direct.Origenes,
             OrigenesResumen = SummarizeOrigins(direct.Origenes),
-            MaterialesCriticos = SummarizeMaterialTotals(direct.Materiales)
+            MaterialesCriticos = SummarizeMaterialTotals(direct.Materiales),
+            Inconsistencias = BuildInconsistencias(direct.Inconsistencias, markupErrors)
         };
     }
 
@@ -99,5 +101,15 @@ internal static class BudgetTotalsCalculator
             .OrderByDescending(x => x.TotalUf)
             .Take(20)
             .ToList();
+    }
+
+    private static List<BudgetInconsistencia> BuildInconsistencias(
+        IEnumerable<BudgetInconsistencia> engineErrors,
+        IReadOnlyList<string> markupErrors)
+    {
+        var list = new List<BudgetInconsistencia>(engineErrors);
+        foreach (var msg in markupErrors)
+            list.Add(new BudgetInconsistencia { Tipo = "PorcentajeInvalido", Detalle = msg });
+        return list;
     }
 }
