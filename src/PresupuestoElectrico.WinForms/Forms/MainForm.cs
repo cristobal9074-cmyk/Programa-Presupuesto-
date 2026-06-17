@@ -143,6 +143,7 @@ public sealed partial class MainForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.None;
         BackColor = AppTheme.Bg;
+        Icon = AppLogo.CreateWindowIcon();
         Font = AppTheme.Fonts.Body();
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
         DoubleBuffered = true;

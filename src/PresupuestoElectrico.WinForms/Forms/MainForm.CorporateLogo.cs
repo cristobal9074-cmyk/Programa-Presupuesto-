@@ -26,16 +26,12 @@ public sealed partial class MainForm
             return picture;
         }
 
-        return new Label
-        {
-            Dock = DockStyle.Left,
-            Width = AppTheme.Metrics.SidebarCompactWidth,
-            Text = "\uE950",
-            ForeColor = AppTheme.SidebarAccent,
-            Font = AppTheme.Fonts.Icon(17F, FontStyle.Regular),
-            TextAlign = ContentAlignment.MiddleCenter,
-            BackColor = AppTheme.SidebarDark
-        };
+        var logoPanel = AppLogo.BuildPanel(26, AppTheme.SidebarDark);
+        logoPanel.Dock = DockStyle.Left;
+        logoPanel.Width = AppTheme.Metrics.SidebarCompactWidth;
+        logoPanel.BackColor = AppTheme.SidebarDark;
+        logoPanel.Padding = AppTheme.Pad(6);
+        return logoPanel;
     }
 
     private Control BuildCorporateSidebarLogoControl()
@@ -57,15 +53,12 @@ public sealed partial class MainForm
             return picture;
         }
 
-        return new Label
-        {
-            Dock = DockStyle.Left,
-            Width = AppTheme.Metrics.SidebarCompactWidth - 5,
-            Text = "\uE950",
-            ForeColor = AppTheme.SidebarAccent,
-            Font = AppTheme.Fonts.Icon(20F, FontStyle.Regular),
-            TextAlign = ContentAlignment.MiddleCenter
-        };
+        var logoPanel = AppLogo.BuildPanel(34, AppTheme.SidebarDark);
+        logoPanel.Dock = DockStyle.Left;
+        logoPanel.Width = AppTheme.Metrics.SidebarCompactWidth - 5;
+        logoPanel.BackColor = AppTheme.SidebarDark;
+        logoPanel.Padding = AppTheme.Pad(4);
+        return logoPanel;
     }
 
     private Image? TryLoadCorporateLogoImage(Size targetSize)

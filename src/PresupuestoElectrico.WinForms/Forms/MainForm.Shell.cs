@@ -79,7 +79,7 @@ public sealed partial class MainForm
         {
             Dock = DockStyle.Left,
             Width = 232,
-            Text = "Presupuesto Electrico PRO",
+            Text = "Presupuesto Eléctrico PRO",
             ForeColor = Color.White,
             Font = AppTheme.Fonts.Subtitle(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,

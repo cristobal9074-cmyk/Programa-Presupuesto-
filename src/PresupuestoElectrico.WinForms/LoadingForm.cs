@@ -49,16 +49,12 @@ public sealed class LoadingForm : Form
     {
         int cx = Width / 2;
 
-        // Ícono / logo texto
-        var lblIcon = new Label
-        {
-            Text      = "⚡",
-            Font      = AppTheme.Fonts.Display(),
-            ForeColor = AppTheme.SidebarAccent,
-            AutoSize  = true,
-        };
-        lblIcon.Location = new Point(cx - 22, 30);
-        Controls.Add(lblIcon);
+        // Logo vectorial de la app
+        int logoSize = 52;
+        var logoPanel = AppLogo.BuildPanel(logoSize, BackColor);
+        logoPanel.Location = new Point(cx - logoSize / 2, 24);
+        logoPanel.Size = new Size(logoSize, logoSize);
+        Controls.Add(logoPanel);
 
         // Nombre de archivo
         _lblProject.Text      = TruncateName(projectFileName, 44);
