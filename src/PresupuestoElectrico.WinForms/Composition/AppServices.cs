@@ -173,7 +173,7 @@ public sealed class AppServices
         // de apertura porque Excel/PDF/Word/Sensibilidad ya no se construyen al iniciar la app.
         var sensitivityAnalysis = new Lazy<ISensitivityAnalysisService>(() => new SensitivityAnalysisService(budgetCalculation), LazyThreadSafetyMode.ExecutionAndPublication);
         var excelExporter = new Lazy<IExcelProjectExporter>(() => new ExcelExportInfrastructure(budgetCalculation, finalReview, sensitivityAnalysis.Value, priceTraceability, currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
-        var pdfExporter = new Lazy<IPdfProjectExporter>(() => new PdfExportInfrastructure(budgetCalculation, currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
+        var pdfExporter = new Lazy<IPdfProjectExporter>(() => new QuestPdfProjectExporter(budgetCalculation, currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
         var wordLetterExporter = new Lazy<IPresentationLetterDocxExporter>(() => new PresentationLetterDocxExporter(), LazyThreadSafetyMode.ExecutionAndPublication);
         var cubicacionReportExcelExporter = new Lazy<ICubicacionReportExcelExporter>(() => new CubicacionReportExcelExporter(currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
         var cubicacionReportPdfExporter = new Lazy<ICubicacionReportPdfExporter>(() => new CubicacionReportPdfExporter(currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
