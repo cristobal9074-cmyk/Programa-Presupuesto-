@@ -19,9 +19,9 @@ La version actual del esquema esta definida en:
 SQLiteSchemaMigrator.LatestSchemaVersion
 ```
 
-Al momento de esta documentacion, el esquema llega a version 13. La constante publica debe mantenerse alineada con `ProductVersionInfo.DatabaseSchemaVersion`.
+La version actual es la que declara `ProductVersionInfo.DatabaseSchemaVersion` — no duplicar el numero aqui. Esa constante es la fuente de verdad.
 
-El formato de proyecto vigente es version 5 (`ProductVersionInfo.ProjectFormatVersion`).
+El formato de proyecto vigente es el que declara `ProductVersionInfo.ProjectFormatVersion`.
 
 ## Tablas principales
 

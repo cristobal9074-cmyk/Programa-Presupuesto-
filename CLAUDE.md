@@ -35,8 +35,8 @@ La fuente de verdad esta en `ProductVersionInfo`. No agregar versiones en coment
 | Componente | Version |
 |---|---|
 | Producto | 3.140.0 |
-| Base de datos SQLite | 13 |
-| Formato de proyecto | 5 |
+| Base de datos SQLite | 16 |
+| Formato de proyecto | 6 |
 | Motor de calculo | 2 |
 
 ## Criterio de "listo"

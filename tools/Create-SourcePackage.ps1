@@ -35,7 +35,7 @@ New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 
 $excludeDirectoryNames = @(".git", ".vs", "bin", "obj", "TestResults", "artifacts", "publish")
 $excludeFileExtensions  = @(".dll", ".exe", ".pdb", ".ilk", ".exp", ".lib", ".cache", ".zip")
-$excludeFileNames       = @("Thumbs.db", ".DS_Store", "desktop.ini")
+$excludeFileNames       = @("Thumbs.db", ".DS_Store", "desktop.ini", "company.iss")
 
 # Excluir imágenes de la raíz y archivos temporales
 $excludeRootImages = $true
