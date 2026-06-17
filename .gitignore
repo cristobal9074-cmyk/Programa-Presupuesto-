@@ -22,6 +22,9 @@ artifacts/
 *.ilk
 *.exp
 *.lib
+*.deps.json
+*.runtimeconfig.json
+*.runtimeconfig.dev.json
 
 # ── OS cruft ─────────────────────────────────────────────────────────────────
 .DS_Store
