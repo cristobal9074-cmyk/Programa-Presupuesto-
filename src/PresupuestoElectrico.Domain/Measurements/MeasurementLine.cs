@@ -2,8 +2,8 @@ namespace PresupuestoElectrico;
 
 /// <summary>
 /// Línea de medición detallada al estilo Presto / Arquímedes (FIEBDC).
-/// Descompone una cantidad en factores legibles:
-/// Comentario | Nº uds | Longitud | Anchura | Altura, con signo para descuentos.
+/// Descompone una cantidad en factores legibles y trazables:
+/// Plano | Revisión | Piso | Sector | Fórmula | Cantidad | Nota.
 /// El parcial resultante alimenta la cantidad de una partida o fila de cubicación.
 /// </summary>
 public sealed class MeasurementLineRow
@@ -16,7 +16,7 @@ public sealed class MeasurementLineRow
     /// <summary>Orden de presentación dentro de la partida.</summary>
     public int Orden { get; set; }
 
-    /// <summary>Texto descriptivo de la medición (ej. "Sala de tableros piso 3").</summary>
+    /// <summary>Texto descriptivo o nota técnica de la medición.</summary>
     public string Comentario { get; set; } = "";
 
     /// <summary>+1 para mediciones que suman, -1 para deducciones (huecos, descuentos).</summary>
@@ -38,10 +38,7 @@ public sealed class MeasurementLineRow
     /// <summary>Etiqueta de zona/área para agrupar y filtrar mediciones.</summary>
     public string Area { get; set; } = "General";
 
-    /// <summary>
-    /// Id de la CubicacionRow a la que pertenece este desglose.
-    /// Vacío si la línea es de una medición suelta (MedicionesForm).
-    /// </summary>
+    /// <summary>Id de la CubicacionRow a la que pertenece este desglose.</summary>
     public string CubicacionRowId { get; set; } = "";
 
     /// <summary>
@@ -52,6 +49,18 @@ public sealed class MeasurementLineRow
 
     /// <summary>Referencia al plano del que se tomó la medición (ej. "E-03 Rev.2").</summary>
     public string Plano { get; set; } = "";
+
+    /// <summary>Revisión documental del plano o antecedente usado.</summary>
+    public string RevisionPlano { get; set; } = "";
+
+    /// <summary>Piso o nivel donde se tomó la medición.</summary>
+    public string Piso { get; set; } = "";
+
+    /// <summary>Sector físico de la obra asociado a la medición.</summary>
+    public string Sector { get; set; } = "";
+
+    /// <summary>Nota visible para auditoría/revisión de la cantidad.</summary>
+    public string Nota { get; set; } = "";
 
     /// <summary>Estado de revisión: Pendiente | Revisado | Excluido.</summary>
     public string Estado { get; set; } = "Pendiente";

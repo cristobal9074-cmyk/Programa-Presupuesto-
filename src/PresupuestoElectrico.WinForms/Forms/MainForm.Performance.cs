@@ -24,7 +24,7 @@ public sealed partial class MainForm
         {
             // La navegación normal debe sentirse instantánea. El skeleton queda reservado
             // para módulos que realmente reconstruyen mucho contenido.
-            if (targetPage is not (NavigationPage.Cubicacion or NavigationPage.Buscador or NavigationPage.RevisionFinal or NavigationPage.Exportar or NavigationPage.AnalisisPro or NavigationPage.AnalisisLive))
+            if (targetPage is not (NavigationPage.Cubicacion or NavigationPage.Buscador or NavigationPage.RevisionFinal or NavigationPage.Exportar))
                 return false;
         }
 
@@ -35,7 +35,6 @@ public sealed partial class MainForm
             NavigationPage.Buscador => Materiales.Count >= HeavyProjectRowThreshold,
             NavigationPage.RevisionFinal => rows >= HeavyProjectRowThreshold,
             NavigationPage.Exportar => rows >= VeryHeavyProjectRowThreshold,
-            NavigationPage.AnalisisPro or NavigationPage.AnalisisLive => rows >= HeavyProjectRowThreshold,
             _ => false
         };
 #pragma warning restore CS0162
@@ -49,7 +48,7 @@ public sealed partial class MainForm
         if (_prefs.ReduceMotion) return false;
         if (workspace == null || workspace.IsDisposed) return false;
         if (TotalProjectWorkloadRows() >= HeavyProjectRowThreshold) return false;
-        if (targetPage is NavigationPage.Cubicacion or NavigationPage.Buscador or NavigationPage.AnalisisLive) return false;
+        if (targetPage is NavigationPage.Cubicacion or NavigationPage.Buscador) return false;
         return CountVisualControls(workspace, limit: 260) < 260;
 #pragma warning restore CS0162
     }

@@ -139,10 +139,10 @@ public sealed partial class MainForm : Form
         InstallProjectSessionSubscriptions();
         AutoScaleMode = AutoScaleMode.Dpi;
         Text = "Presupuesto Eléctrico PRO";
-        MinimumSize = new Size(1280, 768);
+        MinimumSize = new Size(1100, 700);
         WindowState = FormWindowState.Maximized;
         StartPosition = FormStartPosition.CenterScreen;
-        FormBorderStyle = FormBorderStyle.None;
+        FormBorderStyle = FormBorderStyle.Sizable;
         BackColor = AppTheme.Bg;
         Icon = AppLogo.CreateWindowIcon();
         Font = AppTheme.Fonts.Body();

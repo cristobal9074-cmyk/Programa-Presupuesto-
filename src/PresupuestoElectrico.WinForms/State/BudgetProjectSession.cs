@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 
 namespace PresupuestoElectrico;
 
@@ -257,6 +258,16 @@ public sealed class BudgetProjectSession
         return data;
     }
 
+    public ProjectFileData CreateSnapshot()
+    {
+        EnsureIntegrity(data);
+        data.Proyecto.FechaModificacion = DateTime.Now;
+        var json = JsonSerializer.Serialize(data);
+        var snapshot = JsonSerializer.Deserialize<ProjectFileData>(json) ?? new ProjectFileData();
+        EnsureIntegrity(snapshot);
+        return snapshot;
+    }
+
     private string TouchScope(string scope, bool markDirty = true)
     {
         string normalized = NormalizeScope(scope);
@@ -354,6 +365,8 @@ public sealed class BudgetProjectSession
         value.Apus ??= new List<ApuRow>();
         value.OrdenesCambio ??= new List<ChangeOrderRow>();
         value.ActiveVersionId ??= "";
+        value.CubicacionSC ??= new List<CuadroCargaSCRow>();
+        value.CubicacionScConfig ??= CubicacionScConfig.Default();
         EnsureProjectInfoIntegrity(value.Proyecto);
     }
 
@@ -381,7 +394,10 @@ public sealed class BudgetProjectSession
         project.PartidaTimeline ??= new List<PartidaChangeTimelineRow>();
         project.ProactiveAlertRules ??= new List<ProactiveAlertRuleRow>();
         project.LaborDaySettings ??= new LaborDaySettingsRow();
-        project.PriceExpiryWarningDays = project.PriceExpiryWarningDays <= 0 ? 150 : project.PriceExpiryWarningDays;
-        project.PriceExpiryCriticalDays = project.PriceExpiryCriticalDays <= 0 ? 180 : project.PriceExpiryCriticalDays;
+        project.TipoProyecto = string.IsNullOrWhiteSpace(project.TipoProyecto) ? "Edificio habitacional" : project.TipoProyecto;
+        project.EstadosPago ??= new List<EstadoPagoRow>();
+        project.RetencionPctDefault = project.RetencionPctDefault < 0 ? 0m : project.RetencionPctDefault;
+        project.PriceExpiryWarningDays = project.PriceExpiryWarningDays < 0 ? 150 : project.PriceExpiryWarningDays;
+        project.PriceExpiryCriticalDays = project.PriceExpiryCriticalDays < 0 ? 180 : project.PriceExpiryCriticalDays;
     }
 }

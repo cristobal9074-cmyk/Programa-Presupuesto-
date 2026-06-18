@@ -15,49 +15,10 @@ public sealed partial class MainForm
     private BudgetVersionData CreateBudgetVersionSnapshot()
     {
         projectModifiedAt = DateTime.Now;
+        projectSession.Data.Calculadora = GetCalculadoraSnapshot();
 
-        var data = new BudgetVersionData
-        {
-            Proyecto = new ProjectInfoRow
-            {
-                Nombre = AppTextValidator.NormalizeText(ProjectTitle(), "Proyecto sin nombre", 80),
-                Cliente = AppTextValidator.NormalizeText(currentClientName, "Cliente sin nombre", 80),
-                UsuarioNombre = AppTextValidator.NormalizeText(UserDisplayName(), Environment.UserName, 60),
-                UsuarioRol = AppTextValidator.NormalizeText(UserRole(), "Usuario", 50),
-                Ubicacion = AppTextValidator.NormalizeText(currentLocation, "Sin ubicación", 120),
-                FechaCreacion = projectCreatedAt,
-                FechaModificacion = projectModifiedAt,
-                ValorUfClp = valorUfClp,
-                MonedaPresupuesto = projectCurrency,
-                TipoCambioUsdClp = tipoCambioUsdClp,
-                FechaTipoCambio = fechaTipoCambio,
-                AutoActualizarIndicadores = autoActualizarIndicadores,
-                EstadoPresupuesto = currentBudgetStatus,
-                GastosGeneralesPct = gastosGeneralesPct,
-                UtilidadPct = utilidadPct,
-                MetrosCuadrados = metrosCuadrados,
-                Variables = projectVariables.ToDictionary(x => x.Key, x => x.Value, StringComparer.OrdinalIgnoreCase)
-            },
-            Itemizado = CloneForVersion(Itemizado),
-            Materiales = CloneForVersion(Materiales),
-            Cubicacion = CloneForVersion(Cubicacion),
-            Plantillas = CloneForVersion(Plantillas),
-            Apus = CloneForVersion(Apus),
-            OrdenesCambio = CloneForVersion(OrdenesCambio),
-            QtyHeadersByItem = qtyHeadersByItem.ToDictionary(x => x.Key, x => (x.Value ?? Array.Empty<string>()).ToArray()),
-            Zonas = ZonasProyecto.Select(z => new ZonaProyecto { Id = z.Id, Nombre = z.Nombre, Orden = z.Orden, Activa = z.Activa }).ToList(),
-            Mediciones = CloneForVersion(Mediciones),
-            Calculadora = CloneForVersion(GetCalculadoraSnapshot())
-        };
-
-        return data;
-    }
-
-    private List<T> CloneForVersion<T>(List<T> source)
-    {
-        if (source == null || source.Count == 0) return new List<T>();
-        string json = JsonSerializer.Serialize(source, ProjectJsonOptions());
-        return JsonSerializer.Deserialize<List<T>>(json, ProjectJsonOptions()) ?? new List<T>();
+        var json = JsonSerializer.Serialize(projectSession.Data);
+        return JsonSerializer.Deserialize<BudgetVersionData>(json) ?? new BudgetVersionData();
     }
 
     private void ApplyBudgetVersionSnapshot(BudgetVersionData data)
@@ -65,67 +26,17 @@ public sealed partial class MainForm
         if (data == null)
             throw new InvalidOperationException("La versión no contiene datos válidos.");
 
-        Itemizado.Clear();
-        Materiales.Clear();
-        Cubicacion.Clear();
-        Plantillas.Clear();
-        Apus.Clear();
-        OrdenesCambio.Clear();
-        qtyHeadersByItem.Clear();
-        projectVariables.Clear();
+        var json = JsonSerializer.Serialize(data);
+        var fullData = JsonSerializer.Deserialize<ProjectFileData>(json) ?? new ProjectFileData();
 
-        if (data.Itemizado != null) Itemizado.AddRange(CloneForVersion(data.Itemizado));
-        if (data.Materiales != null) Materiales.AddRange(CloneForVersion(data.Materiales));
-        if (data.Cubicacion != null) Cubicacion.AddRange(CloneForVersion(data.Cubicacion));
-        if (data.Plantillas != null) Plantillas.AddRange(CloneForVersion(data.Plantillas));
-        if (data.Apus != null) Apus.AddRange(CloneForVersion(data.Apus));
-        if (data.OrdenesCambio != null) OrdenesCambio.AddRange(CloneForVersion(data.OrdenesCambio));
+        fullData.Versiones = projectSession.Data.Versiones;
+        fullData.CubicacionSC = projectSession.Data.CubicacionSC;
+        fullData.CubicacionScConfig = projectSession.Data.CubicacionScConfig;
+        fullData.ActiveVersionId = projectSession.Data.ActiveVersionId;
 
-        if (data.QtyHeadersByItem != null)
-        {
-            foreach (var kv in data.QtyHeadersByItem)
-                qtyHeadersByItem[kv.Key] = kv.Value ?? Array.Empty<string>();
-        }
+        projectSession.ApplySnapshot(fullData, markDirty: false);
+        LoadCalculadoraSnapshot(fullData.Calculadora);
 
-        ZonasProyecto.Clear();
-        if (data.Zonas != null && data.Zonas.Count > 0)
-            ZonasProyecto.AddRange(data.Zonas);
-        else
-            MigrateQtyHeadersToZonas();
-
-        Mediciones.Clear();
-        if (data.Mediciones != null)
-            Mediciones.AddRange(CloneForVersion(data.Mediciones));
-
-        if (data.Proyecto != null)
-        {
-            currentProjectName = AppTextValidator.NormalizeText(data.Proyecto.Nombre, "Proyecto sin nombre", 80);
-            currentClientName = AppTextValidator.NormalizeText(data.Proyecto.Cliente, "Cliente sin nombre", 80);
-            currentLocation = AppTextValidator.NormalizeText(data.Proyecto.Ubicacion, "Sin ubicación", 120);
-            currentUserName = AppTextValidator.NormalizeText(data.Proyecto.UsuarioNombre, Environment.UserName, 60);
-            currentUserRole = AppTextValidator.NormalizeText(data.Proyecto.UsuarioRol, "Usuario", 50);
-            projectCreatedAt = data.Proyecto.FechaCreacion == default ? DateTime.Now : data.Proyecto.FechaCreacion;
-            projectModifiedAt = DateTime.Now;
-            valorUfClp = data.Proyecto.ValorUfClp;
-            projectCurrency = NormalizeProjectCurrency(data.Proyecto.MonedaPresupuesto);
-            tipoCambioUsdClp = data.Proyecto.TipoCambioUsdClp;
-            fechaTipoCambio = data.Proyecto.FechaTipoCambio;
-            autoActualizarIndicadores = data.Proyecto.AutoActualizarIndicadores;
-            currentBudgetStatus = NormalizeBudgetStatus(data.Proyecto.EstadoPresupuesto);
-            gastosGeneralesPct = data.Proyecto.GastosGeneralesPct <= 0 ? 14m : data.Proyecto.GastosGeneralesPct;
-            utilidadPct = data.Proyecto.UtilidadPct <= 0 ? 18m : data.Proyecto.UtilidadPct;
-            metrosCuadrados = data.Proyecto.MetrosCuadrados;
-            if (data.Proyecto.Variables != null)
-            {
-                foreach (var kv in data.Proyecto.Variables)
-                {
-                    if (QuantityFormulaService.IsValidVariableName(kv.Key))
-                        projectVariables[QuantityFormulaService.NormalizeVariableName(kv.Key)] = kv.Value;
-                }
-            }
-        }
-
-        LoadCalculadoraSnapshot(data.Calculadora);
         currentItemId = Itemizado.FirstOrDefault(x => !x.EsTitulo)?.Id ?? "";
         currentTemplate = Plantillas.FirstOrDefault()?.Nombre ?? "";
         InvalidateMaterialSearchIndex();

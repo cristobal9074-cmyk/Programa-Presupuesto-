@@ -90,208 +90,18 @@ public sealed partial class MainForm
     {
         projectModifiedAt = DateTime.Now;
         EnsureBudgetStatusHistoryInitialized();
-
-        return new ProjectFileData
-        {
-            Proyecto = new ProjectInfoRow
-            {
-                Nombre = AppTextValidator.NormalizeText(ProjectTitle(), "Proyecto sin nombre", 80),
-                Cliente = AppTextValidator.NormalizeText(currentClientName, "Cliente sin nombre", 80),
-                UsuarioNombre = AppTextValidator.NormalizeText(UserDisplayName(), Environment.UserName, 60),
-                UsuarioRol = AppTextValidator.NormalizeText(UserRole(), "Usuario", 50),
-                Ubicacion = AppTextValidator.NormalizeText(currentLocation, "Sin ubicación", 120),
-                FechaCreacion = projectCreatedAt,
-                FechaModificacion = projectModifiedAt,
-                ValorUfClp = valorUfClp,
-                MonedaPresupuesto = projectCurrency,
-                TipoCambioUsdClp = tipoCambioUsdClp,
-                FechaTipoCambio = fechaTipoCambio,
-                AutoActualizarIndicadores = autoActualizarIndicadores,
-                EstadoPresupuesto = currentBudgetStatus,
-                HistorialEstados = BudgetStatusHistory.ToList(),
-                GastosGeneralesPct = gastosGeneralesPct,
-                UtilidadPct = utilidadPct,
-                HerramientasPct = herramientasPct,
-                MermasPct = mermasPct,
-                ApuCostingMode = apuCostingMode.ToString(),
-                RiesgoPct = riesgoPct,
-                DescuentoPct = descuentoPct,
-                IvaPct = ivaPct,
-                IncluirIvaEnTotal = incluirIvaEnTotal,
-                MetrosCuadrados = metrosCuadrados,
-                Variables = projectVariables.ToDictionary(x => x.Key, x => x.Value, StringComparer.OrdinalIgnoreCase),
-                OfertaPdf = CloneOfferPdfSettings(offerPdfSettings),
-                CubicacionCellComments = CubicacionCellComments.ToList(),
-                LastSQLiteSavedAt = projectSession.LastSQLiteSavedAt,
-                TechnicalValidationRules = TechnicalValidationRules.ToList(),
-                RealCosts = RealCosts.ToList(),
-                PartidaWorkflow = PartidaWorkflow.ToList(),
-                PartidaTimeline = PartidaTimeline.ToList(),
-                ProactiveAlertRules = ProactiveAlertRules.ToList(),
-                LaborDaySettings = LaborDaySettings,
-                PriceExpiryWarningDays = ProjectInfo.PriceExpiryWarningDays <= 0 ? 150 : ProjectInfo.PriceExpiryWarningDays,
-                PriceExpiryCriticalDays = ProjectInfo.PriceExpiryCriticalDays <= 0 ? 180 : ProjectInfo.PriceExpiryCriticalDays
-            },
-            Itemizado = Itemizado.ToList(),
-            Materiales = Materiales.ToList(),
-            Cubicacion = Cubicacion.ToList(),
-            Plantillas = Plantillas.ToList(),
-            QtyHeadersByItem = qtyHeadersByItem.ToDictionary(x => x.Key, x => x.Value),
-            Zonas = ZonasProyecto.Select(z => new ZonaProyecto { Id = z.Id, Nombre = z.Nombre, Orden = z.Orden, Activa = z.Activa }).ToList(),
-            Mediciones = Mediciones.ToList(),
-            Calculadora = GetCalculadoraSnapshot(),
-            Versiones = BudgetVersions.ToList(),
-            Apus = Apus.ToList(),
-            OrdenesCambio = OrdenesCambio.ToList(),
-            CubicacionSC = projectSession.Data.CubicacionSC.ToList(),
-            CubicacionScConfig = projectSession.Data.CubicacionScConfig,
-            ActiveVersionId = activeBudgetVersionId
-        };
+        projectSession.Data.Calculadora = GetCalculadoraSnapshot();
+        return projectSession.CreateSnapshot();
     }
 
 
     private void ApplyProjectSnapshot(ProjectFileData data)
     {
-        Itemizado.Clear();
-        Materiales.Clear();
-        Cubicacion.Clear();
-        Plantillas.Clear();
-        BudgetVersions.Clear();
-        Apus.Clear();
-        BudgetStatusHistory.Clear();
-        CubicacionCellComments.Clear();
-        TechnicalValidationRules.Clear();
-        RealCosts.Clear();
-        PartidaWorkflow.Clear();
-        PartidaTimeline.Clear();
-        ProactiveAlertRules.Clear();
-        OrdenesCambio.Clear();
-        qtyHeadersByItem.Clear();
-        projectVariables.Clear();
-        offerPdfSettings = new OfferPdfSettings();
-
-        if (data.Itemizado != null) Itemizado.AddRange(data.Itemizado);
-        if (data.Materiales != null) Materiales.AddRange(data.Materiales);
-        if (data.Cubicacion != null) Cubicacion.AddRange(data.Cubicacion);
-        if (data.Plantillas != null) Plantillas.AddRange(data.Plantillas);
-        if (data.Versiones != null) BudgetVersions.AddRange(data.Versiones);
-        if (data.Apus != null) Apus.AddRange(data.Apus);
-        if (data.OrdenesCambio != null) OrdenesCambio.AddRange(data.OrdenesCambio);
-        if (data.QtyHeadersByItem != null)
-        {
-            foreach (var kv in data.QtyHeadersByItem)
-                qtyHeadersByItem[kv.Key] = kv.Value ?? Array.Empty<string>();
-        }
-
-        ZonasProyecto.Clear();
-        if (data.Zonas != null && data.Zonas.Count > 0)
-        {
-            ZonasProyecto.AddRange(data.Zonas);
-        }
-        else
-        {
-            MigrateQtyHeadersToZonas();
-        }
-
-        Mediciones.Clear();
-        if (data.Mediciones != null)
-            Mediciones.AddRange(data.Mediciones);
-
-        if (data.Proyecto != null)
-        {
-            currentProjectName = AppTextValidator.NormalizeText(data.Proyecto.Nombre, "Proyecto sin nombre", 80);
-            currentClientName = AppTextValidator.NormalizeText(data.Proyecto.Cliente, "Cliente sin nombre", 80);
-            currentLocation = AppTextValidator.NormalizeText(data.Proyecto.Ubicacion, "Sin ubicación", 120);
-            currentUserName = AppTextValidator.NormalizeText(data.Proyecto.UsuarioNombre, Environment.UserName, 60);
-            currentUserRole = AppTextValidator.NormalizeText(data.Proyecto.UsuarioRol, "Usuario", 50);
-            projectCreatedAt = data.Proyecto.FechaCreacion == default ? DateTime.Now : data.Proyecto.FechaCreacion;
-            projectModifiedAt = data.Proyecto.FechaModificacion == default ? DateTime.Now : data.Proyecto.FechaModificacion;
-            valorUfClp = data.Proyecto.ValorUfClp;
-            projectCurrency = NormalizeProjectCurrency(data.Proyecto.MonedaPresupuesto);
-            tipoCambioUsdClp = data.Proyecto.TipoCambioUsdClp;
-            fechaTipoCambio = data.Proyecto.FechaTipoCambio;
-            autoActualizarIndicadores = data.Proyecto.AutoActualizarIndicadores;
-            currentBudgetStatus = NormalizeBudgetStatus(data.Proyecto.EstadoPresupuesto);
-            if (data.Proyecto.HistorialEstados != null)
-            {
-                foreach (var row in data.Proyecto.HistorialEstados)
-                {
-                    if (row != null) BudgetStatusHistory.Add(row);
-                }
-            }
-            EnsureBudgetStatusHistoryInitialized();
-            gastosGeneralesPct = data.Proyecto.GastosGeneralesPct <= 0 ? 14m : data.Proyecto.GastosGeneralesPct;
-            utilidadPct = data.Proyecto.UtilidadPct <= 0 ? 18m : data.Proyecto.UtilidadPct;
-            herramientasPct = data.Proyecto.HerramientasPct;
-            mermasPct = data.Proyecto.MermasPct;
-            apuCostingMode = BudgetSettings.ParseApuMode(data.Proyecto.ApuCostingMode);
-            riesgoPct = data.Proyecto.RiesgoPct;
-            descuentoPct = data.Proyecto.DescuentoPct;
-            ivaPct = data.Proyecto.IvaPct <= 0 ? 19m : data.Proyecto.IvaPct;
-            incluirIvaEnTotal = data.Proyecto.IncluirIvaEnTotal;
-            metrosCuadrados = data.Proyecto.MetrosCuadrados;
-            offerPdfSettings = CloneOfferPdfSettings(data.Proyecto.OfertaPdf ?? new OfferPdfSettings());
-            EnsureDefaultOfferPdfData();
-            if (data.Proyecto.CubicacionCellComments != null)
-            {
-                foreach (var comment in data.Proyecto.CubicacionCellComments)
-                    if (comment != null) CubicacionCellComments.Add(comment);
-            }
-            if (data.Proyecto.TechnicalValidationRules != null)
-            {
-                foreach (var rule in data.Proyecto.TechnicalValidationRules)
-                    if (rule != null) TechnicalValidationRules.Add(rule);
-            }
-            if (data.Proyecto.RealCosts != null)
-            {
-                foreach (var realCost in data.Proyecto.RealCosts)
-                    if (realCost != null) RealCosts.Add(realCost);
-            }
-            if (data.Proyecto.PartidaWorkflow != null)
-            {
-                foreach (var workflow in data.Proyecto.PartidaWorkflow)
-                    if (workflow != null) PartidaWorkflow.Add(workflow);
-            }
-            if (data.Proyecto.PartidaTimeline != null)
-            {
-                foreach (var change in data.Proyecto.PartidaTimeline)
-                    if (change != null) PartidaTimeline.Add(change);
-            }
-            if (data.Proyecto.ProactiveAlertRules != null)
-            {
-                foreach (var rule in data.Proyecto.ProactiveAlertRules)
-                    if (rule != null) ProactiveAlertRules.Add(rule);
-            }
-            if (data.Proyecto.LaborDaySettings != null)
-            {
-                LaborDaySettings.HorasPorJornada = data.Proyecto.LaborDaySettings.HorasPorJornada <= 0 ? 8m : data.Proyecto.LaborDaySettings.HorasPorJornada;
-                LaborDaySettings.DiasPorSemana = data.Proyecto.LaborDaySettings.DiasPorSemana <= 0 ? 5m : data.Proyecto.LaborDaySettings.DiasPorSemana;
-                LaborDaySettings.FactorProductividad = data.Proyecto.LaborDaySettings.FactorProductividad <= 0 ? 1m : data.Proyecto.LaborDaySettings.FactorProductividad;
-                LaborDaySettings.ValorJornadaUf = data.Proyecto.LaborDaySettings.ValorJornadaUf;
-                LaborDaySettings.CuadrillaDefault = string.IsNullOrWhiteSpace(data.Proyecto.LaborDaySettings.CuadrillaDefault) ? "1 maestro + 1 ayudante" : data.Proyecto.LaborDaySettings.CuadrillaDefault;
-            }
-            ProjectInfo.PriceExpiryWarningDays = data.Proyecto.PriceExpiryWarningDays <= 0 ? 150 : data.Proyecto.PriceExpiryWarningDays;
-            ProjectInfo.PriceExpiryCriticalDays = data.Proyecto.PriceExpiryCriticalDays <= 0 ? 180 : data.Proyecto.PriceExpiryCriticalDays;
-            if (data.Proyecto.Variables != null)
-            {
-                foreach (var kv in data.Proyecto.Variables)
-                {
-                    if (QuantityFormulaService.IsValidVariableName(kv.Key))
-                        projectVariables[QuantityFormulaService.NormalizeVariableName(kv.Key)] = kv.Value;
-                }
-            }
-        }
-
-        projectSession.Data.CubicacionSC.Clear();
-        if (data.CubicacionSC != null)
-            projectSession.Data.CubicacionSC.AddRange(data.CubicacionSC);
-
-        projectSession.Data.CubicacionScConfig = data.CubicacionScConfig ?? CubicacionScConfig.Default();
+        projectSession.ApplySnapshot(data, markDirty: false);
 
         LoadCalculadoraSnapshot(data.Calculadora);
-        activeBudgetVersionId = data.ActiveVersionId ?? "";
-        if (!string.IsNullOrWhiteSpace(activeBudgetVersionId) && !BudgetVersions.Any(v => v.Id == activeBudgetVersionId))
-            activeBudgetVersionId = BudgetVersions.FirstOrDefault()?.Id ?? "";
+        if (!string.IsNullOrWhiteSpace(projectSession.ActiveVersionId) && !BudgetVersions.Any(v => v.Id == projectSession.ActiveVersionId))
+            projectSession.ActiveVersionId = BudgetVersions.FirstOrDefault()?.Id ?? "";
 
         currentItemId = Itemizado.FirstOrDefault(x => !x.EsTitulo)?.Id ?? "";
         currentTemplate = Plantillas.FirstOrDefault()?.Nombre ?? "";
@@ -770,9 +580,6 @@ public sealed partial class MainForm
         ClearWorkspaceControls();
         if (currentPage == "Proyecto") pageRenderers.RenderOrDefault(NavigationPage.Proyecto);
         else if (currentPage == "Dashboard") ShowDashboard();
-        else if (currentPage == "AnalisisPro") ShowAnalisisPro();
-        else if (currentPage == "AnalisisLive") ShowAnalisisLiveCharts();
-        else if (currentPage == "Sensibilidad") ShowSensibilidad();
         else if (currentPage == "HojaCosto") ShowHojaCosto();
         else if (currentPage == "Exportar") pageRenderers.RenderOrDefault(NavigationPage.Exportar);
         status.Text = "Datos del proyecto actualizados.";

@@ -404,8 +404,11 @@ public sealed class BudgetEngine
             if (!string.IsNullOrWhiteSpace(origin.ItemId) && dirty.Contains(origin.ItemId)) continue;
             var clone = CloneOrigin(origin);
             AddOrigin(result, clone);
-            if (clone.MaterialesUf > 0m)
-                AddMaterialTotal(result, clone.Codigo, clone.Descripcion, string.Empty, 0m, clone.MaterialesUf);
+        }
+
+        foreach (var row in rows.Where(x => string.IsNullOrWhiteSpace(x.ItemId) || !dirty.Contains(x.ItemId)))
+        {
+            AddMaterialTotalFromCubicacionRow(result, row);
         }
 
         foreach (var row in rows.Where(x => !string.IsNullOrWhiteSpace(x.ItemId) && dirty.Contains(x.ItemId)))
@@ -527,10 +530,7 @@ public sealed class BudgetEngine
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var itemsWithValuedCubicacion = rows
-            .Where(x => !string.IsNullOrWhiteSpace(x.ItemId)
-                     && !string.IsNullOrWhiteSpace(x.Codigo)
-                     && x.Cantidad > 0m
-                     && (x.MatUf > 0m || x.MoUf > 0m))
+            .Where(HasValuedCubicacionRow)
             .Select(x => x.ItemId)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -633,10 +633,41 @@ public sealed class BudgetEngine
         if (row.MermaPctOverride >= 0m && origin.MaterialesUf != 0m)
             origin.MermasUf += origin.MaterialesUf * MarkupPolicy.ClampPct(row.MermaPctOverride) / 100m;
 
-        if (origin.MaterialesUf > 0m)
-            AddMaterialTotal(result, row.Codigo, row.Descripcion, row.Unidad, row.Cantidad, origin.MaterialesUf);
+        AddMaterialTotalFromCubicacionRow(result, row);
 
         AddOrigin(result, origin);
+    }
+
+    private static bool HasValuedCubicacionRow(CubicacionRow row)
+    {
+        if (row == null) return false;
+        if (string.IsNullOrWhiteSpace(row.ItemId)) return false;
+        if (string.IsNullOrWhiteSpace(row.Codigo)) return false;
+        if (row.Cantidad == 0m) return false;
+        return row.MatUf != 0m || row.MoUf != 0m;
+    }
+
+    private static void AddMaterialTotalFromCubicacionRow(DirectCostResult result, CubicacionRow row)
+    {
+        if (row == null || string.IsNullOrWhiteSpace(row.Codigo)) return;
+        decimal material = MaterialTotalForMaterialSummary(row);
+        if (material != 0m)
+            AddMaterialTotal(result, row.Codigo, row.Descripcion, row.Unidad, row.Cantidad, material);
+    }
+
+    private static decimal MaterialTotalForMaterialSummary(CubicacionRow row)
+    {
+        string tipo = (row.Tipo ?? "MAT").Trim().ToUpperInvariant();
+        return tipo switch
+        {
+            "EQ" or "EQUIPO" or "EQUIPOS" => 0m,
+            "SC" or "SUBCONTRATO" or "SUBCONTRATOS" => 0m,
+            "HERR" or "HERRAMIENTA" or "HERRAMIENTAS" => 0m,
+            "TR" or "TRANSPORTE" or "TRANSPORTES" => 0m,
+            "MERMA" or "MERMAS" => 0m,
+            "MO" or "HH" => 0m,
+            _ => row.Cantidad * row.MatUf
+        };
     }
 
     private static bool IsLikelyTemplate(CubicacionRow row)
@@ -875,7 +906,7 @@ public sealed class BudgetEngine
             return Array.Empty<string>();
 
         var itemsWithValuedCubicacion = (cubicacion ?? Enumerable.Empty<CubicacionRow>())
-            .Where(x => !string.IsNullOrWhiteSpace(x.ItemId) && !string.IsNullOrWhiteSpace(x.Codigo) && x.Cantidad > 0)
+            .Where(HasValuedCubicacionRow)
             .Select(x => x.ItemId)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 

@@ -97,8 +97,11 @@ partial class CubicacionPage
             DisplayStyleForCurrentCellOnly = true
         };
         gridMedicion.Columns.Add(colZona);
-        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Plano", HeaderText = "Plano/Ref", FillWeight = 14 });
-        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Comentario", HeaderText = "Comentario", FillWeight = 34 });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Plano", HeaderText = "Plano", FillWeight = 13 });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Revision", HeaderText = "Rev.", FillWeight = 8 });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Piso", HeaderText = "Piso", FillWeight = 9 });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Sector", HeaderText = "Sector", FillWeight = 14 });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Nota", HeaderText = "Nota", FillWeight = 24 });
 
         var colSigno = new DataGridViewComboBoxColumn
         {
@@ -114,8 +117,8 @@ partial class CubicacionPage
         gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Largo", HeaderText = "Largo (ml)", FillWeight = 18 });
         gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Ancho", HeaderText = "Ancho", FillWeight = 11, Visible = false });
         gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Alto", HeaderText = "Alto", FillWeight = 11, Visible = false });
-        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Formula", HeaderText = "Fórmula", FillWeight = 14 });
-        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Parcial", HeaderText = "Parcial", FillWeight = 13, ReadOnly = true });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Formula", HeaderText = "Fórmula", FillWeight = 16 });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Parcial", HeaderText = "Cantidad", FillWeight = 13, ReadOnly = true });
 
         var colEstado = new DataGridViewComboBoxColumn
         {
@@ -129,7 +132,7 @@ partial class CubicacionPage
 
         foreach (DataGridViewColumn col in gridMedicion.Columns)
         {
-            col.DefaultCellStyle.Alignment = col.Name is "Comentario" or "Plano" or "Zona" or "Formula"
+            col.DefaultCellStyle.Alignment = col.Name is "Nota" or "Plano" or "Revision" or "Piso" or "Sector" or "Zona" or "Formula"
                 ? DataGridViewContentAlignment.MiddleLeft
                 : DataGridViewContentAlignment.MiddleRight;
             col.SortMode = DataGridViewColumnSortMode.NotSortable;
@@ -237,7 +240,10 @@ partial class CubicacionPage
             gridMedicion.Rows.Add(
                 zona,
                 m.Plano,
-                m.Comentario,
+                m.RevisionPlano,
+                m.Piso,
+                string.IsNullOrWhiteSpace(m.Sector) ? m.Area : m.Sector,
+                string.IsNullOrWhiteSpace(m.Nota) ? m.Comentario : m.Nota,
                 m.Signo < 0 ? "-" : "+",
                 FormatMedNum(m.Unidades),
                 FormatMedNum(m.Longitud),
@@ -312,7 +318,11 @@ partial class CubicacionPage
                 ZonaOffset = GetZoneOffsetByName(row.Cells["Zona"].Value?.ToString()),
                 Orden = orden++,
                 Plano = row.Cells["Plano"].Value?.ToString() ?? "",
-                Comentario = row.Cells["Comentario"].Value?.ToString() ?? "",
+                RevisionPlano = row.Cells["Revision"].Value?.ToString() ?? "",
+                Piso = row.Cells["Piso"].Value?.ToString() ?? "",
+                Sector = row.Cells["Sector"].Value?.ToString() ?? "",
+                Nota = row.Cells["Nota"].Value?.ToString() ?? "",
+                Comentario = row.Cells["Nota"].Value?.ToString() ?? "",
                 Signo = isNeg ? -1 : 1,
                 Unidades = ParseMedNum(row.Cells["N"].Value),
                 Longitud = ParseMedNum(row.Cells["Largo"].Value),
