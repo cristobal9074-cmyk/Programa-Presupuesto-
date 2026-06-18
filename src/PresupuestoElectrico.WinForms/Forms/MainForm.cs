@@ -29,13 +29,13 @@ public sealed partial class MainForm : Form
     private Panel toolbar = new();
     private Panel workspace = new();
     private AppTitleBar appTitleBar = null!;
-    private FlowLayoutPanel? headerBreadcrumbFlow = null;
     private readonly Dictionary<string, SidebarNavButton> navButtons = new();
     private AppNavigationBar? appNavigationBar;
     private readonly List<SidebarModuleGroup> navGroups = new();
     private SidebarProjectCard? sidebarProjectCard = null;
     private Label? lblSidebarFooter = null;
     private Button? btnStatusAlerts = null;
+
     private bool sidebarConnectivityEventsInstalled = false;
     private bool isNavigatingPage = false;
     private bool sidebarCompactMode = false;
