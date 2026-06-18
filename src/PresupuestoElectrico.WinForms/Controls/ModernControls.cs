@@ -859,7 +859,8 @@ public sealed class MaterialTextBox : TextBox
         BorderStyle = BorderStyle.None;
         BackColor = AppTheme.Panel;
         ForeColor = AppTheme.TextDark;
-        Font = AppTheme.Fonts.Body(FontStyle.Regular);
+        try { Font = AppTheme.Fonts.Body(FontStyle.Regular); }
+        catch (ArgumentException) { /* GDI GetDC falló — heredar fuente del padre */ }
         Height = 36;
         MinimumSize = new Size(0, 36);
         Margin = AppTheme.Pad(2, 4, 2, 6);
