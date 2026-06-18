@@ -1,53 +1,59 @@
-# Estado funcional y mejoras pendientes — Presupuesto Eléctrico PRO
+# Estado funcional y mejoras pendientes - Presupuesto Electrico PRO
 
-Versión de referencia: 3.140.0 · DB 16 · Formato 6 · Motor 2
+Version de referencia: 3.140.0 - DB segun `ProductVersionInfo.DatabaseSchemaVersion` - Formato segun `ProductVersionInfo.ProjectFormatVersion` - Motor 2.
 
----
+## Producto comercial actual
 
-## Qué hace el producto hoy
+- Centro de proyectos.
+- Datos del proyecto.
+- Itemizado.
+- Cubicacion.
+- Cubicacion S.C. como herramienta secundaria.
+- APU como herramienta contextual.
+- Precios, busqueda, lista de compra y auditoria de precios.
+- Revision final.
+- Exportacion Excel / PDF / Word.
+- Persistencia local en SQLite con migraciones.
 
-- Presupuesto eléctrico estructurado en partidas (itemizado) con APU y cubicación.
-- Motor de costos con GG, utilidad e IVA configurables por proyecto.
-- Banco de precios importable desde URL (BC3/FIEBDC parcial) y editable localmente.
-- Estados de pago, órdenes de cambio y comparador de versiones de presupuesto.
-- Exportación a Excel (.xlsx) y PDF (oferta al cliente).
-- Persistencia local en SQLite con migraciones de esquema versionadas.
-- Etiqueta de revisión (`RevisionTag`) en documentos exportados.
-- Análisis de sensibilidad y KPIs básicos de presupuesto.
-- UI WinForms con navegación por teclado, doble buffer y soporte DPI por monitor.
+## Fuera del producto comercial
 
-## Qué no hace (limitaciones conocidas)
+Estos modulos no deben aparecer en navegacion, paleta global ni documentacion comercial hasta que tengan pruebas, flujo funcional completo y soporte:
 
-- No hay líneas de medición detalladas estilo Presto (Nº × Long × Anch × Alt). Las cantidades se ingresan como valor o fórmula simple por celda.
-- No hay reajuste polinómico de precios (fórmula K con índices de obra pública).
-- La importación BC3 es parcial: no trae descompuestos ni mediciones anidadas.
-- No hay flujo de caja ni curva S sobre cronograma.
-- El pegado tipo Excel bidireccional existe solo en Cubicación; no está en todas las grillas.
-- No hay certificaciones ligadas a mediciones (origen / actual / acumulado) en el sentido estricto de Arquímedes.
-- No hay descomposición a 5 niveles con porcentajes de indirectos separados de GG.
-- No tiene instalador firmado digitalmente.
+- CRM.
+- Estados de pago.
+- Reajuste polinomico.
+- Varianza como pagina independiente.
+- Jornadas.
+- Importacion inteligente.
+- Calculadora como pagina independiente.
+- Precios vencidos como pagina independiente.
+- Analisis Pro / Live.
 
-## Qué está probado
+## Eliminado del flujo productivo
 
-- Motor de costos (`CubicacionSCEngine`) con tests unitarios.
-- Persistencia SQLite (`SQLiteProjectStore`) con tests de integración.
-- Exportación Excel (`ExcelExport`) con tests de contenido y formato.
-- Migraciones de esquema hasta DB 16.
+- Pagina Itemizado nueva no usada.
+- Servicio `ItemizadoPageService` no usado.
+- Paginas antiguas de Analisis Pro / Live.
+- Rutas independientes `AnalisisPro`, `AnalisisLive` y `Sensibilidad`.
+- Pantalla independiente de Mediciones. Las mediciones deben vivir dentro de Cubicacion.
 
-## Qué está pendiente o incompleto
+## Pendientes de mayor impacto
 
-| Prioridad | Área | Descripción |
+| Prioridad | Area | Trabajo |
 |---|---|---|
-| Alta | Mediciones | Integrar `MeasurementLineRow/Service` (ya en Domain) con UI y persistencia |
-| Alta | Grillas | Estandarizar alineación de columnas numéricas (`MiddleRight`) en todas las grillas |
-| Media | UI | `EmptyStatePanel` reutilizable para grillas sin datos (el `LoadingSkeletonPanel` existe) |
-| Media | Accesibilidad | Focus ring consistente (borde azul 1.5px) en inputs y botones |
-| Media | BC3 | Importación completa con descompuestos y mediciones anidadas |
-| Baja | Modo oscuro | Tokens existen; pendiente auditar contraste de `Muted` sobre `PanelSoft` |
-| Baja | Instalador | Firma digital del ejecutable y del instalador Inno Setup |
+| Alta | Persistencia | Verificar que cada dato nuevo entra a `ProjectSession.CreateSnapshot()` y `ApplySnapshot()`. |
+| Alta | Cubicacion | Completar lineas de medicion dentro de Cubicacion con trazabilidad de plano, revision, piso y sector. |
+| Alta | Motor costos | Agregar pruebas para cantidades negativas, neto cero y combinacion Cubicacion/APU. |
+| Media | UI | Reemplazar `MessageBox.Show` frecuentes por notificaciones no bloqueantes. |
+| Media | UI | Eliminar colores/fuentes directas fuera de `AppTheme`. |
+| Media | Exportacion | Consolidar PDF cliente con portada, alcance, condiciones, totales y versionado. |
 
-## Riesgos conocidos
+## Regla de producto
 
-- `SQLiteProjectStore` no ha sido validado bajo concurrencia de autoguardado con `journal_mode=WAL`. Confirmar antes de activar autoguardado agresivo.
-- Los `Size`/`Location` literales en formularios antiguos no escalan con DPI. Buscar con `grep -n "new Size(" Forms/` y migrar.
-- `BudgetCalculationCache` invalida por proyecto completo, no por partida. Con itemizados grandes puede haber latencia perceptible al editar una celda.
+Antes de sumar dashboards, gauges, animaciones o modulos nuevos, debe quedar garantizado que:
+
+- los datos se guardan;
+- los totales se reproducen;
+- los cambios tienen pruebas;
+- la navegacion visible solo muestra funciones mantenibles;
+- el PDF/Excel exportado coincide con el calculo interno.
