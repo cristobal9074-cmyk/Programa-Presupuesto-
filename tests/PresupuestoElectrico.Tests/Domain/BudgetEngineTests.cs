@@ -49,7 +49,43 @@ public sealed class BudgetEngineTests
 
         Assert.Equal(full.CostoDirectoUf, incremental.CostoDirectoUf);
         Assert.Equal(full.TotalVentaUf, incremental.TotalVentaUf);
+        Assert.Equal(full.MaterialesCriticos.Count, incremental.MaterialesCriticos.Count);
+        Assert.Equal(full.MaterialesCriticos[0].Unidad, incremental.MaterialesCriticos[0].Unidad);
+        Assert.Equal(full.MaterialesCriticos[0].Cantidad, incremental.MaterialesCriticos[0].Cantidad);
         Assert.Empty(engine.DirtyItems);
+    }
+
+    [Fact]
+    public void CalculateIncremental_PreservesMaterialQuantitiesUnitsAndNegativeAdjustments()
+    {
+        var engine = new BudgetEngine();
+        var settings = BudgetSettings.FromValues(0m, 0m, 0m);
+        var rows = new List<CubicacionRow>
+        {
+            new() { ItemId = "A", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 10m, MatUf = 1m },
+            new() { ItemId = "A", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = -2m, MatUf = 1m },
+            new() { ItemId = "B", Codigo = "CAB25", Descripcion = "Cable 2.5", Unidad = "ML", Cantidad = 5m, MatUf = 2m }
+        };
+        var previous = engine.Calculate(rows, settings);
+
+        rows[2].Cantidad = 8m;
+        engine.MarkDirtyItem("B");
+        var incremental = engine.CalculateIncremental(rows, settings, null, null, null, previous);
+        var full = engine.Calculate(rows, settings);
+
+        Assert.Equal(full.CostoDirectoUf, incremental.CostoDirectoUf);
+        Assert.Equal(full.TotalVentaUf, incremental.TotalVentaUf);
+        Assert.Equal(full.MaterialesCriticos.Count, incremental.MaterialesCriticos.Count);
+
+        var pvc = Assert.Single(incremental.MaterialesCriticos, x => x.Codigo == "PVC20");
+        Assert.Equal("ML", pvc.Unidad);
+        Assert.Equal(8m, pvc.Cantidad);
+        Assert.Equal(8m, pvc.TotalUf);
+
+        var cable = Assert.Single(incremental.MaterialesCriticos, x => x.Codigo == "CAB25");
+        Assert.Equal("ML", cable.Unidad);
+        Assert.Equal(8m, cable.Cantidad);
+        Assert.Equal(16m, cable.TotalUf);
     }
 
     [Fact]
@@ -132,6 +168,68 @@ public sealed class BudgetEngineTests
 
         Assert.Equal(0m, result.CostoDirectoUf);
         Assert.Equal(0m, result.TotalVentaUf);
+    }
+
+    [Fact]
+    public void Calculate_CubicacionManda_NegativeOnlyCubicacionDoesNotActivateFullApu()
+    {
+        var engine = new BudgetEngine();
+        var rows = new[]
+        {
+            new CubicacionRow { ItemId = "P1", Codigo = "DEV-PVC", Descripcion = "Devolución PVC", Unidad = "ML", Cantidad = -3m, MatUf = 2m }
+        };
+        var apus = new[]
+        {
+            new ApuRow { ItemId = "P1", Descripcion = "APU P1", Recursos = new List<ApuRecursoRow>
+            {
+                new() { CodigoMaterial = "PVC20", Descripcion = "PVC 20", PrecioUf = 10m, Rendimiento = 1m, Tipo = ApuTipoRecurso.MAT }
+            }}
+        };
+        var items = new[] { new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Ajuste", Cantidad = 1m } };
+        var settings = BudgetSettings.FromValues(0m, 0m, 0m);
+        settings.ApuMode = BudgetApuMode.CubicacionManda;
+
+        var result = engine.Calculate(rows, settings, apus, items, null);
+
+        Assert.Equal(-6m, result.CostoDirectoUf);
+        Assert.DoesNotContain(result.Origenes, x => x.Origen == BudgetCostOrigin.Apu);
+        var material = Assert.Single(result.MaterialesCriticos);
+        Assert.Equal("DEV-PVC", material.Codigo);
+        Assert.Equal(-3m, material.Cantidad);
+        Assert.Equal(-6m, material.TotalUf);
+    }
+
+    [Fact]
+    public void Calculate_ComplementaryApu_NetZeroCubicacionStillPreventsApuMaterialsDoubleCount()
+    {
+        var engine = new BudgetEngine();
+        var rows = new[]
+        {
+            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 5m, MatUf = 2m },
+            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = -5m, MatUf = 2m }
+        };
+        var apus = new[]
+        {
+            new ApuRow { ItemId = "P1", Descripcion = "APU P1", Recursos = new List<ApuRecursoRow>
+            {
+                new() { CodigoMaterial = "PVC20", Descripcion = "PVC 20 APU", PrecioUf = 10m, Rendimiento = 1m, Tipo = ApuTipoRecurso.MAT },
+                new() { CodigoMaterial = "MO", Descripcion = "Mano de obra", ValorHHUf = 4m, Rendimiento = 1m, Tipo = ApuTipoRecurso.MO },
+                new() { CodigoMaterial = "EQ", Descripcion = "Equipo", PrecioUf = 3m, Rendimiento = 1m, Tipo = ApuTipoRecurso.EQ }
+            }}
+        };
+        var items = new[] { new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Canalización", Cantidad = 1m } };
+        var settings = BudgetSettings.FromValues(0m, 0m, 0m);
+        settings.ApuMode = BudgetApuMode.CubicacionMasApuComplementarios;
+
+        var result = engine.Calculate(rows, settings, apus, items, null);
+
+        Assert.Equal(3m, result.EquiposUf);
+        Assert.True(result.CostoDirectoUf >= result.EquiposUf);
+        Assert.Equal(0m, result.MaterialesUf);
+        Assert.Equal(0m, result.ManoObraUf);
+        Assert.Equal(0.12m, result.HerramientasUf);
+        Assert.Equal(0.3424m, result.MermasUf);
+        Assert.DoesNotContain(result.MaterialesCriticos, x => x.Descripcion == "PVC 20 APU");
     }
 
     [Fact]
