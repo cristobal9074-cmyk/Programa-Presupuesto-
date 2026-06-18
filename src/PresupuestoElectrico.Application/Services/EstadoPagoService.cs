@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace PresupuestoElectrico;
 
+[System.Obsolete("Legacy. Estados de pago fue retirado del producto estable.")]
 public interface IEstadoPagoService
 {
     EstadoPagoRow CreateNext(ProjectInfoRow projectInfo, IEnumerable<ItemizadoRow> itemizado, IEnumerable<CubicacionRow> cubicacion);
@@ -17,6 +18,7 @@ public interface IEstadoPagoService
 /// El avance es acumulado y monótono: un estado nuevo parte del % certificado
 /// en el último estado aprobado/facturado/pagado y no permite retroceder.
 /// </summary>
+[System.Obsolete("Legacy. Estados de pago fue retirado del producto estable.")]
 public sealed class EstadoPagoService : IEstadoPagoService
 {
     private static readonly string[] CommittedStates = { "Presentado", "Aprobado", "Facturado", "Pagado" };

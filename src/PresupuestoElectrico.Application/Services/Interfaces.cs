@@ -133,6 +133,7 @@ public interface IBudgetKpiService
     decimal GetMetricValue(string metricKey, BudgetVersionData snapshot);
 }
 
+[System.Obsolete("Legacy. Sensibilidad fue retirada del producto estable.")]
 public interface ISensitivityAnalysisService
 {
     SensitivityScenarioRow Calculate(IEnumerable<CubicacionRow> cubicacion, decimal materialVariationPct, decimal gastosGeneralesPct, decimal utilidadPct, decimal metrosCuadrados);
