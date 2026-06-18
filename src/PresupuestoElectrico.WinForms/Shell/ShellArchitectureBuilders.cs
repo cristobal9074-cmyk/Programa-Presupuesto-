@@ -132,9 +132,9 @@ internal sealed class BreadcrumbBuilder
             "Inicio" or "Proyecto" or "Monedas" => "Proyecto",
             "Itemizado" => "Itemizado",
             "Cubicacion" or "CubicacionSC" or "Mediciones" => "Cubicación",
-            "Buscador" or "ListaCompra" or "AuditoriaPrecios" or "Plantillas" or "HojaCosto" or "ManoObraJornada" or "PreciosVencidos" or "ReajustePrecios" => "Precios",
-            "RevisionFinal" or "Varianza" => "Revisión",
-            "Exportar" or "Versiones" or "Comparador" or "OrdenesCambio" or "EstadosPago" => "Exportación",
+            "Buscador" or "ListaCompra" or "AuditoriaPrecios" or "Plantillas" or "HojaCosto" => "Precios",
+            "RevisionFinal" => "Revisión",
+            "Exportar" => "Exportación",
             _ => "Proyecto"
         };
     }

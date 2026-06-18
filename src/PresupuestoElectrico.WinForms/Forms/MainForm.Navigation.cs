@@ -13,7 +13,11 @@ public sealed partial class MainForm
         string? previousBuscadorTab = projectSession.PendingBuscadorTab;
         page = NormalizeNavigationRequest(page);
         dashboardLoadCts?.Cancel();
-        NavigationPage targetPage = NavigationService.FromKey(page);
+        if (!NavigationService.TryFromKey(page, out NavigationPage targetPage))
+        {
+            System.Diagnostics.Debug.WriteLine($"[Navigation] Ruta desconocida rechazada: '{page}'");
+            return;
+        }
         page = NavigationService.ToKey(targetPage);
         if (internalNavigation || isNavigatingPage) return;
         if (currentPage == page && workspace.Controls.Count > 0)

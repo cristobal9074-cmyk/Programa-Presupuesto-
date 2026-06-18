@@ -310,13 +310,6 @@ public sealed partial class MainForm
                 return;
             }
 
-            if (e.Control && e.KeyCode == Keys.E)
-            {
-                Navigate("Calculadora");
-                e.SuppressKeyPress = true;
-                return;
-            }
-
             if (e.Control && (e.KeyCode == Keys.Add || e.KeyCode == Keys.Oemplus))
             {
                 ZoomIn();

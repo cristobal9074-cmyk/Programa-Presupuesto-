@@ -31,10 +31,7 @@ public sealed partial class MainForm
                     EndCubicacionGridEdits();
                 SaveQtyHeaderValues();
             }
-            else if (currentPage == "Calculadora")
-            {
-                SaveCalculadoraFromGrid();
-            }
+
         }
         catch (Exception ex)
         {

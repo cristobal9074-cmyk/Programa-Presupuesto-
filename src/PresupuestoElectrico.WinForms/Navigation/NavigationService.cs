@@ -76,8 +76,19 @@ public sealed class NavigationService
 
     public bool NavigateTo(string? pageKey)
     {
-        NavigationPage page = FromKey(pageKey);
+        if (!TryFromKey(pageKey, out NavigationPage page))
+        {
+            System.Diagnostics.Debug.WriteLine($"[Navigation] Ruta desconocida ignorada: '{pageKey}'");
+            return false;
+        }
         return NavigateTo(page);
+    }
+
+    public static bool TryFromKey(string? pageKey, out NavigationPage page)
+    {
+        page = NavigationPage.Inicio;
+        if (string.IsNullOrWhiteSpace(pageKey)) return false;
+        return KeyToPage.TryGetValue(pageKey.Trim(), out page);
     }
 
     public static NavigationPage FromKey(string? pageKey)
