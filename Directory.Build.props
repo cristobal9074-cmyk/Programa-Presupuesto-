@@ -5,5 +5,14 @@
     <AssemblyVersion>$(VersionPrefix).0</AssemblyVersion>
     <FileVersion>$(VersionPrefix).0</FileVersion>
     <InformationalVersion>$(VersionPrefix)</InformationalVersion>
+    <DatabaseSchemaVersion>17</DatabaseSchemaVersion>
+    <ProjectFormatVersion>6</ProjectFormatVersion>
+    <CalculationEngineVersion>2</CalculationEngineVersion>
   </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="DatabaseSchemaVersion" Value="$(DatabaseSchemaVersion)" />
+    <AssemblyMetadata Include="ProjectFormatVersion" Value="$(ProjectFormatVersion)" />
+    <AssemblyMetadata Include="CalculationEngineVersion" Value="$(CalculationEngineVersion)" />
+  </ItemGroup>
 </Project>

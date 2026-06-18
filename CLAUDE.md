@@ -31,7 +31,7 @@ dotnet run --project src/PresupuestoElectrico.WinForms/PresupuestoElectrico.WinF
 ## Version vigente
 
 La fuente de verdad de la version del producto esta en `Directory.Build.props` (`<VersionPrefix>`).
-Los numeros de esquema de BD, formato de proyecto y motor se definen en `ProductVersionInfo.cs`.
+Los numeros de esquema de BD, formato de proyecto y motor se definen en `Directory.Build.props` (via `AssemblyMetadata`) y se leen en `ProductVersionInfo.cs`.
 
 | Componente | Version |
 |---|---|

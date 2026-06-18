@@ -8,7 +8,7 @@ namespace PresupuestoElectrico;
 
 public static class SQLiteSchemaMigrator
 {
-    public const int LatestSchemaVersion = ProductVersionInfo.DatabaseSchemaVersion;
+    public static int LatestSchemaVersion => ProductVersionInfo.DatabaseSchemaVersion;
 
     private sealed record MigrationStep(int Version, string Name, Action<SqliteConnection, SqliteTransaction> Up);
 
