@@ -58,7 +58,7 @@ public sealed partial class MainForm
     {
         try
         {
-            BuildCustomTitleBar();
+            UpdateCustomTitleBarState();
             BuildPageHeader();
             BuildSidebar();
             status.Text = $"Listo · Proyecto {ProjectTitle()} · Moneda {ProjectCurrencyLabel()}";
@@ -76,7 +76,7 @@ public sealed partial class MainForm
         string target = Itemizado.Count > 0 ? "Cubicacion" : "Dashboard";
         navigationPresenter.NavigateTo(target);
         ClearWorkspaceControls();
-        BuildCustomTitleBar();
+        UpdateCustomTitleBarState();
         BuildPageHeader();
         BuildSidebar();
         if (target == "Cubicacion")

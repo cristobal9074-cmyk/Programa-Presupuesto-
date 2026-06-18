@@ -20,148 +20,22 @@ public sealed partial class MainForm
         DisposeRootControls();
 
         var shell = new ShellLayoutBuilder().Build(SidebarWidth());
-        appTitleBar = shell.TitleBar;
         main = shell.Main;
         sidebar = shell.Sidebar;
+
+        appTitleBar = new AppTitleBar();
+        appTitleBar.LogoControl = BuildCorporateTitleBarLogoControl();
+        appTitleBar.CloseClicked += (_, _) => Close();
+        appTitleBar.MinimizeClicked += (_, _) => WindowState = FormWindowState.Minimized;
+        appTitleBar.MaximizeRestoreClicked += (_, _) => ToggleCustomWindowState();
+        appTitleBar.NotificationsClicked += (_, _) => ShowNotificationsFlyout();
 
         Controls.Add(shell.Body);
         Controls.Add(appTitleBar);
 
-        BuildCustomTitleBar();
+        UpdateCustomTitleBarState();
         BuildSidebar();
         BuildMain();
-    }
-
-    private void BuildCustomTitleBar()
-    {
-        appTitleBar.SuspendLayout();
-        appTitleBar.Controls.Clear();
-        appTitleBar.BackColor = AppTheme.SidebarDark;
-        appTitleBar.Height = AppTheme.Metrics.TitleBarHeight;
-
-        var controls = new Panel
-        {
-            Dock = DockStyle.Right,
-            Width = 226,
-            BackColor = AppTheme.SidebarDark
-        };
-
-        lblTitleBarAlerts = TitleBarButton("Alertas", "Centro de notificaciones");
-        lblTitleBarAlerts.Width = 76;
-        lblTitleBarAlerts.Click += (_, _) => ShowNotificationsFlyout();
-        SetContextualToolTip(lblTitleBarAlerts, "Centro de notificaciones: alertas, autoguardados y eventos del workflow.");
-
-        var btnClose = TitleBarButton("\uE8BB", "Cerrar");
-        btnClose.MouseEnter += (_, _) => btnClose.BackColor = Color.FromArgb(232, 17, 35);
-        btnClose.MouseLeave += (_, _) => btnClose.BackColor = AppTheme.SidebarDark;
-        btnClose.Click += (_, _) => Close();
-
-        lblTitleBarMaximize = TitleBarButton(WindowState == FormWindowState.Maximized ? "\uE923" : "\uE922", "Maximizar / restaurar");
-        lblTitleBarMaximize.Click += (_, _) => ToggleCustomWindowState();
-
-        var btnMinimize = TitleBarButton("\uE921", "Minimizar");
-        btnMinimize.Click += (_, _) => WindowState = FormWindowState.Minimized;
-
-        controls.Controls.Add(btnClose);
-        controls.Controls.Add(lblTitleBarMaximize);
-        controls.Controls.Add(btnMinimize);
-        controls.Controls.Add(lblTitleBarAlerts);
-
-        var titleArea = new Panel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.SidebarDark
-        };
-
-        var logo = BuildCorporateTitleBarLogoControl();
-
-        var appName = new Label
-        {
-            Dock = DockStyle.Left,
-            Width = 232,
-            Text = "Presupuesto Eléctrico PRO",
-            ForeColor = Color.White,
-            Font = AppTheme.Fonts.Subtitle(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleLeft,
-            BackColor = AppTheme.SidebarDark
-        };
-
-        lblTitleBarProject = new Label
-        {
-            Dock = DockStyle.Fill,
-            Text = "",
-            ForeColor = AppTheme.SidebarText,
-            Font = AppTheme.Fonts.BodySmall(FontStyle.Regular),
-            TextAlign = ContentAlignment.MiddleLeft,
-            BackColor = AppTheme.SidebarDark,
-            Padding = AppTheme.Pad(10, 0, 0, 0)
-        };
-
-        titleArea.Controls.Add(lblTitleBarProject);
-        titleArea.Controls.Add(appName);
-        titleArea.Controls.Add(logo);
-
-        AttachTitleBarDrag(appTitleBar);
-        AttachTitleBarDrag(titleArea);
-        AttachTitleBarDrag(logo);
-        AttachTitleBarDrag(appName);
-        AttachTitleBarDrag(lblTitleBarProject);
-
-        appTitleBar.Controls.Add(titleArea);
-        appTitleBar.Controls.Add(controls);
-        appTitleBar.Paint += (_, e) =>
-        {
-            using var pen = new Pen(Color.FromArgb(40, AppTheme.SidebarAccent));
-            e.Graphics.DrawLine(pen, 0, appTitleBar.Height - 1, appTitleBar.Width, appTitleBar.Height - 1);
-        };
-
-        appTitleBar.ResumeLayout(true);
-        UpdateCustomTitleBarState();
-    }
-
-    private Label TitleBarButton(string glyph, string accessibleName)
-    {
-        var btn = new Label
-        {
-            Dock = DockStyle.Right,
-            Width = 48,
-            Text = glyph,
-            ForeColor = Color.White,
-            Font = glyph.Length > 2 ? AppTheme.Fonts.Table(FontStyle.Bold) : AppTheme.Fonts.Icon(10.5F, FontStyle.Regular),
-            TextAlign = ContentAlignment.MiddleCenter,
-            BackColor = AppTheme.SidebarDark,
-            Cursor = Cursors.Hand,
-            AccessibleName = accessibleName
-        };
-
-        btn.MouseEnter += (_, _) =>
-        {
-            if (accessibleName != "Cerrar")
-                btn.BackColor = AppTheme.SidebarHover;
-        };
-        btn.MouseLeave += (_, _) =>
-        {
-            if (accessibleName != "Cerrar")
-                btn.BackColor = AppTheme.SidebarDark;
-        };
-
-        return btn;
-    }
-
-    private void AttachTitleBarDrag(Control control)
-    {
-        control.MouseDown += (_, e) =>
-        {
-            if (e.Button != MouseButtons.Left || appTitleBar == null || !appTitleBar.Visible) return;
-            ReleaseCapture();
-            SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, IntPtr.Zero);
-        };
-
-        control.MouseDoubleClick += (_, e) =>
-        {
-            if (e.Button == MouseButtons.Left)
-                ToggleCustomWindowState();
-        };
     }
 
     private void ToggleCustomWindowState()
@@ -197,24 +71,14 @@ public sealed partial class MainForm
 
     private void UpdateCustomTitleBarState()
     {
-        // Hist.: si algún host devuelve la barra nativa de Windows, la barra custom
-        // deja de ocupar espacio. La app usa el borde nativo de Windows para evitar
-        // reimplementar maximizado, DPI y accesibilidad de la ventana.
-        // se mantiene una titlebar compacta de 34px.
         if (appTitleBar != null && !appTitleBar.IsDisposed)
         {
             bool useCustomChrome = FormBorderStyle == FormBorderStyle.None;
-            appTitleBar.Visible = useCustomChrome;
-            appTitleBar.Height = useCustomChrome ? AppTheme.Metrics.TitleBarHeight : 0;
-        }
+            appTitleBar.UpdateChromeVisibility(useCustomChrome, useCustomChrome ? AppTheme.Metrics.TitleBarHeight : 0);
+            appTitleBar.UpdateWindowState(WindowState == FormWindowState.Maximized);
 
-        if (lblTitleBarMaximize != null)
-            lblTitleBarMaximize.Text = WindowState == FormWindowState.Maximized ? "\uE923" : "\uE922";
-
-        if (lblTitleBarProject != null)
-        {
             string client = string.IsNullOrWhiteSpace(currentClientName) ? "Cliente sin nombre" : currentClientName.Trim();
-            lblTitleBarProject.Text = $"{ProjectTitle()}  |  {client}  |  Moneda {ProjectCurrencyLabel()}";
+            appTitleBar.ProjectText = $"{ProjectTitle()}  |  {client}  |  Moneda {ProjectCurrencyLabel()}";
         }
 
         UpdateSidebarProjectCard();
@@ -996,241 +860,11 @@ public sealed partial class MainForm
 
     private Panel BuildModernStatusBar()
     {
-        var bar = new SmoothPanel
-        {
-            Dock = DockStyle.Bottom,
-            // Hist.: altura oficial de barra de estado. La de 32px recortaba los pills
-            // (conexión, versión, autoguardado) en pantallas con escalado (125%+).
-            Height = AppTheme.Metrics.StatusBarHeight,
-            MinimumSize = new Size(0, AppTheme.Metrics.StatusBarHeight),
-            BackColor = AppTheme.Panel,
-            Padding = AppTheme.Pad(12, 3, 12, 3)
-        };
-        bar.Paint += (_, e) =>
-        {
-            e.Graphics.Clear(AppTheme.Panel);
-            using var pen = new Pen(AppTheme.Border);
-            e.Graphics.DrawLine(pen, 0, 0, bar.Width, 0);
-        };
+        modernStatusBar = new AppStatusBar();
+        modernStatusBar.AlertsClicked += (_, _) => ShowAlertsPanel();
+        modernStatusBar.BudgetStatusClicked += (_, _) => ShowBudgetStatusMenu(modernStatusBar);
 
-        var layout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 5,
-            RowCount = 1,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0)
-        };
-
-        // Hist.: columnas responsivas, sin anchos absolutos que corten el presupuesto
-        // en ventanas pequeñas.
-        ShellLayoutPolicy.ConfigureStatusBarColumns(layout);
-
-        // Hist.: la única fila debe LLENAR la altura de la barra. Sin RowStyle quedaba en
-        // AutoSize y crecía hasta la altura preferida del pill más alto, desbordando la barra
-        // (las pastillas quedaban recortadas por abajo).
-        layout.RowStyles.Clear();
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-
-        var statusCapsule = new SmoothPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(0, 0, AppTheme.SpaceSM, 0),
-            Padding = AppTheme.Pad(AppTheme.SpaceSM, 0, AppTheme.SpaceMD, 0)
-        };
-        statusCapsule.Paint += (_, e) => DrawStatusCapsule(statusCapsule, e.Graphics, AppTheme.Panel, AppTheme.Border);
-
-        var statusLayout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0)
-        };
-        statusLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        statusLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-
-        lblStatusDot = new Label
-        {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            MinimumSize = new Size(18, 0),
-            Text = "",
-            ForeColor = AppTheme.Green,
-            Font = AppTheme.Fonts.Body(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleCenter,
-            BackColor = AppTheme.Panel
-        };
-
-        status = new Label
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Panel,
-            ForeColor = AppTheme.TextDark,
-            Font = AppTheme.Fonts.Table(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleLeft,
-            AutoEllipsis = true,
-            Text = "Listo"
-        };
-        statusLayout.Controls.Add(lblStatusDot, 0, 0);
-        statusLayout.Controls.Add(status, 1, 0);
-        statusCapsule.Controls.Add(statusLayout);
-
-        var budgetCapsule = new SmoothPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(3, 0, 6, 0),
-            Padding = AppTheme.Pad(AppTheme.SpaceSM, 0, AppTheme.SpaceSM, 0)
-        };
-        budgetCapsule.Paint += (_, e) => DrawStatusCapsule(budgetCapsule, e.Graphics, AppTheme.Panel, AppTheme.Border);
-
-        var budgetLayout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0)
-        };
-        budgetLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        budgetLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-
-        pillBudgetStatus = new StatusPill
-        {
-            Dock = DockStyle.Fill,
-            MinimumSize = new Size(96, 0),
-            Margin = AppTheme.Pad(0, 1, AppTheme.SpaceSM, 1),
-            BackColor = AppTheme.Panel
-        };
-        pillBudgetStatus.SetStatus(currentBudgetStatus);
-        pillBudgetStatus.Click += (_, _) => ShowBudgetStatusMenu(pillBudgetStatus);
-
-        lblStatusBudget = new Label
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Panel,
-            ForeColor = AppTheme.Muted,
-            Font = AppTheme.Fonts.Table(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleLeft,
-            AutoEllipsis = true,
-            Text = "Total 0,000 UF · guardado"
-        };
-        budgetLayout.Controls.Add(pillBudgetStatus, 0, 0);
-        budgetLayout.Controls.Add(lblStatusBudget, 1, 0);
-        budgetCapsule.Controls.Add(budgetLayout);
-
-        var notificationCapsule = new SmoothPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(3, 0, 6, 0),
-            Padding = AppTheme.Pad(AppTheme.SpaceSM, 0, AppTheme.SpaceSM, 0)
-        };
-        notificationCapsule.Paint += (_, e) => DrawStatusCapsule(notificationCapsule, e.Graphics, AppTheme.Panel, AppTheme.Blue);
-
-        var notificationLayout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0)
-        };
-        notificationLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        notificationLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-
-        var bell = new Label
-        {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            MinimumSize = new Size(24, 0),
-            Text = "",
-            Font = AppTheme.Fonts.Table(FontStyle.Bold),
-            ForeColor = AppTheme.Blue,
-            BackColor = AppTheme.Panel,
-            TextAlign = ContentAlignment.MiddleCenter
-        };
-
-        btnStatusAlerts = new Button
-        {
-            Dock = DockStyle.Fill,
-            FlatStyle = FlatStyle.Flat,
-            Text = "Alertas 0",
-            BackColor = AppTheme.Panel,
-            ForeColor = AppTheme.Blue,
-            Font = AppTheme.Fonts.Table(FontStyle.Bold),
-            Cursor = Cursors.Hand,
-            Margin = AppTheme.Pad(0, 0, 0, 0),
-            TextAlign = ContentAlignment.MiddleLeft
-        };
-        btnStatusAlerts.FlatAppearance.BorderSize = 0;
-        btnStatusAlerts.FlatAppearance.MouseOverBackColor = AppTheme.LightBlue;
-        btnStatusAlerts.Click += (_, _) => ShowAlertsPanel();
-        notificationLayout.Controls.Add(bell, 0, 0);
-        notificationLayout.Controls.Add(btnStatusAlerts, 1, 0);
-        notificationCapsule.Controls.Add(notificationLayout);
-
-        var systemCapsule = new SmoothPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Panel,
-            MinimumSize = new Size(148, 0),
-            Margin = AppTheme.Pad(3, 0, 0, 0),
-            Padding = AppTheme.Pad(AppTheme.SpaceSM, 0, AppTheme.SpaceMD, 0)
-        };
-        systemCapsule.Paint += (_, e) => DrawStatusCapsule(systemCapsule, e.Graphics, AppTheme.Panel, AppTheme.Border);
-
-        var systemLayout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0)
-        };
-        systemLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-        systemLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-
-        lblStatusConnectivity = new Label
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Panel,
-            ForeColor = AppTheme.Muted,
-            Font = AppTheme.Fonts.Micro(FontStyle.Bold),
-            TextAlign = ContentAlignment.BottomRight,
-            AutoEllipsis = true,
-            Text = GetConnectivityStatusLabel()
-        };
-
-        lblStatusVersion = new Label
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Panel,
-            ForeColor = AppTheme.Muted,
-            Font = AppTheme.Fonts.Micro(),
-            TextAlign = ContentAlignment.TopRight,
-            AutoEllipsis = true,
-            Text = GetProductVersionLabel()
-        };
-        systemLayout.Controls.Add(lblStatusConnectivity, 0, 0);
-        systemLayout.Controls.Add(lblStatusVersion, 0, 1);
-        systemCapsule.Controls.Add(systemLayout);
-
-        layout.Controls.Add(statusCapsule, 0, 0);
-        layout.Controls.Add(budgetCapsule, 1, 0);
-        layout.Controls.Add(notificationCapsule, 2, 0);
-        layout.Controls.Add(systemCapsule, 3, 0);
-
-        bar.Controls.Add(layout);
-        return bar;
+        return modernStatusBar;
     }
 
     private void DrawStatusCapsule(Control c, Graphics g, Color fill, Color border)
@@ -1250,15 +884,11 @@ public sealed partial class MainForm
     {
         try
         {
-            if (lblStatusConnectivity != null && !lblStatusConnectivity.IsDisposed)
+            if (modernStatusBar != null)
             {
-                string text = GetConnectivityStatusLabel();
-                lblStatusConnectivity.Text = text;
-                lblStatusConnectivity.ForeColor = text.StartsWith("Red conectada", StringComparison.OrdinalIgnoreCase) ? AppTheme.Green : AppTheme.Orange;
+                modernStatusBar.UpdateConnectivity(GetConnectivityStatusLabel(), AppTheme.Green);
+                modernStatusBar.UpdateVersion(GetProductVersionLabel());
             }
-
-            if (lblStatusVersion != null && !lblStatusVersion.IsDisposed)
-                lblStatusVersion.Text = GetProductVersionLabel();
         }
         catch
         {
@@ -1269,16 +899,18 @@ public sealed partial class MainForm
     {
         try
         {
-            if (status != null && !status.IsDisposed)
+            if (modernStatusBar != null)
             {
                 string project = ProjectTitle();
-                status.Text = string.IsNullOrWhiteSpace(detail)
+                modernStatusBar.UpdateStatusText(string.IsNullOrWhiteSpace(detail)
                     ? $"{state} · {project}"
-                    : $"{state} · {detail} · {project}";
-            }
+                    : $"{state} · {detail} · {project}");
 
-            if (lblStatusDot != null && !lblStatusDot.IsDisposed)
-                lblStatusDot.ForeColor = dotColor ?? AppTheme.Green;
+                if (dotColor.HasValue)
+                    modernStatusBar.UpdateStatusColor(dotColor.Value);
+                else
+                    modernStatusBar.UpdateStatusColor(AppTheme.Green);
+            }
 
             UpdateBudgetStatusBar();
             UpdateAutoSaveStatusBar();
@@ -1295,11 +927,11 @@ public sealed partial class MainForm
     {
         try
         {
-            if (lblStatusAutosave == null || lblStatusAutosave.IsDisposed) return;
+            if (modernStatusBar == null) return;
 
             if (hasUnsavedChanges)
             {
-                lblStatusAutosave.SetState(
+                modernStatusBar.UpdateAutoSaveStatus(
                     "Sin guardar",
                     Color.FromArgb(255, 248, 225),
                     AppTheme.Orange,
@@ -1313,7 +945,7 @@ public sealed partial class MainForm
 
             if (bestSaved == DateTime.MinValue)
             {
-                lblStatusAutosave.SetState(
+                modernStatusBar.UpdateAutoSaveStatus(
                     "Preparado",
                     Color.FromArgb(241, 245, 249),
                     Color.FromArgb(160, 174, 192),
@@ -1321,7 +953,7 @@ public sealed partial class MainForm
             }
             else
             {
-                lblStatusAutosave.SetState(
+                modernStatusBar.UpdateAutoSaveStatus(
                     $"Guardado hace {FormatSavedAgo(bestSaved)}",
                     Color.FromArgb(230, 247, 237),
                     AppTheme.Green,
@@ -1424,17 +1056,13 @@ public sealed partial class MainForm
     {
         try
         {
-            if (pillBudgetStatus != null && !pillBudgetStatus.IsDisposed)
-                pillBudgetStatus.SetStatus(currentBudgetStatus);
-
-            if (lblStatusBudget == null || lblStatusBudget.IsDisposed) return;
-
-            string savedState = hasUnsavedChanges ? "sin guardar" : "guardado";
-            var totals = GetProjectTotals();
-            lblStatusBudget.Text = $"Total {totals.Total:N3} UF · {savedState}";
-
-            if (lblStatusDot != null && !lblStatusDot.IsDisposed)
-                lblStatusDot.ForeColor = hasUnsavedChanges ? AppTheme.Orange : AppTheme.Green;
+            if (modernStatusBar != null)
+            {
+                modernStatusBar.UpdateBudgetStatus(currentBudgetStatus);
+                string savedState = hasUnsavedChanges ? "sin guardar" : "guardado";
+                var totals = GetProjectTotals();
+                modernStatusBar.UpdateBudgetLabel($"Total {totals.Total:N3} UF · {savedState}");
+            }
 
             UpdateAutoSaveStatusBar();
         }

@@ -109,7 +109,7 @@ public sealed partial class MainForm
         EnsureProjectWorkspaceShell();
         navigationPresenter.NavigateTo("Dashboard");
         ClearWorkspaceControls();
-        BuildCustomTitleBar();
+        UpdateCustomTitleBarState();
         BuildPageHeader();
         BuildSidebar();
         pageRenderers.RenderOrDefault(NavigationPage.Dashboard);
@@ -173,7 +173,7 @@ public sealed partial class MainForm
         EnsureProjectWorkspaceShell();
         navigationPresenter.NavigateTo("Dashboard");
         ClearWorkspaceControls();
-        BuildCustomTitleBar();
+        UpdateCustomTitleBarState();
         BuildPageHeader();
         BuildSidebar();
         pageRenderers.RenderOrDefault(NavigationPage.Dashboard);

@@ -28,10 +28,7 @@ public sealed partial class MainForm : Form
     private Panel header = new();
     private Panel toolbar = new();
     private Panel workspace = new();
-    private Panel appTitleBar = new();
-    private Label? lblTitleBarProject = null;
-    private Label? lblTitleBarMaximize = null;
-    private Label? lblTitleBarAlerts = null;
+    private AppTitleBar appTitleBar = null!;
     private FlowLayoutPanel? headerBreadcrumbFlow = null;
     private readonly Dictionary<string, SidebarNavButton> navButtons = new();
     private readonly Dictionary<string, Control> topNavTabs = new(StringComparer.OrdinalIgnoreCase);

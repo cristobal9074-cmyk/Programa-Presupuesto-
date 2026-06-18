@@ -351,12 +351,8 @@ public sealed partial class MainForm
                 btnStatusAlerts.ForeColor = count == 0 ? AppTheme.Green : AppTheme.Red;
             }
 
-            if (lblTitleBarAlerts != null && !lblTitleBarAlerts.IsDisposed)
-            {
-                lblTitleBarAlerts.Text = count == 0 ? "Alertas" : $"Alertas {text}";
-                lblTitleBarAlerts.ForeColor = count == 0 ? AppTheme.SidebarText : Color.White;
-                lblTitleBarAlerts.BackColor = count == 0 ? AppTheme.SidebarDark : AppTheme.SidebarHover;
-            }
+            if (appTitleBar != null && !appTitleBar.IsDisposed)
+                appTitleBar.UpdateAlertsBadge(count);
 
             UpdateNavTabSyncBadges();
         }

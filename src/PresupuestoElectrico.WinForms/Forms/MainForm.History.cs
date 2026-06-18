@@ -142,7 +142,7 @@ public sealed partial class MainForm
         {
             EnsureProjectWorkspaceShell();
             ClearWorkspaceControls();
-            BuildCustomTitleBar();
+            UpdateCustomTitleBarState();
             BuildPageHeader();
             BuildSidebar();
 
