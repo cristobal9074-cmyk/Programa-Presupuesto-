@@ -338,12 +338,7 @@ public sealed partial class MainForm
             int count = GetCachedActiveAlertCount();
             string text = count > 99 ? "99+" : count.ToString("N0");
 
-            if (lblSidebarAlertBadge != null && !lblSidebarAlertBadge.IsDisposed)
-            {
-                lblSidebarAlertBadge.Visible = count > 0;
-                lblSidebarAlertBadge.Text = text;
-                lblSidebarAlertBadge.BackColor = count > 0 ? AppTheme.Red : AppTheme.Green;
-            }
+            appNavigationBar?.UpdateAlertBadge(count, text);
 
             if (btnStatusAlerts != null && !btnStatusAlerts.IsDisposed)
             {
@@ -363,7 +358,7 @@ public sealed partial class MainForm
 
     private void UpdateNavTabSyncBadges()
     {
-        if (topNavBadgeDots.Count == 0) return;
+        if (appNavigationBar == null) return;
 
         // Cubicación: ítems del itemizado sin ninguna cantidad en ninguna zona
         bool cubicacionPendiente = false;
@@ -398,11 +393,7 @@ public sealed partial class MainForm
 
     private void SetNavTabBadge(string page, bool visible, System.Drawing.Color color)
     {
-        if (!topNavBadgeDots.TryGetValue(page, out var dot) || dot.IsDisposed) return;
-        dot.Visible = visible;
-        dot.BackColor = color;
-        if (topNavTabs.TryGetValue(page, out var tab) && !tab.IsDisposed)
-            tab.Invalidate();
+        appNavigationBar?.SetTabBadge(page, visible, color);
     }
 
     private void ShowAlertsPanel()

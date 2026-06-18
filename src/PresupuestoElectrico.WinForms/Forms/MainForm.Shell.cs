@@ -89,15 +89,13 @@ public sealed partial class MainForm
         sidebar.SuspendLayout();
         sidebar.Controls.Clear();
         navButtons.Clear();
-        topNavTabs.Clear();
-        topNavBadgeDots.Clear();
         navGroups.Clear();
         sidebar.BackColor = AppTheme.SidebarDark;
         InstallConnectivityStatusUpdates();
 
         if (sidebar.Dock == DockStyle.Top)
         {
-            BuildTopNavigationBar();
+            BuildNavigationBar();
             ApplySidebarCompactMode();
             UpdateSidebarSelection();
             UpdateAlertIndicators();
@@ -107,191 +105,67 @@ public sealed partial class MainForm
 
     }
 
-    private void BuildTopNavigationBar()
+    private void BuildNavigationBar()
     {
         sidebar.BackColor = AppTheme.Panel;
         sidebar.Height = 174;
         sidebarProjectCard = null;
         lblSidebarFooter = null;
 
-        var root = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 3,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0)
-        };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        sidebar.Controls.Add(root);
+        appNavigationBar = new AppNavigationBar();
+        appNavigationBar.NavigationRequested   += (_, page) => Navigate(page);
+        appNavigationBar.SaveRequested         += (_, _) => SaveProjectWithDialog(false);
+        appNavigationBar.NewProjectRequested   += (_, _) => StartNewProjectWizardFromCenter();
+        appNavigationBar.OpenProjectRequested  += (_, _) => LoadProjectWithDialog();
+        appNavigationBar.RecentProjectsRequested += (_, _) => ShowProjectSwitcherFlyout();
+        appNavigationBar.ExportRequested       += (_, _) => Navigate("Exportar");
+        appNavigationBar.RecalculateRequested  += (_, _) => RecalculateBudgetNow();
+        appNavigationBar.SearchRequested       += (_, _) => ShowGlobalCommandPalette();
+        appNavigationBar.SettingsRequested     += (_, _) => Navigate("Preferencias");
+        appNavigationBar.UndoRequested         += (_, _) => UndoLastAction();
+        appNavigationBar.RedoRequested         += (_, _) => RedoLastAction();
+        appNavigationBar.AlertsClicked         += (_, _) => ShowAlertsPanel();
+        appNavigationBar.KpiEditRequested      += HandleNavBarKpiEdit;
+        appNavigationBar.SetWorkflowBar(BuildWorkflowBar());
 
-        var top = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 3,
-            RowCount = 1,
-            BackColor = AppTheme.PanelSoft,
-            Padding = AppTheme.Pad(20, 10, 16, 8),
-            Margin = AppTheme.Pad(0)
-        };
-        top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 296));
-        top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 432));
-        root.Controls.Add(top, 0, 0);
-
-        top.Controls.Add(BuildTopNavigationBrand(), 0, 0);
-        top.Controls.Add(BuildTopProjectStrip(), 1, 0);
-        top.Controls.Add(BuildTopNavigationActions(), 2, 0);
-
-        var tabs = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            AutoScroll = true,
-            BackColor = AppTheme.Panel,
-            Padding = AppTheme.Pad(20, 9, 20, 7),
-            Margin = AppTheme.Pad(0)
-        };
-        tabs.Paint += (_, e) =>
-        {
-            using var pen = new Pen(AppTheme.Border);
-            e.Graphics.DrawLine(pen, 0, 0, tabs.Width, 0);
-            e.Graphics.DrawLine(pen, 0, tabs.Height - 1, tabs.Width, tabs.Height - 1);
-        };
-
-        AddTopNavigationTab(tabs, "Proyecto",   "", "Proyecto",      116);
-        AddTopNavigationTab(tabs, "Itemizado",  "", "Itemizado",     126);
-        AddTopNavigationTab(tabs, "Cubicación", "", "Cubicacion",    144);
-        AddTopNavigationTab(tabs, "Precios",    "", "Buscador",      112);
-        AddTopNavigationTab(tabs, "Revisión",   "", "RevisionFinal", 116);
-        AddTopNavigationTab(tabs, "Exportar",   "", "Exportar",      116);
-        root.Controls.Add(tabs, 0, 1);
-
-        root.Controls.Add(BuildWorkflowBar(), 0, 2);
+        UpdateNavBarData();
+        sidebar.Controls.Add(appNavigationBar);
     }
 
-    private Control BuildTopNavigationBrand()
+    private void HandleNavBarKpiEdit(object? sender, AppNavKpiEditArgs args)
     {
-        var brand = new Panel
+        switch (args.Field)
         {
-            Dock = DockStyle.Fill,
-            BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(0)
-        };
-
-        var logoBox = new Panel
-        {
-            Dock = DockStyle.Left,
-            Width = 50,
-            BackColor = Color.Transparent
-        };
-        logoBox.Paint += (_, e) =>
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            var rect = new Rectangle(0, 3, 40, 40);
-            using var path = AppTheme.RoundedRect(rect, 13);
-            using var brush = new LinearGradientBrush(rect, Color.FromArgb(15, 111, 214), Color.FromArgb(11, 36, 66), 135F);
-            e.Graphics.FillPath(brush, path);
-            TextRenderer.DrawText(e.Graphics, "PE", AppTheme.Fonts.Body(FontStyle.Bold), rect, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-        };
-
-        var title = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(0)
-        };
-        title.RowStyles.Add(new RowStyle(SizeType.Absolute, 25));
-        title.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        title.Controls.Add(new Label
-        {
-            Dock = DockStyle.Fill,
-            Text = "Presupuesto Eléctrico PRO",
-            ForeColor = Color.FromArgb(15, 23, 42),
-            Font = AppTheme.Fonts.Subtitle(FontStyle.Bold),
-            TextAlign = ContentAlignment.BottomLeft,
-            AutoEllipsis = true,
-            UseMnemonic = false
-        }, 0, 0);
-        title.Controls.Add(new Label
-        {
-            Dock = DockStyle.Fill,
-            Text = "Software profesional de presupuestos",
-            ForeColor = Color.FromArgb(100, 116, 139),
-            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-            TextAlign = ContentAlignment.TopLeft,
-            AutoEllipsis = true,
-            UseMnemonic = false
-        }, 0, 1);
-
-        brand.Controls.Add(title);
-        brand.Controls.Add(logoBox);
-        return brand;
+            case "Estado":
+                ShowBudgetStatusMenu(args.Anchor);
+                break;
+            case "ValorUf":
+                InlineEditDecimal(args.Anchor, args.Title, valorUfClp, v => valorUfClp = v);
+                break;
+            case "GG":
+                InlineEditDecimal(args.Anchor, args.Title, gastosGeneralesPct, v => gastosGeneralesPct = v);
+                break;
+            case "Utilidad":
+                InlineEditDecimal(args.Anchor, args.Title, utilidadPct, v => utilidadPct = v);
+                break;
+        }
     }
 
-    private Control BuildTopProjectStrip()
+    private void UpdateNavBarData()
     {
-        var strip = new SmoothPanel
+        if (appNavigationBar == null) return;
+        try
         {
-            Dock = DockStyle.Fill,
-            BackColor = Color.FromArgb(248, 251, 255),
-            Padding = AppTheme.Pad(8, 4, 8, 4),
-            Margin = AppTheme.Pad(4, 0, 10, 0)
-        };
-        strip.Paint += (_, e) =>
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            var rect = new Rectangle(0, 0, strip.Width - 1, strip.Height - 1);
-            using var path = AppTheme.RoundedRect(rect, 14);
-            using var fill = new SolidBrush(strip.BackColor);
-            using var border = new Pen(Color.FromArgb(216, 226, 239));
-            e.Graphics.FillPath(fill, path);
-            e.Graphics.DrawPath(border, path);
-        };
-
-        var flow = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            AutoScroll = true,
-            BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0)
-        };
-
-        // KPIs en vivo (solo lectura).
-        CostBreakdown? cost = null;
-        try { cost = GetCachedBudgetCostBreakdown(); } catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[PE] Shell: cálculo de KPIs de cabecera: {ex.Message}"); }
-        string Uf(decimal v) => v.ToString("#,0", CultureInfo.CurrentCulture) + " UF";
-        flow.Controls.Add(TopChip("Total venta", cost != null ? Uf(cost.TotalVentaUf) : "—", AppTheme.Blue, null));
-        flow.Controls.Add(TopChip("Costo directo", cost != null ? Uf(cost.CostoDirectoUf) : "—", Color.FromArgb(30, 41, 59), null));
-        flow.Controls.Add(TopChip("Margen", cost != null ? cost.MargenRealPct.ToString("0.#", CultureInfo.CurrentCulture) + "%" : "—", AppTheme.Green, null));
-
-        flow.Controls.Add(TopStripDivider());
-
-        // Parámetros editables inline (clic en el dato).
-        flow.Controls.Add(TopChip("Estado", currentBudgetStatus, AppTheme.Green, c => ShowBudgetStatusMenu(c)));
-        flow.Controls.Add(TopChip("Valor UF", valorUfClp > 0 ? valorUfClp.ToString("#,0", CultureInfo.CurrentCulture) : "Configurar", Color.FromArgb(30, 41, 59),
-            c => InlineEditDecimal(c, "Valor UF (CLP)", valorUfClp, v => valorUfClp = v)));
-        flow.Controls.Add(TopChip("GG %", gastosGeneralesPct.ToString("0.#", CultureInfo.CurrentCulture) + "%", Color.FromArgb(30, 41, 59),
-            c => InlineEditDecimal(c, "Gastos generales %", gastosGeneralesPct, v => gastosGeneralesPct = v)));
-        flow.Controls.Add(TopChip("Utilidad %", utilidadPct.ToString("0.#", CultureInfo.CurrentCulture) + "%", Color.FromArgb(30, 41, 59),
-            c => InlineEditDecimal(c, "Utilidad %", utilidadPct, v => utilidadPct = v)));
-
-        flow.Controls.Add(TopStripDivider());
-
-        // Estado informativo de versión. La gestión avanzada queda en funciones experimentales.
-        flow.Controls.Add(TopChip("Versión", ActiveVersionLabel(), AppTheme.Navy, null));
-
-        strip.Controls.Add(flow);
-        return strip;
+            var cost = GetCachedBudgetCostBreakdown();
+            appNavigationBar.UpdateKpis(cost.TotalVentaUf, cost.CostoDirectoUf, cost.MargenRealPct);
+        }
+        catch { appNavigationBar.UpdateKpis(0, 0, 0); }
+        appNavigationBar.UpdateProjectParams(
+            currentBudgetStatus,
+            valorUfClp,
+            gastosGeneralesPct,
+            utilidadPct,
+            ActiveVersionLabel());
     }
 
     private string ActiveVersionLabel()
@@ -303,60 +177,6 @@ public sealed partial class MainForm
             return BudgetVersions.Count > 0 ? "Base" : "Única";
         }
         catch { return "Única"; }
-    }
-
-    // Chip de la barra superior: etiqueta arriba, valor abajo. Si onClick != null es editable.
-    private Control TopChip(string label, string value, Color valueColor, Action<Control>? onClick)
-    {
-        var labelFont = AppTheme.Fonts.Micro(FontStyle.Bold);
-        var valueFont = AppTheme.Fonts.Caption(FontStyle.Bold);
-        bool clickable = onClick != null;
-        int textW = Math.Max(TextRenderer.MeasureText(label, labelFont).Width, TextRenderer.MeasureText(value, valueFont).Width);
-        int w = Math.Max(58, textW + (clickable ? 26 : 16));
-        bool hover = false;
-
-        var chip = new SmoothPanel
-        {
-            Width = w,
-            Height = 44,
-            BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(0, 1, 5, 1),
-            Cursor = clickable ? Cursors.Hand : Cursors.Default
-        };
-        chip.Paint += (_, e) =>
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            var rect = new Rectangle(0, 0, chip.Width - 1, chip.Height - 1);
-            using var path = AppTheme.RoundedRect(rect, 9);
-            Color bg = !clickable ? Color.FromArgb(243, 247, 252) : (hover ? AppTheme.InfoSoft : Color.White);
-            using var fill = new SolidBrush(bg);
-            using var border = new Pen(clickable ? Color.FromArgb(206, 219, 236) : Color.FromArgb(224, 232, 243));
-            e.Graphics.FillPath(fill, path);
-            e.Graphics.DrawPath(border, path);
-            TextRenderer.DrawText(e.Graphics, label, labelFont, new Rectangle(8, 5, chip.Width - 14, 13), Color.FromArgb(110, 124, 145), TextFormatFlags.Left);
-            TextRenderer.DrawText(e.Graphics, value, valueFont, new Rectangle(8, 20, chip.Width - (clickable ? 22 : 14), 18), valueColor, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
-            if (clickable)
-                TextRenderer.DrawText(e.Graphics, "", AppTheme.Fonts.Icon(7F, FontStyle.Regular), new Rectangle(chip.Width - 16, 0, 13, chip.Height), Color.FromArgb(150, 162, 180), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-        };
-        if (clickable)
-        {
-            chip.Click += (_, _) => onClick!(chip);
-            chip.MouseEnter += (_, _) => { hover = true; chip.Invalidate(); };
-            chip.MouseLeave += (_, _) => { hover = false; chip.Invalidate(); };
-        }
-        return chip;
-    }
-
-    private Control TopStripDivider()
-    {
-        var d = new Panel { Width = 9, Height = 44, BackColor = Color.Transparent, Margin = AppTheme.Pad(2, 0, 2, 0) };
-        d.Paint += (_, e) =>
-        {
-            using var pen = new Pen(Color.FromArgb(214, 224, 238));
-            int x = d.Width / 2;
-            e.Graphics.DrawLine(pen, x, 8, x, d.Height - 8);
-        };
-        return d;
     }
 
     // Editor inline de un valor decimal anclado al chip que se hizo clic.
@@ -402,285 +222,6 @@ public sealed partial class MainForm
         RefreshChrome();
         UpdateModernStatusBar("Recalculado", "Presupuesto actualizado");
     }
-
-    private Control TopMetaBlock(string label, string value)
-    {
-        var block = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(0)
-        };
-        block.RowStyles.Add(new RowStyle(SizeType.Absolute, 16));
-        block.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        block.Controls.Add(new Label
-        {
-            Dock = DockStyle.Fill,
-            Text = label,
-            ForeColor = Color.FromArgb(100, 116, 139),
-            Font = AppTheme.Fonts.Micro(FontStyle.Bold),
-            TextAlign = ContentAlignment.BottomLeft,
-            AutoEllipsis = true
-        }, 0, 0);
-        block.Controls.Add(new Label
-        {
-            Dock = DockStyle.Fill,
-            Text = string.IsNullOrWhiteSpace(value) ? "-" : value,
-            ForeColor = string.Equals(label, "Estado", StringComparison.OrdinalIgnoreCase) ? AppTheme.Green : Color.FromArgb(15, 23, 42),
-            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-            TextAlign = ContentAlignment.TopLeft,
-            AutoEllipsis = true
-        }, 0, 1);
-        return block;
-    }
-
-    private Control BuildTopNavigationActions()
-    {
-        var actions = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.RightToLeft,
-            WrapContents = false,
-            BackColor = Color.Transparent,
-            Padding = AppTheme.Pad(0, 3, 0, 0),
-            Margin = AppTheme.Pad(0)
-        };
-
-        lblSidebarAlertBadge = new Label
-        {
-            Width = 42,
-            Height = 34,
-            Text = "0",
-            Visible = false,
-            BackColor = AppTheme.Red,
-            ForeColor = Color.White,
-            Font = AppTheme.Fonts.Table(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleCenter,
-            Cursor = Cursors.Hand,
-            Margin = AppTheme.Pad(6, 0, 0, 0)
-        };
-        lblSidebarAlertBadge.Click += (_, _) => ShowAlertsPanel();
-        SetContextualToolTip(lblSidebarAlertBadge, "Alertas activas del presupuesto. Haz clic para revisar.");
-
-        // Ribbon de comandos (flujo derecha→izquierda: el primero agregado queda más a la derecha).
-        actions.Controls.Add(lblSidebarAlertBadge);
-        actions.Controls.Add(TopRibbonButton("", "Configuración y preferencias", () => Navigate("Preferencias")));
-        actions.Controls.Add(TopRibbonButton("", "Buscar / ir a (Ctrl+K)", ShowGlobalCommandPalette));
-        actions.Controls.Add(TopRibbonSeparator());
-        actions.Controls.Add(TopRibbonButton("", "Exportar (Excel / PDF / Word)", () => Navigate("Exportar")));
-        actions.Controls.Add(TopRibbonButton("", "Recalcular presupuesto", RecalculateBudgetNow));
-        actions.Controls.Add(TopRibbonSeparator());
-        actions.Controls.Add(TopRibbonButton("", "Proyectos recientes", ShowProjectSwitcherFlyout));
-        actions.Controls.Add(TopRibbonButton("", "Abrir proyecto", () => LoadProjectWithDialog()));
-        actions.Controls.Add(TopRibbonButton("", "Nuevo proyecto", () => StartNewProjectWizardFromCenter()));
-        actions.Controls.Add(TopRibbonButton("", "Rehacer (Ctrl+Y)", RedoLastAction));
-        actions.Controls.Add(TopRibbonButton("", "Deshacer (Ctrl+Z)", UndoLastAction));
-        actions.Controls.Add(TopRibbonPrimary("", "Guardar", "Guardar proyecto (Ctrl+S)", () => SaveProjectWithDialog(false)));
-        return actions;
-    }
-
-    // Botón de comando ico-only del ribbon superior.
-    private static string RibbonGlyphFor(string tip)
-    {
-        string t = (tip ?? "").ToLowerInvariant();
-        if (t.StartsWith("config")) return "";       // Settings
-        if (t.StartsWith("buscar")) return "";       // Search
-        if (t.StartsWith("exportar")) return "";     // Export/Share
-        if (t.StartsWith("recalcular")) return "";   // Refresh
-        if (t.StartsWith("proyectos")) return "";   // Recent
-        if (t.StartsWith("abrir")) return "";        // OpenFile
-        if (t.StartsWith("nuevo")) return "";        // Add
-        if (t.StartsWith("rehacer")) return "";      // Redo
-        if (t.StartsWith("deshacer")) return "";     // Undo
-        if (t.StartsWith("guardar")) return "";      // Save
-        return "";
-    }
-
-    private Control TopRibbonButton(string glyph, string tip, Action onClick)
-    {
-        bool hover = false;
-        string g = RibbonGlyphFor(tip);
-        var b = new SmoothPanel
-        {
-            Width = 36,
-            Height = 34,
-            BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(2, 3, 0, 0),
-            Cursor = Cursors.Hand
-        };
-        b.Paint += (_, e) =>
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            var rect = new Rectangle(0, 0, b.Width - 1, b.Height - 1);
-            using var path = AppTheme.RoundedRect(rect, 9);
-            if (hover)
-            {
-                using var f = new SolidBrush(AppTheme.InfoSoft);
-                e.Graphics.FillPath(f, path);
-            }
-            TextRenderer.DrawText(e.Graphics, g, AppTheme.Fonts.Icon(11F, FontStyle.Regular), rect, Color.FromArgb(40, 52, 70), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-        };
-        b.Click += (_, _) => onClick();
-        b.MouseEnter += (_, _) => { hover = true; b.Invalidate(); };
-        b.MouseLeave += (_, _) => { hover = false; b.Invalidate(); };
-        SetContextualToolTip(b, tip);
-        return b;
-    }
-
-    // Botón primario (Guardar) con texto, en navy.
-    private Control TopRibbonPrimary(string glyph, string text, string tip, Action onClick)
-    {
-        bool hover = false;
-        var b = new SmoothPanel
-        {
-            Width = 96,
-            Height = 34,
-            BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(2, 3, 4, 0),
-            Cursor = Cursors.Hand
-        };
-        b.Paint += (_, e) =>
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            var rect = new Rectangle(0, 0, b.Width - 1, b.Height - 1);
-            using var path = AppTheme.RoundedRect(rect, 9);
-            using var f = new SolidBrush(hover ? AppTheme.Blue : AppTheme.Navy);
-            e.Graphics.FillPath(f, path);
-            TextRenderer.DrawText(e.Graphics, RibbonGlyphFor("guardar"), AppTheme.Fonts.Icon(11F, FontStyle.Regular), new Rectangle(10, 0, 18, b.Height), Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            TextRenderer.DrawText(e.Graphics, text, AppTheme.Fonts.Caption(FontStyle.Bold), new Rectangle(30, 0, b.Width - 34, b.Height), Color.White, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
-        };
-        b.Click += (_, _) => onClick();
-        b.MouseEnter += (_, _) => { hover = true; b.Invalidate(); };
-        b.MouseLeave += (_, _) => { hover = false; b.Invalidate(); };
-        SetContextualToolTip(b, tip);
-        return b;
-    }
-
-    private Control TopRibbonSeparator()
-    {
-        var s = new Panel { Width = 9, Height = 34, BackColor = Color.Transparent, Margin = AppTheme.Pad(3, 3, 0, 0) };
-        s.Paint += (_, e) =>
-        {
-            using var pen = new Pen(Color.FromArgb(210, 221, 236));
-            int x = s.Width / 2;
-            e.Graphics.DrawLine(pen, x, 7, x, s.Height - 7);
-        };
-        return s;
-    }
-
-    private void AddTopNavigationTab(FlowLayoutPanel host, string title, string icon, string page, int width)
-    {
-        var tab = new SmoothPanel
-        {
-            Width = width,
-            Height = 38,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(0, 0, 6, 0),
-            Padding = AppTheme.Pad(8, 0, 8, 0),
-            Cursor = Cursors.Hand,
-            Tag = page
-        };
-        tab.Paint += (_, e) => PaintTopNavigationTab(tab, e.Graphics);
-
-        var iconLabel = new Label
-        {
-            Dock = DockStyle.Left,
-            Width = 22,
-            Text = icon,
-            ForeColor = Color.FromArgb(51, 65, 85),
-            Font = AppTheme.Fonts.Icon(12F, FontStyle.Regular),
-            TextAlign = ContentAlignment.MiddleLeft,
-            BackColor = Color.Transparent,
-            Cursor = Cursors.Hand
-        };
-        var titleLabel = new Label
-        {
-            Dock = DockStyle.Fill,
-            Text = title,
-            ForeColor = Color.FromArgb(15, 23, 42),
-            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleLeft,
-            AutoEllipsis = true,
-            BackColor = Color.Transparent,
-            Cursor = Cursors.Hand,
-            UseMnemonic = false
-        };
-        void ClickTab(object? _, EventArgs __) => Navigate(page);
-        tab.Click += ClickTab;
-        iconLabel.Click += ClickTab;
-        titleLabel.Click += ClickTab;
-        tab.MouseEnter += (_, _) =>
-        {
-            if (!IsTopNavigationTabActive(tab))
-            {
-                tab.BackColor = AppTheme.InfoSoft;
-                tab.Invalidate();
-            }
-        };
-        tab.MouseLeave += (_, _) =>
-        {
-            if (!IsTopNavigationTabActive(tab))
-            {
-                tab.BackColor = AppTheme.Panel;
-                tab.Invalidate();
-            }
-        };
-        var badgeDot = new Label
-        {
-            AutoSize = false,
-            Width = 8,
-            Height = 8,
-            BackColor = AppTheme.Orange,
-            Visible = false,
-            Cursor = Cursors.Hand
-        };
-        badgeDot.Click += ClickTab;
-        tab.Controls.Add(titleLabel);
-        tab.Controls.Add(iconLabel);
-        tab.Controls.Add(badgeDot);
-        badgeDot.BringToFront();
-        tab.Paint += (_, e) =>
-        {
-            if (badgeDot.Visible)
-                badgeDot.Location = new System.Drawing.Point(tab.Width - 10, 6);
-        };
-        topNavTabs[page] = tab;
-        topNavBadgeDots[page] = badgeDot;
-        host.Controls.Add(tab);
-    }
-
-    private bool IsTopNavigationTabActive(Control tab)
-        => tab.Tag is string page && string.Equals(page, currentPage, StringComparison.OrdinalIgnoreCase);
-
-    private void PaintTopNavigationTab(Control tab, Graphics graphics)
-    {
-        graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        bool active = IsTopNavigationTabActive(tab);
-        // Hist.: colores theme-aware. Antes este Paint forzaba el texto a un navy fijo
-        // (#0F172A) en cada repintado, lo que dejaba las pestañas ilegibles en modo oscuro.
-        Color fill = active ? AppTheme.InfoSoft : tab.BackColor;
-        Color borderColor = active ? AppTheme.Blue : Color.Transparent;
-        var rect = new Rectangle(0, 0, tab.Width - 1, tab.Height - 1);
-        using var path = AppTheme.RoundedRect(rect, 12);
-        using var fillBrush = new SolidBrush(fill);
-        graphics.FillPath(fillBrush, path);
-        if (active)
-        {
-            using var border = new Pen(borderColor);
-            graphics.DrawPath(border, path);
-            using var underline = new SolidBrush(AppTheme.Blue);
-            graphics.FillRectangle(underline, 10, tab.Height - 3, tab.Width - 20, 3);
-        }
-
-        foreach (Control child in tab.Controls)
-        {
-            child.ForeColor = active ? AppTheme.Blue : AppTheme.TextDark;
-        }
-    }
-
-
 
     private void UpdateSidebarProjectCard()
     {
@@ -858,7 +399,7 @@ public sealed partial class MainForm
         UpdateModernStatusBar("Listo", "Sistema preparado");
     }
 
-    private Panel BuildModernStatusBar()
+    private AppStatusBar BuildModernStatusBar()
     {
         modernStatusBar = new AppStatusBar();
         modernStatusBar.AlertsClicked += (_, _) => ShowAlertsPanel();
@@ -1648,13 +1189,7 @@ public sealed partial class MainForm
             kv.Value.SetActive(selected);
         }
 
-        foreach (var kv in topNavTabs)
-        {
-            bool selected = string.Equals(kv.Key, currentPage, StringComparison.OrdinalIgnoreCase);
-            kv.Value.BackColor = selected ? AppTheme.InfoSoft : AppTheme.Panel;
-            kv.Value.ForeColor = AppTheme.TextDark;
-            kv.Value.Invalidate(true);
-        }
+        appNavigationBar?.SetActivePage(currentPage);
 
         SidebarModuleGroup? activeGroup = null;
         foreach (var group in navGroups)

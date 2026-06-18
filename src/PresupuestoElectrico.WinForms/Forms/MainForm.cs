@@ -31,12 +31,10 @@ public sealed partial class MainForm : Form
     private AppTitleBar appTitleBar = null!;
     private FlowLayoutPanel? headerBreadcrumbFlow = null;
     private readonly Dictionary<string, SidebarNavButton> navButtons = new();
-    private readonly Dictionary<string, Control> topNavTabs = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, Label> topNavBadgeDots = new(StringComparer.OrdinalIgnoreCase);
+    private AppNavigationBar? appNavigationBar;
     private readonly List<SidebarModuleGroup> navGroups = new();
     private SidebarProjectCard? sidebarProjectCard = null;
     private Label? lblSidebarFooter = null;
-    private Label? lblSidebarAlertBadge = null;
     private Button? btnStatusAlerts = null;
     private bool sidebarConnectivityEventsInstalled = false;
     private bool isNavigatingPage = false;
@@ -47,7 +45,7 @@ public sealed partial class MainForm : Form
     private Panel? dashboardExpandedChartPanel = null;
     private System.Threading.CancellationTokenSource? dashboardLoadCts = null;
     private Label status = new();
-    private Panel modernStatusBar = new();
+    private AppStatusBar? modernStatusBar;
     private Label lblStatusDot = new();
     private AnimatedStatusPill lblStatusAutosave = new();
     private Label lblStatusConnectivity = new();

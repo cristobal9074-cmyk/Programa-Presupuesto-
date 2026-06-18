@@ -13,11 +13,11 @@ public sealed class AppStatusBar : UserControl
     private readonly SmoothPanel _notificationCapsule;
     private readonly SmoothPanel _systemCapsule;
 
-    private readonly Label _statusLabel;
-    private readonly StatusPill _budgetStatusPill;
-    private readonly Label _budgetLabel;
-    private readonly Label _connectivityLabel;
-    private readonly Label _versionLabel;
+    private Label _statusLabel = null!;
+    private StatusPill _budgetStatusPill = null!;
+    private Label _budgetLabel = null!;
+    private Label _connectivityLabel = null!;
+    private Label _versionLabel = null!;
 
     public event EventHandler? AlertsClicked;
     public event EventHandler? BudgetStatusClicked;
@@ -31,7 +31,7 @@ public sealed class AppStatusBar : UserControl
             RowCount = 1,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(AppTheme.SpaceSm)
+            Padding = AppTheme.Pad(6)
         };
         _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
         _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
@@ -59,7 +59,7 @@ public sealed class AppStatusBar : UserControl
             Dock = DockStyle.Fill,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(3, 0, 6, 0),
-            Padding = AppTheme.Pad(AppTheme.SpaceSm, 0, AppTheme.SpaceMd, 0)
+            Padding = AppTheme.Pad(6, 0, 12, 0)
         };
         capsule.Paint += (_, e) => DrawStatusCapsule(capsule, e.Graphics, AppTheme.Panel, AppTheme.Blue);
 
@@ -99,8 +99,7 @@ public sealed class AppStatusBar : UserControl
             Dock = DockStyle.Fill,
             BackColor = AppTheme.Panel,
             MinimumSize = new Size(96, 0),
-            Margin = AppTheme.Pad(0, 1, AppTheme.SpaceSm, 1),
-            BackColor = AppTheme.Panel
+            Margin = AppTheme.Pad(0, 1, 6, 1)
         };
         capsule.Paint += (_, e) => DrawStatusCapsule(capsule, e.Graphics, AppTheme.Panel, AppTheme.Border);
 
@@ -120,7 +119,7 @@ public sealed class AppStatusBar : UserControl
         {
             Dock = DockStyle.Fill,
             MinimumSize = new Size(96, 0),
-            Margin = AppTheme.Pad(0, 1, AppTheme.SpaceSm, 1),
+            Margin = AppTheme.Pad(0, 1, 6, 1),
             BackColor = AppTheme.Panel
         };
         _budgetStatusPill.SetStatus("Borrador");
@@ -151,7 +150,7 @@ public sealed class AppStatusBar : UserControl
             Dock = DockStyle.Fill,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(3, 0, 6, 0),
-            Padding = AppTheme.Pad(AppTheme.SpaceSm, 0, AppTheme.SpaceSm, 0)
+            Padding = AppTheme.Pad(6, 0, 6, 0)
         };
         capsule.Paint += (_, e) => DrawStatusCapsule(capsule, e.Graphics, AppTheme.Panel, AppTheme.Blue);
 
@@ -210,7 +209,7 @@ public sealed class AppStatusBar : UserControl
             BackColor = AppTheme.Panel,
             MinimumSize = new Size(148, 0),
             Margin = AppTheme.Pad(3, 0, 0, 0),
-            Padding = AppTheme.Pad(AppTheme.SpaceSm, 0, AppTheme.SpaceMd, 0)
+            Padding = AppTheme.Pad(6, 0, 12, 0)
         };
         capsule.Paint += (_, e) => DrawStatusCapsule(capsule, e.Graphics, AppTheme.Panel, AppTheme.Border);
 
