@@ -584,4 +584,138 @@ public sealed partial class MainForm
         status.Text = "Datos del proyecto actualizados.";
     }
 
+    private void UpdateAutoSaveStatusBar()
+    {
+        try
+        {
+            if (modernStatusBar == null) return;
+
+            if (hasUnsavedChanges)
+            {
+                modernStatusBar.UpdateAutoSaveStatus(
+                    "Sin guardar",
+                    Color.FromArgb(255, 248, 225),
+                    AppTheme.Orange,
+                    Color.FromArgb(115, 82, 0),
+                    animatePulse: true);
+                return;
+            }
+
+            // Usa el más reciente entre guardado JSON y guardado SQLite.
+            DateTime bestSaved = lastSQLiteSaveAt > lastAutoSaveAt ? lastSQLiteSaveAt : lastAutoSaveAt;
+
+            if (bestSaved == DateTime.MinValue)
+            {
+                modernStatusBar.UpdateAutoSaveStatus(
+                    "Preparado",
+                    Color.FromArgb(241, 245, 249),
+                    Color.FromArgb(160, 174, 192),
+                    Color.FromArgb(71, 85, 105));
+            }
+            else
+            {
+                modernStatusBar.UpdateAutoSaveStatus(
+                    $"Guardado hace {FormatSavedAgo(bestSaved)}",
+                    Color.FromArgb(230, 247, 237),
+                    AppTheme.Green,
+                    Color.FromArgb(19, 115, 51));
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    private static string FormatSavedAgo(DateTime savedAt)
+    {
+        var elapsed = DateTime.Now - savedAt;
+        if (elapsed.TotalSeconds < 10) return "ahora";
+        if (elapsed.TotalSeconds < 60) return $"{(int)elapsed.TotalSeconds}s";
+        if (elapsed.TotalMinutes < 60) return $"{(int)elapsed.TotalMinutes} min";
+        return savedAt.ToString("HH:mm");
+    }
+
+    private void ShowBudgetStatusMenu(Control anchor)
+    {
+        var menu = new ContextMenuStrip { ShowImageMargin = false };
+
+        foreach (string label in FormalBudgetStatuses())
+        {
+            var item = new ToolStripMenuItem(label);
+            item.Font = AppTheme.Fonts.Body(string.Equals(NormalizeBudgetStatus(label), currentBudgetStatus, StringComparison.OrdinalIgnoreCase) ? FontStyle.Bold : FontStyle.Regular);
+            item.Click += (_, _) => ChangeBudgetStatusWithDialog(label);
+            menu.Items.Add(item);
+        }
+
+        menu.Items.Add(new ToolStripSeparator());
+        var history = new ToolStripMenuItem("Ver historial de estados...");
+        history.Click += (_, _) => ShowBudgetStatusHistoryDialog();
+        menu.Items.Add(history);
+
+        menu.Show(anchor, new Point(0, anchor.Height));
+    }
+
+    private static string[] FormalBudgetStatuses()
+        => BudgetWorkflowStatusService.Statuses.ToArray();
+
+    private string NormalizeBudgetStatus(string status)
+        => BudgetWorkflowStatusService.Normalize(status);
+
+    private string RemoveAccents(string text)
+    {
+        string normalized = text.Normalize(System.Text.NormalizationForm.FormD);
+        var chars = normalized
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            .ToArray();
+        return new string(chars).Normalize(System.Text.NormalizationForm.FormC);
+    }
+
+    private void SetBudgetWorkflowStatus(string status, bool markDirty)
+        => SetBudgetWorkflowStatus(status, markDirty, addHistory: false, note: "");
+
+    private void SetBudgetWorkflowStatus(string status, bool markDirty, bool addHistory, string note)
+    {
+        var transition = BudgetWorkflowStatusService.TryApplyTransition(
+            ProjectInfo,
+            status,
+            UserDisplayName(),
+            note,
+            addHistory,
+            enforceTransitions: addHistory);
+
+        if (!transition.Ok)
+        {
+            if (this.status != null && !this.status.IsDisposed) this.status.Text = transition.Message;
+            MessageBox.Show(transition.Message, "Estado del presupuesto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        currentBudgetStatus = transition.NextStatus;
+
+        if (markDirty)
+            MarkProjectDirty("project_info");
+
+        UpdateBudgetStatusBar();
+        if (this.status != null && !this.status.IsDisposed) this.status.Text = $"{transition.Message} · {ProjectTitle()}";
+    }
+
+    private void UpdateBudgetStatusBar()
+    {
+        try
+        {
+            if (modernStatusBar != null)
+            {
+                modernStatusBar.UpdateBudgetStatus(currentBudgetStatus);
+                string savedState = hasUnsavedChanges ? "sin guardar" : "guardado";
+                var totals = GetProjectTotals();
+                modernStatusBar.UpdateBudgetLabel($"Total {totals.Total:N3} UF · {savedState}");
+            }
+
+            UpdateAutoSaveStatusBar();
+        }
+        catch
+        {
+        }
+    }
+
 }
