@@ -80,16 +80,12 @@ public sealed partial class MainForm
             string client = string.IsNullOrWhiteSpace(currentClientName) ? "Cliente sin nombre" : currentClientName.Trim();
             appTitleBar.ProjectText = $"{ProjectTitle()}  |  {client}  |  Moneda {ProjectCurrencyLabel()}";
         }
-
-        UpdateSidebarProjectCard();
     }
 
     private void BuildSidebar()
     {
         sidebar.SuspendLayout();
         sidebar.Controls.Clear();
-        navButtons.Clear();
-        navGroups.Clear();
         sidebar.BackColor = AppTheme.SidebarDark;
         InstallConnectivityStatusUpdates();
 
@@ -109,8 +105,6 @@ public sealed partial class MainForm
     {
         sidebar.BackColor = AppTheme.Panel;
         sidebar.Height = 174;
-        sidebarProjectCard = null;
-        lblSidebarFooter = null;
 
         appNavigationBar = new AppNavigationBar();
         appNavigationBar.NavigationRequested   += (_, page) => Navigate(page);
@@ -223,60 +217,13 @@ public sealed partial class MainForm
         UpdateModernStatusBar("Recalculado", "Presupuesto actualizado");
     }
 
-    private void UpdateSidebarProjectCard()
-    {
-        try
-        {
-            if (sidebarProjectCard == null || sidebarProjectCard.IsDisposed) return;
-            sidebarProjectCard.Configure(
-                ProjectTitle(),
-                currentClientName,
-                ProjectCurrencyLabel(),
-                currentBudgetStatus,
-                BuildWorkflowProgressPercent());
-        }
-        catch
-        {
-            // El panel de contexto nunca debe bloquear la navegación.
-        }
-    }
-
-    private decimal BuildWorkflowProgressPercent()
-    {
-        try
-        {
-            var completion = cubicacionPresenter.GetCompletion(Itemizado, Cubicacion);
-            if (completion.TotalPartidas <= 0) return 0m;
-            return Math.Round(completion.CompletedPartidas * 100m / completion.TotalPartidas, 0);
-        }
-        catch
-        {
-            return 0m;
-        }
-    }
-
-    private string BuildSidebarFooterText()
-    {
-        return ShellLayoutPolicy.SidebarFooterBrandText;
-    }
-
-    private void UpdateSidebarFooterStatus()
-    {
-        if (lblSidebarFooter == null || lblSidebarFooter.IsDisposed) return;
-        lblSidebarFooter.Text = BuildSidebarFooterText();
-    }
-
     private void InstallConnectivityStatusUpdates()
     {
         if (sidebarConnectivityEventsInstalled) return;
         sidebarConnectivityEventsInstalled = true;
 
         NetworkChange.NetworkAvailabilityChanged += (_, _) =>
-            SafeBeginInvoke(() =>
-            {
-                UpdateSidebarFooterStatus();
-                UpdateConnectivityStatusBar();
-            });
+            SafeBeginInvoke(UpdateConnectivityStatusBar);
     }
 
     private static string GetConnectivityStatusLabel()
@@ -294,68 +241,6 @@ public sealed partial class MainForm
     private static string GetProductVersionLabel()
     {
         return ProductVersionInfo.ProductVersionLabel;
-    }
-
-    private string GetLocalStorageStatusLabel()
-    {
-        try
-        {
-            if (!string.IsNullOrWhiteSpace(currentSQLiteDatabasePath) && File.Exists(currentSQLiteDatabasePath))
-                return "Base local activa";
-
-            string dir = SQLiteDirectory();
-            if (!Directory.Exists(dir))
-                return "Base local pendiente";
-
-            bool hasProjectDatabase = Directory.EnumerateFiles(dir, "*.pepro.db").Any();
-            return hasProjectDatabase ? "Base local disponible" : "Base local preparada";
-        }
-        catch
-        {
-            return "Base local no disponible";
-        }
-    }
-
-    private SidebarNavButton CreateTopHomeNav()
-    {
-        var btn = new SidebarNavButton(
-            "Dashboard",
-            "\uE9D2",
-            "Dashboard",
-            AppTheme.SidebarDark,
-            AppTheme.SidebarHover,
-            AppTheme.SidebarActive,
-            AppTheme.SidebarText,
-            Color.White,
-            AppTheme.SidebarAccent,
-            Navigate);
-
-        btn.Height = 50;
-        btn.SetActive(currentPage == "Dashboard");
-        navButtons["Dashboard"] = btn;
-        return btn;
-    }
-
-
-
-    private void AddNav(string title, string icon, string page)
-    {
-        var btn = new SidebarNavButton(
-            title,
-            icon,
-            page,
-            AppTheme.SidebarDark,
-            AppTheme.SidebarHover,
-            AppTheme.SidebarActive,
-            AppTheme.SidebarText,
-            Color.White,
-            AppTheme.SidebarAccent,
-            Navigate);
-
-        btn.SetActive(currentPage == page);
-        navButtons[page] = btn;
-        sidebar.Controls.Add(btn);
-        btn.BringToFront();
     }
 
     private void BuildMain()
@@ -782,28 +667,7 @@ public sealed partial class MainForm
 
     private void UpdateSidebarSelection()
     {
-        foreach (var kv in navButtons)
-        {
-            bool selected = string.Equals(kv.Key, currentPage, StringComparison.OrdinalIgnoreCase);
-            kv.Value.SetActive(selected);
-        }
-
         appNavigationBar?.SetActivePage(currentPage);
-
-        SidebarModuleGroup? activeGroup = null;
-        foreach (var group in navGroups)
-        {
-            group.SetActivePage(currentPage);
-            if (group.ContainsPage(currentPage))
-                activeGroup = group;
-        }
-
-        if (activeGroup != null && !activeGroup.IsExpanded)
-        {
-            activeGroup.SetExpanded(true);
-            _prefs.SidebarGroupsExpanded[activeGroup.GroupKey] = true;
-            UserPreferencesStore.Save(_prefs);
-        }
     }
 
 

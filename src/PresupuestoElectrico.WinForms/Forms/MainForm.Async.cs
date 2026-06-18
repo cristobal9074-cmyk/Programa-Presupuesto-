@@ -39,7 +39,6 @@ public sealed partial class MainForm
             UseWaitCursor = false;
             Cursor.Current = Cursors.Default;
             SetActionControlsEnabled(true);
-            UpdateSidebarFooterStatus();
         }
         catch
         {

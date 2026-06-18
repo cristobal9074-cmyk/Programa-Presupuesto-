@@ -389,8 +389,6 @@ public sealed partial class MainForm
 
             if (status != null && !status.IsDisposed)
                 status.Text = $"SQLite incremental · {file} · {ProjectTitle()}";
-
-            UpdateSidebarFooterStatus();
         }
         catch
         {
