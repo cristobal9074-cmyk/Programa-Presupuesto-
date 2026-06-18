@@ -47,17 +47,7 @@ public sealed partial class MainForm
         if (clean.Equals("Monedas", StringComparison.OrdinalIgnoreCase))
             return "Proyecto";
 
-        // Páginas de reportes duplicadas: el Dashboard ejecutivo absorbe sus mejores vistas.
-        if (clean.Equals("AnalisisPro", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("AnalisisLive", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("Sensibilidad", StringComparison.OrdinalIgnoreCase))
-        {
-            dashboardActivePanel = clean.Equals("Sensibilidad", StringComparison.OrdinalIgnoreCase)
-                ? "Sensibilidad"
-                : "Resumen";
-            return "Dashboard";
-        }
-
+        // Páginas de análisis heredadas: quedan como compatibilidad interna y vuelven al resumen.
         return clean;
     }
 
@@ -74,12 +64,11 @@ public sealed partial class MainForm
 
         bool experimental = _prefs?.ExperimentalFeaturesEnabled ?? false;
 
-        // Accesos secundarios principales (siempre visibles)
-        Add("Materiales", () => Navigate("Buscador"));
+        // Accesos secundarios del flujo real de presupuestos eléctricos.
+        Add("Centro de proyectos", () => Navigate("Inicio"));
         Add("Cubicación S.C.", () => Navigate("CubicacionSC"));
-        Add("Mediciones", () => Navigate("Mediciones"));
+        Add("Plantillas de cubicación", () => Navigate("Plantillas"));
         menu.Items.Add(new ToolStripSeparator());
-        Add("Versiones", () => Navigate("Versiones"));
         Add("Configuración", () => Navigate("Preferencias"));
 
         if (experimental)
@@ -90,24 +79,11 @@ public sealed partial class MainForm
             expHeader.ForeColor = AppTheme.Muted;
             menu.Items.Add(expHeader);
 
-            Add("  Centro de proyectos", () => Navigate("Inicio"));
             Add("  Resumen / Dashboard", () => Navigate("Dashboard"));
             Add("  Lista de compra", () => Navigate("ListaCompra"));
-            Add("  Comparador de versiones", () => Navigate("Comparador"));
             menu.Items.Add(new ToolStripSeparator());
-            Add("  Órdenes de cambio", () => Navigate("OrdenesCambio"));
-            Add("  Estados de pago", () => Navigate("EstadosPago"));
-            Add("  Clientes / CRM", () => Navigate("Clientes"));
             menu.Items.Add(new ToolStripSeparator());
-            Add("  Panel de varianza", () => Navigate("Varianza"));
-            Add("  Mano de obra por jornada", () => Navigate("ManoObraJornada"));
-            Add("  Vencimiento de precios", () => Navigate("PreciosVencidos"));
-            Add("  Hoja de cálculos", () => Navigate("Calculadora"));
-            Add("  Análisis Pro / Live", () => Navigate("AnalisisPro"));
-            Add("  Análisis de sensibilidad", () => Navigate("Sensibilidad"));
             Add("  Auditoría de precios", () => Navigate("AuditoriaPrecios"));
-            Add("  Importación inteligente", () => Navigate("ImportacionInteligente"));
-            Add("  Reajuste de precios", () => Navigate("ReajustePrecios"));
             Add("  Monedas (pantalla separada)", () => Navigate("Monedas"));
             menu.Items.Add(new ToolStripSeparator());
             Add("  Preferencias", () => Navigate("Preferencias"));

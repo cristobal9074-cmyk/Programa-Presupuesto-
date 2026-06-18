@@ -22,12 +22,9 @@ public sealed partial class MainForm
             .Register(NavigationPage.Buscador, ShowBuscador)
             .Register(NavigationPage.ListaCompra, ShowListaCompra)
             .Register(NavigationPage.Plantillas, ShowPlantillas)
-            .Register(NavigationPage.Versiones, ShowVersiones)
-            .Register(NavigationPage.Comparador, ShowComparador)
             .Register(NavigationPage.AuditoriaPrecios, ShowPriceAudit)
             .Register(new MonedasPage(this, FetchDailyIndicatorsAsync))
             .Register(NavigationPage.RevisionFinal, ShowRevisionFinal)
-            .Register(NavigationPage.ImportacionInteligente, ShowIntelligentExcelImportPreview)
             .Register(new ExportarPage(
                 this,
                 onRequestExport: RequestExportThroughFinalReview,
@@ -42,15 +39,6 @@ public sealed partial class MainForm
                 onSaveProject: () => SaveProjectWithDialog(false),
                 onLoadProject: LoadProjectWithDialog,
                 onExportToJson: ExportToJsonAsync))
-            .Register(NavigationPage.Preferencias, ShowPreferences)
-            .Register(NavigationPage.Mediciones, () => { ShowMedicionesDialog(); ShowDashboard(); })
-            .Register(NavigationPage.ReajustePrecios, ShowReajustePreciosDialog)
-            .Register(NavigationPage.Calculadora, ShowCalculadora)
-            .Register(NavigationPage.Varianza, ShowVariancePanelPage)
-            .Register(NavigationPage.ManoObraJornada, ShowLaborByDayPage)
-            .Register(NavigationPage.PreciosVencidos, ShowPriceExpiryAlertsPage)
-            .Register(NavigationPage.EstadosPago, ShowEstadosPagoPage)
-            .Register(NavigationPage.OrdenesCambio, ShowOrdenesCambio)
-            .Register(NavigationPage.Clientes, ShowClientesCrm);
+            .Register(NavigationPage.Preferencias, ShowPreferences);
     }
 }

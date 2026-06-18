@@ -197,7 +197,6 @@ public sealed class ExportarPage : IAppPageRenderer
         var pdf = ActionButton("Exportar PDF oferta", AppTheme.Navy, Color.White, 240);
         var bc3 = ActionButton("Exportar BC3 (FIEBDC-3)", Color.White, AppTheme.Navy, 240);
         var importBc3 = ActionButton("Importar BC3 (FIEBDC-3)", Color.White, AppTheme.Navy, 240);
-        var sensibilidad = ActionButton("An\u00e1lisis sensibilidad", Color.White, AppTheme.Navy, 240);
         var oferta = ActionButton("Editar oferta PDF", Color.White, AppTheme.Navy, 240);
         var carta = ActionButton("Carta presentaci\u00f3n", Color.White, AppTheme.Navy, 240);
         var word = ActionButton("Exportar Word carta", AppTheme.Green, Color.White, 240);
@@ -216,7 +215,6 @@ public sealed class ExportarPage : IAppPageRenderer
         }
         if (onExportBc3 != null) bc3.Click += (_, _) => onExportBc3();
         if (onImportBc3 != null) importBc3.Click += (_, _) => onImportBc3();
-        sensibilidad.Click += (_, _) => host.Navigate(NavigationPage.Sensibilidad);
         if (onShowOfferPdfSettings != null) oferta.Click += (_, _) => onShowOfferPdfSettings();
         if (onShowPresentationLetter != null) carta.Click += (_, _) => onShowPresentationLetter();
         if (onExportPresentationLetterDocx != null) word.Click += (_, _) => onExportPresentationLetterDocx();
@@ -227,7 +225,7 @@ public sealed class ExportarPage : IAppPageRenderer
         if (onLoadProject != null) load.Click += (_, _) => onLoadProject();
         if (onExportToJson != null) exportJson.Click += async (_, _) => await onExportToJson();
 
-        foreach (var b in new[] { review, excel, pdf, bc3, importBc3, sensibilidad, oferta, carta, word, memExcel, memPdf, membrete, save, load, exportJson })
+        foreach (var b in new[] { review, excel, pdf, bc3, importBc3, oferta, carta, word, memExcel, memPdf, membrete, save, load, exportJson })
             actions.Controls.Add(b);
         root.Controls.Add(actions, 1, 0);
     }

@@ -87,8 +87,6 @@ public sealed partial class MainForm
             new GlobalSearchItem { Module = "Navegación", Page = "ListaCompra", Title = "Lista de compra", Subtitle = "consolidado de materiales por código y tolerancia", Shortcut = "Materiales › Compra" },
             new GlobalSearchItem { Module = "Navegación", Page = "AuditoriaPrecios", Title = "Auditoría de precios", Subtitle = "trazabilidad, precios vencidos y materiales sin precio", Shortcut = "Materiales › Auditoría" },
             new GlobalSearchItem { Module = "Navegación", Page = "Plantillas", Title = "Plantillas", Subtitle = "plantillas de cubicación reutilizables", Shortcut = "Módulo" },
-            new GlobalSearchItem { Module = "Navegación", Page = "Versiones", Title = "Versiones del presupuesto", Subtitle = "historial y snapshots internos", Shortcut = "Módulo" },
-            new GlobalSearchItem { Module = "Navegación", Page = "Comparador", Title = "Comparador", Subtitle = "comparar versiones del presupuesto", Shortcut = "Módulo" },
             new GlobalSearchItem { Module = "Navegación", Page = "Proyecto", Title = "Datos del proyecto", Subtitle = "UF, GG%, utilidad, cliente y parámetros financieros", Shortcut = "Módulo" },
             new GlobalSearchItem { Module = "Navegación", Page = "RevisionFinal", Title = "Revisión final", Subtitle = "validaciones, alertas y habilitación de exportación", Shortcut = "Módulo" },
             new GlobalSearchItem { Module = "Navegación", Page = "Preferencias", Title = "Preferencias", Subtitle = "tema claro/oscuro, zoom, página inicial", Shortcut = "Ctrl+," },
@@ -103,19 +101,33 @@ public sealed partial class MainForm
             new GlobalSearchItem { Module = "Acciones", Page = "Proyecto", TargetId = "__action_status_approved", Title = "Cambiar estado a Aprobado", Subtitle = "registra transición de workflow del presupuesto", Shortcut = "Acción" },
             new GlobalSearchItem { Module = "Acciones", Page = "RevisionFinal", TargetId = "__action_notifications", Title = "Abrir centro de notificaciones", Subtitle = "historial de alertas, autosaves y eventos del workflow", Shortcut = "Alertas" },
             new GlobalSearchItem { Module = "Acciones", Page = "OfertaFirmaDigital", TargetId = "__action_sign_offer", Title = "Firmar oferta actual", Subtitle = "registra hash SHA-256 de la oferta vigente", Shortcut = "Acción" },
-            new GlobalSearchItem { Module = "Acciones", Page = "PreciosVencidos", TargetId = "__action_price_expiry", Title = "Revisar precios vencidos", Subtitle = "abre el semáforo de antigüedad de precios", Shortcut = "Acción" },
             new GlobalSearchItem { Module = "Acciones", Page = "Itemizado", TargetId = "__action_split_itemizado", Title = "Abrir split-view Itemizado | Cubicación", Subtitle = "partidas a la izquierda y cubicación seleccionada a la derecha", Shortcut = "Vista" },
             new GlobalSearchItem { Module = "Acciones", Page = "Exportar", TargetId = "__action_export_bc3", Title = "Exportar BC3 (FIEBDC-3)", Subtitle = "intercambio con Presto, Arquímedes y bancos de precios", Shortcut = "Acción" },
             new GlobalSearchItem { Module = "Acciones", Page = "Itemizado", TargetId = "__action_import_bc3", Title = "Importar BC3 (FIEBDC-3)", Subtitle = "trae itemizado, recursos y descomposición desde un .bc3", Shortcut = "Acción" },
-            new GlobalSearchItem { Module = "Acciones", Page = "EstadosPago", TargetId = "__action_estado_pago", Title = "Estados de pago", Subtitle = "certificación de avance físico/financiero con retención", Shortcut = "Acción" },
-            new GlobalSearchItem { Module = "Acciones", Page = "Mediciones", TargetId = "__action_mediciones", Title = "Líneas de medición", Subtitle = "cómputo métrico Nº×Long×Anch×Alt al estilo Presto/Arquímedes", Shortcut = "Acción" },
-            new GlobalSearchItem { Module = "Acciones", Page = "ReajustePrecios", TargetId = "__action_reajuste", Title = "Reajuste polinómico de precios", Subtitle = "revisión de precios K = fija + Σ(peso·Índice_t/Índice_0)", Shortcut = "Acción" },
 
             // Reportes específicos.
             new GlobalSearchItem { Module = "Reportes", Page = "Exportar", TargetId = "__memoria_cubicacion_pdf", Title = "Memoria de cubicación PDF", Subtitle = "reporte imprimible por partida y área", Shortcut = "Ctrl+Alt+M" },
             new GlobalSearchItem { Module = "Reportes", Page = "Exportar", TargetId = "__memoria_cubicacion_excel", Title = "Memoria de cubicación Excel", Subtitle = "detalle editable con expresiones de cantidad", Shortcut = "Ctrl+Alt+Shift+M" },
             new GlobalSearchItem { Module = "Cubicación", Page = "Cubicacion", TargetId = "__clone_cubicacion", Title = "Copiar cubicación entre partidas", Subtitle = "clonar la cubicación completa de una partida a otra similar", Shortcut = "Ctrl+Shift+D" }
         });
+
+        if (!(_prefs?.ExperimentalFeaturesEnabled ?? false))
+        {
+            var experimentalPages = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "Dashboard",
+                "ListaCompra",
+                "Monedas"
+            };
+
+            var experimentalActions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+            };
+
+            items.RemoveAll(x =>
+                experimentalPages.Contains(x.Page ?? string.Empty) ||
+                experimentalActions.Contains(x.TargetId ?? string.Empty));
+        }
 
         return items;
     }
@@ -206,28 +218,12 @@ public sealed partial class MainForm
                 ShowNotificationsFlyout();
                 return true;
 
-            case "__action_price_expiry":
-                Navigate("PreciosVencidos");
-                return true;
-
             case "__action_export_bc3":
                 SafeBeginInvoke(ExportProjectToBc3WithDialog);
                 return true;
 
             case "__action_import_bc3":
                 SafeBeginInvoke(ImportProjectFromBc3WithDialog);
-                return true;
-
-            case "__action_estado_pago":
-                SafeBeginInvoke(ShowEstadosPagoPage);
-                return true;
-
-            case "__action_mediciones":
-                SafeBeginInvoke(ShowMedicionesDialog);
-                return true;
-
-            case "__action_reajuste":
-                SafeBeginInvoke(ShowReajustePreciosDialog);
                 return true;
 
             case "__action_split_itemizado":
@@ -324,7 +320,7 @@ public sealed partial class MainForm
             alerts.Add(new BudgetAlertItem
             {
                 Severity = "Media",
-                Page = "PreciosVencidos",
+                Page = "Buscador",
                 TargetId = material.Codigo,
                 Title = "Precio vencido",
                 Detail = $"{material.Codigo} · {material.Descripcion} tiene {material.PrecioAntiguedadDias:N0} días desde la última actualización."
@@ -753,7 +749,7 @@ public sealed partial class MainForm
     {
         if (ProactiveAlertRules.Count > 0) return;
         ProactiveAlertRules.Add(new ProactiveAlertRuleRow { Nombre = "Costo total supera umbral", Tipo = "CostoTotalUf", Umbral = _prefs.BudgetTotalAlertUf, Severidad = "Crítica", Mensaje = "El presupuesto supera el monto máximo definido." });
-        ProactiveAlertRules.Add(new ProactiveAlertRuleRow { Nombre = "Varianza sobre base", Tipo = "VariacionPct", Umbral = _prefs.BudgetVarianceAlertThresholdPct <= 0m ? 8m : _prefs.BudgetVarianceAlertThresholdPct, Severidad = "Advertencia", Mensaje = "La desviación contra el presupuesto base supera el umbral." });
+        ProactiveAlertRules.Add(new ProactiveAlertRuleRow { Nombre = "Desviación sobre base", Tipo = "VariacionPct", Umbral = _prefs.BudgetVarianceAlertThresholdPct <= 0m ? 8m : _prefs.BudgetVarianceAlertThresholdPct, Severidad = "Advertencia", Mensaje = "La desviación contra el presupuesto base supera el umbral." });
         ProactiveAlertRules.Add(new ProactiveAlertRuleRow { Nombre = "Partidas sin APU", Tipo = "PartidasSinApu", Umbral = _prefs.PartidasSinApuAlertThreshold <= 0 ? 3 : _prefs.PartidasSinApuAlertThreshold, Severidad = "Advertencia", Mensaje = "Hay demasiadas partidas sin análisis de precio unitario." });
         ProactiveAlertRules.Add(new ProactiveAlertRuleRow { Nombre = "Precios vencidos", Tipo = "PrecioVencido", Umbral = ProjectInfo.PriceExpiryCriticalDays <= 0 ? 180 : ProjectInfo.PriceExpiryCriticalDays, Severidad = "Advertencia", Mensaje = "Hay materiales con precio vencido que deben actualizarse antes de ofertar." });
     }

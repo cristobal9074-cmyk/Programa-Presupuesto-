@@ -102,10 +102,13 @@ internal sealed class BreadcrumbBuilder
         string module = ResolveModule(currentPage);
         string moduleTarget = module switch
         {
-            "Flujo de trabajo" => "Proyecto",
-            "Recursos" => "Dashboard",
-            "Herramientas" => "Dashboard",
-            _ => "Dashboard"
+            "Proyecto" => "Proyecto",
+            "Itemizado" => "Itemizado",
+            "Cubicación" => "Cubicacion",
+            "Precios" => "Buscador",
+            "Revisión" => "RevisionFinal",
+            "Exportación" => "Exportar",
+            _ => "Proyecto"
         };
 
         var segments = new List<BreadcrumbSegmentModel>
@@ -126,10 +129,13 @@ internal sealed class BreadcrumbBuilder
     {
         return currentPage switch
         {
-            "Proyecto" or "Itemizado" or "Cubicacion" or "HojaCosto" or "RevisionFinal" or "Exportar" or "Monedas" => "Flujo de trabajo",
-            "Buscador" or "ListaCompra" or "AuditoriaPrecios" or "Plantillas" or "Dashboard" or "Sensibilidad" or "AnalisisPro" or "AnalisisLive" => "Recursos",
-            "Versiones" or "Comparador" or "AdjuntosCubicacion" or "ManoObraJornada" or "CurvaSAvance" or "OfertaFirmaDigital" or "PreciosVencidos" or "Varianza" or "ImportacionInteligente" or "Calculadora" or "Preferencias" or "OrdenesCambio" or "Clientes" => "Herramientas",
-            _ => "Flujo de trabajo"
+            "Inicio" or "Proyecto" or "Monedas" => "Proyecto",
+            "Itemizado" => "Itemizado",
+            "Cubicacion" or "CubicacionSC" or "Mediciones" => "Cubicación",
+            "Buscador" or "ListaCompra" or "AuditoriaPrecios" or "Plantillas" or "HojaCosto" or "ManoObraJornada" or "PreciosVencidos" or "ReajustePrecios" => "Precios",
+            "RevisionFinal" or "Varianza" => "Revisión",
+            "Exportar" or "Versiones" or "Comparador" or "OrdenesCambio" or "EstadosPago" => "Exportación",
+            _ => "Proyecto"
         };
     }
 }

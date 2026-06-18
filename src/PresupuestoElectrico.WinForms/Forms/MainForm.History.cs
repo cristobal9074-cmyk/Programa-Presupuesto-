@@ -150,17 +150,11 @@ public sealed partial class MainForm
             {
                 case "Itemizado": ShowItemizado(); break;
                 case "Cubicacion": pageRenderers.RenderOrDefault(NavigationPage.Cubicacion); break;
-                case "Calculadora": ShowCalculadora(); break;
-                case "Versiones": ShowVersiones(); break;
-                case "Comparador": ShowComparador(); break;
                 case "Buscador": ShowBuscador(); break;
                 case "ListaCompra": materialesActiveTab = "Compra"; ShowBuscador(); break;
                 case "AuditoriaPrecios": materialesActiveTab = "Auditoria"; ShowBuscador(); break;
                 case "Plantillas": ShowPlantillas(); break;
                 case "HojaCosto": ShowHojaCosto(); break;
-                case "AnalisisPro": dashboardActivePanel = "Resumen"; ShowDashboard(); break;
-                case "AnalisisLive": dashboardActivePanel = "Resumen"; ShowDashboard(); break;
-                case "Sensibilidad": dashboardActivePanel = "Sensibilidad"; ShowDashboard(); break;
                 case "Proyecto": pageRenderers.RenderOrDefault(NavigationPage.Proyecto); break;
                 case "Monedas": pageRenderers.RenderOrDefault(NavigationPage.Proyecto); break;
                 case "Preferencias": ShowPreferences(); break;
@@ -499,7 +493,7 @@ public sealed partial class MainForm
         AddShortcutRow(grid, "Copiar cubicación a otra partida", "Ctrl + Shift + D", "Clona la cubicación completa desde una partida origen hacia otra partida similar.");
         AddShortcutRow(grid, "Acarreo de zona", "Toolbar Cubicación", "Copia una zona/piso de cantidades desde la partida actual hacia otra partida.");
         AddShortcutRow(grid, "Reglas profesionales por fila", "Toolbar Cubicación", "Configura fórmula total, merma/herramientas por fila y redondeo por rollos/cortes.");
-        AddShortcutRow(grid, "Base eléctrica inicial", "Materiales > Base eléctrica", "Carga códigos eléctricos base editables para empezar cuando el catálogo está vacío.");
+        AddShortcutRow(grid, "Base eléctrica inicial", "Precios > Base eléctrica", "Carga códigos eléctricos base editables para empezar cuando el catálogo está vacío.");
         AddShortcutRow(grid, "Memoria cubicación PDF", "Ctrl + Alt + M", "Exporta reporte imprimible por partida y área.");
         AddShortcutRow(grid, "Memoria cubicación Excel", "Ctrl + Alt + Shift + M", "Exporta memoria editable con expresiones de cantidad.");
         AddShortcutRow(grid, "Recalcular pantalla", "F5", "Guarda la UI actual y reconstruye el módulo.");

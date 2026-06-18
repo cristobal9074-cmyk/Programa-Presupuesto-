@@ -198,7 +198,8 @@ public sealed partial class MainForm
     private void UpdateCustomTitleBarState()
     {
         // Hist.: si algún host devuelve la barra nativa de Windows, la barra custom
-        // deja de ocupar espacio. En el modo normal de la app (FormBorderStyle.None)
+        // deja de ocupar espacio. La app usa el borde nativo de Windows para evitar
+        // reimplementar maximizado, DPI y accesibilidad de la ventana.
         // se mantiene una titlebar compacta de 34px.
         if (appTitleBar != null && !appTitleBar.IsDisposed)
         {
@@ -298,12 +299,12 @@ public sealed partial class MainForm
             e.Graphics.DrawLine(pen, 0, tabs.Height - 1, tabs.Width, tabs.Height - 1);
         };
 
-        AddTopNavigationTab(tabs, "Proyecto",   "", "Proyecto",      120);
-        AddTopNavigationTab(tabs, "Itemizado",  "", "Itemizado",     130);
-        AddTopNavigationTab(tabs, "Cubicación", "", "Cubicacion",    148);
-        AddTopNavigationTab(tabs, "Costos",     "", "HojaCosto",     112);
-        AddTopNavigationTab(tabs, "Revisión",   "", "RevisionFinal", 120);
-        AddTopNavigationTab(tabs, "Exportar",   "", "Exportar",      120);
+        AddTopNavigationTab(tabs, "Proyecto",   "", "Proyecto",      116);
+        AddTopNavigationTab(tabs, "Itemizado",  "", "Itemizado",     126);
+        AddTopNavigationTab(tabs, "Cubicación", "", "Cubicacion",    144);
+        AddTopNavigationTab(tabs, "Precios",    "", "Buscador",      112);
+        AddTopNavigationTab(tabs, "Revisión",   "", "RevisionFinal", 116);
+        AddTopNavigationTab(tabs, "Exportar",   "", "Exportar",      116);
         root.Controls.Add(tabs, 0, 1);
 
         root.Controls.Add(BuildWorkflowBar(), 0, 2);
@@ -422,8 +423,8 @@ public sealed partial class MainForm
 
         flow.Controls.Add(TopStripDivider());
 
-        // Selector de versión.
-        flow.Controls.Add(TopChip("Versión", ActiveVersionLabel(), AppTheme.Navy, _ => Navigate("Versiones")));
+        // Estado informativo de versión. La gestión avanzada queda en funciones experimentales.
+        flow.Controls.Add(TopChip("Versión", ActiveVersionLabel(), AppTheme.Navy, null));
 
         strip.Controls.Add(flow);
         return strip;
@@ -1619,13 +1620,12 @@ public sealed partial class MainForm
         return page switch
         {
             "Cubicacion" => "Cubicación",
-            "Buscador" => "Materiales",
-            "ListaCompra" => "Materiales > Lista de compra",
-            "AuditoriaPrecios" => "Materiales > Auditoria",
-            "HojaCosto" => "APU",
+            "Buscador" => "Precios",
+            "ListaCompra" => "Precios > Lista de compra",
+            "AuditoriaPrecios" => "Precios > Auditoría",
+            "HojaCosto" => "Precios > APU",
             "RevisionFinal" => "Revisión",
             "OrdenesCambio" => "Ordenes de cambio",
-            "AnalisisPro" => "Resumen > Análisis",
             _ => PageTitle(page)
         };
     }
@@ -1654,9 +1654,6 @@ public sealed partial class MainForm
 
             return tab;
         }
-
-        if (string.Equals(page, "Dashboard", StringComparison.OrdinalIgnoreCase) && string.Equals(dashboardActivePanel, "Sensibilidad", StringComparison.OrdinalIgnoreCase))
-            return "Sensibilidad";
 
         return "";
     }
@@ -1793,10 +1790,6 @@ public sealed partial class MainForm
 
             case "Dashboard":
                 AddToolbarButton(flow, "Actualizar KPI", 126, () => { InvalidateFinalReviewCache(); ClearWorkspaceControls(); ShowDashboard(); }, primary: true);
-                if (string.Equals(dashboardActivePanel, "Sensibilidad", StringComparison.OrdinalIgnoreCase))
-                    AddToolbarButton(flow, "Resumen", 102, () => Navigate("Dashboard"), primary: false);
-                else
-                    AddToolbarButton(flow, "Sensibilidad", 120, () => Navigate("Sensibilidad"), primary: false);
                 AddToolbarButton(flow, "Revisión", 98, () => Navigate("RevisionFinal"), primary: false);
                 break;
 
