@@ -1,5 +1,3 @@
-using PresupuestoElectrico.WinForms.Pages;
-
 namespace PresupuestoElectrico.WinForms.Composition
 {
     public sealed class ItemizadoPageService : IItemizadoPageService

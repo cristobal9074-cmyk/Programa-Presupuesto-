@@ -1,4 +1,4 @@
-namespace PresupuestoElectrico.WinForms.Pages
+namespace PresupuestoElectrico
 {
     public sealed class ItemizadoViewModel
     {
