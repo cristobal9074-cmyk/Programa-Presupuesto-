@@ -111,9 +111,9 @@ partial class CubicacionPage
         gridMedicion.Columns.Add(colSigno);
 
         gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "N", HeaderText = "Nº", FillWeight = 9 });
-        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Largo", HeaderText = "Largo", FillWeight = 11 });
-        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Ancho", HeaderText = "Ancho", FillWeight = 11 });
-        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Alto", HeaderText = "Alto", FillWeight = 11 });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Largo", HeaderText = "Largo (ml)", FillWeight = 18 });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Ancho", HeaderText = "Ancho", FillWeight = 11, Visible = false });
+        gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Alto", HeaderText = "Alto", FillWeight = 11, Visible = false });
         gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Formula", HeaderText = "Fórmula", FillWeight = 14 });
         gridMedicion.Columns.Add(new DataGridViewTextBoxColumn { Name = "Parcial", HeaderText = "Parcial", FillWeight = 13, ReadOnly = true });
 
@@ -372,22 +372,7 @@ partial class CubicacionPage
 
     private void WireMedicionF4Key()
     {
-        if (gridFixed == null) return;
-        gridFixed.KeyDown += (_, e) =>
-        {
-            if (e.KeyCode != Keys.F4) return;
-            if (string.IsNullOrEmpty(currentItemId)) return;
-            if (cubicacionMedicionPanel?.Visible == true && medicionItemId == currentItemId)
-            {
-                medicionPanelUserClosed = true;
-                HideMedicionPanel();
-            }
-            else
-            {
-                ShowMedicionPanel(currentItemId);
-            }
-            e.Handled = true;
-        };
+        // Libro de medición movido al menú "Más ▾" — ya no se activa con F4.
     }
 
     private static decimal ParseMedNum(object? v)

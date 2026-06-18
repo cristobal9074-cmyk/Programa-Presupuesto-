@@ -386,6 +386,15 @@ partial class CubicacionPage
         overflowMenu.Items.Add("Copiar zona a otra partida", null, (_, _) => ShowCopyQtyZoneDialog());
         overflowMenu.Items.Add(new ToolStripSeparator());
         overflowMenu.Items.Add("Crear zonas por pisos", null, (_, _) => ShowBulkZoneNamesDialog());
+        overflowMenu.Items.Add(new ToolStripSeparator());
+        overflowMenu.Items.Add("Libro de medición", null, (_, _) =>
+        {
+            if (string.IsNullOrEmpty(currentItemId)) return;
+            if (cubicacionMedicionPanel?.Visible == true && medicionItemId == currentItemId)
+            { medicionPanelUserClosed = true; HideMedicionPanel(); }
+            else
+                ShowMedicionPanel(currentItemId);
+        });
         overflow.Click += (_, _) => overflowMenu.Show(overflow, new Point(0, overflow.Height));
         overflow.Margin = AppTheme.Pad(0, 6, 0, 6);
         actions.Controls.Add(overflow, 2, 0);

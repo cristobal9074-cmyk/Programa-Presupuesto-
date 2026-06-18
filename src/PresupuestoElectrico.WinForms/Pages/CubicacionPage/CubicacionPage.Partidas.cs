@@ -355,8 +355,7 @@ partial class CubicacionPage
         UpdateCubicacionFormulaBar();
         gridPartidas?.Invalidate();
 
-        if (!medicionPanelUserClosed && !string.IsNullOrEmpty(currentItemId))
-            ShowMedicionPanel(currentItemId);
+        // Libro de medición solo se abre desde el menú "Más ▾", no automáticamente.
     }
 
     private void RefreshPartidasIfCubicacionVisible()
