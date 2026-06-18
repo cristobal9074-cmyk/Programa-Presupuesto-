@@ -112,7 +112,7 @@ public sealed partial class MainForm
         BuildCustomTitleBar();
         BuildPageHeader();
         BuildSidebar();
-        ShowDashboard();
+        pageRenderers.RenderOrDefault(NavigationPage.Dashboard);
 
         progress.Report((97f, "Sincronizando base de datos…"));
         await Task.Delay(1);
@@ -176,7 +176,7 @@ public sealed partial class MainForm
         BuildCustomTitleBar();
         BuildPageHeader();
         BuildSidebar();
-        ShowDashboard();
+        pageRenderers.RenderOrDefault(NavigationPage.Dashboard);
 
         progress.Report((100f, "¡Listo!"));
         UpdateSQLiteStatusBar("recuperado", databasePath);

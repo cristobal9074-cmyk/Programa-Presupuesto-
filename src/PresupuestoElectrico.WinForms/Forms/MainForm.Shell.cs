@@ -1783,7 +1783,7 @@ public sealed partial class MainForm
                 break;
 
             case "Dashboard":
-                AddToolbarButton(flow, "Actualizar KPI", 126, () => { InvalidateFinalReviewCache(); ClearWorkspaceControls(); ShowDashboard(); }, primary: true);
+                AddToolbarButton(flow, "Actualizar KPI", 126, () => { InvalidateFinalReviewCache(); ClearWorkspaceControls(); pageRenderers.RenderOrDefault(NavigationPage.Dashboard); }, primary: true);
                 AddToolbarButton(flow, "Revisión", 98, () => Navigate("RevisionFinal"), primary: false);
                 break;
 
@@ -1927,7 +1927,7 @@ public sealed partial class MainForm
             {
                 BuildPageHeader();
                 ClearWorkspaceControls();
-                ShowDashboard();
+                pageRenderers.RenderOrDefault(NavigationPage.Dashboard);
             }
 
             UpdateSidebarSelection();

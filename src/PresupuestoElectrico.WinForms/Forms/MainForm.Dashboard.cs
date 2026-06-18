@@ -13,25 +13,6 @@ namespace PresupuestoElectrico;
 
 public sealed partial class MainForm
 {
-    private void ShowDashboard()
-    {
-        if (string.Equals(dashboardActivePanel, "Sensibilidad", StringComparison.OrdinalIgnoreCase))
-        {
-            ShowSensibilidad();
-            return;
-        }
-
-        var services = new MainFormDashboardServices(
-            this,
-            dashboardPresenter,
-            BuildPersistentAlertPanel,
-            BuildRealtimeVarianceDashboardCard,
-            ShowDashboardMetricHistoryPanel,
-            CorrectFinalReviewIssue);
-        var dashboardPage = new DashboardPage(this, services);
-        dashboardPage.Render();
-    }
-
     private Panel BuildDashboardSkeleton(string text)
     {
         var panel = new SmoothPanel

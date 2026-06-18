@@ -159,7 +159,7 @@ public sealed partial class MainForm
                 case "Monedas": pageRenderers.RenderOrDefault(NavigationPage.Proyecto); break;
                 case "Preferencias": ShowPreferences(); break;
                 case "Exportar": pageRenderers.RenderOrDefault(NavigationPage.Exportar); break;
-                default: ShowDashboard(); break;
+                default: pageRenderers.RenderOrDefault(NavigationPage.Dashboard); break;
             }
 
             ApplyReadableTextLayout();

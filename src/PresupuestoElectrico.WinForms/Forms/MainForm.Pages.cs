@@ -8,7 +8,13 @@ public sealed partial class MainForm
     {
         pageRenderers = PageRenderRegistry.Create()
             .Register(NavigationPage.Inicio, ShowProjectCenter)
-            .Register(NavigationPage.Dashboard, ShowDashboard)
+            .Register(new DashboardPage(this, new MainFormDashboardServices(
+                this,
+                dashboardPresenter,
+                BuildPersistentAlertPanel,
+                BuildRealtimeVarianceDashboardCard,
+                ShowDashboardMetricHistoryPanel,
+                CorrectFinalReviewIssue)))
             .Register(new ProyectoPage(this, () => BuildCurrentFinalReviewSummary()))
             .Register(new ItemizadoPage(this))
             .Register(cubicacionPage = new CubicacionPage(

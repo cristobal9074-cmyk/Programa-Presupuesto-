@@ -34,10 +34,7 @@ public sealed partial class MainForm
         }
 
         if (clean.Equals("Dashboard", StringComparison.OrdinalIgnoreCase))
-        {
-            dashboardActivePanel = "Resumen";
             return "Dashboard";
-        }
 
         // Inicio abre el Centro de proyectos (no es lo mismo que el Dashboard/Resumen).
         if (clean.Equals("Inicio", StringComparison.OrdinalIgnoreCase))

@@ -95,7 +95,6 @@ public sealed partial class MainForm : Form
     private DataGridView gridCost => gridFixed;
     private bool exportAllowedFromFinalReview = false;
     private string pendingFinalReviewExport = "";
-    private string dashboardActivePanel = "Resumen";
 
     private Label lblSelectedPartida = new();
     private Label lblSuggestion = new();
