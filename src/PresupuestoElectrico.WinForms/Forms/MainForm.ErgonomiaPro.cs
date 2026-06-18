@@ -129,8 +129,7 @@ public sealed partial class MainForm
         }
 
         var activeGrid = ActiveControl as DataGridView
-            ?? new[] { gridFixed, gridPlantillas }
-                .FirstOrDefault(g => g != null && !g.IsDisposed && ContainsFocusSafe(g));
+            ?? (gridFixed != null && !gridFixed.IsDisposed && ContainsFocusSafe(gridFixed) ? gridFixed : null);
 
         if (activeGrid == null || activeGrid.IsDisposed)
         {

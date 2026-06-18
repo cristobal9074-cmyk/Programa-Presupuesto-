@@ -104,7 +104,6 @@ public sealed partial class MainForm
             projectSession.ActiveVersionId = BudgetVersions.FirstOrDefault()?.Id ?? "";
 
         currentItemId = Itemizado.FirstOrDefault(x => !x.EsTitulo)?.Id ?? "";
-        currentTemplate = Plantillas.FirstOrDefault()?.Nombre ?? "";
         ResetCubicacionPaging();
         InvalidateMaterialSearchIndex();
         InvalidateBudgetCalculationCache("cargar proyecto");

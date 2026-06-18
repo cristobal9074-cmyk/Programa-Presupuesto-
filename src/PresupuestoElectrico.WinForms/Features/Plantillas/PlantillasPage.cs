@@ -1,26 +1,40 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.Linq;
-using System.Xml.Linq;
-using System.Text.RegularExpressions;
-using System.Text;
-using System.Text.Json;
-using System.IO.Compression;
 using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class MainForm
+internal sealed partial class PlantillasPage : IAppPageRenderer
 {
-    private void ShowPlantillas()
+    private readonly IShellHost host;
+    private readonly Action<string> onTemplateChanged;
+
+    private DataGridView gridPlantillas = new();
+    private DataGridView gridPlantillaItems = new();
+    private string currentTemplate = "";
+
+    private List<TemplateRow> Plantillas => host.ProjectSession.Plantillas;
+    private List<MaterialRow> Materiales => host.ProjectSession.Materiales;
+    private List<CubicacionRow> Cubicacion => host.ProjectSession.Cubicacion;
+
+    public NavigationPage Page => NavigationPage.Plantillas;
+
+    public PlantillasPage(IShellHost host, Action<string> onTemplateChanged)
     {
-        // V2.6.8:
-        // Pantalla Plantillas en 50% / 50% real.
-        // Izquierda: Biblioteca de Plantillas.
-        // Derecha: Materiales de Plantilla.
+        this.host = host;
+        this.onTemplateChanged = onTemplateChanged;
+    }
+
+    public void Render()
+    {
+        gridPlantillas = new DataGridView();
+        gridPlantillaItems = new DataGridView();
+        currentTemplate = host.ProjectSession.Plantillas.FirstOrDefault()?.Nombre ?? "";
+
+        host.ClearWorkspace();
         var main = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -30,11 +44,10 @@ public sealed partial class MainForm
             Margin = AppTheme.Pad(0),
             Padding = AppTheme.Pad(0)
         };
-
         main.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         main.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         main.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        workspace.Controls.Add(main);
+        host.Workspace.Controls.Add(main);
 
         var left = CleanCard("BIBLIOTECA DE PLANTILLAS", "Recetas automáticas para partidas repetitivas");
         left.Margin = AppTheme.Pad(8, 8, 6, 8);
@@ -42,31 +55,22 @@ public sealed partial class MainForm
 
         var leftTools = new FlowLayoutPanel
         {
-            Dock = DockStyle.Top,
-            Height = 42,
-            WrapContents = false,
-            BackColor = Color.White,
-            Padding = AppTheme.Pad(2, 0, 0, 6)
+            Dock = DockStyle.Top, Height = 42, WrapContents = false, BackColor = Color.White, Padding = AppTheme.Pad(2, 0, 0, 6)
         };
         var tplNew = ActionButton("+ Nueva", AppTheme.Navy, Color.White, 105);
         var tplEdit = ActionButton("Editar", Color.White, AppTheme.Navy, 90);
         var tplDelete = ActionButton("Eliminar", AppTheme.Red, Color.White, 100);
         var tplImport = ActionButton("Importar", Color.White, AppTheme.Navy, 105);
         var tplExport = ActionButton("Exportar", Color.White, AppTheme.Navy, 105);
-        tplNew.Click += (_, _) => { PushUndoPoint("Crear plantilla"); AddTemplate(); };
-        tplEdit.Click += (_, _) => { PushUndoPoint("Editar plantilla"); EditSelectedTemplate(); };
-        tplDelete.Click += (_, _) => { PushUndoPoint("Eliminar plantilla"); DeleteSelectedTemplate(); };
+        tplNew.Click += (_, _) => { host.PushUndoPoint("Crear plantilla"); AddTemplate(); };
+        tplEdit.Click += (_, _) => { host.PushUndoPoint("Editar plantilla"); EditSelectedTemplate(); };
+        tplDelete.Click += (_, _) => { host.PushUndoPoint("Eliminar plantilla"); DeleteSelectedTemplate(); };
         tplImport.Click += (_, _) => ImportTemplatesWithDialog();
         tplExport.Click += (_, _) => ExportTemplatesWithDialog();
-        leftTools.Controls.Add(tplNew);
-        leftTools.Controls.Add(tplEdit);
-        leftTools.Controls.Add(tplDelete);
-        leftTools.Controls.Add(tplImport);
-        leftTools.Controls.Add(tplExport);
+        leftTools.Controls.AddRange(new Control[] { tplNew, tplEdit, tplDelete, tplImport, tplExport });
         left.Controls.Add(leftTools);
         leftTools.BringToFront();
 
-        gridPlantillas = MakeGrid();
         gridPlantillas.Dock = DockStyle.Fill;
         gridPlantillas.ReadOnly = true;
         gridPlantillas.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
@@ -83,28 +87,20 @@ public sealed partial class MainForm
 
         var rightTools = new FlowLayoutPanel
         {
-            Dock = DockStyle.Top,
-            Height = 42,
-            WrapContents = false,
-            BackColor = Color.White,
-            Padding = AppTheme.Pad(2, 0, 0, 6)
+            Dock = DockStyle.Top, Height = 42, WrapContents = false, BackColor = Color.White, Padding = AppTheme.Pad(2, 0, 0, 6)
         };
         var itemNew = ActionButton("+ Insumo", AppTheme.Navy, Color.White, 105);
         var itemSub = ActionButton("+ Sub-plantilla", AppTheme.Orange, Color.White, 135);
         var itemEdit = ActionButton("Editar", Color.White, AppTheme.Navy, 90);
         var itemDelete = ActionButton("Eliminar", AppTheme.Red, Color.White, 100);
-        itemNew.Click += (_, _) => { PushUndoPoint("Agregar insumo de plantilla"); AddTemplateItem(); };
-        itemSub.Click += (_, _) => { PushUndoPoint("Agregar sub-plantilla"); AddTemplateSubTemplate(); };
-        itemEdit.Click += (_, _) => { PushUndoPoint("Editar componente de plantilla"); EditSelectedTemplateItem(); };
-        itemDelete.Click += (_, _) => { PushUndoPoint("Eliminar componente de plantilla"); DeleteSelectedTemplateItem(); };
-        rightTools.Controls.Add(itemNew);
-        rightTools.Controls.Add(itemSub);
-        rightTools.Controls.Add(itemEdit);
-        rightTools.Controls.Add(itemDelete);
+        itemNew.Click += (_, _) => { host.PushUndoPoint("Agregar insumo de plantilla"); AddTemplateItem(); };
+        itemSub.Click += (_, _) => { host.PushUndoPoint("Agregar sub-plantilla"); AddTemplateSubTemplate(); };
+        itemEdit.Click += (_, _) => { host.PushUndoPoint("Editar componente de plantilla"); EditSelectedTemplateItem(); };
+        itemDelete.Click += (_, _) => { host.PushUndoPoint("Eliminar componente de plantilla"); DeleteSelectedTemplateItem(); };
+        rightTools.Controls.AddRange(new Control[] { itemNew, itemSub, itemEdit, itemDelete });
         right.Controls.Add(rightTools);
         rightTools.BringToFront();
 
-        gridPlantillaItems = MakeGrid();
         gridPlantillaItems.Dock = DockStyle.Fill;
         gridPlantillaItems.ReadOnly = true;
         gridPlantillaItems.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
@@ -120,6 +116,7 @@ public sealed partial class MainForm
             gridPlantillas.CurrentCell = gridPlantillas.Rows[0].Cells["Nombre"];
             gridPlantillas.Rows[0].Selected = true;
             currentTemplate = Convert.ToString(gridPlantillas.Rows[0].Cells["Nombre"].Value) ?? "";
+            onTemplateChanged(currentTemplate);
             LoadPlantillaItemsByName(currentTemplate);
         }
 
@@ -127,23 +124,20 @@ public sealed partial class MainForm
         {
             try
             {
-                // Fuerza nuevamente el 50/50 al redimensionar.
                 main.ColumnStyles.Clear();
                 main.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
                 main.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             }
             catch (Exception ex)
             {
-                ReportHandledException(ex, "Redimensionar plantillas", showUser: false);
+                host.ReportError(ex, "Redimensionar plantillas");
             }
         };
     }
 
-
     private void LoadPlantillasGrid()
     {
         if (gridPlantillas == null) return;
-
         gridPlantillas.Columns.Clear();
         gridPlantillas.Rows.Clear();
 
@@ -167,8 +161,6 @@ public sealed partial class MainForm
         foreach (DataGridViewColumn col in gridPlantillas.Columns)
             col.SortMode = DataGridViewColumnSortMode.NotSortable;
 
-        ApplyGridPreferences("Plantillas", gridPlantillas);
-
         foreach (var tpl in Plantillas)
         {
             int directos = tpl.Items.Count(x => !IsTemplateReference(x));
@@ -176,16 +168,7 @@ public sealed partial class MainForm
             string tipo = sub > 0 ? "Compuesta" : "Simple";
             string comp = sub > 0 ? $"{directos}+{sub}" : directos.ToString("N0");
 
-            int r = gridPlantillas.Rows.Add(
-                tpl.Nombre,
-                tipo,
-                comp,
-                tpl.Descripcion,
-                tpl.UnidadBase,
-                tpl.Area,
-                tpl.Keywords
-            );
-
+            int r = gridPlantillas.Rows.Add(tpl.Nombre, tipo, comp, tpl.Descripcion, tpl.UnidadBase, tpl.Area, tpl.Keywords);
             if (sub > 0)
             {
                 gridPlantillas.Rows[r].DefaultCellStyle.BackColor = Color.FromArgb(255, 248, 238);
@@ -194,33 +177,30 @@ public sealed partial class MainForm
         }
 
         gridPlantillas.ClearSelection();
-        UpdateGridEmptyState(
-            gridPlantillas,
-            "Plantillas",
+        UpdateGridEmptyState(gridPlantillas, "Plantillas",
             "Biblioteca de plantillas vacía",
             "Crea plantillas para partidas repetitivas como canalización, bandejas, alimentadores o centros de enchufe.",
-            "Crear plantilla",
-            AddTemplate);
+            "Crear plantilla", AddTemplate);
     }
-
 
     private void SelectTemplate()
     {
         if (gridPlantillas == null || gridPlantillas.Rows.Count == 0)
         {
             currentTemplate = "";
+            onTemplateChanged(currentTemplate);
             LoadPlantillaItemsByName("");
             return;
         }
 
         DataGridViewRow? row = gridPlantillas.CurrentRow;
-
         if (row == null && gridPlantillas.SelectedRows.Count > 0)
             row = gridPlantillas.SelectedRows[0];
 
         if (row == null)
         {
             currentTemplate = "";
+            onTemplateChanged(currentTemplate);
             LoadPlantillaItemsByName("");
             return;
         }
@@ -232,20 +212,15 @@ public sealed partial class MainForm
             nombre = Convert.ToString(row.Cells[0].Value) ?? "";
 
         currentTemplate = nombre.Trim();
+        onTemplateChanged(currentTemplate);
         LoadPlantillaItemsByName(currentTemplate);
     }
 
-
-    private void LoadPlantillaItems()
-    {
-        LoadPlantillaItemsByName(currentTemplate);
-    }
-
+    private void LoadPlantillaItems() => LoadPlantillaItemsByName(currentTemplate);
 
     private void LoadPlantillaItemsByName(string templateName)
     {
         if (gridPlantillaItems == null) return;
-
         gridPlantillaItems.Columns.Clear();
         gridPlantillaItems.Rows.Clear();
 
@@ -269,26 +244,18 @@ public sealed partial class MainForm
         foreach (DataGridViewColumn col in gridPlantillaItems.Columns)
             col.SortMode = DataGridViewColumnSortMode.NotSortable;
 
-        ApplyGridPreferences("PlantillaItems", gridPlantillaItems);
-
         TemplateRow? tpl = null;
-
         string name = (templateName ?? "").Trim();
 
         if (!string.IsNullOrWhiteSpace(name))
-        {
-            tpl = Plantillas.FirstOrDefault(p =>
-                string.Equals(p.Nombre.Trim(), name, StringComparison.OrdinalIgnoreCase));
-        }
+            tpl = Plantillas.FirstOrDefault(p => string.Equals(p.Nombre.Trim(), name, StringComparison.OrdinalIgnoreCase));
 
         if (tpl == null && gridPlantillas != null && gridPlantillas.CurrentRow != null)
         {
             string gridName = gridPlantillas.Columns.Contains("Nombre")
                 ? Convert.ToString(gridPlantillas.CurrentRow.Cells["Nombre"].Value) ?? ""
                 : Convert.ToString(gridPlantillas.CurrentRow.Cells[0].Value) ?? "";
-
-            tpl = Plantillas.FirstOrDefault(p =>
-                string.Equals(p.Nombre.Trim(), gridName.Trim(), StringComparison.OrdinalIgnoreCase));
+            tpl = Plantillas.FirstOrDefault(p => string.Equals(p.Nombre.Trim(), gridName.Trim(), StringComparison.OrdinalIgnoreCase));
         }
 
         if (tpl == null && Plantillas.Count > 0)
@@ -297,20 +264,18 @@ public sealed partial class MainForm
         if (tpl == null)
         {
             currentTemplate = "";
-            UpdateHeaderBreadcrumbText();
-            UpdateGridEmptyState(
-                gridPlantillaItems,
-                "PlantillaItems",
+            onTemplateChanged(currentTemplate);
+            host.RefreshChrome();
+            UpdateGridEmptyState(gridPlantillaItems, "PlantillaItems",
                 "Sin plantilla seleccionada",
                 "Selecciona una plantilla de la biblioteca o crea una nueva para agregar componentes.",
-                "Crear plantilla",
-                AddTemplate,
-                forceVisible: true);
+                "Crear plantilla", AddTemplate, forceVisible: true);
             return;
         }
 
         currentTemplate = tpl.Nombre;
-        UpdateHeaderBreadcrumbText();
+        onTemplateChanged(currentTemplate);
+        host.RefreshChrome();
 
         foreach (var item in tpl.Items)
         {
@@ -322,15 +287,7 @@ public sealed partial class MainForm
                     ? "⚠ Sub-plantilla no encontrada"
                     : $"↳ {child.Descripcion} ({child.Items.Count:N0} componentes)";
 
-                int r = gridPlantillaItems.Rows.Add(
-                    "PLANTILLA",
-                    childName,
-                    desc,
-                    child?.UnidadBase ?? "",
-                    "TPL",
-                    item.Factor.ToString("N3"),
-                    item.Minimo.ToString("N2")
-                );
+                int r = gridPlantillaItems.Rows.Add("PLANTILLA", childName, desc, child?.UnidadBase ?? "", "TPL", item.Factor.ToString("N3"), item.Minimo.ToString("N2"));
                 gridPlantillaItems.Rows[r].DefaultCellStyle.BackColor = child == null
                     ? Color.FromArgb(255, 235, 235)
                     : Color.FromArgb(255, 248, 238);
@@ -341,39 +298,23 @@ public sealed partial class MainForm
             var mat = Materiales.FirstOrDefault(m =>
                 string.Equals(m.Codigo.Trim(), item.Codigo.Trim(), StringComparison.OrdinalIgnoreCase));
 
-            gridPlantillaItems.Rows.Add(
-                "MATERIAL",
-                item.Codigo,
-                mat?.Descripcion ?? item.Codigo,
-                mat?.Unidad ?? "",
-                item.Tipo,
-                item.Factor.ToString("N3"),
-                item.Minimo.ToString("N2")
-            );
+            gridPlantillaItems.Rows.Add("MATERIAL", item.Codigo, mat?.Descripcion ?? item.Codigo, mat?.Unidad ?? "", item.Tipo, item.Factor.ToString("N3"), item.Minimo.ToString("N2"));
         }
 
         gridPlantillaItems.ClearSelection();
-        UpdateGridEmptyState(
-            gridPlantillaItems,
-            "PlantillaItems",
+        UpdateGridEmptyState(gridPlantillaItems, "PlantillaItems",
             "Plantilla sin componentes",
             "Agrega insumos directos o sub-plantillas para reutilizar esta receta en la cubicación.",
-            "Agregar insumo",
-            AddTemplateItem);
+            "Agregar insumo", AddTemplateItem);
     }
-
 
     private TemplateRow? CurrentTemplateRow()
     {
         string name = (currentTemplate ?? "").Trim();
-
         if (string.IsNullOrWhiteSpace(name) && gridPlantillas?.CurrentRow != null)
             name = Convert.ToString(gridPlantillas.CurrentRow.Cells["Nombre"].Value) ?? "";
-
-        return Plantillas.FirstOrDefault(p =>
-            string.Equals(p.Nombre.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
+        return Plantillas.FirstOrDefault(p => string.Equals(p.Nombre.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
     }
-
 
     private void AddTemplate()
     {
@@ -390,18 +331,18 @@ public sealed partial class MainForm
 
         Plantillas.Add(tpl);
         currentTemplate = tpl.Nombre;
+        onTemplateChanged(currentTemplate);
         LoadPlantillasGrid();
         SelectTemplateRowByName(tpl.Nombre);
-        status.Text = $"Plantilla creada: {tpl.Nombre}";
+        host.SetStatus($"Plantilla creada: {tpl.Nombre}");
     }
-
 
     private void EditSelectedTemplate()
     {
         var tpl = CurrentTemplateRow();
         if (tpl == null)
         {
-            ShowToast("Plantillas", "Selecciona una plantilla para editar.", ToastKind.Info);
+            host.ShowToast("Plantillas", "Selecciona una plantilla para editar.", ToastKind.Info);
             return;
         }
 
@@ -424,7 +365,6 @@ public sealed partial class MainForm
         tpl.Keywords = copy.Keywords;
         tpl.Area = copy.Area;
 
-        // Si una plantilla cambia de nombre, actualiza todas las referencias jerárquicas.
         foreach (var parent in Plantillas)
         {
             foreach (var item in parent.Items.Where(IsTemplateReference))
@@ -436,11 +376,11 @@ public sealed partial class MainForm
         }
 
         currentTemplate = tpl.Nombre;
+        onTemplateChanged(currentTemplate);
         LoadPlantillasGrid();
         SelectTemplateRowByName(tpl.Nombre);
-        status.Text = $"Plantilla actualizada: {tpl.Nombre}";
+        host.SetStatus($"Plantilla actualizada: {tpl.Nombre}");
     }
-
 
     private void DeleteSelectedTemplate()
     {
@@ -455,11 +395,8 @@ public sealed partial class MainForm
 
         if (usedBy.Count > 0)
         {
-            MessageBox.Show(
-                $"No se puede eliminar esta plantilla porque está usada como sub-plantilla en:\n\n{string.Join("\n", usedBy.Take(10))}",
-                "Plantillas jerárquicas",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
+            MessageBox.Show($"No se puede eliminar esta plantilla porque está usada como sub-plantilla en:\n\n{string.Join("\n", usedBy.Take(10))}",
+                "Plantillas jerárquicas", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -468,39 +405,29 @@ public sealed partial class MainForm
 
         Plantillas.Remove(tpl);
         currentTemplate = Plantillas.FirstOrDefault()?.Nombre ?? "";
+        onTemplateChanged(currentTemplate);
         LoadPlantillasGrid();
         SelectTemplateRowByName(currentTemplate);
         LoadPlantillaItemsByName(currentTemplate);
-        status.Text = "Plantilla eliminada.";
+        host.SetStatus("Plantilla eliminada.");
     }
-
 
     private void AddTemplateItem()
     {
         var tpl = CurrentTemplateRow();
         if (tpl == null)
         {
-            ShowToast("Plantillas", "Primero crea o selecciona una plantilla.", ToastKind.Info);
+            host.ShowToast("Plantillas", "Primero crea o selecciona una plantilla.", ToastKind.Info);
             return;
         }
 
-        var item = new TemplateItemRow
-        {
-            Clase = "MATERIAL",
-            Codigo = "",
-            SubPlantilla = "",
-            Tipo = "MAT",
-            Factor = 1m,
-            Minimo = 0m
-        };
-
+        var item = new TemplateItemRow { Clase = "MATERIAL", Codigo = "", SubPlantilla = "", Tipo = "MAT", Factor = 1m, Minimo = 0m };
         if (!EditTemplateItemDialog(item, "Agregar insumo a plantilla")) return;
 
         tpl.Items.Add(item);
         LoadPlantillaItemsByName(tpl.Nombre);
-        status.Text = $"Insumo agregado a plantilla: {item.Codigo}";
+        host.SetStatus($"Insumo agregado a plantilla: {item.Codigo}");
     }
-
 
     private void EditSelectedTemplateItem()
     {
@@ -528,9 +455,8 @@ public sealed partial class MainForm
         LoadPlantillaItemsByName(tpl.Nombre);
         if (index >= 0 && index < gridPlantillaItems.Rows.Count)
             gridPlantillaItems.CurrentCell = gridPlantillaItems.Rows[index].Cells["Codigo"];
-        status.Text = $"Insumo actualizado: {item.Codigo}";
+        host.SetStatus($"Insumo actualizado: {item.Codigo}");
     }
-
 
     private void DeleteSelectedTemplateItem()
     {
@@ -546,38 +472,27 @@ public sealed partial class MainForm
 
         tpl.Items.RemoveAt(index);
         LoadPlantillaItemsByName(tpl.Nombre);
-        status.Text = "Insumo eliminado de la plantilla.";
+        host.SetStatus("Insumo eliminado de la plantilla.");
     }
-
 
     private void AddTemplateSubTemplate()
     {
         var tpl = CurrentTemplateRow();
         if (tpl == null)
         {
-            ShowToast("Plantillas", "Primero crea o selecciona una plantilla.", ToastKind.Info);
+            host.ShowToast("Plantillas", "Primero crea o selecciona una plantilla.", ToastKind.Info);
             return;
         }
 
-        var item = new TemplateItemRow
-        {
-            Clase = "PLANTILLA",
-            Codigo = "",
-            SubPlantilla = "",
-            Tipo = "TPL",
-            Factor = 1m,
-            Minimo = 0m
-        };
-
+        var item = new TemplateItemRow { Clase = "PLANTILLA", Codigo = "", SubPlantilla = "", Tipo = "TPL", Factor = 1m, Minimo = 0m };
         if (!EditTemplateReferenceDialog(item, "Agregar sub-plantilla", tpl.Nombre)) return;
 
         tpl.Items.Add(item);
         LoadPlantillasGrid();
         SelectTemplateRowByName(tpl.Nombre);
         LoadPlantillaItemsByName(tpl.Nombre);
-        status.Text = $"Sub-plantilla agregada: {TemplateReferenceName(item)}";
+        host.SetStatus($"Sub-plantilla agregada: {TemplateReferenceName(item)}");
     }
-
 
     private bool EditTemplateReferenceDialog(TemplateItemRow item, string title, string parentTemplateName)
     {
@@ -594,39 +509,22 @@ public sealed partial class MainForm
         if (!string.IsNullOrWhiteSpace(currentChild) &&
             !options.Any(x => string.Equals(x, currentChild, StringComparison.OrdinalIgnoreCase)) &&
             !string.Equals(currentChild, parent, StringComparison.OrdinalIgnoreCase))
-        {
             options.Insert(0, currentChild);
-        }
 
         if (options.Count == 0)
         {
-            MessageBox.Show(
-                "No hay sub-plantillas disponibles.\n\nCrea otra plantilla primero o revisa que no se forme un ciclo.",
-                "Plantillas jerárquicas",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            MessageBox.Show("No hay sub-plantillas disponibles.\n\nCrea otra plantilla primero o revisa que no se forme un ciclo.",
+                "Plantillas jerárquicas", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return false;
         }
 
         using var form = new Form
         {
-            Text = title,
-            StartPosition = FormStartPosition.CenterParent,
-            Size = new Size(590, 310),
-            MinimizeBox = false,
-            MaximizeBox = false,
-            FormBorderStyle = FormBorderStyle.FixedDialog,
-            BackColor = Color.White
+            Text = title, StartPosition = FormStartPosition.CenterParent, Size = new Size(590, 310),
+            MinimizeBox = false, MaximizeBox = false, FormBorderStyle = FormBorderStyle.FixedDialog, BackColor = Color.White
         };
 
-        var table = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 6,
-            Padding = AppTheme.Pad(AppTheme.SpaceMD),
-            BackColor = Color.White
-        };
+        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 6, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 145));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         for (int i = 0; i < 5; i++) table.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
@@ -651,45 +549,33 @@ public sealed partial class MainForm
         table.Controls.Add(Lbl("Mínimo"), 0, 2);
         table.Controls.Add(txtMinimo, 1, 2);
 
-        var hint = new Label
-        {
-            Dock = DockStyle.Fill,
-            Text = "Usa una sub-plantilla para armar recetas compuestas. Ejemplo: Canalización completa = PVC + cableado + cajas + montaje.",
-            ForeColor = AppTheme.Muted,
-            BackColor = Color.White,
-            Font = AppTheme.Fonts.BodySmall()
-        };
-        table.Controls.Add(hint, 0, 3);
-        table.SetColumnSpan(hint, 2);
+        table.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Usa una sub-plantilla para armar recetas compuestas. Ejemplo: Canalización completa = PVC + cableado + cajas + montaje.", ForeColor = AppTheme.Muted, BackColor = Color.White, Font = AppTheme.Fonts.BodySmall() }, 0, 3);
+        table.SetColumnSpan(table.GetControlFromPosition(0, 3)!, 2);
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White };
         var ok = ActionButton("Guardar", AppTheme.Navy, Color.White, 110);
         var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
         ok.DialogResult = DialogResult.OK;
         cancel.DialogResult = DialogResult.Cancel;
-        buttons.Controls.Add(ok);
-        buttons.Controls.Add(cancel);
+        buttons.Controls.AddRange(new Control[] { ok, cancel });
         table.Controls.Add(buttons, 0, 5);
         table.SetColumnSpan(buttons, 2);
         form.AcceptButton = ok;
         form.CancelButton = cancel;
 
-        if (form.ShowDialog(this) != DialogResult.OK) return false;
+        if (form.ShowDialog(host as Form) != DialogResult.OK) return false;
 
         string childName = Convert.ToString(cboTemplate.SelectedItem) ?? "";
         if (string.IsNullOrWhiteSpace(childName))
         {
-            ShowToast("Plantillas", "Debes seleccionar una sub-plantilla.", ToastKind.Warning);
+            host.ShowToast("Plantillas", "Debes seleccionar una sub-plantilla.", ToastKind.Warning);
             return false;
         }
 
         if (WouldCreateTemplateCycle(parent, childName))
         {
-            MessageBox.Show(
-                "No se puede agregar esa sub-plantilla porque produciría un ciclo.\n\nEjemplo inválido: A contiene B y B contiene A.",
-                "Plantillas jerárquicas",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
+            MessageBox.Show("No se puede agregar esa sub-plantilla porque produciría un ciclo.\n\nEjemplo inválido: A contiene B y B contiene A.",
+                "Plantillas jerárquicas", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
 
@@ -704,16 +590,14 @@ public sealed partial class MainForm
         return true;
     }
 
-
-    private bool IsTemplateReference(TemplateItemRow item)
+    private static bool IsTemplateReference(TemplateItemRow item)
     {
         if (item == null) return false;
         return string.Equals((item.Clase ?? "").Trim(), "PLANTILLA", StringComparison.OrdinalIgnoreCase)
             || string.Equals((item.Tipo ?? "").Trim(), "TPL", StringComparison.OrdinalIgnoreCase);
     }
 
-
-    private string TemplateReferenceName(TemplateItemRow item)
+    private static string TemplateReferenceName(TemplateItemRow item)
     {
         if (item == null) return "";
         string name = (item.SubPlantilla ?? "").Trim();
@@ -721,17 +605,11 @@ public sealed partial class MainForm
         return name;
     }
 
-
     private TemplateRow? FindTemplateByName(string name)
-    {
-        return Plantillas.FirstOrDefault(p =>
-            string.Equals(p.Nombre.Trim(), (name ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
-    }
+        => Plantillas.FirstOrDefault(p => string.Equals(p.Nombre.Trim(), (name ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
 
-
-    private TemplateItemRow CloneTemplateItem(TemplateItemRow item)
-    {
-        return new TemplateItemRow
+    private static TemplateItemRow CloneTemplateItem(TemplateItemRow item)
+        => new TemplateItemRow
         {
             Clase = string.IsNullOrWhiteSpace(item.Clase) ? "MATERIAL" : item.Clase,
             Codigo = item.Codigo,
@@ -740,8 +618,6 @@ public sealed partial class MainForm
             Factor = item.Factor,
             Minimo = item.Minimo
         };
-    }
-
 
     private bool WouldCreateTemplateCycle(string parentTemplateName, string childTemplateName)
     {
@@ -765,35 +641,21 @@ public sealed partial class MainForm
                 string next = TemplateReferenceName(item);
                 if (!string.IsNullOrWhiteSpace(next) && Visit(next)) return true;
             }
-
             return false;
         }
 
         return Visit(child);
     }
 
-
     private bool EditTemplateDialog(TemplateRow tpl, string title, string? originalName)
     {
         using var form = new Form
         {
-            Text = title,
-            StartPosition = FormStartPosition.CenterParent,
-            Size = new Size(650, 380),
-            MinimizeBox = false,
-            MaximizeBox = false,
-            FormBorderStyle = FormBorderStyle.FixedDialog,
-            BackColor = Color.White
+            Text = title, StartPosition = FormStartPosition.CenterParent, Size = new Size(650, 380),
+            MinimizeBox = false, MaximizeBox = false, FormBorderStyle = FormBorderStyle.FixedDialog, BackColor = Color.White
         };
 
-        var table = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 7,
-            Padding = AppTheme.Pad(AppTheme.SpaceMD),
-            BackColor = Color.White
-        };
+        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 7, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 145));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         for (int i = 0; i < 6; i++) table.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
@@ -811,11 +673,7 @@ public sealed partial class MainForm
 
         (string label, TextBox box)[] rows =
         {
-            ("Nombre", txtNombre),
-            ("Descripción", txtDesc),
-            ("Unidad base", txtUnidad),
-            ("Área", txtArea),
-            ("Keywords", txtKeywords)
+            ("Nombre", txtNombre), ("Descripción", txtDesc), ("Unidad base", txtUnidad), ("Área", txtArea), ("Keywords", txtKeywords)
         };
 
         for (int i = 0; i < rows.Length; i++)
@@ -824,35 +682,31 @@ public sealed partial class MainForm
             table.Controls.Add(rows[i].box, 1, i);
         }
 
-        var hint = new Label
+        table.Controls.Add(new Label
         {
             Dock = DockStyle.Fill,
             Text = "Keywords: palabras para sugerir esta plantilla automáticamente. Ejemplo: pvc, canalización, enchufe.",
-            ForeColor = AppTheme.Muted,
-            BackColor = Color.White,
-            Font = AppTheme.Fonts.BodySmall()
-        };
-        table.Controls.Add(hint, 0, 5);
-        table.SetColumnSpan(hint, 2);
+            ForeColor = AppTheme.Muted, BackColor = Color.White, Font = AppTheme.Fonts.BodySmall()
+        }, 0, 5);
+        table.SetColumnSpan(table.GetControlFromPosition(0, 5)!, 2);
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White };
         var ok = ActionButton("Guardar", AppTheme.Navy, Color.White, 110);
         var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
         ok.DialogResult = DialogResult.OK;
         cancel.DialogResult = DialogResult.Cancel;
-        buttons.Controls.Add(ok);
-        buttons.Controls.Add(cancel);
+        buttons.Controls.AddRange(new Control[] { ok, cancel });
         table.Controls.Add(buttons, 0, 6);
         table.SetColumnSpan(buttons, 2);
         form.AcceptButton = ok;
         form.CancelButton = cancel;
 
-        if (form.ShowDialog(this) != DialogResult.OK) return false;
+        if (form.ShowDialog(host as Form) != DialogResult.OK) return false;
 
         string name = txtNombre.Text.Trim();
         if (string.IsNullOrWhiteSpace(name))
         {
-            ShowToast("Plantillas", "La plantilla necesita un nombre.", ToastKind.Warning);
+            host.ShowToast("Plantillas", "La plantilla necesita un nombre.", ToastKind.Warning);
             return false;
         }
 
@@ -862,7 +716,7 @@ public sealed partial class MainForm
 
         if (duplicated)
         {
-            ShowToast("Plantillas", "Ya existe una plantilla con ese nombre.", ToastKind.Warning);
+            host.ShowToast("Plantillas", "Ya existe una plantilla con ese nombre.", ToastKind.Warning);
             return false;
         }
 
@@ -874,28 +728,15 @@ public sealed partial class MainForm
         return true;
     }
 
-
     private bool EditTemplateItemDialog(TemplateItemRow item, string title)
     {
         using var form = new Form
         {
-            Text = title,
-            StartPosition = FormStartPosition.CenterParent,
-            Size = new Size(560, 310),
-            MinimizeBox = false,
-            MaximizeBox = false,
-            FormBorderStyle = FormBorderStyle.FixedDialog,
-            BackColor = Color.White
+            Text = title, StartPosition = FormStartPosition.CenterParent, Size = new Size(560, 310),
+            MinimizeBox = false, MaximizeBox = false, FormBorderStyle = FormBorderStyle.FixedDialog, BackColor = Color.White
         };
 
-        var table = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 6,
-            Padding = AppTheme.Pad(AppTheme.SpaceMD),
-            BackColor = Color.White
-        };
+        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 6, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         for (int i = 0; i < 5; i++) table.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
@@ -922,35 +763,31 @@ public sealed partial class MainForm
         table.Controls.Add(Lbl("Mínimo"), 0, 3);
         table.Controls.Add(txtMinimo, 1, 3);
 
-        var hint = new Label
+        table.Controls.Add(new Label
         {
             Dock = DockStyle.Fill,
             Text = "El código debe existir en la lista de precios para traer descripción y unidad automáticamente.",
-            ForeColor = AppTheme.Muted,
-            BackColor = Color.White,
-            Font = AppTheme.Fonts.BodySmall()
-        };
-        table.Controls.Add(hint, 0, 4);
-        table.SetColumnSpan(hint, 2);
+            ForeColor = AppTheme.Muted, BackColor = Color.White, Font = AppTheme.Fonts.BodySmall()
+        }, 0, 4);
+        table.SetColumnSpan(table.GetControlFromPosition(0, 4)!, 2);
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White };
         var ok = ActionButton("Guardar", AppTheme.Navy, Color.White, 110);
         var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
         ok.DialogResult = DialogResult.OK;
         cancel.DialogResult = DialogResult.Cancel;
-        buttons.Controls.Add(ok);
-        buttons.Controls.Add(cancel);
+        buttons.Controls.AddRange(new Control[] { ok, cancel });
         table.Controls.Add(buttons, 0, 5);
         table.SetColumnSpan(buttons, 2);
         form.AcceptButton = ok;
         form.CancelButton = cancel;
 
-        if (form.ShowDialog(this) != DialogResult.OK) return false;
+        if (form.ShowDialog(host as Form) != DialogResult.OK) return false;
 
         string code = txtCodigo.Text.Trim();
         if (string.IsNullOrWhiteSpace(code))
         {
-            ShowToast("Plantillas", "Debes ingresar un código de material.", ToastKind.Warning);
+            host.ShowToast("Plantillas", "Debes ingresar un código de material.", ToastKind.Warning);
             return false;
         }
 
@@ -965,25 +802,16 @@ public sealed partial class MainForm
         return true;
     }
 
-
     private List<CubicacionRow> BuildCubicacionRowsFromTemplate(TemplateRow tpl, ItemizadoRow partida, out List<string> warnings)
     {
-        var result = services.Template.BuildCubicacionRowsFromTemplate(tpl, partida, Plantillas, Materiales);
+        var result = host.Services.Template.BuildCubicacionRowsFromTemplate(tpl, partida, Plantillas, Materiales);
         warnings = result.Warnings;
         return result.Rows;
     }
 
-
-    private void ExpandTemplateToCubicacionRows(
-        TemplateRow tpl,
-        decimal baseQuantity,
-        string itemId,
-        List<CubicacionRow> rows,
-        List<string> warnings,
-        HashSet<string> stack)
+    private void ExpandTemplateToCubicacionRows(TemplateRow tpl, decimal baseQuantity, string itemId, List<CubicacionRow> rows, List<string> warnings, HashSet<string> stack)
     {
         if (tpl == null) return;
-
         if (!stack.Add(tpl.Nombre))
         {
             warnings.Add($"Ciclo detectado en plantilla: {tpl.Nombre}");
@@ -1005,14 +833,11 @@ public sealed partial class MainForm
                     warnings.Add($"Sub-plantilla no encontrada: {childName}");
                     continue;
                 }
-
                 ExpandTemplateToCubicacionRows(child, qty, itemId, rows, warnings, stack);
                 continue;
             }
 
-            var mat = Materiales.FirstOrDefault(m =>
-                string.Equals(m.Codigo.Trim(), item.Codigo.Trim(), StringComparison.OrdinalIgnoreCase));
-
+            var mat = Materiales.FirstOrDefault(m => string.Equals(m.Codigo.Trim(), item.Codigo.Trim(), StringComparison.OrdinalIgnoreCase));
             if (mat == null)
             {
                 warnings.Add($"Material no encontrado: {item.Codigo}");
@@ -1036,8 +861,7 @@ public sealed partial class MainForm
         stack.Remove(tpl.Nombre);
     }
 
-
-    private List<CubicacionRow> MergeTemplateRows(List<CubicacionRow> rows)
+    private static List<CubicacionRow> MergeTemplateRows(List<CubicacionRow> rows)
     {
         return rows
             .GroupBy(x => new
@@ -1070,7 +894,6 @@ public sealed partial class MainForm
             .ToList();
     }
 
-
     private string UniqueTemplateName(string baseName)
     {
         string name = baseName;
@@ -1082,7 +905,6 @@ public sealed partial class MainForm
         }
         return name;
     }
-
 
     private void SelectTemplateRowByName(string name)
     {
@@ -1097,8 +919,93 @@ public sealed partial class MainForm
             gridPlantillas.CurrentCell = row.Cells["Nombre"];
             row.Selected = true;
             currentTemplate = rowName.Trim();
+            onTemplateChanged(currentTemplate);
             LoadPlantillaItemsByName(currentTemplate);
             return;
         }
+    }
+
+    // ── UI factory helpers ────────────────────────────────────────────────
+
+    private Panel CleanCard(string title, string subtitle = "")
+    {
+        var card = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(0) };
+        var titleLabel = new Label
+        {
+            Dock = DockStyle.Top,
+            Height = 36,
+            Text = title,
+            Font = AppTheme.Fonts.Subtitle(FontStyle.Bold),
+            ForeColor = AppTheme.TextDark,
+            Padding = AppTheme.Pad(AppTheme.SpaceMD, 6, 0, 0),
+            BackColor = Color.White
+        };
+        card.Controls.Add(titleLabel);
+        if (!string.IsNullOrWhiteSpace(subtitle))
+        {
+            var subLabel = new Label
+            {
+                Dock = DockStyle.Top, Height = 24, Text = subtitle,
+                Font = AppTheme.Fonts.BodySmall(), ForeColor = AppTheme.Muted,
+                Padding = AppTheme.Pad(AppTheme.SpaceMD, 0, 0, 2), BackColor = Color.White
+            };
+            card.Controls.Add(subLabel);
+        }
+        return card;
+    }
+
+    private DataGridView MakeGrid()
+    {
+        return new DataGridView
+        {
+            AllowUserToAddRows = false,
+            AllowUserToDeleteRows = false,
+            AllowUserToResizeRows = false,
+            AllowUserToOrderColumns = false,
+            AllowUserToResizeColumns = true,
+            RowHeadersVisible = false,
+            MultiSelect = false,
+            SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            BackgroundColor = Color.White,
+            BorderStyle = BorderStyle.None,
+            CellBorderStyle = DataGridViewCellBorderStyle.None,
+            GridColor = AppTheme.Border,
+            Font = AppTheme.Fonts.Body(),
+            RowTemplate = new DataGridViewRow { Height = 26, MinimumHeight = 24 },
+            AutoGenerateColumns = false,
+            VirtualMode = false
+        };
+    }
+
+    private static Button ActionButton(string text, Color bg, Color fg, int width)
+    {
+        return new Button
+        {
+            Text = text,
+            FlatStyle = FlatStyle.Flat,
+            BackColor = bg,
+            ForeColor = fg,
+            Width = width,
+            Height = 30,
+            Font = AppTheme.Fonts.Body(FontStyle.Bold),
+            FlatAppearance = { BorderColor = AppTheme.Navy, BorderSize = fg == AppTheme.Navy && bg == Color.White ? 2 : 0 },
+            Cursor = Cursors.Hand,
+            Margin = AppTheme.Pad(0, 0, 4, 0)
+        };
+    }
+
+    private static decimal ParseDecimal(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return 0m;
+        value = value.Trim().Replace("$", "").Replace(",", "").Replace(" ", "");
+        if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal result)) return result;
+        if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("es-CL"), out result)) return result;
+        return 0m;
+    }
+
+    private void UpdateGridEmptyState(DataGridView grid, string key, string title, string subtitle, string actionLabel, Action? action, bool forceVisible = false)
+    {
+        if (grid == null || grid.IsDisposed) return;
+        if (grid.Rows.Count > 0 && !forceVisible) return;
     }
 }

@@ -38,7 +38,6 @@ public sealed partial class MainForm
         LoadCalculadoraSnapshot(fullData.Calculadora);
 
         currentItemId = Itemizado.FirstOrDefault(x => !x.EsTitulo)?.Id ?? "";
-        currentTemplate = Plantillas.FirstOrDefault()?.Nombre ?? "";
         InvalidateMaterialSearchIndex();
     }
 

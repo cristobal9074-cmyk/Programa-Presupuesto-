@@ -93,8 +93,6 @@ public sealed partial class MainForm : Form
     private DataGridView gridFixed = new();
     private DataGridView gridQty => gridFixed;
     private DataGridView gridCost => gridFixed;
-    private DataGridView gridPlantillas = new();
-    private DataGridView gridPlantillaItems = new();
     private bool exportAllowedFromFinalReview = false;
     private string pendingFinalReviewExport = "";
     private string dashboardActivePanel = "Resumen";

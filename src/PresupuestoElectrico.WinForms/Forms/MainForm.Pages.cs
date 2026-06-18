@@ -20,7 +20,7 @@ public sealed partial class MainForm
             .Register(new CubicacionSCPage(this))
             .Register(new ApuPage(this))
             .Register(new PreciosPage(this))
-            .Register(NavigationPage.Plantillas, ShowPlantillas)
+            .Register(new PlantillasPage(this, v => currentTemplate = v))
             .Register(new MonedasPage(this, FetchDailyIndicatorsAsync))
             .Register(new RevisionPage(
                 this,

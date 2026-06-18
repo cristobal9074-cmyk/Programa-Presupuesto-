@@ -6,13 +6,13 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
-using System.Windows.Forms;
 using System.Threading.Tasks;
+using System.Windows.Forms;
 using ClosedXML.Excel;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class MainForm
+internal sealed partial class PlantillasPage
 {
     private sealed class TemplateLibraryFile
     {
@@ -30,7 +30,7 @@ public sealed partial class MainForm
         {
             if (Plantillas.Count == 0)
             {
-                ShowToast("Exportar plantillas", "No hay plantillas para exportar.", ToastKind.Info);
+                host.ShowToast("Exportar plantillas", "No hay plantillas para exportar.", ToastKind.Info);
                 return;
             }
 
@@ -38,34 +38,30 @@ public sealed partial class MainForm
             {
                 Title = "Exportar plantillas",
                 Filter = "Biblioteca de plantillas JSON (*.json)|*.json|Biblioteca de plantillas Excel (*.xlsx)|*.xlsx",
-                FileName = SafeFileName($"Plantillas_{ProjectTitle()}") + ".json",
+                FileName = SafeFileName($"Plantillas_{host.ProjectSession.ProjectInfo.Nombre}") + ".json",
                 OverwritePrompt = true,
                 AddExtension = true,
                 DefaultExt = "json"
             };
 
-            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            if (dialog.ShowDialog(host as Form) != DialogResult.OK) return;
 
-            SaveCurrentUiStateSafe();
             string ext = Path.GetExtension(dialog.FileName).ToLowerInvariant();
-
             var templatesSnapshot = Plantillas.Select(CloneTemplate).ToList();
-            string sourceProject = ProjectTitle();
-            string sourceClient = currentClientName;
-            using (BeginBusyOperation("Exportando biblioteca de plantillas..."))
-            {
-                if (ext == ".xlsx")
-                    await RunBackgroundAsync("Exportar plantillas XLSX", () => ExportTemplatesToXlsx(dialog.FileName, templatesSnapshot, sourceProject, sourceClient), showProgressDialog: true);
-                else
-                    await RunBackgroundAsync("Exportar plantillas JSON", () => ExportTemplatesToJson(dialog.FileName, templatesSnapshot, sourceProject, sourceClient), showProgressDialog: true);
-            }
+            string sourceProject = host.ProjectSession.ProjectInfo.Nombre;
+            string sourceClient = host.ProjectSession.ProjectInfo.Cliente;
 
-            status.Text = $"Plantillas exportadas: {Path.GetFileName(dialog.FileName)}";
-            ShowToast("Plantillas exportadas", $"Cantidad: {Plantillas.Count:N0}", ToastKind.Success);
+            if (ext == ".xlsx")
+                await Task.Run(() => ExportTemplatesToXlsx(dialog.FileName, templatesSnapshot, sourceProject, sourceClient));
+            else
+                await Task.Run(() => ExportTemplatesToJson(dialog.FileName, templatesSnapshot, sourceProject, sourceClient));
+
+            host.SetStatus($"Plantillas exportadas: {Path.GetFileName(dialog.FileName)}");
+            host.ShowToast("Plantillas exportadas", $"Cantidad: {Plantillas.Count:N0}", ToastKind.Success);
         }
         catch (Exception ex)
         {
-            ReportHandledException(ex, "Exportar plantillas", showUser: true);
+            host.ReportError(ex, "Exportar plantillas");
         }
     }
 
@@ -80,14 +76,14 @@ public sealed partial class MainForm
                 Multiselect = false
             };
 
-            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            if (dialog.ShowDialog(host as Form) != DialogResult.OK) return;
 
             List<TemplateRow> imported = ImportTemplatesFromFile(dialog.FileName);
             imported = NormalizeImportedTemplates(imported);
 
             if (imported.Count == 0)
             {
-                ShowToast("Importar plantillas", "No encontré plantillas válidas en el archivo seleccionado.", ToastKind.Warning);
+                host.ShowToast("Importar plantillas", "No encontré plantillas válidas en el archivo seleccionado.", ToastKind.Warning);
                 return;
             }
 
@@ -106,7 +102,7 @@ public sealed partial class MainForm
                 if (mode == DialogResult.Cancel) return;
             }
 
-            PushUndoPoint("Importar plantillas");
+            host.PushUndoPoint("Importar plantillas");
 
             int added = 0;
             int updated = 0;
@@ -116,7 +112,6 @@ public sealed partial class MainForm
                 Plantillas.Clear();
                 foreach (var tpl in imported)
                     Plantillas.Add(CloneTemplate(tpl));
-
                 added = Plantillas.Count;
             }
             else
@@ -144,27 +139,22 @@ public sealed partial class MainForm
             }
 
             currentTemplate = imported.FirstOrDefault()?.Nombre ?? Plantillas.FirstOrDefault()?.Nombre ?? "";
+            onTemplateChanged(currentTemplate);
             LoadPlantillasGrid();
             SelectTemplateRowByName(currentTemplate);
             LoadPlantillaItemsByName(currentTemplate);
-            MarkProjectDirty("Plantillas");
 
-            status.Text = $"Plantillas importadas · +{added:N0} / act. {updated:N0}";
+            host.SetStatus($"Plantillas importadas · +{added:N0} / act. {updated:N0}");
             string warning = BuildImportedTemplateWarning(imported);
-            ShowToast(
+            host.ShowToast(
                 string.IsNullOrWhiteSpace(warning) ? "Plantillas importadas" : "Plantillas importadas con observaciones",
                 $"Agregadas: {added:N0} · Actualizadas: {updated:N0}",
                 string.IsNullOrWhiteSpace(warning) ? ToastKind.Success : ToastKind.Warning);
         }
         catch (Exception ex)
         {
-            ReportHandledException(ex, "Importar plantillas", showUser: true);
+            host.ReportError(ex, "Importar plantillas");
         }
-    }
-
-    private void ExportTemplatesToJson(string path)
-    {
-        ExportTemplatesToJson(path, Plantillas.Select(CloneTemplate).ToList(), ProjectTitle(), currentClientName);
     }
 
     private void ExportTemplatesToJson(string path, IReadOnlyList<TemplateRow> templates, string sourceProject, string sourceClient)
@@ -179,11 +169,6 @@ public sealed partial class MainForm
 
         string json = JsonSerializer.Serialize(file, ProjectJsonOptions());
         File.WriteAllText(path, json, Encoding.UTF8);
-    }
-
-    private void ExportTemplatesToXlsx(string path)
-    {
-        ExportTemplatesToXlsx(path, Plantillas.Select(CloneTemplate).ToList(), ProjectTitle(), currentClientName);
     }
 
     private void ExportTemplatesToXlsx(string path, IReadOnlyList<TemplateRow> templates, string sourceProject, string sourceClient)
@@ -223,8 +208,8 @@ public sealed partial class MainForm
                 wsItems.Cell(r, 3).Value = item.Codigo;
                 wsItems.Cell(r, 4).Value = item.SubPlantilla;
                 wsItems.Cell(r, 5).Value = item.Tipo;
-                wsItems.Cell(r, 6).SetValue(D(item.Factor));
-                wsItems.Cell(r, 7).SetValue(D(item.Minimo));
+                wsItems.Cell(r, 6).SetValue(ClosedXmlExportStyler.ToDouble(item.Factor));
+                wsItems.Cell(r, 7).SetValue(ClosedXmlExportStyler.ToDouble(item.Minimo));
                 r++;
             }
         }
@@ -248,7 +233,7 @@ public sealed partial class MainForm
         wb.SaveAs(path);
     }
 
-    private void FormatTemplateWorksheet(IXLWorksheet ws, int headerColumns)
+    private static void FormatTemplateWorksheet(IXLWorksheet ws, int headerColumns)
     {
         var header = ws.Range(1, 1, 1, headerColumns);
         header.Style.Font.Bold = true;
@@ -281,10 +266,7 @@ public sealed partial class MainForm
             if (library?.Plantillas != null && library.Plantillas.Count > 0)
                 return library.Plantillas;
         }
-        catch
-        {
-            // Sigue intentando otros formatos compatibles.
-        }
+        catch { }
 
         try
         {
@@ -292,10 +274,7 @@ public sealed partial class MainForm
             if (project?.Plantillas != null && project.Plantillas.Count > 0)
                 return project.Plantillas;
         }
-        catch
-        {
-            // Sigue intentando lista directa.
-        }
+        catch { }
 
         try
         {
@@ -303,10 +282,7 @@ public sealed partial class MainForm
             if (direct != null && direct.Count > 0)
                 return direct;
         }
-        catch
-        {
-            // Se lanza error genérico abajo.
-        }
+        catch { }
 
         throw new InvalidDataException("El archivo JSON no contiene una biblioteca de plantillas válida.");
     }
@@ -375,14 +351,7 @@ public sealed partial class MainForm
 
                     if (!map.TryGetValue(parentName, out var tpl))
                     {
-                        tpl = new TemplateRow
-                        {
-                            Nombre = parentName,
-                            Descripcion = "Importada desde Excel",
-                            UnidadBase = "ML",
-                            Area = "General",
-                            Items = new List<TemplateItemRow>()
-                        };
+                        tpl = new TemplateRow { Nombre = parentName, Descripcion = "Importada desde Excel", UnidadBase = "ML", Area = "General", Items = new List<TemplateItemRow>() };
                         templates.Add(tpl);
                         map[tpl.Nombre] = tpl;
                     }
@@ -426,11 +395,10 @@ public sealed partial class MainForm
         string wanted = HeaderKey(header);
         var firstRow = ws.FirstRowUsed();
         if (firstRow == null) return false;
-
         return firstRow.CellsUsed().Any(c => HeaderKey(c.GetFormattedString()).Contains(wanted));
     }
 
-    private List<string> ReadClosedXmlHeader(IXLWorksheet ws)
+    private static List<string> ReadClosedXmlHeader(IXLWorksheet ws)
     {
         var firstRow = ws.FirstRowUsed();
         if (firstRow == null) return new List<string>();
@@ -443,16 +411,14 @@ public sealed partial class MainForm
         return headers;
     }
 
-    private string GetClosedXmlCell(IXLRow row, int zeroBasedColumn)
+    private static string GetClosedXmlCell(IXLRow row, int zeroBasedColumn)
     {
         if (row == null || zeroBasedColumn < 0) return "";
         return row.Cell(zeroBasedColumn + 1).GetFormattedString() ?? "";
     }
 
-    private string DefaultIfBlank(string value, string fallback)
-    {
-        return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
-    }
+    private static string DefaultIfBlank(string value, string fallback)
+        => string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
 
     private List<TemplateRow> NormalizeImportedTemplates(IEnumerable<TemplateRow>? templates)
     {
@@ -510,8 +476,7 @@ public sealed partial class MainForm
     }
 
     private TemplateRow CloneTemplate(TemplateRow tpl)
-    {
-        return new TemplateRow
+        => new TemplateRow
         {
             Nombre = tpl.Nombre,
             Descripcion = tpl.Descripcion,
@@ -520,7 +485,6 @@ public sealed partial class MainForm
             Area = tpl.Area,
             Items = (tpl.Items ?? new List<TemplateItemRow>()).Select(CloneTemplateItem).ToList()
         };
-    }
 
     private string BuildImportedTemplateWarning(List<TemplateRow> imported)
     {
@@ -533,7 +497,25 @@ public sealed partial class MainForm
             .ToList();
 
         if (missing.Count == 0) return "";
-
         return "Hay sub-plantillas referenciadas que no existen en la biblioteca actual: " + string.Join(", ", missing) + ".";
     }
+
+    private static int FindColumn(List<string> headers, params string[] names)
+        => ItemizadoImportParser.FindColumn(headers, names);
+
+    private static string HeaderKey(string value)
+        => ItemizadoImportParser.HeaderKey(value);
+
+    private static JsonSerializerOptions ProjectJsonOptions()
+    {
+        return new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            PropertyNameCaseInsensitive = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        };
+    }
+
+    private static string SafeFileName(string name)
+        => AppTextValidator.MakeSafeFileName(name, "Proyecto", 80);
 }
