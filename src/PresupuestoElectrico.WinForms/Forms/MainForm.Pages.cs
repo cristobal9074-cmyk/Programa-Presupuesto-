@@ -10,7 +10,7 @@ public sealed partial class MainForm
             .Register(NavigationPage.Inicio, ShowProjectCenter)
             .Register(NavigationPage.Dashboard, ShowDashboard)
             .Register(new ProyectoPage(this, () => BuildCurrentFinalReviewSummary()))
-            .Register(NavigationPage.Itemizado, ShowItemizado)
+            .Register(new ItemizadoPage(this))
             .Register(cubicacionPage = new CubicacionPage(
                 this,
                 onShowToast: (t, m, k, ms) => ShowToast(t, m, (ToastKind)k, ms),

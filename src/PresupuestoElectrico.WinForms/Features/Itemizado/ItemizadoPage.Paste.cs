@@ -5,17 +5,8 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-/// <summary>
-/// Pegado inteligente de itemizado desde portapapeles.
-/// La lógica de parseo vive en PegarItemizadoUseCase (Application).
-/// Este archivo sólo maneja el diálogo de preview y la integración con la grilla.
-/// </summary>
-public sealed partial class MainForm
+public sealed partial class ItemizadoPage
 {
-    private readonly PegarItemizadoUseCase _pegarItemizadoUseCase = new();
-
-    // ─── Entrada pública (botón "Pegar" y Ctrl+V) ────────────────────────
-
     private void PasteItemizadoFromClipboard()
     {
         try
@@ -52,11 +43,11 @@ public sealed partial class MainForm
             LoadItemizadoGrid();
 
             int partidas = result.Rows.Count(r => !r.EsTitulo);
-            int titulos  = result.Rows.Count(r => r.EsTitulo);
+            int titulos = result.Rows.Count(r => r.EsTitulo);
             string detail = titulos > 0
                 ? $"{partidas} partidas · {titulos} títulos"
                 : $"{partidas} partidas";
-            status.Text = $"Itemizado pegado: {detail}.";
+            host.SetStatus($"Itemizado pegado: {detail}.");
             ShowToast("Itemizado pegado", detail, ToastKind.Success);
 
             Navigate("Cubicacion");
@@ -67,12 +58,10 @@ public sealed partial class MainForm
         }
     }
 
-    // ─── Preview dialog ───────────────────────────────────────────────────
-
     private bool ShowItemizadoClipboardPreview(PegarItemizadoResult result)
     {
         int partidas = result.Rows.Count(r => !r.EsTitulo);
-        int titulos  = result.Rows.Count(r => r.EsTitulo);
+        int titulos = result.Rows.Count(r => r.EsTitulo);
 
         using var form = new Form
         {
@@ -99,7 +88,6 @@ public sealed partial class MainForm
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
         form.Controls.Add(root);
 
-        // ── Encabezado ──────────────────────────────────────────────────
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
         header.Paint += (_, e) => AppTheme.DrawElevatedCard(e.Graphics,
             new Rectangle(0, 0, header.Width - 1, header.Height - 1),
@@ -138,7 +126,6 @@ public sealed partial class MainForm
         header.Controls.Add(lblSummary);
         lblSummary.BringToFront();
 
-        // ── Nota de truncado ─────────────────────────────────────────────
         var lblNote = new Label
         {
             Dock = DockStyle.Fill,
@@ -153,7 +140,6 @@ public sealed partial class MainForm
         };
         root.Controls.Add(lblNote, 0, 1);
 
-        // ── Grilla de preview ────────────────────────────────────────────
         var grid = new DataGridView
         {
             Dock = DockStyle.Fill,
@@ -173,10 +159,10 @@ public sealed partial class MainForm
         grid.DefaultCellStyle.ForeColor = AppTheme.TextDark;
         grid.GridColor = AppTheme.BorderSoft;
 
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Item",   HeaderText = "ÍTEM",         Width = 90 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Desc",   HeaderText = "DESCRIPCIÓN",  FillWeight = 100, AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Unidad", HeaderText = "UD",           Width = 58 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Tipo",   HeaderText = "TIPO",         Width = 72 });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Item", HeaderText = "ÍTEM", Width = 90 });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Desc", HeaderText = "DESCRIPCIÓN", FillWeight = 100, AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Unidad", HeaderText = "UD", Width = 58 });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Tipo", HeaderText = "TIPO", Width = 72 });
 
         foreach (var row in result.Rows.Take(12))
         {
@@ -190,7 +176,6 @@ public sealed partial class MainForm
         }
         root.Controls.Add(grid, 0, 2);
 
-        // ── Botones ──────────────────────────────────────────────────────
         var buttons = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -234,10 +219,8 @@ public sealed partial class MainForm
         form.AcceptButton = btnImport;
         form.CancelButton = btnCancel;
 
-        return form.ShowDialog(this) == DialogResult.OK;
+        return form.ShowDialog(host as IWin32Window) == DialogResult.OK;
     }
-
-    // ─── Hook Ctrl+V en la grilla ────────────────────────────────────────
 
     internal void InstallItemizadoSmartPasteHook()
     {
@@ -281,7 +264,6 @@ public sealed partial class MainForm
                     return;
                 }
 
-                // Grilla con datos + multi-fila: preguntar
                 using var prompt = new Form
                 {
                     Text = "Pegar itemizado",
@@ -306,9 +288,9 @@ public sealed partial class MainForm
                     Padding = AppTheme.Pad(12, 8, 12, 0),
                     BackColor = AppTheme.Bg
                 };
-                var btnCell  = new Button { Text = "Pegar en celdas", Width = 130, Height = 34, DialogResult = DialogResult.No,  FlatStyle = FlatStyle.Flat, BackColor = AppTheme.Panel, ForeColor = AppTheme.Navy };
-                var btnTable = new Button { Text = "Importar tabla",  Width = 130, Height = 34, DialogResult = DialogResult.Yes, FlatStyle = FlatStyle.Flat, BackColor = AppTheme.Blue,  ForeColor = Color.White };
-                btnCell.FlatAppearance.BorderColor  = AppTheme.Border;
+                var btnCell = new Button { Text = "Pegar en celdas", Width = 130, Height = 34, DialogResult = DialogResult.No, FlatStyle = FlatStyle.Flat, BackColor = AppTheme.Panel, ForeColor = AppTheme.Navy };
+                var btnTable = new Button { Text = "Importar tabla", Width = 130, Height = 34, DialogResult = DialogResult.Yes, FlatStyle = FlatStyle.Flat, BackColor = AppTheme.Blue, ForeColor = Color.White };
+                btnCell.FlatAppearance.BorderColor = AppTheme.Border;
                 btnTable.FlatAppearance.BorderColor = AppTheme.Blue;
                 flow.Controls.Add(btnCell);
                 flow.Controls.Add(btnTable);
@@ -317,7 +299,7 @@ public sealed partial class MainForm
                 prompt.AcceptButton = btnTable;
                 prompt.CancelButton = btnCell;
 
-                var answer = prompt.ShowDialog(this);
+                var answer = prompt.ShowDialog(host as IWin32Window);
                 if (answer == DialogResult.Yes)
                     PasteItemizadoFromClipboard();
                 else

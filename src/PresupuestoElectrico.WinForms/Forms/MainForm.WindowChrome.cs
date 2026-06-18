@@ -31,12 +31,6 @@ public sealed partial class MainForm
                     EndCubicacionGridEdits();
                 SaveQtyHeaderValues();
             }
-            else if (currentPage == "Itemizado")
-            {
-                // Evita reescribir todo el itemizado y marcar dirty sólo por navegar.
-                if (gridItemizado != null && !gridItemizado.IsDisposed && gridItemizado.IsCurrentCellInEditMode)
-                    gridItemizado.EndEdit();
-            }
             else if (currentPage == "Buscador")
             {
                 FlushPendingMaterialGridSearch();

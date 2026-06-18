@@ -82,6 +82,8 @@ public sealed class BudgetProjectSession
     public bool IsDirty { get; private set; }
     public int StateVersion { get; private set; }
 
+    public string? PendingItemizadoSelectionId { get; set; }
+
     // Hist.: dirty-tracking granular por módulo. Permite autoguardado inteligente,
     // invalidación incremental de KPIs y cachés de gráficos sin depender de strings sueltos
     // repartidos en MainForm.

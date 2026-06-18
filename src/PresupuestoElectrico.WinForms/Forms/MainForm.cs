@@ -84,7 +84,6 @@ public sealed partial class MainForm : Form
     // Mantener estos miembros como propiedades conserva compatibilidad con los partials existentes,
     // pero el dato real ya no vive en MainForm.
 
-    private DataGridView gridItemizado = new();
     private DataGridView gridPartidas = new();
     // Hist.: Cubicación usa UNA sola grilla unificada con columnas congeladas
     // (Código/Descripción/Ud), 50 zonas al centro y costos a la derecha.
@@ -98,10 +97,6 @@ public sealed partial class MainForm : Form
     private DataGridView gridPlantillas = new();
     private DataGridView gridPlantillaItems = new();
     private DataGridView gridRevisionFinal = new();
-    private DataGridView? gridItemizadoCubicacionPreview = null;
-    private Label? lblItemizadoCubicacionPreviewTitle = null;
-    private Label? lblItemizadoCubicacionPreviewTotals = null;
-    private int itemizadoDragRowIndex = -1;
     private string finalReviewFilter = "Todos";
     private bool exportAllowedFromFinalReview = false;
     private string pendingFinalReviewExport = "";

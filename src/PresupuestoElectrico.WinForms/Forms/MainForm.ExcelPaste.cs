@@ -99,18 +99,6 @@ public sealed partial class MainForm
         return pasted > 0;
     }
 
-    // ─── Itemizado ───────────────────────────────────────────────────────
-
-    private void InstallItemizadoExcelPasteHook()
-    {
-        if (gridItemizado == null) return;
-        InstallExcelPasteHook(gridItemizado, () =>
-        {
-            SaveItemizadoFromGrid();
-            MarkProjectDirty("itemizado");
-        });
-    }
-
     // ─── Materiales (VirtualMode) ─────────────────────────────────────────
 
     private void InstallMaterialesExcelPasteHook()

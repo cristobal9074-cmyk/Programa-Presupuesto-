@@ -1749,7 +1749,7 @@ public sealed partial class MainForm
         {
             case "Itemizado":
                 AddToolbarButton(flow, "Importar", 104, ImportItemizadoFromExcel, primary: true);
-                AddToolbarButton(flow, "Nueva", 92, () => { PushUndoPoint("Nueva partida desde toolbar"); AddItemizadoBelow("NUEVA PARTIDA", "GL"); }, primary: false);
+                AddToolbarButton(flow, "Nueva", 92, () => { PushUndoPoint("Nueva partida desde toolbar"); services.Itemizado.AddBelow(Itemizado, -1, "NUEVA PARTIDA", "GL"); MarkProjectDirty("itemizado"); }, primary: false);
                 break;
 
             case "Cubicacion":

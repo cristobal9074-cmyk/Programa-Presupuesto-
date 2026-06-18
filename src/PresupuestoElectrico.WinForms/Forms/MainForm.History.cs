@@ -148,7 +148,7 @@ public sealed partial class MainForm
 
             switch (currentPage)
             {
-                case "Itemizado": ShowItemizado(); break;
+                case "Itemizado": pageRenderers.RenderOrDefault(NavigationPage.Itemizado); break;
                 case "Cubicacion": pageRenderers.RenderOrDefault(NavigationPage.Cubicacion); break;
                 case "Buscador": ShowBuscador(); break;
                 case "ListaCompra": materialesActiveTab = "Compra"; ShowBuscador(); break;

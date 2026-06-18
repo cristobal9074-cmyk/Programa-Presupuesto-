@@ -144,8 +144,10 @@ public sealed partial class MainForm
         {
             try
             {
-                if (item.Page == "Itemizado" && gridItemizado != null && gridItemizado.Columns.Contains("Id"))
-                    SelectGridRowByCellValue(gridItemizado, "Id", item.TargetId, "Descripcion");
+                if (item.Page == "Itemizado")
+                {
+                    projectSession.PendingItemizadoSelectionId = item.TargetId;
+                }
                 else if (item.Page == "Buscador" && gridMateriales != null && gridMateriales.Columns.Contains("Codigo"))
                     SelectGridRowByCellValue(gridMateriales, "Codigo", item.TargetId, "Descripcion");
                 else if (item.Page == "Cubicacion" && string.Equals(item.TargetId, "__clone_cubicacion", StringComparison.OrdinalIgnoreCase))
@@ -228,7 +230,6 @@ public sealed partial class MainForm
 
             case "__action_split_itemizado":
                 Navigate("Itemizado");
-                SafeBeginInvoke(RefreshItemizadoCubicacionPreviewFromSelection);
                 return true;
 
             default:
@@ -818,7 +819,7 @@ public sealed partial class MainForm
     private void AddElectricalPartidaFromCommandPalette()
     {
         PushUndoPoint("Nueva partida eléctrica desde Command Palette");
-        AddItemizadoBelow("Nueva partida eléctrica", "GL");
+        services.Itemizado.AddBelow(Itemizado, -1, "Nueva partida eléctrica", "GL");
         MarkProjectDirty("itemizado");
         Navigate("Itemizado");
     }

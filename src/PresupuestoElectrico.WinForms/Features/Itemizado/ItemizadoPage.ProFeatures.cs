@@ -1,12 +1,11 @@
 using System;
-using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class MainForm
+public sealed partial class ItemizadoPage
 {
     private void AddAssistedPartidaFromDialog()
     {
@@ -121,7 +120,7 @@ public sealed partial class MainForm
         footer.Controls.Add(ok); footer.Controls.Add(cancel);
         root.Controls.Add(footer, 0, 3);
 
-        if (dlg.ShowDialog(this) == DialogResult.OK && dlg.Tag is ValueTuple<string, string, string> result)
+        if (dlg.ShowDialog(host as IWin32Window) == DialogResult.OK && dlg.Tag is ValueTuple<string, string, string> result)
             return (result.Item1, result.Item2, result.Item3);
         return null;
     }
@@ -146,11 +145,17 @@ public sealed partial class MainForm
         string source = "reglas del catálogo eléctrico";
         try
         {
-            var material = FindMaterialMatches(text, 1).FirstOrDefault();
-            if (material != null && !string.IsNullOrWhiteSpace(material.Unidad))
+            var materiales = host.ProjectSession.Materiales;
+            var searchService = services.MaterialSearch;
+            var material = materiales
+                .Select(m => new { Material = m, Score = SimilarityScore(norm, (m.Descripcion ?? "").ToLowerInvariant()) })
+                .Where(x => x.Score > 0)
+                .OrderByDescending(x => x.Score)
+                .FirstOrDefault();
+            if (material != null && !string.IsNullOrWhiteSpace(material.Material.Unidad))
             {
-                unit = material.Unidad;
-                source = $"material similar: {material.Codigo} · {material.Descripcion}";
+                unit = material.Material.Unidad;
+                source = $"material similar: {material.Material.Codigo} · {material.Material.Descripcion}";
             }
         }
         catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[PE] ItemizadoPro: búsqueda de unidad por material: {ex.Message}"); }
@@ -177,5 +182,22 @@ public sealed partial class MainForm
         foreach (string token in a.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             if (b.Contains(token)) score++;
         return score;
+    }
+
+    private static Button ActionButton(string text, Color bg, Color fg, int width)
+    {
+        var b = new Button
+        {
+            Text = text,
+            Width = width,
+            Height = 34,
+            FlatStyle = FlatStyle.Flat,
+            BackColor = bg,
+            ForeColor = fg,
+            Font = AppTheme.Fonts.Table(FontStyle.Bold),
+            Margin = AppTheme.Pad(6, 0, 0, 0)
+        };
+        b.FlatAppearance.BorderColor = bg;
+        return b;
     }
 }
