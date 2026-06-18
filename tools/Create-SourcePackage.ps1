@@ -6,18 +6,14 @@ $ErrorActionPreference = "Stop"
 
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 
-# Lee la versión directamente desde ProductVersionInfo.cs para no desincronizarla.
-$versionFile = Join-Path $root.Path "src\PresupuestoElectrico.Application\ProductVersionInfo.cs"
-if (-not (Test-Path $versionFile)) {
-    $versionFile = Get-ChildItem -LiteralPath $root.Path -Recurse -Filter "ProductVersionInfo.cs" |
-        Select-Object -First 1 -ExpandProperty FullName
-}
-if (-not $versionFile) { throw "No se encontró ProductVersionInfo.cs" }
+# Lee la versión desde Directory.Build.props (fuente única de verdad).
+$propsFile = Join-Path $root.Path "Directory.Build.props"
+if (-not (Test-Path $propsFile)) { throw "No se encontró Directory.Build.props" }
 
-$versionLine = Select-String -LiteralPath $versionFile -Pattern 'ProductVersion\s*=\s*"([^"]+)"' |
-    Select-Object -First 1
-if (-not $versionLine) { throw "No se encontró ProductVersion en $versionFile" }
-$version = $versionLine.Matches[0].Groups[1].Value
+$propsContent = Get-Content -LiteralPath $propsFile -Raw
+$versionMatch = [regex]::Match($propsContent, '<VersionPrefix>([^<]+)</VersionPrefix>')
+if (-not $versionMatch.Success) { throw "No se encontró VersionPrefix en Directory.Build.props" }
+$version = $versionMatch.Groups[1].Value
 Write-Host "Versión detectada: $version"
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {

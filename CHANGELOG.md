@@ -2,6 +2,26 @@
 
 ## 3.140.0
 
+- Se centraliza versionado en Directory.Build.props como fuente única de verdad
+- ProductVersionInfo.ProductVersion ahora se obtiene via Assembly.GetName().Version
+- Se elimina version duplicada de PresupuestoElectrico.WinForms.csproj
+- Se elimina dependencia huérfana LiveChartsCore.SkiaSharpView.WinForms
+- Se implementa CreateSnapshot/ApplySnapshot en BudgetProjectSession delegando desde MainForm
+- Se agregan campos RevisionPlano, Piso, Sector, Nota a MeasurementLineRow
+- Se agregan columnas Rev, Piso, Sector, Nota a la grilla de medición en CubicacionPage
+- Se refactoriza BudgetEngine extrayendo métodos helper (HasValuedCubicacionRow, AddMaterialTotalFromCubicacionRow, MaterialTotalForMaterialSummary)
+- Se eliminan páginas legacy: MainForm.AnalisisGraficos, MainForm.AnalisisLiveCharts.Light, MainForm.AnalisisPro, MainForm.Mediciones, AnalisisProPage, ItemizadoPage
+- Se limpian wiring de DI: IItemizadoPageService, ItemizadoPageService, ItemizadoViewModel
+- Se simplifica NavigationService a solo páginas del flujo comercial activo
+- Se simplifica MainForm.Pages, Shell, History, NavigationRedesign, ShellArchitectureBuilders
+- Se agregan BudgetProjectSession persistence tests (11 tests nuevos)
+- Se agregan BudgetEngine coverage tests
+- Se actualiza .gitignore con *.db, logs/, coverage/, installer/Output, appsettings.*.local.json
+- Se crean scripts/Validate-Release.ps1, Publish-Release.ps1
+- Se crea documentación docs/RELEASE_PROCESS.md, docs/SMOKE_TEST.md
+- Se actualiza workflow CI para leer versión desde Directory.Build.props
+- Se corrige workflow para usar VersionPrefix en vez de ProductVersionInfo.cs
+
 - Se centraliza versionado del producto, base de datos, formato de proyecto y motor de calculo.
 - Se agrega capa `WinForms/Pages` para reducir dependencia directa de `MainForm`.
 - Se completa documentacion tecnica y funcional en `docs/`.

@@ -79,9 +79,9 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $file = Get-ChildItem -Recurse -Filter "ProductVersionInfo.cs" | Select-Object -First 1
-          $line = Select-String -LiteralPath $file.FullName -Pattern 'ProductVersion\s*=\s*"([^"]+)"' | Select-Object -First 1
-          $ver  = $line.Matches[0].Groups[1].Value
+          $props = Get-Content -LiteralPath Directory.Build.props -Raw
+          $match = [regex]::Match($props, '<VersionPrefix>([^<]+)</VersionPrefix>')
+          $ver = if ($match.Success) { $match.Groups[1].Value } else { throw "VersionPrefix no encontrado" }
           echo "value=$ver" >> $env:GITHUB_OUTPUT
           Write-Host "Versión: $ver"
 
