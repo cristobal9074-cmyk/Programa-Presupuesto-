@@ -224,4 +224,12 @@ public sealed partial class MainForm
         try { MarkProjectDirty("apu"); }
         finally { syncingAutoApus = previous; }
     }
+
+    private string GetApuProfessionalStatus(ApuRow? apu)
+    {
+        if (apu == null || apu.Recursos == null || apu.Recursos.Count == 0) return "Falta precio";
+        if (apu.Recursos.Any(r => r.PrecioBaseUf <= 0m || string.Equals(r.Estado, "Falta precio", StringComparison.OrdinalIgnoreCase))) return "Falta precio";
+        if (apu.Recursos.Any(r => r.Rendimiento <= 0m || string.Equals(r.Estado, "Revisar rendimiento", StringComparison.OrdinalIgnoreCase))) return "Revisar rendimiento";
+        return "OK";
+    }
 }

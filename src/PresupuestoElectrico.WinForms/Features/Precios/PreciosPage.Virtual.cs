@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class MainForm
+public sealed partial class PreciosPage
 {
     private readonly List<MaterialRow> materialGridVirtualRows = new();
     private bool materialGridVirtualModeInstalled;
@@ -18,7 +18,7 @@ public sealed partial class MainForm
 
         materialGridVirtualModeInstalled = true;
         gridMateriales.VirtualMode = true;
-        gridMateriales.AllowUserToAddRows = false; // altas mediante botón + Agregar precio, evita fila fantasma en virtual mode
+        gridMateriales.AllowUserToAddRows = false;
         gridMateriales.CellValueNeeded += MaterialesGrid_CellValueNeeded;
         gridMateriales.CellValuePushed += MaterialesGrid_CellValuePushed;
         gridMateriales.DataError += (_, e) =>
@@ -122,7 +122,7 @@ public sealed partial class MainForm
                 if (!string.Equals(oldCode, value, StringComparison.OrdinalIgnoreCase)
                     && Materiales.Any(m => !ReferenceEquals(m, material) && string.Equals(m.Codigo, value, StringComparison.OrdinalIgnoreCase)))
                 {
-                    status.Text = $"Código duplicado no guardado: {value}. Cambia el código para evitar sobrescribir otro material.";
+                    host.SetStatus($"Código duplicado no guardado: {value}. Cambia el código para evitar sobrescribir otro material.");
                     return;
                 }
                 material.Codigo = value;
@@ -163,7 +163,7 @@ public sealed partial class MainForm
         materialGridVirtualDirty = false;
         materialGridVirtualTaxonomyDirty = false;
         MarkProjectDirty("materiales");
-        status.Text = "Catálogo actualizado en modo virtual.";
+        host.SetStatus("Catálogo actualizado en modo virtual.");
     }
 
     private string GetMaterialCodeFromCurrentGridRow()

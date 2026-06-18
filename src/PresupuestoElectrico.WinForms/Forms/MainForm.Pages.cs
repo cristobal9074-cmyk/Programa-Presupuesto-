@@ -18,13 +18,20 @@ public sealed partial class MainForm
                 onReportError: ReportHandledException,
                 onCubicacionGridCreated: g => gridFixed = g))
             .Register(new CubicacionSCPage(this))
-            .Register(NavigationPage.HojaCosto, ShowHojaCosto)
-            .Register(NavigationPage.Buscador, ShowBuscador)
-            .Register(NavigationPage.ListaCompra, ShowListaCompra)
+            .Register(new ApuPage(this))
+            .Register(new PreciosPage(this))
             .Register(NavigationPage.Plantillas, ShowPlantillas)
-            .Register(NavigationPage.AuditoriaPrecios, ShowPriceAudit)
             .Register(new MonedasPage(this, FetchDailyIndicatorsAsync))
-            .Register(NavigationPage.RevisionFinal, ShowRevisionFinal)
+            .Register(new RevisionPage(
+                this,
+                getSummary: () => BuildCurrentFinalReviewSummary(),
+                navigateToCubicacionIssue: (itemId, codigo) => NavigateToCubicacionIssue(itemId, codigo),
+                navigateToMaterialPriceIssue: issue => NavigateToMaterialPriceIssue(issue),
+                editProjectSettings: EditProjectSettings,
+                markDirty: scope => MarkProjectDirty(scope),
+                invalidateCache: () => InvalidateFinalReviewCache(),
+                doExport: kind => BeginExportFromFinalReview(kind),
+                getPendingExport: () => pendingFinalReviewExport))
             .Register(new ExportarPage(
                 this,
                 onRequestExport: RequestExportThroughFinalReview,

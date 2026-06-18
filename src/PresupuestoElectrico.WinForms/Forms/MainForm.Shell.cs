@@ -1648,11 +1648,7 @@ public sealed partial class MainForm
 
         if (string.Equals(page, "Buscador", StringComparison.OrdinalIgnoreCase))
         {
-            string tab = MaterialesTabTitle(materialesActiveTab);
-            if (!string.IsNullOrWhiteSpace(materialGridFilter) && string.Equals(materialesActiveTab, "Catalogo", StringComparison.OrdinalIgnoreCase))
-                return $"{tab} · Búsqueda: {materialGridFilter.Trim()}";
-
-            return tab;
+            return "Materiales";
         }
 
         return "";
@@ -1770,9 +1766,7 @@ public sealed partial class MainForm
                 break;
 
             case "Buscador":
-                AddToolbarButton(flow, "Importar", 104, ImportMaterialesFromExcel, primary: true);
-                AddToolbarButton(flow, "Base", 86, SeedProfessionalElectricalCatalog, primary: false);
-                AddToolbarButton(flow, "Actualizar", 112, () => LoadMaterialesGrid(materialGridFilter), primary: false);
+                AddToolbarButton(flow, "Importar", 104, () => Navigate("Buscador"), primary: true);
                 AddToolbarButton(flow, "Compra", 92, () => Navigate("ListaCompra"), primary: false);
                 AddToolbarButton(flow, "Auditoría", 102, () => Navigate("AuditoriaPrecios"), primary: false);
                 break;
@@ -1784,7 +1778,7 @@ public sealed partial class MainForm
                 break;
 
             case "RevisionFinal":
-                AddToolbarButton(flow, "Actualizar", 118, () => { InvalidateFinalReviewCache(); ShowRevisionFinal(); }, primary: true);
+                AddToolbarButton(flow, "Actualizar", 118, () => { InvalidateFinalReviewCache(); pageRenderers.RenderOrDefault(NavigationPage.RevisionFinal); }, primary: true);
                 AddToolbarButton(flow, "Exportar", 98, () => Navigate("Exportar"), primary: false);
                 break;
 
@@ -1914,7 +1908,7 @@ public sealed partial class MainForm
 
     private void Navigate(string page)
     {
-        string previousMaterialesTab = materialesActiveTab;
+        string? previousBuscadorTab = projectSession.PendingBuscadorTab;
         page = NormalizeNavigationRequest(page);
         dashboardLoadCts?.Cancel();
         NavigationPage targetPage = NavigationService.FromKey(page);
@@ -1922,11 +1916,12 @@ public sealed partial class MainForm
         if (internalNavigation || isNavigatingPage) return;
         if (currentPage == page && workspace.Controls.Count > 0)
         {
-            if (targetPage == NavigationPage.Buscador && !string.Equals(previousMaterialesTab, materialesActiveTab, StringComparison.OrdinalIgnoreCase))
+            if (targetPage == NavigationPage.Buscador && !string.IsNullOrWhiteSpace(projectSession.PendingBuscadorTab)
+                && !string.Equals(previousBuscadorTab, projectSession.PendingBuscadorTab, StringComparison.OrdinalIgnoreCase))
             {
                 BuildPageHeader();
                 ClearWorkspaceControls();
-                ShowBuscador();
+                pageRenderers.RenderOrDefault(NavigationPage.Buscador);
             }
             else if (targetPage == NavigationPage.Dashboard)
             {

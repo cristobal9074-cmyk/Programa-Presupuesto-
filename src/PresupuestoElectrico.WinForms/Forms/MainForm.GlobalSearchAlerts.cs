@@ -148,8 +148,8 @@ public sealed partial class MainForm
                 {
                     projectSession.PendingItemizadoSelectionId = item.TargetId;
                 }
-                else if (item.Page == "Buscador" && gridMateriales != null && gridMateriales.Columns.Contains("Codigo"))
-                    SelectGridRowByCellValue(gridMateriales, "Codigo", item.TargetId, "Descripcion");
+                else if (item.Page == "Buscador")
+                    projectSession.PendingMaterialSelectionCode = item.TargetId;
                 else if (item.Page == "Cubicacion" && string.Equals(item.TargetId, "__clone_cubicacion", StringComparison.OrdinalIgnoreCase))
                 {
                     ShowCloneCubicacionDialog();
@@ -690,9 +690,9 @@ public sealed partial class MainForm
                 currentItemId = alert.TargetId;
                 RebuildCurrentPageAfterHistory();
             }
-            else if (alert.Page == "Buscador" && gridMateriales.Columns.Contains("Codigo"))
+            else if (alert.Page == "Buscador")
             {
-                SelectGridRowByCellValue(gridMateriales, "Codigo", alert.TargetId, "Descripcion");
+                projectSession.PendingMaterialSelectionCode = alert.TargetId;
             }
             else if (alert.Page == "HojaCosto")
             {

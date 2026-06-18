@@ -130,7 +130,6 @@ public sealed partial class MainForm
         });
 
         InvalidateMaterialSearchIndex();
-        ReloadMaterialAdvancedFilterOptions(force: true);
     }
 
     private static MaterialRow NewBaseMaterial(

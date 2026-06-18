@@ -580,7 +580,7 @@ public sealed partial class MainForm
         ClearWorkspaceControls();
         if (currentPage == "Proyecto") pageRenderers.RenderOrDefault(NavigationPage.Proyecto);
         else if (currentPage == "Dashboard") ShowDashboard();
-        else if (currentPage == "HojaCosto") ShowHojaCosto();
+        else if (currentPage == "HojaCosto") pageRenderers.RenderOrDefault(NavigationPage.HojaCosto);
         else if (currentPage == "Exportar") pageRenderers.RenderOrDefault(NavigationPage.Exportar);
         status.Text = "Datos del proyecto actualizados.";
     }

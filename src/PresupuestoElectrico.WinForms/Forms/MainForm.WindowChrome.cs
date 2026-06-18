@@ -31,11 +31,6 @@ public sealed partial class MainForm
                     EndCubicacionGridEdits();
                 SaveQtyHeaderValues();
             }
-            else if (currentPage == "Buscador")
-            {
-                FlushPendingMaterialGridSearch();
-                SaveMaterialesFromGrid();
-            }
             else if (currentPage == "Calculadora")
             {
                 SaveCalculadoraFromGrid();

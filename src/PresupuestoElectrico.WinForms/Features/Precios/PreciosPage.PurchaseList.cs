@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -8,21 +7,14 @@ using ClosedXML.Excel;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class MainForm
+public sealed partial class PreciosPage
 {
     private decimal listaCompraToleranciaPct = 5m;
     private DataGridView gridListaCompra = new();
     private NumericUpDown? nudListaCompraTolerancia;
 
-    private void ShowListaCompra()
-    {
-        SaveCurrentUiStateSafe();
-        workspace.Controls.Add(BuildListaCompraCard());
-    }
-
     private Panel BuildListaCompraCard()
     {
-
         var card = CleanCard(
             "LISTA DE COMPRA CONSOLIDADA",
             "Resumen por código de material en todo el proyecto, con cantidad neta y tolerancia configurable");
@@ -180,8 +172,6 @@ public sealed partial class MainForm
 
         for (int i = 4; i <= 10; i++)
             gridListaCompra.Columns[i].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-
-        ApplyGridPreferences("ListaCompra", gridListaCompra);
     }
 
     private IReadOnlyList<CompraMaterialViewModel> BuildListaCompraRows()
@@ -216,14 +206,13 @@ public sealed partial class MainForm
                 gridListaCompra.Rows[idx].DefaultCellStyle.BackColor = AppTheme.WarningSoft;
         }
 
-        status.Text = $"Lista de compra consolidada: {rows.Count:N0} materiales · tolerancia {listaCompraToleranciaPct:N1}%";
+        host.SetStatus($"Lista de compra consolidada: {rows.Count:N0} materiales · tolerancia {listaCompraToleranciaPct:N1}%");
     }
 
     private async void ExportListaCompraWithDialog()
     {
         try
         {
-            SaveCurrentUiStateSafe();
             using var dialog = new SaveFileDialog
             {
                 Title = "Exportar Lista de Compra Consolidada",
@@ -232,14 +221,11 @@ public sealed partial class MainForm
                 OverwritePrompt = true
             };
 
-            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            if (dialog.ShowDialog() != DialogResult.OK) return;
             decimal tolerancia = listaCompraToleranciaPct;
-            using (BeginBusyOperation("Exportando lista de compra consolidada..."))
-            {
-                await RunBackgroundAsync("Exportar lista de compra", () => ExportListaCompraToXlsx(dialog.FileName, tolerancia), showProgressDialog: true);
-            }
-            status.Text = $"Lista de compra exportada: {System.IO.Path.GetFileName(dialog.FileName)}";
-            AppToast.ShowSuccess("Lista de compra exportada correctamente.");
+            await RunBackgroundAsync("Exportar lista de compra", () => ExportListaCompraToXlsx(dialog.FileName, tolerancia));
+            host.SetStatus($"Lista de compra exportada: {System.IO.Path.GetFileName(dialog.FileName)}");
+            ShowToast("Lista de compra exportada correctamente.", "", ToastKind.Success);
         }
         catch (Exception ex)
         {
@@ -329,4 +315,34 @@ public sealed partial class MainForm
         ws.Column(3).Width = 48;
         ws.Column(5).Width = 22;
     }
+
+    private static string FormatQty(decimal qty)
+    {
+        return qty.ToString(qty == Math.Floor(qty) && qty < 1000000 ? "N0" : "N2");
+    }
+
+    private static string SafeFileName(string name)
+    {
+        foreach (char c in System.IO.Path.GetInvalidFileNameChars())
+            name = name.Replace(c, '_');
+        return name;
+    }
+
+    private static double D(decimal value) => ClosedXmlExportStyler.ToDouble(value);
+    private static string UfExcelFormat() => ClosedXmlExportStyler.UfExcelFormat();
+
+    private static void PrepareClosedXmlSheet(IXLWorksheet ws)
+        => ClosedXmlExportStyler.PrepareClosedXmlSheet(ws);
+
+    private static void AddSheetTitle(IXLWorksheet ws, string title, int columns)
+        => ClosedXmlExportStyler.AddSheetTitle(ws, title, columns);
+
+    private static void SetHeaderRow(IXLWorksheet ws, int row, string[] headers)
+        => ClosedXmlExportStyler.SetHeaderRow(ws, row, headers);
+
+    private static void StyleClosedXmlTable(IXLWorksheet ws, int headerRow, int colFrom, int colTo, int lastRow, string tableName)
+        => ClosedXmlExportStyler.StyleClosedXmlTable(ws, headerRow, colFrom, colTo, lastRow, tableName);
+
+    private static void FinalizeClosedXmlWorksheet(IXLWorksheet ws)
+        => ClosedXmlExportStyler.FinalizeClosedXmlWorksheet(ws);
 }

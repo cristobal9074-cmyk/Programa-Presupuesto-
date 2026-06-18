@@ -5,17 +5,10 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class MainForm
+public sealed partial class PreciosPage
 {
-    private void ShowPriceAudit()
-    {
-        SaveCurrentUiStateSafe();
-        workspace.Controls.Add(BuildPriceAuditCard());
-    }
-
     private Panel BuildPriceAuditCard()
     {
-
         var card = CleanCard("AUDITORÍA DE PRECIOS", "Origen, fecha, proveedor, moneda, UF usada, usuario, última actualización y estado de cada precio usado");
 
         var root = new TableLayoutPanel
@@ -31,7 +24,7 @@ public sealed partial class MainForm
         card.Controls.Add(root);
         root.BringToFront();
 
-        var trace = services.PriceTraceability.Build(Materiales, Cubicacion, Apus, CreateProjectSnapshot().Proyecto, UserDisplayName());
+        var trace = services.PriceTraceability.Build(Materiales, Cubicacion, Apus, projectSession.Data.Proyecto, UserDisplayName());
         int missing = trace.Count(x => x.Estado == PriceTraceStatus.FaltaPrecio);
         int stale = trace.Count(x => x.Estado == PriceTraceStatus.PrecioVencido);
         int manual = trace.Count(x => x.Estado == PriceTraceStatus.ManualSinRespaldo || x.Estado == PriceTraceStatus.ImportadoSinValidar);
@@ -107,7 +100,7 @@ public sealed partial class MainForm
         }
 
         root.Controls.Add(grid, 0, 1);
-        status.Text = $"Auditoría de precios: {trace.Count:N0} registro(s), {missing:N0} sin precio";
+        host.SetStatus($"Auditoría de precios: {trace.Count:N0} registro(s), {missing:N0} sin precio");
 
         return card;
     }

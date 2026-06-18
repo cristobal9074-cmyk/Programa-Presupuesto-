@@ -150,11 +150,11 @@ public sealed partial class MainForm
             {
                 case "Itemizado": pageRenderers.RenderOrDefault(NavigationPage.Itemizado); break;
                 case "Cubicacion": pageRenderers.RenderOrDefault(NavigationPage.Cubicacion); break;
-                case "Buscador": ShowBuscador(); break;
-                case "ListaCompra": materialesActiveTab = "Compra"; ShowBuscador(); break;
-                case "AuditoriaPrecios": materialesActiveTab = "Auditoria"; ShowBuscador(); break;
+                case "Buscador": pageRenderers.RenderOrDefault(NavigationPage.Buscador); break;
+                case "ListaCompra": projectSession.PendingBuscadorTab = "Compra"; pageRenderers.RenderOrDefault(NavigationPage.Buscador); break;
+                case "AuditoriaPrecios": projectSession.PendingBuscadorTab = "Auditoria"; pageRenderers.RenderOrDefault(NavigationPage.Buscador); break;
                 case "Plantillas": ShowPlantillas(); break;
-                case "HojaCosto": ShowHojaCosto(); break;
+                case "HojaCosto": pageRenderers.RenderOrDefault(NavigationPage.HojaCosto); break;
                 case "Proyecto": pageRenderers.RenderOrDefault(NavigationPage.Proyecto); break;
                 case "Monedas": pageRenderers.RenderOrDefault(NavigationPage.Proyecto); break;
                 case "Preferencias": ShowPreferences(); break;

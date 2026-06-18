@@ -1,14 +1,53 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class MainForm
+public sealed partial class ApuPage : IAppPageRenderer
 {
+    private const int WM_SETREDRAW = 11;
+    private readonly IShellHost host;
+    private readonly int _dpiScaling;
+    private readonly SmoothPanel _editorHost = new();
+
+    private string loadedItemId = "";
+    private BudgetProjectSession Project => host.ProjectSession;
+    private AppServices Services => host.Services;
+
+    public NavigationPage Page => NavigationPage.HojaCosto;
+
+    public ApuPage(IShellHost shell)
+    {
+        host = shell;
+        using var g = Graphics.FromHwnd(IntPtr.Zero);
+        _dpiScaling = (int)Math.Round(g.DpiY);
+    }
+
+    public void Render()
+    {
+        host.ClearWorkspace();
+        var root = BuildApuProPage();
+        host.Workspace.Controls.Add(root);
+    }
+
+    public void OnNavigatedTo() { }
+    public void OnNavigatedFrom() { }
+
+    private int ScDpi(int px) => _dpiScaling == 96 ? px : (int)Math.Round(px * _dpiScaling / 96.0);
+
+    private void PushUndoPoint(string reason, bool captureUiState = true) => host.PushUndoPoint(reason);
+    private void ShowToast(string title, string message, ToastKind kind, int visibleMs = 4200) => host.ShowToast(title, message, kind, visibleMs);
+    private void MarkProjectDirty(params string[] scopes) => host.MarkProjectDirty();
+    private void SetStatus(string text) => host.SetStatus(text);
+
+    // ── Main page ───────────────────────────────────────────────────────────
+
     private Panel BuildApuProPage()
     {
         var page = new TableLayoutPanel
@@ -16,7 +55,7 @@ public sealed partial class MainForm
             Dock = DockStyle.Fill,
             ColumnCount = 2,
             RowCount = 1,
-            BackColor = BudgetSurface,
+            BackColor = BudgetUi.Surface,
             Padding = AppTheme.Pad(AppTheme.SpaceSM)
         };
         page.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 430));
@@ -40,16 +79,15 @@ public sealed partial class MainForm
         gridPartidasApu.Columns["Estado"].Width = 86;
         ProfessionalUiStyles.ApplyTableGrid(gridPartidasApu);
 
-        // Hist. APU automático: barra de acciones masivas sobre la lista de partidas.
         var leftHost = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Color.White };
         leftHost.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         leftHost.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         var bulkBar = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, BackColor = Color.White, WrapContents = false, Margin = AppTheme.Pad(0) };
         var btnGenerarApus = ActionButton("Generar APUs", AppTheme.Navy, Color.White, 130);
-        var btnPreciosApus = ActionButton("Precios catálogo", Color.White, AppTheme.Navy, 138);
+        var btnPreciosApus = ActionButton("Precios catalogo", Color.White, AppTheme.Navy, 138);
         var apuTips = new ToolTip();
-        apuTips.SetToolTip(btnGenerarApus, "Crea el APU de todas las partidas con cubicación de una vez. Los APUs editados a mano no se tocan.");
-        apuTips.SetToolTip(btnPreciosApus, "Re-vincula los recursos de todos los APUs al precio vigente del catálogo de materiales.");
+        apuTips.SetToolTip(btnGenerarApus, "Crea el APU de todas las partidas con cubicacion de una vez. Los APUs editados a mano no se tocan.");
+        apuTips.SetToolTip(btnPreciosApus, "Re-vincula los recursos de todos los APUs al precio vigente del catalogo de materiales.");
         bulkBar.Controls.Add(btnGenerarApus);
         bulkBar.Controls.Add(btnPreciosApus);
         leftHost.Controls.Add(bulkBar, 0, 0);
@@ -66,20 +104,19 @@ public sealed partial class MainForm
         page.Controls.Add(rightHost, 1, 0);
 
         bool reloadingPartidas = false;
-        string loadedItemId = "";
 
         void ReloadPartidas(string? selectedItemId = null)
         {
             reloadingPartidas = true;
-            BeginSmoothUpdate(gridPartidasApu);
+            gridPartidasApu.SuspendLayout();
             try
             {
                 gridPartidasApu.Rows.Clear();
-                var apuMode = BudgetSettings.ParseApuMode(ProjectInfo.ApuCostingMode);
-                var doubleRisk = BudgetEngine.DetectDoubleCountingRisk(Cubicacion, Apus, apuMode)
+                var apuMode = BudgetSettings.ParseApuMode(Project.ProjectInfo.ApuCostingMode);
+                var doubleRisk = BudgetEngine.DetectDoubleCountingRisk(Project.Cubicacion, Project.Apus, apuMode)
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-                foreach (var item in Itemizado.Where(x => !x.EsTitulo).ToList())
+                foreach (var item in Project.Itemizado.Where(x => !x.EsTitulo).ToList())
                 {
                     var apu = GetApuByItemId(item.Id, createIfMissing: false);
                     string estado = apu == null ? "Sin APU" : GetApuProfessionalStatus(apu);
@@ -101,7 +138,7 @@ public sealed partial class MainForm
             }
             finally
             {
-                EndSmoothUpdate(gridPartidasApu);
+                gridPartidasApu.ResumeLayout(true);
                 reloadingPartidas = false;
             }
         }
@@ -116,7 +153,6 @@ public sealed partial class MainForm
                 return;
 
             loadedItemId = itemId;
-            currentItemId = itemId;
             ShowApuEditorForItem(rightHost, itemId, () => ReloadPartidas(itemId));
         }
 
@@ -124,40 +160,26 @@ public sealed partial class MainForm
         {
             PushUndoPoint("Generar APUs del proyecto");
             var (creados, regenerados, omitidos) = GenerateApusFromCubicacionBulk();
-            ReloadPartidas(currentItemId);
+            ReloadPartidas(loadedItemId);
             if (!string.IsNullOrWhiteSpace(loadedItemId))
                 ShowApuEditorForItem(rightHost, loadedItemId, () => ReloadPartidas(loadedItemId), forceRefresh: true);
             ShowToast(
                 creados + regenerados > 0 ? "APUs generados" : "Sin partidas que generar",
-                $"{creados} creados · {regenerados} regenerados desde cubicación · {omitidos} manuales respetados.",
+                $"{creados} creados · {regenerados} regenerados desde cubicacion · {omitidos} manuales respetados.",
                 creados + regenerados > 0 ? ToastKind.Success : ToastKind.Info);
         };
         btnPreciosApus.Click += (_, _) =>
         {
-            PushUndoPoint("Actualizar precios de APUs desde catálogo");
+            PushUndoPoint("Actualizar precios de APUs desde catalogo");
             RefreshApuPricesFromCatalog(notify: true);
-            ReloadPartidas(currentItemId);
+            ReloadPartidas(loadedItemId);
             if (!string.IsNullOrWhiteSpace(loadedItemId))
                 ShowApuEditorForItem(rightHost, loadedItemId, () => ReloadPartidas(loadedItemId), forceRefresh: true);
         };
 
         gridPartidasApu.SelectionChanged += (_, _) => LoadSelected();
-        // Nivel 2: al entrar a la página, los APUs toman el precio vigente del catálogo.
         RefreshApuPricesFromCatalog(notify: false);
-        ReloadPartidas(currentItemId);
-
-        if (!string.IsNullOrWhiteSpace(currentItemId))
-        {
-            foreach (DataGridViewRow row in gridPartidasApu.Rows)
-            {
-                if (string.Equals(Convert.ToString(row.Cells["ItemId"].Value), currentItemId, StringComparison.OrdinalIgnoreCase))
-                {
-                    row.Selected = true;
-                    gridPartidasApu.CurrentCell = row.Cells["Item"];
-                    break;
-                }
-            }
-        }
+        ReloadPartidas(loadedItemId);
 
         if (gridPartidasApu.Rows.Count > 0 && gridPartidasApu.CurrentRow == null)
             gridPartidasApu.CurrentCell = gridPartidasApu.Rows[0].Cells["Item"];
@@ -166,22 +188,24 @@ public sealed partial class MainForm
         return page;
     }
 
-    private void ShowApuEditorForItem(Panel host, string itemId, Action refreshPartidas, bool forceRefresh = false)
+    // ── APU editor ──────────────────────────────────────────────────────────
+
+    private void ShowApuEditorForItem(Panel hostPanel, string itemId, Action refreshPartidas, bool forceRefresh = false)
     {
         if (!forceRefresh
-            && string.Equals(Convert.ToString(host.Tag), itemId, StringComparison.OrdinalIgnoreCase)
-            && host.Controls.Count > 0)
+            && string.Equals(Convert.ToString(hostPanel.Tag), itemId, StringComparison.OrdinalIgnoreCase)
+            && hostPanel.Controls.Count > 0)
             return;
 
-        BeginSmoothUpdate(host);
-        host.Tag = itemId;
-        var item = Itemizado.FirstOrDefault(x => string.Equals(x.Id, itemId, StringComparison.OrdinalIgnoreCase));
+        hostPanel.SuspendLayout();
+        hostPanel.Tag = itemId;
+        var item = Project.Itemizado.FirstOrDefault(x => string.Equals(x.Id, itemId, StringComparison.OrdinalIgnoreCase));
         if (item == null)
         {
-            var emptyState = CleanCard("APU", "Seleccione una partida válida.");
-            host.Controls.Clear();
-            host.Controls.Add(emptyState);
-            EndSmoothUpdate(host);
+            var emptyState = CleanCard("APU", "Seleccione una partida valida.");
+            hostPanel.Controls.Clear();
+            hostPanel.Controls.Add(emptyState);
+            hostPanel.ResumeLayout(true);
             return;
         }
 
@@ -200,8 +224,6 @@ public sealed partial class MainForm
             Padding = AppTheme.Pad(0),
             Margin = AppTheme.Pad(0)
         };
-        // Hist.: alturas escaladas por DPI; en 125%/150% las etiquetas quedaban tapadas
-        // por los cuadros de texto y la fila de botones se cortaba.
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, ScDpi(50) + ScDpi(52) * 3 + 14));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, ScDpi(40) + ScDpi(58) * 4 + 12));
@@ -295,7 +317,7 @@ public sealed partial class MainForm
             apu.ImprevistosAlzaPct = ParseDecimalSafe(txtImp.Text, 2m);
             apu.FuentePrecio = txtFuente.Text.Trim();
             apu.Proveedor = txtProveedor.Text.Trim();
-            apu.FechaPrecio = DateTime.TryParse(txtFecha.Text, out DateTime date) ? date : DateTime.Today;
+            apu.FechaPrecio = DateTime.TryParse(txtFecha.Text, out DateTime dt) ? dt : DateTime.Today;
             apu.Estado = Convert.ToString(cboEstado.SelectedItem) ?? "OK";
             apu.Recursos = new List<ApuRecursoRow>();
             apu.Recursos.AddRange(ReadApuResourceGrid(gridMat, ApuTipoRecurso.MAT));
@@ -304,12 +326,12 @@ public sealed partial class MainForm
             apu.Estado = GetApuProfessionalStatus(apu);
             if (cboEstado.Items.Contains(apu.Estado)) cboEstado.SelectedItem = apu.Estado;
 
-            Apus.RemoveAll(x => string.Equals(x.ItemId, item.Id, StringComparison.OrdinalIgnoreCase));
-            Apus.Add(apu);
+            Project.Apus.RemoveAll(x => string.Equals(x.ItemId, item.Id, StringComparison.OrdinalIgnoreCase));
+            Project.Apus.Add(apu);
             MarkProjectDirty("apu");
-            status.Text = $"APU actualizado / {item.Item} / Precio unitario venta {FormatApuUf(CalculateApuSaleUnitUf(apu))}";
+            SetStatus($"APU actualizado / {item.Item} / Precio unitario venta {FormatApuUf(CalculateApuSaleUnitUf(apu))}");
             refreshPartidas();
-            if (refreshUi) ShowApuEditorForItem(host, item.Id, refreshPartidas, forceRefresh: true);
+            if (refreshUi) ShowApuEditorForItem(hostPanel, item.Id, refreshPartidas, forceRefresh: true);
             else RenderApuSummary(summaryHost, apu);
         }
 
@@ -319,50 +341,196 @@ public sealed partial class MainForm
         {
             if (MessageBox.Show("¿Eliminar el APU de esta partida?", "Eliminar APU", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             PushUndoPoint("Eliminar APU profesional");
-            Apus.RemoveAll(x => string.Equals(x.ItemId, item.Id, StringComparison.OrdinalIgnoreCase));
+            Project.Apus.RemoveAll(x => string.Equals(x.ItemId, item.Id, StringComparison.OrdinalIgnoreCase));
             MarkProjectDirty("apu");
             refreshPartidas();
-            ShowApuEditorForItem(host, item.Id, refreshPartidas, forceRefresh: true);
+            ShowApuEditorForItem(hostPanel, item.Id, refreshPartidas, forceRefresh: true);
         };
         btnDesdeCub.Click += (_, _) =>
         {
             PushUndoPoint("Crear APU profesional desde cubicacion");
-            // Hist.: lógica compartida con la generación masiva y la sincronización automática.
             var nuevo = BuildApuDesdeCubicacion(item);
-            Apus.RemoveAll(x => string.Equals(x.ItemId, item.Id, StringComparison.OrdinalIgnoreCase));
-            Apus.Add(nuevo);
+            Project.Apus.RemoveAll(x => string.Equals(x.ItemId, item.Id, StringComparison.OrdinalIgnoreCase));
+            Project.Apus.Add(nuevo);
             RefreshApuPricesFromCatalogCore();
             MarkProjectDirty("apu");
             refreshPartidas();
-            ShowApuEditorForItem(host, item.Id, refreshPartidas, forceRefresh: true);
+            ShowApuEditorForItem(hostPanel, item.Id, refreshPartidas, forceRefresh: true);
         };
 
-        gridMat.CellEndEdit += (_, _) => RenderApuSummary(summaryHost, BuildTemporaryApu(apu, txtCantidad, txtRendimiento, txtCuadrilla, txtHh, txtValorHh, txtMerma, txtHerr, txtTransporte, txtImp, txtFuente, txtProveedor, txtFecha, cboEstado, gridMat, gridMo, gridOtros));
-        gridMo.CellEndEdit += (_, _) => RenderApuSummary(summaryHost, BuildTemporaryApu(apu, txtCantidad, txtRendimiento, txtCuadrilla, txtHh, txtValorHh, txtMerma, txtHerr, txtTransporte, txtImp, txtFuente, txtProveedor, txtFecha, cboEstado, gridMat, gridMo, gridOtros));
-        gridOtros.CellEndEdit += (_, _) => RenderApuSummary(summaryHost, BuildTemporaryApu(apu, txtCantidad, txtRendimiento, txtCuadrilla, txtHh, txtValorHh, txtMerma, txtHerr, txtTransporte, txtImp, txtFuente, txtProveedor, txtFecha, cboEstado, gridMat, gridMo, gridOtros));
-        txtCantidad.TextChanged += (_, _) => RenderApuSummary(summaryHost, BuildTemporaryApu(apu, txtCantidad, txtRendimiento, txtCuadrilla, txtHh, txtValorHh, txtMerma, txtHerr, txtTransporte, txtImp, txtFuente, txtProveedor, txtFecha, cboEstado, gridMat, gridMo, gridOtros));
-        txtHerr.TextChanged += (_, _) => RenderApuSummary(summaryHost, BuildTemporaryApu(apu, txtCantidad, txtRendimiento, txtCuadrilla, txtHh, txtValorHh, txtMerma, txtHerr, txtTransporte, txtImp, txtFuente, txtProveedor, txtFecha, cboEstado, gridMat, gridMo, gridOtros));
-        txtMerma.TextChanged += (_, _) => RenderApuSummary(summaryHost, BuildTemporaryApu(apu, txtCantidad, txtRendimiento, txtCuadrilla, txtHh, txtValorHh, txtMerma, txtHerr, txtTransporte, txtImp, txtFuente, txtProveedor, txtFecha, cboEstado, gridMat, gridMo, gridOtros));
-        txtTransporte.TextChanged += (_, _) => RenderApuSummary(summaryHost, BuildTemporaryApu(apu, txtCantidad, txtRendimiento, txtCuadrilla, txtHh, txtValorHh, txtMerma, txtHerr, txtTransporte, txtImp, txtFuente, txtProveedor, txtFecha, cboEstado, gridMat, gridMo, gridOtros));
-        txtImp.TextChanged += (_, _) => RenderApuSummary(summaryHost, BuildTemporaryApu(apu, txtCantidad, txtRendimiento, txtCuadrilla, txtHh, txtValorHh, txtMerma, txtHerr, txtTransporte, txtImp, txtFuente, txtProveedor, txtFecha, cboEstado, gridMat, gridMo, gridOtros));
+        Action livePreview = () => RenderApuSummary(summaryHost, BuildTemporaryApu(apu, txtCantidad, txtRendimiento, txtCuadrilla, txtHh, txtValorHh, txtMerma, txtHerr, txtTransporte, txtImp, txtFuente, txtProveedor, txtFecha, cboEstado, gridMat, gridMo, gridOtros));
+        gridMat.CellEndEdit += (_, _) => livePreview();
+        gridMo.CellEndEdit += (_, _) => livePreview();
+        gridOtros.CellEndEdit += (_, _) => livePreview();
+        txtCantidad.TextChanged += (_, _) => livePreview();
+        txtHerr.TextChanged += (_, _) => livePreview();
+        txtMerma.TextChanged += (_, _) => livePreview();
+        txtTransporte.TextChanged += (_, _) => livePreview();
+        txtImp.TextChanged += (_, _) => livePreview();
 
         RenderApuSummary(summaryHost, apu);
-        host.Controls.Clear();
-        host.Controls.Add(root);
-        EndSmoothUpdate(host);
+        hostPanel.Controls.Clear();
+        hostPanel.Controls.Add(root);
+        hostPanel.ResumeLayout(true);
     }
+
+    // ── Data access ─────────────────────────────────────────────────────────
 
     private ApuRow? GetApuByItemId(string itemId, bool createIfMissing)
     {
-        var apu = Apus.FirstOrDefault(x => string.Equals(x.ItemId, itemId, StringComparison.OrdinalIgnoreCase));
+        var apu = Project.Apus.FirstOrDefault(x => string.Equals(x.ItemId, itemId, StringComparison.OrdinalIgnoreCase));
         if (apu != null || !createIfMissing) return apu;
-        var item = Itemizado.FirstOrDefault(x => string.Equals(x.Id, itemId, StringComparison.OrdinalIgnoreCase));
+        var item = Project.Itemizado.FirstOrDefault(x => string.Equals(x.Id, itemId, StringComparison.OrdinalIgnoreCase));
         if (item == null) return null;
-        apu = services.Apu.CrearDesdeItem(item);
-        Apus.Add(apu);
-        InvalidateFinalReviewCache("apu");
+        apu = host.Services.Apu.CrearDesdeItem(item);
+        Project.Apus.Add(apu);
         return apu;
     }
+
+    // ── Auto methods ────────────────────────────────────────────────────────
+
+    private static bool IsAutoManagedApu(ApuRow apu) =>
+        apu.FuentePrecio.StartsWith("Cubicacion", StringComparison.OrdinalIgnoreCase) ||
+        apu.FuentePrecio.StartsWith("Cubicación", StringComparison.OrdinalIgnoreCase);
+
+    private ApuRow BuildApuDesdeCubicacion(ItemizadoRow item)
+    {
+        var nuevo = host.Services.Apu.CrearDesdeItem(item);
+        nuevo.CantidadPartida = item.Cantidad <= 0m ? 1m : item.Cantidad;
+        nuevo.FuentePrecio = "Cubicacion valorizada";
+        nuevo.FechaPrecio = DateTime.Today;
+        nuevo.Recursos.Clear();
+
+        foreach (var row in Project.Cubicacion.Where(x => string.Equals(x.ItemId, item.Id, StringComparison.OrdinalIgnoreCase)))
+        {
+            if (row.Cantidad <= 0m && row.MatUf <= 0m && row.MoUf <= 0m) continue;
+            decimal rendimiento = nuevo.CantidadPartida > 0m ? row.Cantidad / nuevo.CantidadPartida : row.Cantidad;
+
+            nuevo.Recursos.Add(new ApuRecursoRow
+            {
+                Tipo = ApuTipoRecurso.MAT,
+                CodigoMaterial = row.Codigo,
+                Descripcion = row.Descripcion,
+                Unidad = row.Unidad,
+                Rendimiento = rendimiento,
+                PrecioUf = row.MatUf,
+                FuentePrecio = "Cubicacion",
+                FechaPrecio = DateTime.Today,
+                Estado = row.MatUf > 0m ? "OK" : "Falta precio"
+            });
+
+            if (row.MoUf > 0m)
+            {
+                nuevo.Recursos.Add(new ApuRecursoRow
+                {
+                    Tipo = ApuTipoRecurso.MO,
+                    CodigoMaterial = row.Codigo,
+                    Descripcion = "Instalacion " + row.Descripcion,
+                    Unidad = "HH",
+                    Rendimiento = rendimiento,
+                    PrecioUf = row.MoUf,
+                    ValorHHUf = row.MoUf,
+                    FuentePrecio = "Cubicacion",
+                    FechaPrecio = DateTime.Today,
+                    Estado = "Revisar rendimiento"
+                });
+            }
+        }
+
+        nuevo.Estado = GetApuProfessionalStatus(nuevo);
+        return nuevo;
+    }
+
+    private (int Creados, int Regenerados, int Omitidos) GenerateApusFromCubicacionBulk()
+    {
+        var itemsConCubicacion = new HashSet<string>(
+            Project.Cubicacion.Where(c => !string.IsNullOrWhiteSpace(c.ItemId)).Select(c => c.ItemId),
+            StringComparer.OrdinalIgnoreCase);
+
+        int creados = 0, regenerados = 0, omitidos = 0;
+        foreach (var item in Project.Itemizado.Where(i => !i.EsTitulo && !string.IsNullOrWhiteSpace(i.Id)))
+        {
+            if (!itemsConCubicacion.Contains(item.Id)) continue;
+
+            var existente = Project.Apus.FirstOrDefault(a => string.Equals(a.ItemId, item.Id, StringComparison.OrdinalIgnoreCase));
+            if (existente == null)
+            {
+                Project.Apus.Add(BuildApuDesdeCubicacion(item));
+                creados++;
+            }
+            else if (IsAutoManagedApu(existente))
+            {
+                Project.Apus.Remove(existente);
+                Project.Apus.Add(BuildApuDesdeCubicacion(item));
+                regenerados++;
+            }
+            else
+            {
+                omitidos++;
+            }
+        }
+
+        RefreshApuPricesFromCatalogCore();
+        return (creados, regenerados, omitidos);
+    }
+
+    private int RefreshApuPricesFromCatalogCore()
+    {
+        var catalogo = Project.Materiales
+            .Where(m => !string.IsNullOrWhiteSpace(m.Codigo))
+            .GroupBy(m => m.Codigo, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        if (catalogo.Count == 0) return 0;
+
+        int cambios = 0;
+        foreach (var apu in Project.Apus)
+        {
+            bool apuCambio = false;
+            foreach (var recurso in apu.Recursos)
+            {
+                if (string.IsNullOrWhiteSpace(recurso.CodigoMaterial)) continue;
+                if (!catalogo.TryGetValue(recurso.CodigoMaterial, out var mat)) continue;
+
+                bool esManoObra = recurso.Tipo is ApuTipoRecurso.MO or ApuTipoRecurso.HH;
+                decimal precioCatalogo = esManoObra ? mat.MoUf : mat.MatUf;
+                if (precioCatalogo <= 0m) continue;
+
+                decimal precioActual = esManoObra && recurso.ValorHHUf > 0m ? recurso.ValorHHUf : recurso.PrecioUf;
+                if (precioActual == precioCatalogo) continue;
+
+                recurso.PrecioUf = precioCatalogo;
+                if (esManoObra) recurso.ValorHHUf = precioCatalogo;
+                recurso.FuentePrecio = "Catalogo de materiales";
+                recurso.FechaPrecio = mat.FechaPrecio == default ? DateTime.Today : mat.FechaPrecio;
+                if (string.Equals(recurso.Estado, "Falta precio", StringComparison.OrdinalIgnoreCase))
+                    recurso.Estado = "OK";
+                cambios++;
+                apuCambio = true;
+            }
+
+            if (apuCambio)
+            {
+                apu.FechaPrecio = DateTime.Today;
+                apu.Estado = GetApuProfessionalStatus(apu);
+            }
+        }
+
+        return cambios;
+    }
+
+    private void RefreshApuPricesFromCatalog(bool notify)
+    {
+        int cambios = RefreshApuPricesFromCatalogCore();
+        if (notify)
+            ShowToast(
+                cambios > 0 ? "Precios de APU actualizados" : "APUs ya al dia",
+                cambios > 0
+                    ? $"{cambios} recursos tomaron el precio vigente del catalogo de materiales."
+                    : "Todos los recursos ya tienen el precio vigente del catalogo.",
+                ToastKind.Success);
+    }
+
+    // ── UI helpers ──────────────────────────────────────────────────────────
 
     private TextBox ApuText(object? value) => new()
     {
@@ -394,7 +562,6 @@ public sealed partial class MainForm
 
     private void AddApuField(TableLayoutPanel table, string label, Control editor, int col, int row)
     {
-        // Etiqueta arriba + editor abajo, ambos escalados por DPI para que nunca se solapen.
         var box = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = AppTheme.Pad(4, 2, 6, 4), Margin = AppTheme.Pad(0) };
         box.Controls.Add(editor);
         editor.Dock = DockStyle.Bottom;
@@ -423,8 +590,8 @@ public sealed partial class MainForm
             var tipo = new DataGridViewComboBoxColumn { Name = "Tipo", HeaderText = "TIPO", Width = 86, DataSource = new[] { "EQ", "HERR", "SC", "TR" } };
             g.Columns.Add(tipo);
         }
-        g.Columns.Add("Codigo", "CÓDIGO");
-        g.Columns.Add("Descripcion", "DESCRIPCIÓN");
+        g.Columns.Add("Codigo", "CODIGO");
+        g.Columns.Add("Descripcion", "DESCRIPCION");
         g.Columns.Add("Unidad", "UD");
         g.Columns.Add("Consumo", "CONSUMO");
         g.Columns.Add("Precio", "PRECIO UF");
@@ -461,7 +628,7 @@ public sealed partial class MainForm
         g.AllowUserToDeleteRows = true;
         g.EditMode = DataGridViewEditMode.EditOnKeystrokeOrF2;
         g.Columns.Add("Cuadrilla", "CUADRILLA");
-        g.Columns.Add("Descripcion", "DESCRIPCIÓN");
+        g.Columns.Add("Descripcion", "DESCRIPCION");
         g.Columns.Add("Unidad", "UD");
         g.Columns.Add("HH", "HH/u");
         g.Columns.Add("ValorHH", "VALOR HH UF");
@@ -604,10 +771,12 @@ public sealed partial class MainForm
         }
     }
 
-    private void RenderApuSummary(Panel host, ApuRow apu)
+    // ── Summary ─────────────────────────────────────────────────────────────
+
+    private void RenderApuSummary(Panel hostPanel, ApuRow apu)
     {
-        BeginSmoothUpdate(host);
-        host.Controls.Clear();
+        hostPanel.SuspendLayout();
+        hostPanel.Controls.Clear();
         var card = CleanCard("RESUMEN APU PROFESIONAL", "Costo tecnico y politicas comerciales del proyecto");
         card.Padding = AppTheme.Pad(12, ScDpi(40), 12, 8);
         var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 4, BackColor = Color.White, Padding = AppTheme.Pad(4, 4, 4, 4) };
@@ -615,6 +784,9 @@ public sealed partial class MainForm
         for (int i = 0; i < 4; i++) grid.RowStyles.Add(new RowStyle(SizeType.Percent, 25f));
         card.Controls.Add(grid);
         grid.BringToFront();
+
+        decimal gastosGeneralesPct = Project.ProjectInfo.GastosGeneralesPct;
+        decimal utilidadPct = Project.ProjectInfo.UtilidadPct;
 
         decimal directo = apu.CostoDirectoUf;
         decimal gg = directo * gastosGeneralesPct / 100m;
@@ -637,16 +809,17 @@ public sealed partial class MainForm
         grid.Controls.Add(ApuSummaryBox("Fuente", apu.FuentePrecio, false), 0, 3);
         grid.Controls.Add(ApuSummaryBox("Estado", GetApuProfessionalStatus(apu), false), 1, 3);
 
-        host.Controls.Add(card);
-        EndSmoothUpdate(host);
+        hostPanel.Controls.Add(card);
+        hostPanel.ResumeLayout(true);
     }
 
     private Panel ApuSummaryBox(string title, object value, bool money = true)
     {
-        // Título y valor van en una tabla de 2 filas (alto fijo el título, el resto el valor),
-        // así nunca se solapan aunque el cuadro tenga poco alto.
         var panel = new Panel { Dock = DockStyle.Fill, Margin = AppTheme.Pad(AppTheme.SpaceXS), Padding = AppTheme.Pad(4, 4, 4, 4), BackColor = Color.FromArgb(249, 251, 254) };
-        panel.Paint += (_, e) => DrawCleanCard(panel, e.Graphics);
+        panel.Paint += (_, e) =>
+        {
+            AppTheme.DrawElevatedCard(e.Graphics, new Rectangle(0, 0, panel.Width - 1, panel.Height - 1), AppTheme.Radius.Md, AppTheme.Elevation.Card, AppTheme.Panel, AppTheme.Border);
+        };
 
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Color.Transparent };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
@@ -661,6 +834,8 @@ public sealed partial class MainForm
         panel.Controls.Add(layout);
         return panel;
     }
+
+    // ── Calculation ─────────────────────────────────────────────────────────
 
     private ApuRow BuildTemporaryApu(ApuRow baseApu, TextBox txtCantidad, TextBox txtRendimiento, TextBox txtCuadrilla, TextBox txtHh, TextBox txtValorHh, TextBox txtMerma, TextBox txtHerr, TextBox txtTransporte, TextBox txtImp, TextBox txtFuente, TextBox txtProveedor, TextBox txtFecha, ComboBox cboEstado, DataGridView gridMat, DataGridView gridMo, DataGridView gridOtros)
     {
@@ -691,6 +866,8 @@ public sealed partial class MainForm
 
     private decimal CalculateApuSaleUnitUf(ApuRow apu)
     {
+        decimal gastosGeneralesPct = Project.ProjectInfo.GastosGeneralesPct;
+        decimal utilidadPct = Project.ProjectInfo.UtilidadPct;
         decimal directo = apu.CostoDirectoUf;
         decimal gg = directo * gastosGeneralesPct / 100m;
         decimal utilidad = (directo + gg) * utilidadPct / 100m;
@@ -704,6 +881,8 @@ public sealed partial class MainForm
         if (apu.Recursos.Any(r => r.Rendimiento <= 0m || string.Equals(r.Estado, "Revisar rendimiento", StringComparison.OrdinalIgnoreCase))) return "Revisar rendimiento";
         return "OK";
     }
+
+    // ── Formatting ──────────────────────────────────────────────────────────
 
     private void PaintApuResourceRow(DataGridViewRow row, string estado)
     {
@@ -743,4 +922,208 @@ public sealed partial class MainForm
     private string FormatApuNumber(decimal value) => value.ToString("0.####", CultureInfo.CurrentCulture);
     private string FormatApuUf(decimal value) => value.ToString("N3", CultureInfo.CurrentCulture) + " UF";
     private string FormatApuDate(DateTime date) => date == DateTime.MinValue ? DateTime.Today.ToString("yyyy-MM-dd") : date.ToString("yyyy-MM-dd");
+
+    // ── Infrastructure helpers ──────────────────────────────────────────────
+
+    private Panel CleanCard(string title, string subtitle = "")
+    {
+        var p = new SmoothPanel
+        {
+            Dock = DockStyle.Fill,
+            Margin = AppTheme.Pad(AppTheme.SpaceSM),
+            Padding = AppTheme.Pad(14, 56, 14, 14),
+            BackColor = AppTheme.Panel
+        };
+        p.Paint += (_, e) =>
+        {
+            AppTheme.DrawElevatedCard(e.Graphics, new Rectangle(0, 0, p.Width - 1, p.Height - 1), AppTheme.Radius.Md, AppTheme.Elevation.Card, AppTheme.Panel, AppTheme.Border);
+            using var pen = new Pen(AppTheme.BorderSoft);
+            e.Graphics.DrawLine(pen, 14, 48, Math.Max(14, p.Width - 14), 48);
+        };
+
+        var lbl = new Label
+        {
+            Text = title,
+            Location = new Point(18, 14),
+            AutoSize = false,
+            Size = new Size(320, 22),
+            Font = AppTheme.Fonts.Subtitle(FontStyle.Bold),
+            ForeColor = AppTheme.TextDark,
+            BackColor = AppTheme.Panel,
+            AutoEllipsis = true
+        };
+        p.Controls.Add(lbl);
+
+        if (!string.IsNullOrWhiteSpace(subtitle))
+        {
+            var sub = new Label
+            {
+                Text = subtitle,
+                Location = new Point(18, 36),
+                AutoSize = false,
+                Size = new Size(320, 18),
+                Font = AppTheme.Fonts.BodySmall(),
+                ForeColor = AppTheme.Muted,
+                BackColor = AppTheme.Panel,
+                AutoEllipsis = true
+            };
+            p.Controls.Add(sub);
+            p.Resize += (_, _) =>
+            {
+                lbl.Width = Math.Max(80, p.ClientSize.Width - 36);
+                sub.Width = Math.Max(80, p.ClientSize.Width - 36);
+            };
+        }
+        else
+        {
+            p.Resize += (_, _) => lbl.Width = Math.Max(80, p.ClientSize.Width - 36);
+        }
+        return p;
+    }
+
+    private DataGridView MakeGrid()
+    {
+        var g = new DataGridView
+        {
+            BackgroundColor = AppTheme.Panel,
+            BorderStyle = BorderStyle.None,
+            AllowUserToAddRows = false,
+            AllowUserToDeleteRows = false,
+            RowHeadersVisible = false,
+            SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            MultiSelect = false,
+            AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None,
+            EnableHeadersVisualStyles = false,
+            GridColor = AppTheme.BorderSoft,
+            ColumnHeadersHeight = AppTheme.Metrics.GridHeaderHeight,
+            RowTemplate = { Height = AppTheme.Metrics.GridRowHeight },
+            Font = AppTheme.Fonts.Table(),
+            ClipboardCopyMode = DataGridViewClipboardCopyMode.EnableAlwaysIncludeHeaderText
+        };
+
+        g.ColumnHeadersDefaultCellStyle.BackColor = AppTheme.GridHeaderSoft;
+        g.ColumnHeadersDefaultCellStyle.ForeColor = AppTheme.TextDark;
+        g.ColumnHeadersDefaultCellStyle.Font = AppTheme.Fonts.Table(FontStyle.Bold);
+        g.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        g.ColumnHeadersDefaultCellStyle.Padding = AppTheme.Pad(6, 2, 6, 2);
+        g.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
+
+        g.DefaultCellStyle.BackColor = AppTheme.Panel;
+        g.DefaultCellStyle.ForeColor = AppTheme.TextDark;
+        g.DefaultCellStyle.SelectionBackColor = AppTheme.LightBlue;
+        g.DefaultCellStyle.SelectionForeColor = AppTheme.TextDark;
+        g.DefaultCellStyle.Padding = AppTheme.Pad(6, 2, 6, 2);
+        g.AlternatingRowsDefaultCellStyle.BackColor = AppTheme.GridAlt;
+
+        return g;
+    }
+
+    private Button ActionButton(string text, Color back, Color fore, int width)
+    {
+        return new Button
+        {
+            Text = text,
+            Width = width,
+            Height = 30,
+            BackColor = back,
+            ForeColor = fore,
+            FlatStyle = FlatStyle.Flat,
+            Font = AppTheme.Fonts.BodySmall(FontStyle.Bold),
+            Margin = AppTheme.Pad(0, 0, AppTheme.SpaceSM, 0),
+            Cursor = Cursors.Hand,
+            TextAlign = ContentAlignment.MiddleCenter
+        };
+    }
+
+    private static void EnableDoubleBuffer(Control control)
+    {
+        try
+        {
+            typeof(Control).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?.SetValue(control, true, null);
+        }
+        catch { }
+    }
+
+    // ── Excel paste ─────────────────────────────────────────────────────────
+
+    private void InstallExcelPasteHook(DataGridView grid, Action? afterPaste = null)
+    {
+        grid.KeyDown += (_, e) =>
+        {
+            if (!e.Control || e.KeyCode != Keys.V) return;
+            if (grid.CurrentCell == null || grid.IsCurrentCellInEditMode) return;
+
+            try
+            {
+                if (!Clipboard.ContainsText()) return;
+                string text = Clipboard.GetText();
+                if (DoCellPaste(grid, text, afterPaste))
+                {
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            }
+            catch (Exception ex)
+            {
+                host.ReportError(ex, "Pegado multi-celda");
+            }
+        };
+    }
+
+    private bool DoCellPaste(DataGridView grid, string text, Action? afterPaste = null)
+    {
+        if (string.IsNullOrEmpty(text) || grid.CurrentCell == null) return false;
+
+        var lines = text.Replace("\r\n", "\n").Replace('\r', '\n')
+            .Split('\n').ToList();
+        while (lines.Count > 0 && string.IsNullOrEmpty(lines[^1]))
+            lines.RemoveAt(lines.Count - 1);
+        if (lines.Count == 0) return false;
+
+        if (lines.Count == 1 && !lines[0].Contains('\t')) return false;
+
+        int startRow = grid.CurrentCell.RowIndex;
+        int startCol = grid.CurrentCell.ColumnIndex;
+        int pasted = 0, skipped = 0;
+
+        for (int r = 0; r < lines.Count; r++)
+        {
+            int targetRow = startRow + r;
+            if (targetRow >= grid.RowCount) { skipped++; continue; }
+
+            var cells = lines[r].Split('\t');
+            for (int c = 0; c < cells.Length; c++)
+            {
+                int targetCol = startCol + c;
+                if (targetCol >= grid.ColumnCount) { skipped++; continue; }
+
+                var col = grid.Columns[targetCol];
+                if (col.ReadOnly || !col.Visible) { skipped++; continue; }
+
+                string val = cells[c].Trim();
+                grid.Rows[targetRow].Cells[targetCol].Value = val;
+                pasted++;
+            }
+        }
+
+        if (pasted > 0)
+        {
+            afterPaste?.Invoke();
+            string suffix = skipped > 0 ? $" · {skipped} celdas omitidas" : "";
+            ShowToast("Pegado Excel", $"{pasted} celdas pegadas{suffix}", ToastKind.Success);
+        }
+
+        return pasted > 0;
+    }
+
+    private void InstallApuResourceGridPasteHook(DataGridView grid, bool includeTipo)
+    {
+        InstallExcelPasteHook(grid, () => UpdateApuGridTotals(grid, includeTipo));
+    }
+
+    private void InstallApuMoGridPasteHook(DataGridView grid)
+    {
+        InstallExcelPasteHook(grid, () => UpdateApuMoGridTotals(grid));
+    }
 }

@@ -123,7 +123,7 @@ public sealed partial class MainForm
         return card;
     }
 
-    private void ShowHojaCosto() => workspace.Controls.Add(BuildApuProPage());
+    private void ShowHojaCosto() => pageRenderers.RenderOrDefault(NavigationPage.HojaCosto);
 
     private Panel BuildWorkflowCard()
     {

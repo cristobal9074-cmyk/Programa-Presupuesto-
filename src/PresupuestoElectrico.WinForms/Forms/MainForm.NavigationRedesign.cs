@@ -13,22 +13,22 @@ public sealed partial class MainForm
 
         if (clean.Equals("ListaCompra", StringComparison.OrdinalIgnoreCase))
         {
-            materialesActiveTab = "Compra";
+            projectSession.PendingBuscadorTab = "Compra";
             return "Buscador";
         }
 
         if (clean.Equals("AuditoriaPrecios", StringComparison.OrdinalIgnoreCase) ||
             clean.Equals("AuditoríaPrecios", StringComparison.OrdinalIgnoreCase))
         {
-            materialesActiveTab = "Auditoria";
+            projectSession.PendingBuscadorTab = "Auditoria";
             return "Buscador";
         }
 
         if (clean.Equals("Buscador", StringComparison.OrdinalIgnoreCase) ||
             clean.Equals("Materiales", StringComparison.OrdinalIgnoreCase))
         {
-            if (string.IsNullOrWhiteSpace(materialesActiveTab))
-                materialesActiveTab = "Catalogo";
+            if (string.IsNullOrWhiteSpace(projectSession.PendingBuscadorTab))
+                projectSession.PendingBuscadorTab = "Catalogo";
 
             return "Buscador";
         }
@@ -102,135 +102,5 @@ public sealed partial class MainForm
         menu.Show(this, location);
     }
 
-    private Panel BuildMaterialesHub()
-    {
-        var root = new SmoothPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Bg,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0)
-        };
-
-        var layout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = AppTheme.Bg,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0)
-        };
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        root.Controls.Add(layout);
-
-        var tabBar = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            BackColor = AppTheme.Bg,
-            Padding = AppTheme.Pad(AppTheme.SpaceMD, 6, AppTheme.SpaceMD, 4),
-            Margin = AppTheme.Pad(0)
-        };
-        layout.Controls.Add(tabBar, 0, 0);
-
-        var content = new SmoothPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Bg,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0)
-        };
-        layout.Controls.Add(content, 0, 1);
-
-        var buttons = new List<Button>();
-        var btnCatalogo = MaterialesTabButton("Catálogo", "Catalogo");
-        var btnCompra = MaterialesTabButton("Lista de compra", "Compra");
-        var btnAuditoria = MaterialesTabButton("Auditoría", "Auditoria");
-        buttons.Add(btnCatalogo);
-        buttons.Add(btnCompra);
-        buttons.Add(btnAuditoria);
-
-        tabBar.Controls.Add(btnCatalogo);
-        tabBar.Controls.Add(btnCompra);
-        tabBar.Controls.Add(btnAuditoria);
-
-        btnCatalogo.Click += (_, _) => ActivateMaterialesTab(content, buttons, "Catalogo");
-        btnCompra.Click += (_, _) => ActivateMaterialesTab(content, buttons, "Compra");
-        btnAuditoria.Click += (_, _) => ActivateMaterialesTab(content, buttons, "Auditoria");
-
-        ActivateMaterialesTab(content, buttons, materialesActiveTab);
-        return root;
-    }
-
-    private Button MaterialesTabButton(string text, string key)
-    {
-        var button = new Button
-        {
-            Text = text,
-            Tag = key,
-            Width = key == "Compra" ? 142 : 112,
-            Height = 32,
-            Margin = AppTheme.Pad(0, 0, AppTheme.SpaceSM, 0),
-            FlatStyle = FlatStyle.Flat,
-            Cursor = Cursors.Hand,
-            Font = AppTheme.Fonts.BodySmall(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleCenter
-        };
-        button.FlatAppearance.BorderSize = 1;
-        return button;
-    }
-
-    private void ActivateMaterialesTab(Panel content, IEnumerable<Button> buttons, string? tab)
-    {
-        string clean = string.IsNullOrWhiteSpace(tab) ? "Catalogo" : tab.Trim();
-        if (!clean.Equals("Compra", StringComparison.OrdinalIgnoreCase) &&
-            !clean.Equals("Auditoria", StringComparison.OrdinalIgnoreCase))
-        {
-            clean = "Catalogo";
-        }
-
-        materialesActiveTab = clean;
-
-        foreach (var button in buttons)
-        {
-            bool active = string.Equals(Convert.ToString(button.Tag), clean, StringComparison.OrdinalIgnoreCase);
-            button.BackColor = active ? AppTheme.Blue : AppTheme.Panel;
-            button.ForeColor = active ? Color.White : AppTheme.Navy;
-            button.FlatAppearance.BorderColor = active ? AppTheme.Blue : AppTheme.Border;
-            button.FlatAppearance.MouseOverBackColor = active ? AppTheme.Blue : AppTheme.LightBlue;
-        }
-
-        content.SuspendLayout();
-        try
-        {
-            content.Controls.Clear();
-            Panel card = clean switch
-            {
-                "Compra" => BuildListaCompraCard(),
-                "Auditoria" => BuildPriceAuditCard(),
-                _ => BuildMaterialSearchCard()
-            };
-            content.Controls.Add(card);
-        }
-        finally
-        {
-            content.ResumeLayout(true);
-        }
-
-        UpdateHeaderBreadcrumbText();
-        UpdateModernStatusBar("Listo", $"Materiales · {MaterialesTabTitle(clean)}");
-    }
-
-    private string MaterialesTabTitle(string tab)
-    {
-        return tab switch
-        {
-            "Compra" => "Lista de compra",
-            "Auditoria" => "Auditoría de precios",
-            _ => "Catálogo"
-        };
-    }
+    // Materiales hub moved to Features/Precios/PreciosPage.cs
 }
