@@ -22,6 +22,12 @@ if (-not [string]::IsNullOrWhiteSpace(($gitStatus -join "`n"))) {
     throw "No se puede crear el ZIP: primero confirma o descarta los cambios pendientes."
 }
 
+$branch = (git -C $root.Path branch --show-current).Trim()
+$allowedBranches = @("master", "main")
+if ($allowedBranches -notcontains $branch) {
+    throw "No se puede crear el ZIP desde la rama '$branch'. Usa master o main."
+}
+
 # Lee la versión desde Directory.Build.props (fuente única de verdad).
 $propsFile = Join-Path $root.Path "Directory.Build.props"
 if (-not (Test-Path $propsFile)) { throw "No se encontró Directory.Build.props" }
@@ -48,7 +54,9 @@ New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 $excludeDirectoryNames = @(
     ".git",
     ".claude",
+    ".cursor",
     ".vs",
+    "worktrees",
     "bin",
     "obj",
     "TestResults",
@@ -100,8 +108,29 @@ try {
     }
 
     Compress-Archive -Path (Join-Path $tempRoot "*") -DestinationPath $OutputPath -Force
-    $size = [math]::Round((Get-Item $OutputPath).Length / 1MB, 1)
-    Write-Host "ZIP fuente creado: $OutputPath ($size MB, $($files.Count) archivos)"
+
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($OutputPath)
+    try {
+        $forbidden = $zip.Entries | Where-Object {
+            $normalized = $_.FullName.Replace("\", "/")
+            $normalized -match '(^|/)\.git(/|$)' -or
+            $normalized -match '(^|/)\.claude(/|$)' -or
+            $normalized -match '(^|/)worktrees(/|$)'
+        }
+        if ($forbidden) {
+            $sample = ($forbidden | Select-Object -First 5 | ForEach-Object { $_.FullName }) -join ", "
+            throw "El ZIP contiene rutas prohibidas: $sample"
+        }
+    } finally {
+        $zip.Dispose()
+    }
+
+    $sizeBytes = (Get-Item $OutputPath).Length
+    $sizeKb = [math]::Round($sizeBytes / 1KB, 0)
+    $sizeMb = [math]::Round($sizeBytes / 1MB, 2)
+    $sizeLabel = if ($sizeMb -lt 1) { "$sizeKb KB" } else { "$sizeMb MB" }
+    Write-Host "ZIP fuente creado: $OutputPath ($sizeLabel, $($files.Count) archivos)"
 } finally {
     if (Test-Path -LiteralPath $tempRoot) {
         Remove-Item -LiteralPath $tempRoot -Recurse -Force

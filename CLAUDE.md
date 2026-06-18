@@ -35,7 +35,7 @@ Los numeros de esquema de BD, formato de proyecto y motor se definen en `Directo
 
 | Componente | Version |
 |---|---|
-| Producto | 3.140.0 |
+| Producto | 3.140.1 |
 | Base de datos SQLite | 17 |
 | Formato de proyecto | 6 |
 | Motor de calculo | 2 |

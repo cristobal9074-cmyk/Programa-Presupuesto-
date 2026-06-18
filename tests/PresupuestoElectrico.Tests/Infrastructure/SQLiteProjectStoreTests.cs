@@ -545,7 +545,7 @@ public sealed class SQLiteProjectStoreTests : IDisposable
         };
 
         data.Proyecto.Variables["FactorEspecial"] = 42m;
-        data.Proyecto.EstadosPago.Add(new EstadoPagoRow { Id = "EP-001", Numero = "1", MontoUf = 12.34m });
+        data.Proyecto.EstadosPago.Add(new EstadoPagoRow { Id = "EP-001", Numero = 1 });
         return data;
     }
 }

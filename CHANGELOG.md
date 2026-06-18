@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.140.1
+
+- Paquete fuente excluye `.git`, `.claude`, `.cursor` y `worktrees`
+- `Create-SourcePackage.ps1` falla si el repositorio está sucio o no está en `master`/`main`
+- Validación post-ZIP que rechaza rutas prohibidas en el artefacto
+- `.claude/` ignorado en `.gitignore`
+
 ## 3.140.0
 
 - Se centraliza versionado en Directory.Build.props como fuente única de verdad

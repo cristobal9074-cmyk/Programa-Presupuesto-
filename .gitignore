@@ -13,6 +13,7 @@ artifacts/
 *.DotSettings.user
 .idea/
 .claude/
+.cursor/
 *.swp
 *~
 
