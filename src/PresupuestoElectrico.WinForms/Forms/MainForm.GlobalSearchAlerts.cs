@@ -389,18 +389,6 @@ public sealed partial class MainForm
         }
         catch { }
 
-        // C.SC: resumen cambiado desde el último envío a presupuesto
-        bool scPendiente = false;
-        try
-        {
-            if (scLastSentHash != null)
-            {
-                var currentHash = BuildScResumenHash(AggregateCubicacionSC());
-                scPendiente = !string.Equals(scLastSentHash, currentHash, StringComparison.Ordinal);
-            }
-        }
-        catch { }
-
         // Precios vencidos: badge en Exportar
         bool preciosVencidos = false;
         try
@@ -411,7 +399,7 @@ public sealed partial class MainForm
         catch { }
 
         SetNavTabBadge("Cubicacion", cubicacionPendiente, AppTheme.Orange);
-        SetNavTabBadge("CubicacionSC", scPendiente, AppTheme.Orange);
+        SetNavTabBadge("CubicacionSC", false, AppTheme.Orange);
         SetNavTabBadge("Exportar", preciosVencidos, AppTheme.Red);
     }
 

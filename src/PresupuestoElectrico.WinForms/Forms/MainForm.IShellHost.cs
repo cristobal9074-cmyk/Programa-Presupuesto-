@@ -19,4 +19,6 @@ public sealed partial class MainForm : IShellHost
     void IShellHost.RefreshChrome() => RefreshChrome();
     void IShellHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
     CostBreakdown IShellHost.GetCostBreakdown() => GetCachedBudgetCostBreakdown();
+    void IShellHost.ShowToast(string title, string message, global::PresupuestoElectrico.ToastKind kind, int durationMs)
+        => ShowToast(title, message, (ToastKind)(int)kind, durationMs);
 }

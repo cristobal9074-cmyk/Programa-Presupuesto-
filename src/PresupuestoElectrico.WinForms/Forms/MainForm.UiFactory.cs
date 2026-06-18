@@ -225,6 +225,12 @@ public sealed partial class MainForm
     }
 
 
+    private int ScDpi(int px)
+    {
+        int dpi = DeviceDpi;
+        return dpi == 96 ? px : (int)Math.Round(px * dpi / 96.0);
+    }
+
     private Color ProfessionalGridAlternateBack()
     {
         return AppTheme.IsDarkMode

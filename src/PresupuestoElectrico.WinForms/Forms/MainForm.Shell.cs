@@ -1770,8 +1770,6 @@ public sealed partial class MainForm
                 break;
 
             case "CubicacionSC":
-                AddToolbarButton(flow, "Enviar a presupuesto", 168, SendCubicacionSCToBudget, primary: true);
-                AddToolbarButton(flow, "Cubicación", 104, () => Navigate("Cubicacion"), primary: false);
                 break;
 
             case "Buscador":

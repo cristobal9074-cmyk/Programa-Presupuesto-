@@ -17,7 +17,7 @@ public sealed partial class MainForm
                 onMarkProjectDirty: MarkProjectDirty,
                 onReportError: ReportHandledException,
                 onCubicacionGridCreated: g => gridFixed = g))
-            .Register(NavigationPage.CubicacionSC, ShowCubicacionSC)
+            .Register(new CubicacionSCPage(this))
             .Register(NavigationPage.HojaCosto, ShowHojaCosto)
             .Register(NavigationPage.Buscador, ShowBuscador)
             .Register(NavigationPage.ListaCompra, ShowListaCompra)
