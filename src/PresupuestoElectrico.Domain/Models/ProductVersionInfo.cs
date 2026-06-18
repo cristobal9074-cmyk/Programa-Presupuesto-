@@ -3,7 +3,7 @@ namespace PresupuestoElectrico;
 public static class ProductVersionInfo
 {
     public const string ProductVersion = "3.140.0";
-    public const int DatabaseSchemaVersion = 16;
+    public const int DatabaseSchemaVersion = 17;
     public const int ProjectFormatVersion = 6;
     public const int CalculationEngineVersion = 2;
 

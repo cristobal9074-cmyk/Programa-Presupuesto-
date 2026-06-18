@@ -303,6 +303,102 @@ public sealed class SQLiteProjectStoreTests : IDisposable
         Assert.Equal("Piso 2", loaded.Zonas[1].Nombre);
     }
 
+    [Fact]
+    public void SaveSnapshot_ThenLoad_PreservaCubicacionSC_RoundTrip()
+    {
+        var original = BuildTestData();
+        original.CubicacionSC = new List<CuadroCargaSCRow>
+        {
+            new CuadroCargaSCRow
+            {
+                Id = "SC001",
+                Nombre = "TDA SC",
+                Descripcion = "Tablero sector A",
+                CircuitosProyectados = 48,
+                Circuitos = new List<CircuitoSCRow>
+                {
+                    new CircuitoSCRow
+                    {
+                        Id = "CIRC001",
+                        Numero = 1,
+                        Tipo = "Alumbrado",
+                        DistanciaTablero = 15m,
+                        LargoCircuito = 45m,
+                        TipoTuberia = "PVCLH",
+                        SeccionDerivacion = "4mm2",
+                        Artefactos = new List<ArtefactoSCRow>
+                        {
+                            new ArtefactoSCRow { Nombre = "INT 9/12", Cantidad = 8 },
+                            new ArtefactoSCRow { Nombre = "INT 9/15", Cantidad = 4 }
+                        }
+                    }
+                }
+            }
+        };
+        original.CubicacionScConfig = new CubicacionScConfig
+        {
+            TiposTuberia = new List<string> { "PVC", "EMT", "CUSTOM_TEST" },
+            Sistemas = new List<SistemaSC>
+            {
+                new SistemaSC { Nombre = "Monofásico", NumConductores = 3m, MermaPct = 5m }
+            }
+        };
+
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Single(loaded.CubicacionSC);
+        var cuadro = loaded.CubicacionSC[0];
+        Assert.Equal("SC001", cuadro.Id);
+        Assert.Equal("TDA SC", cuadro.Nombre);
+        Assert.Equal("Tablero sector A", cuadro.Descripcion);
+        Assert.Equal(48, cuadro.CircuitosProyectados);
+        Assert.Single(cuadro.Circuitos);
+
+        var circ = cuadro.Circuitos[0];
+        Assert.Equal("CIRC001", circ.Id);
+        Assert.Equal(1, circ.Numero);
+        Assert.Equal("Alumbrado", circ.Tipo);
+        Assert.Equal(15m, circ.DistanciaTablero);
+        Assert.Equal(45m, circ.LargoCircuito);
+        Assert.Equal(2, circ.Artefactos.Count);
+        Assert.Equal("INT 9/12", circ.Artefactos[0].Nombre);
+        Assert.Equal(8m, circ.Artefactos[0].Cantidad);
+
+        Assert.NotNull(loaded.CubicacionScConfig);
+        Assert.Contains("CUSTOM_TEST", loaded.CubicacionScConfig.TiposTuberia);
+        Assert.Single(loaded.CubicacionScConfig.Sistemas);
+        Assert.Equal("Monofásico", loaded.CubicacionScConfig.Sistemas[0].Nombre);
+    }
+
+    [Fact]
+    public void SaveIncremental_CubicacionScScope_ActualizaCuadrosYConfig()
+    {
+        var original = BuildTestData();
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        original.CubicacionSC = new List<CuadroCargaSCRow>
+        {
+            new CuadroCargaSCRow { Id = "SC-INC-01", Nombre = "TDA Incremental", CircuitosProyectados = 24 }
+        };
+        original.CubicacionScConfig = new CubicacionScConfig
+        {
+            TiposTuberia = new List<string> { "INCREMENTAL_TIPO" }
+        };
+
+        SQLiteProjectStore.SaveIncremental(_dbPath, original, new[] { "cubicacion_sc" });
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Single(loaded.CubicacionSC);
+        Assert.Equal("SC-INC-01", loaded.CubicacionSC[0].Id);
+        Assert.Equal("TDA Incremental", loaded.CubicacionSC[0].Nombre);
+        Assert.Equal(24, loaded.CubicacionSC[0].CircuitosProyectados);
+        Assert.Contains("INCREMENTAL_TIPO", loaded.CubicacionScConfig.TiposTuberia);
+
+        // El resto del proyecto no se tocó
+        Assert.Equal(original.Itemizado.Count, loaded.Itemizado.Count);
+    }
+
     private static ProjectFileData BuildTestData()
     {
         string p1Id = "P001";

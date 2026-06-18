@@ -143,6 +143,8 @@ public sealed partial class MainForm
             Versiones = BudgetVersions.ToList(),
             Apus = Apus.ToList(),
             OrdenesCambio = OrdenesCambio.ToList(),
+            CubicacionSC = projectSession.Data.CubicacionSC.ToList(),
+            CubicacionScConfig = projectSession.Data.CubicacionScConfig,
             ActiveVersionId = activeBudgetVersionId
         };
     }
@@ -279,6 +281,12 @@ public sealed partial class MainForm
                 }
             }
         }
+
+        projectSession.Data.CubicacionSC.Clear();
+        if (data.CubicacionSC != null)
+            projectSession.Data.CubicacionSC.AddRange(data.CubicacionSC);
+
+        projectSession.Data.CubicacionScConfig = data.CubicacionScConfig ?? CubicacionScConfig.Default();
 
         LoadCalculadoraSnapshot(data.Calculadora);
         activeBudgetVersionId = data.ActiveVersionId ?? "";

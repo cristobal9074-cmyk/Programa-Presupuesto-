@@ -30,6 +30,7 @@ public static class SQLiteSchemaMigrator
         new(14, "Tablas propias para las 11 colecciones embebidas en ProjectInfoRow", Migration014_SeparateCollections),
         new(15, "Eliminar tablas de features sin uso real (workspace_layouts, partida_schedules, cubicacion_attachments, offer_digital_signatures)", Migration015_DropUnusedCollections),
         new(16, "Zonas de proyecto y libro de medición por celda", Migration016_ZonasYMediciones),
+        new(17, "Cubicación de Servicios Comunes: cuadros de carga SC y configuración", Migration017_CubicacionSC),
     };
 
     public static void MigrateToLatest(SqliteConnection connection)
@@ -546,6 +547,27 @@ public static class SQLiteSchemaMigrator
 
             CREATE INDEX IF NOT EXISTS idx_mediciones_item_id ON mediciones(item_id);
             CREATE INDEX IF NOT EXISTS idx_mediciones_cubicacion_row_id ON mediciones(cubicacion_row_id);
+            """);
+    }
+
+    private static void Migration017_CubicacionSC(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        Execute(connection, transaction, """
+            CREATE TABLE IF NOT EXISTS cubicacion_sc (
+                id          TEXT NOT NULL PRIMARY KEY,
+                sort_order  INTEGER NOT NULL DEFAULT 0,
+                nombre      TEXT NOT NULL DEFAULT '',
+                json        TEXT NOT NULL,
+                updated_at  TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS cubicacion_sc_config (
+                id          INTEGER PRIMARY KEY CHECK (id = 1),
+                json        TEXT NOT NULL,
+                updated_at  TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_cubicacion_sc_nombre ON cubicacion_sc(nombre);
             """);
     }
 

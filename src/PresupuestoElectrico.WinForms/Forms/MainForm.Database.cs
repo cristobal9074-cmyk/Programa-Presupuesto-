@@ -97,6 +97,7 @@ public sealed partial class MainForm
             "APU" => "apu",
             "HojaCosto" => "apu",
             "OrdenesCambio" => "ordenes_cambio",
+            "CubicacionSC" => "cubicacion_sc",
             "Proyecto" => "project_info",
             "Monedas" => "project_info",
             _ => "project_info"

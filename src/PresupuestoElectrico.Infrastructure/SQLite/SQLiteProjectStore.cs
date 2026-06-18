@@ -85,6 +85,12 @@ public static class SQLiteProjectStore
             InsertMediciones(connection, transaction, mediciones, now);
             DeleteMissingKeys(connection, transaction, "mediciones", "id", mediciones.Select(x => x.Id));
 
+            var cubicacionSc = data.CubicacionSC ?? new List<CuadroCargaSCRow>();
+            InsertCubicacionSC(connection, transaction, cubicacionSc, now);
+            DeleteMissingKeys(connection, transaction, "cubicacion_sc", "id", cubicacionSc.Select(x => x.Id));
+
+            InsertCubicacionScConfig(connection, transaction, data.CubicacionScConfig ?? CubicacionScConfig.Default(), now);
+
             transaction.Commit();
         }
         catch (Exception ex)
@@ -210,6 +216,15 @@ public static class SQLiteProjectStore
                 DeleteMissingKeys(connection, transaction, "mediciones", "id", rows.Select(x => x.Id));
             }
 
+            if (scopes.Contains("cubicacion_sc"))
+            {
+                var rows = data.CubicacionSC ?? new List<CuadroCargaSCRow>();
+                InsertCubicacionSC(connection, transaction, rows, now);
+                DeleteMissingKeys(connection, transaction, "cubicacion_sc", "id", rows.Select(x => x.Id));
+
+                InsertCubicacionScConfig(connection, transaction, data.CubicacionScConfig ?? CubicacionScConfig.Default(), now);
+            }
+
             transaction.Commit();
         }
         catch (Exception ex)
@@ -245,6 +260,8 @@ public static class SQLiteProjectStore
             QtyHeadersByItem = ReadQtyHeaders(connection),
             Zonas = ReadZonas(connection),
             Mediciones = ReadMediciones(connection),
+            CubicacionSC = ReadJsonRows<CuadroCargaSCRow>(connection, "SELECT json FROM cubicacion_sc ORDER BY sort_order, id;"),
+            CubicacionScConfig = ReadCubicacionScConfig(connection),
             ActiveVersionId = ReadMeta(connection, "active_version_id") ?? ""
         };
 
@@ -1042,6 +1059,77 @@ public static class SQLiteProjectStore
 
     private static List<MeasurementLineRow> ReadMediciones(SqliteConnection connection)
         => ReadJsonRows<MeasurementLineRow>(connection, "SELECT json FROM mediciones ORDER BY sort_order, id;");
+
+    private static void InsertCubicacionSC(SqliteConnection connection, SqliteTransaction transaction, List<CuadroCargaSCRow> rows, string now)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = """
+            INSERT INTO cubicacion_sc (id, sort_order, nombre, json, updated_at)
+            VALUES ($id, $sort_order, $nombre, $json, $updated_at)
+            ON CONFLICT(id) DO UPDATE SET
+                sort_order = excluded.sort_order,
+                nombre = excluded.nombre,
+                json = excluded.json,
+                updated_at = excluded.updated_at;
+            """;
+        cmd.Parameters.Add("$id", SqliteType.Text);
+        cmd.Parameters.Add("$sort_order", SqliteType.Integer);
+        cmd.Parameters.Add("$nombre", SqliteType.Text);
+        cmd.Parameters.Add("$json", SqliteType.Text);
+        cmd.Parameters.Add("$updated_at", SqliteType.Text);
+        cmd.Prepare();
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            if (string.IsNullOrWhiteSpace(row.Id)) row.Id = Guid.NewGuid().ToString("N");
+            cmd.Parameters["$id"].Value = row.Id;
+            cmd.Parameters["$sort_order"].Value = i;
+            cmd.Parameters["$nombre"].Value = row.Nombre ?? "";
+            cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, JsonOptions);
+            cmd.Parameters["$updated_at"].Value = now;
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private static void InsertCubicacionScConfig(SqliteConnection connection, SqliteTransaction transaction, CubicacionScConfig config, string now)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = """
+            INSERT INTO cubicacion_sc_config (id, json, updated_at)
+            VALUES (1, $json, $updated_at)
+            ON CONFLICT(id) DO UPDATE SET
+                json = excluded.json,
+                updated_at = excluded.updated_at;
+            """;
+        cmd.Parameters.AddWithValue("$json", JsonSerializer.Serialize(config, JsonOptions));
+        cmd.Parameters.AddWithValue("$updated_at", now);
+        cmd.ExecuteNonQuery();
+    }
+
+    private static CubicacionScConfig ReadCubicacionScConfig(SqliteConnection connection)
+    {
+        if (!TableExistsStatic(connection, "cubicacion_sc_config")) return CubicacionScConfig.Default();
+
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT json FROM cubicacion_sc_config WHERE id = 1;";
+        object? value = cmd.ExecuteScalar();
+        if (value == null || value == DBNull.Value) return CubicacionScConfig.Default();
+
+        var config = JsonSerializer.Deserialize<CubicacionScConfig>(Convert.ToString(value) ?? "{}", JsonOptions);
+        return config ?? CubicacionScConfig.Default();
+    }
+
+    private static bool TableExistsStatic(SqliteConnection connection, string table)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $name;";
+        cmd.Parameters.AddWithValue("$name", table);
+        object? value = cmd.ExecuteScalar();
+        return Convert.ToInt32(value ?? 0) > 0;
+    }
 
     private static void Execute(SqliteConnection connection, SqliteTransaction? transaction, string sql)
     {
