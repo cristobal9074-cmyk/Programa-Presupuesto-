@@ -1,15 +1,5 @@
 namespace PresupuestoElectrico
 {
-    public sealed class ItemizadoViewModel
-    {
-        public ProjectInfoRow Project { get; set; }
-        public CostBreakdown Cost { get; set; }
-        public List<ItemizadoRow> Itemizado { get; set; }
-        public List<CubicacionRow> Cubicacion { get; set; }
-        public ICurrencyConversionService CurrencyConversion { get; set; }
-        public IValidationService Validation { get; set; }
-    }
-
     public sealed class ExportViewModel
     {
         public ProjectInfoRow Project { get; set; }

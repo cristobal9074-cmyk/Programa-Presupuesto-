@@ -1,10 +1,5 @@
 namespace PresupuestoElectrico.WinForms.Composition
 {
-    public interface IItemizadoPageService
-    {
-        ItemizadoViewModel CreateItemizadoViewModel();
-    }
-
     public interface IExportService
     {
         ExportViewModel CreateExportViewModel();

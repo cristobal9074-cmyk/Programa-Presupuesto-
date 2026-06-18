@@ -100,6 +100,9 @@ public interface IPartidaCompletionService
 
 public interface IBudgetCalculationService
 {
+    void MarkDirtyItem(string? itemId);
+    void MarkDirtyItems(IEnumerable<string>? itemIds);
+    void ResetIncrementalCache();
     CostBreakdown CalculateBudget(IEnumerable<CubicacionRow> cubicacion, BudgetSettings settings, IEnumerable<ApuRow>? apus = null, IEnumerable<ItemizadoRow>? itemizado = null, IEnumerable<ChangeOrderRow>? changeOrders = null);
     (decimal Material, decimal ManoObra, decimal Total) GetProjectTotals(IEnumerable<CubicacionRow> cubicacion);
     (decimal Material, decimal ManoObra, decimal Total) GetDirectCostTotals(IEnumerable<CubicacionRow> rows);
@@ -203,4 +206,3 @@ public interface IValidationService
     BudgetValidationResult ValidateBudget(ProjectInfoRow proyecto, IEnumerable<ItemizadoRow> itemizado, IEnumerable<MaterialRow> materiales, IEnumerable<CubicacionRow> cubicacion, IEnumerable<TemplateRow> plantillas);
     BudgetValidationResult ValidateApu(ApuViewModel apu);
 }
-

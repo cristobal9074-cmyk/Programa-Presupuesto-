@@ -1,40 +1,5 @@
 namespace PresupuestoElectrico.WinForms.Composition
 {
-    public sealed class ItemizadoPageService : IItemizadoPageService
-    {
-        private readonly IBudgetCalculationService budgetCalculation;
-        private readonly ICurrencyConversionService currencyConversion;
-        private readonly IValidationService validation;
-        private readonly BudgetProjectSession session;
-
-        public ItemizadoPageService(
-            IBudgetCalculationService budgetCalculation,
-            ICurrencyConversionService currencyConversion,
-            IValidationService validation,
-            BudgetProjectSession session)
-        {
-            this.budgetCalculation = budgetCalculation;
-            this.currencyConversion = currencyConversion;
-            this.validation = validation;
-            this.session = session;
-        }
-
-        public ItemizadoViewModel CreateItemizadoViewModel()
-        {
-            var project = session.ProjectInfo;
-            var cost = budgetCalculation.CalculateBudget(session.Cubicacion, BudgetSettings.FromProject(project), session.Apus, session.Itemizado);
-            return new ItemizadoViewModel
-            {
-                Project = project,
-                Cost = cost,
-                Itemizado = session.Itemizado,
-                Cubicacion = session.Cubicacion,
-                CurrencyConversion = currencyConversion,
-                Validation = validation
-            };
-        }
-    }
-
     public sealed class ExportPageService : IExportService
     {
         private readonly IExcelProjectExporter excelExporter;
