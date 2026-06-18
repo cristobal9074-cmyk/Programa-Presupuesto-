@@ -21,14 +21,14 @@ public sealed partial class MainForm
             return;
         }
 
-        var dashboardPage = new DashboardPage(
+        var services = new MainFormDashboardServices(
             this,
-            buildPageState: () => dashboardPresenter.BuildPageState(projectSession.Data, projectSession.IsDirty, projectSession.StateVersion),
-            buildPersistentAlertPanel: BuildPersistentAlertPanel,
-            buildRealtimeVarianceDashboardCard: BuildRealtimeVarianceDashboardCard,
-            showMetricHistory: ShowDashboardMetricHistoryPanel,
-            correctIssue: CorrectFinalReviewIssue,
-            applyTheme: ApplyCurrentVisualTheme);
+            dashboardPresenter,
+            BuildPersistentAlertPanel,
+            BuildRealtimeVarianceDashboardCard,
+            ShowDashboardMetricHistoryPanel,
+            CorrectFinalReviewIssue);
+        var dashboardPage = new DashboardPage(this, services);
         dashboardPage.Render();
     }
 

@@ -68,6 +68,13 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
         var offerRows = BuildOfferRows(ctx, cost, netUf);
         var areas     = budgetCalculation.GetAreaTotals(ctx.Cubicacion).ToList();
 
+        byte[]? logoBytes = null;
+        if (!string.IsNullOrWhiteSpace(offer.LogoPath) && File.Exists(offer.LogoPath))
+        {
+            try { logoBytes = File.ReadAllBytes(offer.LogoPath); }
+            catch { logoBytes = null; }
+        }
+
         // ── Helpers de celda para tablas ──────────────────────────────────────
         // Estos helpers toman un IContainer ya decorado (background, padding) y le añaden texto.
 
@@ -105,8 +112,15 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
 
             page.Header().Height(38).Background(CNavy).Row(row =>
             {
-                row.RelativeItem().PaddingLeft(40).AlignMiddle()
-                    .Text(t => t.Span("Presupuesto Eléctrico PRO").FontSize(8).FontColor(CWhite));
+                row.ConstantItem(160).PaddingLeft(40).AlignMiddle().Element(e =>
+                {
+                    if (logoBytes != null)
+                        e.Height(22).Image(logoBytes).FitHeight();
+                    else
+                        e.Text(t => t.Span(string.IsNullOrWhiteSpace(offer.CompanyName)
+                            ? "Presupuesto Eléctrico PRO"
+                            : S(offer.CompanyName)).FontSize(8).FontColor(CWhite));
+                });
                 row.RelativeItem().PaddingRight(40).AlignMiddle().AlignRight()
                     .Text(t => t.Span($"{ctx.ProjectTitle}  ·  {ctx.ClientName}")
                          .FontSize(7.5f).FontColor("#8AADCC"));
@@ -146,10 +160,21 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
                 {
                     // Banda de cabecera azul marino
                     col.Item().Height(180).Background(CNavy)
-                        .PaddingLeft(40).PaddingTop(36).Column(c =>
+                        .PaddingLeft(40).PaddingTop(28).Column(c =>
                     {
-                        c.Item().Text(t =>
-                            t.Span(S(offer.CompanyName)).FontSize(18).Bold().FontColor(CWhite));
+                        // Logo si existe, nombre de empresa si no
+                        if (logoBytes != null)
+                        {
+                            c.Item().Height(56).AlignLeft()
+                                .Image(logoBytes).FitHeight();
+                            c.Item().PaddingTop(10).Text(t =>
+                                t.Span(S(offer.CompanyName)).FontSize(11).FontColor("#8AADCC"));
+                        }
+                        else
+                        {
+                            c.Item().Text(t =>
+                                t.Span(S(offer.CompanyName)).FontSize(18).Bold().FontColor(CWhite));
+                        }
                         c.Item().PaddingTop(8).Text(t =>
                             t.Span($"{S(offer.CompanyRut)}  ·  {S(offer.CompanyAddress)}")
                              .FontSize(9).FontColor("#8AADCC"));

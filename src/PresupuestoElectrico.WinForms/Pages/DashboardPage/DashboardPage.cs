@@ -13,12 +13,7 @@ namespace PresupuestoElectrico;
 public sealed class DashboardPage : IAppPageRenderer
 {
     private readonly IShellHost host;
-    private readonly Func<DashboardPageState> buildPageState;
-    private readonly Func<FinalReviewSummary, IEnumerable<BudgetInconsistencia>?, Control>? buildPersistentAlertPanel;
-    private readonly Func<Control>? buildRealtimeVarianceDashboardCard;
-    private readonly Action<string, IReadOnlyList<decimal>, Color>? showMetricHistory;
-    private readonly Action<FinalReviewIssue>? correctIssue;
-    private readonly Action<Control>? applyTheme;
+    private readonly IDashboardServices dashboardServices;
 
     private readonly ToolTip pageToolTip = new()
     {
@@ -34,22 +29,10 @@ public sealed class DashboardPage : IAppPageRenderer
 
     public NavigationPage Page => NavigationPage.Dashboard;
 
-    public DashboardPage(
-        IShellHost host,
-        Func<DashboardPageState> buildPageState,
-        Func<FinalReviewSummary, IEnumerable<BudgetInconsistencia>?, Control>? buildPersistentAlertPanel = null,
-        Func<Control>? buildRealtimeVarianceDashboardCard = null,
-        Action<string, IReadOnlyList<decimal>, Color>? showMetricHistory = null,
-        Action<FinalReviewIssue>? correctIssue = null,
-        Action<Control>? applyTheme = null)
+    public DashboardPage(IShellHost host, IDashboardServices dashboardServices)
     {
         this.host = host;
-        this.buildPageState = buildPageState;
-        this.buildPersistentAlertPanel = buildPersistentAlertPanel;
-        this.buildRealtimeVarianceDashboardCard = buildRealtimeVarianceDashboardCard;
-        this.showMetricHistory = showMetricHistory;
-        this.correctIssue = correctIssue;
-        this.applyTheme = applyTheme;
+        this.dashboardServices = dashboardServices;
     }
 
     public void Render()
@@ -115,7 +98,7 @@ public sealed class DashboardPage : IAppPageRenderer
 
         try
         {
-            var state = await Task.Run(() => buildPageState(), cancellationToken);
+            var state = await Task.Run(() => dashboardServices.BuildPageState(), cancellationToken);
 
             if (cancellationToken.IsCancellationRequested || page.IsDisposed || !string.Equals(host.CurrentPageKey, "Dashboard", StringComparison.OrdinalIgnoreCase))
                 return;
@@ -150,8 +133,7 @@ public sealed class DashboardPage : IAppPageRenderer
             page.SuspendLayout();
             ClearControls(page);
 
-            if (buildPersistentAlertPanel != null)
-                page.Controls.Add(buildPersistentAlertPanel(review, cost.Inconsistencias), 0, 0);
+            page.Controls.Add(dashboardServices.BuildAlertPanel(review, cost.Inconsistencias), 0, 0);
             page.Controls.Add(BuildExecutiveKpiCards(cost, review), 0, 1);
 
             var top = new TableLayoutPanel
@@ -186,8 +168,7 @@ public sealed class DashboardPage : IAppPageRenderer
             bottom.Controls.Add(BuildAreaDistributionEjecutivoCard(cost), 0, 0);
             bottom.Controls.Add(BuildAlertasCriticasEjecutivoCard(review), 1, 0);
             bottom.Controls.Add(BuildSensitivityExecutiveCard(cost), 2, 0);
-            if (buildRealtimeVarianceDashboardCard != null)
-                bottom.Controls.Add(buildRealtimeVarianceDashboardCard(), 3, 0);
+            bottom.Controls.Add(dashboardServices.BuildVarianceCard(), 3, 0);
         }
         catch (Exception ex)
         {
@@ -196,8 +177,6 @@ public sealed class DashboardPage : IAppPageRenderer
         finally
         {
             if (!page.IsDisposed) page.ResumeLayout(true);
-            if (AppTheme.IsDarkMode && !page.IsDisposed)
-                applyTheme?.Invoke(page);
         }
     }
 
@@ -241,14 +220,14 @@ public sealed class DashboardPage : IAppPageRenderer
             ("MARGEN REAL", cost.MargenRealPct.ToString("N1") + "%", "Sobre precio de venta", AppTheme.Green, false,
                 "Margen real = (Total venta - costo directo) / total venta. Mide la holgura real del presupuesto.",
                 BuildSeedSparkValues(cost.MargenRealPct)),
-            ($"{ProjectCurrencyLabel()} / m\u00b2", cost.UfM2 > 0m ? FormatMoneyFromUf(cost.UfM2) : "Configurar m\u00b2", "Costo comercial por superficie", AppTheme.Orange, false,
-                "UF/m\u00b2 = total venta / metros cuadrados del proyecto. Debes configurar m\u00b2 en datos del proyecto.",
+            ($"{ProjectCurrencyLabel()} / m²", cost.UfM2 > 0m ? FormatMoneyFromUf(cost.UfM2) : "Configurar m²", "Costo comercial por superficie", AppTheme.Orange, false,
+                "UF/m² = total venta / metros cuadrados del proyecto. Debes configurar m² en datos del proyecto.",
                 GetKpiHistoryValues("UfM2", cost.UfM2)),
             ("PARTIDAS LISTAS", totalPartidas > 0 ? $"{listas:N0}/{totalPartidas:N0}" : "0/0", $"Confianza {review.ConfidencePct:N0}%", AppTheme.Blue, false,
-                "Partidas listas seg\u00fan revisi\u00f3n final: sin vac\u00edos cr\u00edticos y con APU cuando corresponde.",
+                "Partidas listas según revisión final: sin vacíos críticos y con APU cuando corresponde.",
                 BuildSeedSparkValues(listas)),
             ("RIESGO OFERTA", riesgo, $"+10% materiales: {impacto10:N1}%", RiskColor(riesgo), false,
-                "Riesgo de oferta combina cr\u00edticos del checklist, advertencias y sensibilidad ante alza de materiales.",
+                "Riesgo de oferta combina críticos del checklist, advertencias y sensibilidad ante alza de materiales.",
                 BuildSeedSparkValues(Math.Abs(impacto10))),
         };
 
@@ -356,8 +335,7 @@ public sealed class DashboardPage : IAppPageRenderer
         card.Controls.Add(valueLbl);
         card.Controls.Add(titleLbl);
         pageToolTip.SetToolTip(card, help);
-        if (showMetricHistory != null)
-            BindClickRecursive(card, (_, _) => showMetricHistory(title, sparkValues, accent));
+        BindClickRecursive(card, (_, _) => dashboardServices.ShowMetricHistory(title, sparkValues, accent));
         return card;
     }
 
@@ -365,7 +343,7 @@ public sealed class DashboardPage : IAppPageRenderer
     {
         if (string.IsNullOrWhiteSpace(value)) return false;
         return value.Contains("Configurar", StringComparison.OrdinalIgnoreCase)
-            || value.Contains("Sin m\u00b2", StringComparison.OrdinalIgnoreCase)
+            || value.Contains("Sin m²", StringComparison.OrdinalIgnoreCase)
             || value.Contains("Sin m2", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -434,11 +412,11 @@ public sealed class DashboardPage : IAppPageRenderer
 
     private Panel BuildTopPartidasEjecutivoCard(CostBreakdown cost)
     {
-        var card = Card("TOP 10 PARTIDAS M\u00c1S CARAS", "Pareto ejecutivo: identifica d\u00f3nde se concentra el costo");
+        var card = Card("TOP 10 PARTIDAS MÁS CARAS", "Pareto ejecutivo: identifica dónde se concentra el costo");
         var grid = MakeGrid();
         grid.Dock = DockStyle.Fill;
         grid.ReadOnly = true;
-        grid.Columns.Add("Item", "\u00cdTEM");
+        grid.Columns.Add("Item", "ÍTEM");
         grid.Columns.Add("Partida", "PARTIDA");
         grid.Columns.Add("Total", $"TOTAL {ProjectCurrencyLabel()}");
         grid.Columns.Add("Pct", "% COSTO");
@@ -465,19 +443,19 @@ public sealed class DashboardPage : IAppPageRenderer
         }
 
         if (grid.Rows.Count == 0)
-            grid.Rows.Add("-", "Sin partidas valorizadas todav\u00eda", "-", "-", "-");
+            grid.Rows.Add("-", "Sin partidas valorizadas todavía", "-", "-", "-");
 
         return card;
     }
 
     private Panel BuildTopMaterialesCriticosCard(CostBreakdown cost)
     {
-        var card = Card("TOP 10 MATERIALES CR\u00cdTICOS", "Materiales que m\u00e1s mueven el precio y deben confirmarse con proveedor");
+        var card = Card("TOP 10 MATERIALES CRÍTICOS", "Materiales que más mueven el precio y deben confirmarse con proveedor");
         var grid = MakeGrid();
         grid.Dock = DockStyle.Fill;
         grid.ReadOnly = true;
-        grid.Columns.Add("Codigo", "C\u00d3DIGO");
-        grid.Columns.Add("Descripcion", "DESCRIPCI\u00d3N");
+        grid.Columns.Add("Codigo", "CÓDIGO");
+        grid.Columns.Add("Descripcion", "DESCRIPCIÓN");
         grid.Columns.Add("Unidad", "UN");
         grid.Columns.Add("Cantidad", "CANT.");
         grid.Columns.Add("Total", $"TOTAL {ProjectCurrencyLabel()}");
@@ -493,18 +471,18 @@ public sealed class DashboardPage : IAppPageRenderer
             grid.Rows.Add(m.Codigo, m.Descripcion, m.Unidad, FormatQty(m.Cantidad), FormatMoneyFromUf(m.TotalUf));
 
         if (grid.Rows.Count == 0)
-            grid.Rows.Add("-", "Sin materiales valorizados todav\u00eda", "-", "-", "-");
+            grid.Rows.Add("-", "Sin materiales valorizados todavía", "-", "-", "-");
 
         return card;
     }
 
     private Panel BuildAreaDistributionEjecutivoCard(CostBreakdown cost)
     {
-        var card = Card("DISTRIBUCI\u00d3N POR \u00c1REA", "Costo directo agrupado por \u00e1rea / sector del proyecto");
+        var card = Card("DISTRIBUCIÓN POR ÁREA", "Costo directo agrupado por área / sector del proyecto");
         var grid = MakeGrid();
         grid.Dock = DockStyle.Fill;
         grid.ReadOnly = true;
-        grid.Columns.Add("Area", "\u00c1REA");
+        grid.Columns.Add("Area", "ÁREA");
         grid.Columns.Add("Total", $"TOTAL {ProjectCurrencyLabel()}");
         grid.Columns.Add("Pct", "%");
         grid.Columns[0].Width = 210;
@@ -532,13 +510,13 @@ public sealed class DashboardPage : IAppPageRenderer
 
     private Panel BuildAlertasCriticasEjecutivoCard(FinalReviewSummary review)
     {
-        var card = Card("ALERTAS CR\u00cdTICAS PARA OFERTAR", "Qu\u00e9 falta corregir antes de enviar al cliente");
+        var card = Card("ALERTAS CRÍTICAS PARA OFERTAR", "Qué falta corregir antes de enviar al cliente");
         var grid = MakeGrid();
         grid.Dock = DockStyle.Fill;
         grid.ReadOnly = true;
         grid.Columns.Add("Nivel", "NIVEL");
         grid.Columns.Add("Problema", "PROBLEMA");
-        grid.Columns.Add("Accion", "ACCI\u00d3N RECOMENDADA");
+        grid.Columns.Add("Accion", "ACCIÓN RECOMENDADA");
         grid.Columns[0].Width = 84;
         grid.Columns[1].Width = 260;
         grid.Columns[2].Width = 330;
@@ -549,7 +527,7 @@ public sealed class DashboardPage : IAppPageRenderer
                      .OrderBy(x => x.Severity == FinalReviewSeverity.Blocker ? 0 : x.Severity == FinalReviewSeverity.Critical ? 1 : x.Severity == FinalReviewSeverity.Warning ? 2 : 3)
                      .Take(8))
         {
-            string nivel = issue.Severity == FinalReviewSeverity.Blocker ? "BLOQUEANTE" : issue.Severity == FinalReviewSeverity.Critical ? "CR\u00cdTICO" : issue.Severity == FinalReviewSeverity.Warning ? "REVISAR" : "INFO";
+            string nivel = issue.Severity == FinalReviewSeverity.Blocker ? "BLOQUEANTE" : issue.Severity == FinalReviewSeverity.Critical ? "CRÍTICO" : issue.Severity == FinalReviewSeverity.Warning ? "REVISAR" : "INFO";
             int idx = grid.Rows.Add(nivel, issue.Problem, issue.Recommendation);
             grid.Rows[idx].Tag = issue;
             grid.Rows[idx].DefaultCellStyle.ForeColor = issue.Severity == FinalReviewSeverity.Blocker || issue.Severity == FinalReviewSeverity.Critical ? AppTheme.Red : issue.Severity == FinalReviewSeverity.Warning ? AppTheme.Orange : AppTheme.TextDark;
@@ -558,14 +536,11 @@ public sealed class DashboardPage : IAppPageRenderer
         if (grid.Rows.Count == 0)
             grid.Rows.Add("OK", "Sin hallazgos bloqueantes", "Puedes pasar a oferta PDF / Excel");
 
-        if (correctIssue != null)
+        grid.CellDoubleClick += (_, e) =>
         {
-            grid.CellDoubleClick += (_, e) =>
-            {
-                if (e.RowIndex >= 0 && grid.Rows[e.RowIndex].Tag is FinalReviewIssue issue)
-                    correctIssue(issue);
-            };
-        }
+            if (e.RowIndex >= 0 && grid.Rows[e.RowIndex].Tag is FinalReviewIssue issue)
+                dashboardServices.CorrectIssue(issue);
+        };
 
         return card;
     }
@@ -600,7 +575,7 @@ public sealed class DashboardPage : IAppPageRenderer
         var smallFont = AppTheme.Fonts.Micro();
         using var textBrush = new SolidBrush(AppTheme.TextDark);
         using var mutedBrush = new SolidBrush(AppTheme.Muted);
-        g.DrawString("TOTAL VENTA SEG\u00daN VARIACI\u00d3N MATERIAL", titleFont, textBrush, 16, 12);
+        g.DrawString("TOTAL VENTA SEGÚN VARIACIÓN MATERIAL", titleFont, textBrush, 16, 12);
 
         var chart = new Rectangle(28, 58, Math.Max(120, c.Width - 56), Math.Max(80, c.Height - 116));
         using var axisPen = new Pen(AppTheme.Border, 1F);
@@ -731,7 +706,7 @@ public sealed class DashboardPage : IAppPageRenderer
             .Select(x => new ExecutiveMaterialCost
             {
                 Codigo = string.IsNullOrWhiteSpace(x.Codigo) ? "APU" : x.Codigo,
-                Descripcion = string.IsNullOrWhiteSpace(x.Descripcion) ? "Material sin descripci\u00f3n" : x.Descripcion,
+                Descripcion = string.IsNullOrWhiteSpace(x.Descripcion) ? "Material sin descripción" : x.Descripcion,
                 Unidad = x.Unidad ?? "",
                 Cantidad = x.Cantidad,
                 TotalUf = x.TotalUf
@@ -877,6 +852,6 @@ public sealed class DashboardPage : IAppPageRenderer
     {
         if (string.IsNullOrWhiteSpace(text)) return "General";
         text = text.Trim();
-        return text.Length <= max ? text : text.Substring(0, Math.Max(0, max - 1)) + "\u2026";
+        return text.Length <= max ? text : text.Substring(0, Math.Max(0, max - 1)) + "…";
     }
 }

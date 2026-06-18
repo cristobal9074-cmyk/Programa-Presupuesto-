@@ -25,6 +25,17 @@ partial class CubicacionPage
 
     private void ShowCubicacion()
     {
+        var mainLayout = BuildCubicacionRootLayout();
+        workspace.Controls.Add(mainLayout);
+        var left = BuildLeftPartidasPanel();
+        mainLayout.Controls.Add(left, 0, 0);
+        var right = BuildRightDetailPanel();
+        mainLayout.Controls.Add(right, 1, 0);
+        InitialPartidasLoad();
+    }
+
+    private TableLayoutPanel BuildCubicacionRootLayout()
+    {
         var mainLayout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -37,13 +48,15 @@ partial class CubicacionPage
         mainLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, _cubicacionLeftPanelWidth));
         mainLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         cubicacionRootLayout = mainLayout;
-        workspace.Controls.Add(mainLayout);
+        return mainLayout;
+    }
 
+    private Panel BuildLeftPartidasPanel()
+    {
         var left = CleanCard("Partidas", $"{ProjectTitle()} / Cubicacion");
         left.Margin = AppTheme.Pad(0, 0, 8, 0);
         left.Padding = AppTheme.Pad(8, 54, 8, 10);
         cubicacionLeftCard = left;
-        mainLayout.Controls.Add(left, 0, 0);
 
         var leftLayout = new TableLayoutPanel
         {
@@ -143,10 +156,14 @@ partial class CubicacionPage
         };
         leftLayout.Controls.Add(lblCubicacionLeftProgress, 0, 3);
 
+        return left;
+    }
+
+    private Panel BuildRightDetailPanel()
+    {
         var right = CleanCard("Detalle de partida", "Materiales, zonas y costos de la partida seleccionada");
         right.Margin = AppTheme.Pad(0, 0, 0, 0);
         right.Padding = AppTheme.Pad(12, 54, 12, 8);
-        mainLayout.Controls.Add(right, 1, 0);
 
         var layout = new TableLayoutPanel
         {
@@ -167,6 +184,106 @@ partial class CubicacionPage
         right.Controls.Add(layout);
         layout.BringToFront();
 
+        layout.Controls.Add(BuildDetailHeaderRow(), 0, 0);
+        layout.Controls.Add(BuildDetailToolbar(), 0, 1);
+        layout.Controls.Add(BuildCubicacionFormulaBar(), 0, 2);
+
+        // Grilla unificada: identidad congelada, zonas y costos.
+        // Los botones de paginacion legacy ya no existen: el modo virtual muestra todo con scroll.
+        cboCubicacionPageSize = null;
+
+        gridFixed = MakeCubicacionGrid(); onCubicacionGridCreated?.Invoke(gridFixed);
+        gridFixed.Dock = DockStyle.Fill;
+        gridFixed.ScrollBars = ScrollBars.Both;
+        gridFixed.Margin = AppTheme.Pad(0);
+        ProfessionalUiStyles.ApplyExcelGrid(gridFixed);
+
+        // Hist. PERF: con EditOnEnter, CADA clic en una celda dispara CellBeginEdit.
+        // Antes aquí se creaba un punto de deshacer (serialización JSON completa del
+        // proyecto), congelando la UI en cada clic y tragándose las primeras teclas.
+        // Ahora solo se recuerda el valor original (barato); el punto de deshacer se
+        // crea en CellEndEdit ÚNICAMENTE si el valor cambió, ANTES de escribir el
+        // cambio al modelo (el modelo aún tiene el estado previo, así Ctrl+Z restaura igual).
+        gridFixed.CellBeginEdit += (_, e) =>
+        {
+            if (e.ColumnIndex < 0 || e.ColumnIndex >= gridFixed.Columns.Count || e.RowIndex < 0) return;
+            if (IsQtyGridColumn(e.ColumnIndex))
+                editingQtyRow = e.RowIndex;
+            else
+                editingFixedRow = e.RowIndex;
+            cubicacionEditOriginalValue = Convert.ToString(gridFixed.Rows[e.RowIndex].Cells[e.ColumnIndex].Value) ?? "";
+        };
+
+        gridFixed.CellEndEdit += (_, e) =>
+        {
+            if (e.ColumnIndex < 0 || e.ColumnIndex >= gridFixed.Columns.Count) return;
+            bool qtyCell = IsQtyGridColumn(e.ColumnIndex);
+            int r = qtyCell
+                ? (editingQtyRow >= 0 ? editingQtyRow : e.RowIndex)
+                : (editingFixedRow >= 0 ? editingFixedRow : e.RowIndex);
+            if (qtyCell) editingQtyRow = -1; else editingFixedRow = -1;
+
+            string newValue = Convert.ToString(gridFixed.Rows[r].Cells[e.ColumnIndex].Value) ?? "";
+
+            // Sin cambios → no guardar, no recalcular, no crear punto de deshacer.
+            // Esto hace que hacer clic y moverse por la grilla sea instantáneo.
+            if (string.Equals(newValue, cubicacionEditOriginalValue, StringComparison.Ordinal))
+            {
+                cubicacionEditOriginalValue = null;
+                return;
+            }
+            cubicacionEditOriginalValue = null;
+
+            PushUndoPoint(qtyCell ? "Editar cantidad de cubicación" : "Editar cubicación",
+                captureUiState: false, markDirty: false);
+
+            if (gridFixed.Columns[e.ColumnIndex].Name == "Codigo")
+            {
+                string value = Convert.ToString(gridFixed.Rows[r].Cells["Codigo"].Value) ?? "";
+                gridFixed.Rows[r].Cells["Codigo"].Value = value.Trim();
+            }
+
+            SaveSingleCubicacionVisualRow(r);
+            ApplyCubicacionZoneVisibility();
+            UpdateCubicacionFormulaBar();
+        };
+
+        // Edición de etiquetas de plano/zona: doble clic sobre el encabezado de la columna.
+        gridFixed.ColumnHeaderMouseDoubleClick += (_, e) =>
+        {
+            if (e.ColumnIndex >= 0 && e.ColumnIndex < gridFixed.Columns.Count && IsQtyGridColumn(e.ColumnIndex))
+                ShowZoneHeaderEditDialog(QtyOffsetFromGlobal(e.ColumnIndex));
+        };
+
+        gridFixed.Scroll += (_, e) =>
+        {
+            if (e.ScrollOrientation == ScrollOrientation.HorizontalScroll && cubicacionTotalsPanel != null && !cubicacionTotalsPanel.IsDisposed)
+                cubicacionTotalsPanel.Invalidate();
+        };
+        gridFixed.ColumnWidthChanged += (_, _) =>
+        {
+            if (cubicacionTotalsPanel != null && !cubicacionTotalsPanel.IsDisposed)
+                cubicacionTotalsPanel.Invalidate();
+        };
+        gridFixed.CellEnter += (_, _) => UpdateCubicacionFormulaBar();
+        gridFixed.SelectionChanged += (_, _) => UpdateCubicacionFormulaBar();
+        gridFixed.CellFormatting += CubicacionQoL_CellFormatting;
+        gridFixed.CellToolTipTextNeeded += CubicacionQoL_CellToolTipTextNeeded;
+
+        layout.Controls.Add(gridFixed, 0, 3);
+        InstallCubicacionCommentHandlers();
+
+        // Hist.: fila de totales (sumas por zona) eliminada a pedido del usuario.
+        // Los totales de dinero siguen en el footer (Mat. / M.O. / Total partida).
+        cubicacionTotalsPanel = null;
+
+        layout.Controls.Add(BuildDetailFooter(), 0, 5);
+
+        return right;
+    }
+
+    private TableLayoutPanel BuildDetailHeaderRow()
+    {
         // Header compacto: partida, contexto y progreso en una sola linea.
         var header = new TableLayoutPanel
         {
@@ -271,8 +388,11 @@ partial class CubicacionPage
         navFlow.Controls.Add(btnNextPartida);
         header.Controls.Add(navFlow, 3, 0);
 
-        layout.Controls.Add(header, 0, 0);
+        return header;
+    }
 
+    private TableLayoutPanel BuildDetailToolbar()
+    {
         // Toolbar compacta: acciones frecuentes visibles y secundarias en el menu.
         var actions = new TableLayoutPanel
         {
@@ -399,100 +519,11 @@ partial class CubicacionPage
         overflow.Margin = AppTheme.Pad(0, 6, 0, 6);
         actions.Controls.Add(overflow, 2, 0);
 
-        layout.Controls.Add(actions, 0, 1);
-        // Hist.: barra "Celda actual" eliminada de la vista a pedido del usuario.
-        // No se construye ni se agrega; toda la lógica que la referenciaba ya verifica null.
+        return actions;
+    }
 
-        // Grilla unificada: identidad congelada, zonas y costos.
-        // Los botones de paginacion legacy ya no existen: el modo virtual muestra todo con scroll.
-        cboCubicacionPageSize = null;
-
-        gridFixed = MakeCubicacionGrid(); onCubicacionGridCreated?.Invoke(gridFixed);
-        gridFixed.Dock = DockStyle.Fill;
-        gridFixed.ScrollBars = ScrollBars.Both;
-        gridFixed.Margin = AppTheme.Pad(0);
-        ProfessionalUiStyles.ApplyExcelGrid(gridFixed);
-
-        // Hist. PERF: con EditOnEnter, CADA clic en una celda dispara CellBeginEdit.
-        // Antes aquí se creaba un punto de deshacer (serialización JSON completa del
-        // proyecto), congelando la UI en cada clic y tragándose las primeras teclas.
-        // Ahora solo se recuerda el valor original (barato); el punto de deshacer se
-        // crea en CellEndEdit ÚNICAMENTE si el valor cambió, ANTES de escribir el
-        // cambio al modelo (el modelo aún tiene el estado previo, así Ctrl+Z restaura igual).
-        gridFixed.CellBeginEdit += (_, e) =>
-        {
-            if (e.ColumnIndex < 0 || e.ColumnIndex >= gridFixed.Columns.Count || e.RowIndex < 0) return;
-            if (IsQtyGridColumn(e.ColumnIndex))
-                editingQtyRow = e.RowIndex;
-            else
-                editingFixedRow = e.RowIndex;
-            cubicacionEditOriginalValue = Convert.ToString(gridFixed.Rows[e.RowIndex].Cells[e.ColumnIndex].Value) ?? "";
-        };
-
-        gridFixed.CellEndEdit += (_, e) =>
-        {
-            if (e.ColumnIndex < 0 || e.ColumnIndex >= gridFixed.Columns.Count) return;
-            bool qtyCell = IsQtyGridColumn(e.ColumnIndex);
-            int r = qtyCell
-                ? (editingQtyRow >= 0 ? editingQtyRow : e.RowIndex)
-                : (editingFixedRow >= 0 ? editingFixedRow : e.RowIndex);
-            if (qtyCell) editingQtyRow = -1; else editingFixedRow = -1;
-
-            string newValue = Convert.ToString(gridFixed.Rows[r].Cells[e.ColumnIndex].Value) ?? "";
-
-            // Sin cambios → no guardar, no recalcular, no crear punto de deshacer.
-            // Esto hace que hacer clic y moverse por la grilla sea instantáneo.
-            if (string.Equals(newValue, cubicacionEditOriginalValue, StringComparison.Ordinal))
-            {
-                cubicacionEditOriginalValue = null;
-                return;
-            }
-            cubicacionEditOriginalValue = null;
-
-            PushUndoPoint(qtyCell ? "Editar cantidad de cubicación" : "Editar cubicación",
-                captureUiState: false, markDirty: false);
-
-            if (gridFixed.Columns[e.ColumnIndex].Name == "Codigo")
-            {
-                string value = Convert.ToString(gridFixed.Rows[r].Cells["Codigo"].Value) ?? "";
-                gridFixed.Rows[r].Cells["Codigo"].Value = value.Trim();
-            }
-
-            SaveSingleCubicacionVisualRow(r);
-            ApplyCubicacionZoneVisibility();
-            UpdateCubicacionFormulaBar();
-        };
-
-        // Edición de etiquetas de plano/zona: doble clic sobre el encabezado de la columna.
-        gridFixed.ColumnHeaderMouseDoubleClick += (_, e) =>
-        {
-            if (e.ColumnIndex >= 0 && e.ColumnIndex < gridFixed.Columns.Count && IsQtyGridColumn(e.ColumnIndex))
-                ShowZoneHeaderEditDialog(QtyOffsetFromGlobal(e.ColumnIndex));
-        };
-
-        gridFixed.Scroll += (_, e) =>
-        {
-            if (e.ScrollOrientation == ScrollOrientation.HorizontalScroll && cubicacionTotalsPanel != null && !cubicacionTotalsPanel.IsDisposed)
-                cubicacionTotalsPanel.Invalidate();
-        };
-        gridFixed.ColumnWidthChanged += (_, _) =>
-        {
-            if (cubicacionTotalsPanel != null && !cubicacionTotalsPanel.IsDisposed)
-                cubicacionTotalsPanel.Invalidate();
-        };
-        gridFixed.CellEnter += (_, _) => UpdateCubicacionFormulaBar();
-        gridFixed.SelectionChanged += (_, _) => UpdateCubicacionFormulaBar();
-        gridFixed.CellFormatting += CubicacionQoL_CellFormatting;
-        gridFixed.CellToolTipTextNeeded += CubicacionQoL_CellToolTipTextNeeded;
-
-        layout.Controls.Add(BuildCubicacionFormulaBar(), 0, 2);
-        layout.Controls.Add(gridFixed, 0, 3);
-        InstallCubicacionCommentHandlers();
-
-        // Hist.: fila de totales (sumas por zona) eliminada a pedido del usuario.
-        // Los totales de dinero siguen en el footer (Mat. / M.O. / Total partida).
-        cubicacionTotalsPanel = null;
-
+    private TableLayoutPanel BuildDetailFooter()
+    {
         // Footer: contador de filas, atajos y KPIs.
         var footer = new TableLayoutPanel
         {
@@ -540,9 +571,12 @@ partial class CubicacionPage
         footer.Controls.Add(lblKpiMo, 3, 0);
         footer.Controls.Add(lblKpiTotal, 4, 0);
 
-        layout.Controls.Add(footer, 0, 5);
+        return footer;
+    }
 
-        BuildMedicionPanel(layout);
+    private void InitialPartidasLoad()
+    {
+        BuildMedicionPanel(cubicacionDetailLayout!);
         WireMedicionF4Key();
 
         LoadPartidasCubicacionGrid();
