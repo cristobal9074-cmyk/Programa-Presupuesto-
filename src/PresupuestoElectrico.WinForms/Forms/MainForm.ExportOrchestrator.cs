@@ -277,6 +277,9 @@ public sealed partial class MainForm
         return $"Mediante la presente, {company} viene en presentar la siguiente oferta económica por el proyecto \"{ProjectTitle()}\", según los alcances, especificaciones técnicas y condiciones comerciales descritas en las páginas siguientes.";
     }
 
+    private string FormatUf(decimal value) => value.ToString("N3") + " UF";
+    private string FormatUfDelta(decimal value) => value.ToString("+#,##0.000;-#,##0.000;0.000") + " UF";
+
     // Cached area/material totals used by export orchestrator
     private List<(string Area, decimal Total)>? _areaTotalsCache;
     private int _areaTotalsCacheCubicacionVersion = -1;
