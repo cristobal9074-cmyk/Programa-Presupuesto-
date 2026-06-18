@@ -718,4 +718,95 @@ public sealed partial class MainForm
         }
     }
 
+    private void HandleNavBarKpiEdit(object? sender, AppNavKpiEditArgs args)
+    {
+        switch (args.Field)
+        {
+            case "Estado":
+                ShowBudgetStatusMenu(args.Anchor);
+                break;
+            case "ValorUf":
+                InlineEditDecimal(args.Anchor, args.Title, valorUfClp, v => valorUfClp = v);
+                break;
+            case "GG":
+                InlineEditDecimal(args.Anchor, args.Title, gastosGeneralesPct, v => gastosGeneralesPct = v);
+                break;
+            case "Utilidad":
+                InlineEditDecimal(args.Anchor, args.Title, utilidadPct, v => utilidadPct = v);
+                break;
+        }
+    }
+
+    private void UpdateNavBarData()
+    {
+        if (appNavigationBar == null) return;
+        try
+        {
+            var cost = GetCachedBudgetCostBreakdown();
+            appNavigationBar.UpdateKpis(cost.TotalVentaUf, cost.CostoDirectoUf, cost.MargenRealPct);
+        }
+        catch { appNavigationBar.UpdateKpis(0, 0, 0); }
+        appNavigationBar.UpdateProjectParams(
+            currentBudgetStatus,
+            valorUfClp,
+            gastosGeneralesPct,
+            utilidadPct,
+            ActiveVersionLabel());
+    }
+
+    private string ActiveVersionLabel()
+    {
+        try
+        {
+            var v = BudgetVersions.FirstOrDefault(x => string.Equals(x.Id, activeBudgetVersionId, StringComparison.OrdinalIgnoreCase));
+            if (v != null) return string.IsNullOrWhiteSpace(v.Codigo) ? v.Nombre : v.Codigo;
+            return BudgetVersions.Count > 0 ? "Base" : "Única";
+        }
+        catch { return "Única"; }
+    }
+
+    // Editor inline de un valor decimal anclado al chip que se hizo clic.
+    private void InlineEditDecimal(Control anchor, string title, decimal current, Action<decimal> apply)
+    {
+        using var pop = new Form
+        {
+            Text = title,
+            FormBorderStyle = FormBorderStyle.FixedToolWindow,
+            StartPosition = FormStartPosition.Manual,
+            MinimizeBox = false,
+            MaximizeBox = false,
+            ShowInTaskbar = false,
+            ClientSize = new Size(224, 86),
+            BackColor = Color.White,
+            Font = AppTheme.Fonts.Body()
+        };
+        var lbl = new Label { Left = 12, Top = 8, Width = 200, Height = 16, Text = title, Font = AppTheme.Fonts.Caption(FontStyle.Bold), ForeColor = AppTheme.Muted };
+        var tb = new TextBox { Left = 12, Top = 28, Width = 142, Font = AppTheme.Fonts.Body(), Text = current.ToString("0.######", CultureInfo.CurrentCulture) };
+        var ok = ActionButton("OK", AppTheme.Navy, Color.White, 56);
+        ok.SetBounds(158, 27, 54, 26);
+        ok.DialogResult = DialogResult.OK;
+        pop.Controls.AddRange(new Control[] { lbl, tb, ok });
+        pop.AcceptButton = ok;
+        try { pop.Location = anchor.PointToScreen(new Point(0, anchor.Height + 2)); } catch { }
+        tb.SelectAll();
+        if (pop.ShowDialog(this) != DialogResult.OK) return;
+
+        decimal v = ParseDecimal(tb.Text);
+        if (v < 0) v = 0;
+        apply(v);
+        projectModifiedAt = DateTime.Now;
+        MarkProjectDirty();
+        InvalidateBudgetCalculationCache("parámetros barra superior");
+        RefreshChrome();
+        UpdateModernStatusBar("Parámetro actualizado", title);
+    }
+
+    private void RecalculateBudgetNow()
+    {
+        InvalidateBudgetCalculationCache("recálculo manual");
+        try { _ = GetCachedBudgetCostBreakdown(); } catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[PE] Shell: recálculo manual de presupuesto: {ex.Message}"); }
+        RefreshChrome();
+        UpdateModernStatusBar("Recalculado", "Presupuesto actualizado");
+    }
+
 }
