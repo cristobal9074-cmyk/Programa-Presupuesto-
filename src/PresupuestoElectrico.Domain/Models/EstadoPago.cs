@@ -10,6 +10,7 @@ namespace PresupuestoElectrico;
 /// calcula el monto del período (acumulado actual - acumulado anterior),
 /// aplica retención contractual y deja trazabilidad para facturación.
 /// </summary>
+[System.Obsolete("Datos legacy. Estados de pago fue retirado del producto estable.")]
 public sealed class EstadoPagoRow
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");

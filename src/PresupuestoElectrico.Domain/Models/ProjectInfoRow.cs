@@ -50,6 +50,7 @@ public sealed class ProjectInfoRow
     public List<PartidaWorkflowRow> PartidaWorkflow { get; set; } = new();
     public List<PartidaChangeTimelineRow> PartidaTimeline { get; set; } = new();
     public List<ProactiveAlertRuleRow> ProactiveAlertRules { get; set; } = new();
+    [System.Obsolete("Datos legacy. Estados de pago fue retirado del producto estable.")]
     public List<EstadoPagoRow> EstadosPago { get; set; } = new();
     public decimal RetencionPctDefault { get; set; } = 5m;
     public LaborDaySettingsRow LaborDaySettings { get; set; } = new();
