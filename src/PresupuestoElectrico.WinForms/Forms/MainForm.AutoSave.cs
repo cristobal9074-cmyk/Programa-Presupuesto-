@@ -43,8 +43,6 @@ public sealed partial class MainForm
         projectSession.MarkDirty(ResolveSQLiteScopeFromCurrentPage());
         UpdateBudgetStatusBar();
         UpdateAlertIndicators();
-        if (lblStatusDot != null && !lblStatusDot.IsDisposed)
-            lblStatusDot.ForeColor = AppTheme.Orange;
 
         ScheduleSQLiteIncrementalSave();
     }
@@ -56,8 +54,6 @@ public sealed partial class MainForm
         projectSession.MarkDirty(scopes ?? Array.Empty<string>());
         UpdateBudgetStatusBar();
         UpdateAlertIndicators();
-        if (lblStatusDot != null && !lblStatusDot.IsDisposed)
-            lblStatusDot.ForeColor = AppTheme.Orange;
 
         if (scopes != null && scopes.Length > 0)
         {
@@ -86,16 +82,6 @@ public sealed partial class MainForm
     {
         try
         {
-            if (lblStatusAutosave != null && !lblStatusAutosave.IsDisposed)
-            {
-                lblStatusAutosave.SetState(
-                    "⟳ Guardando...",
-                    AppTheme.InfoSoft,
-                    AppTheme.Blue,
-                    AppTheme.Navy,
-                    animatePulse: true);
-            }
-
             SaveCurrentUiStateSafe();
             if (!HasUsefulProjectContent())
             {
@@ -126,8 +112,6 @@ public sealed partial class MainForm
         projectSession.MarkSaved();
         UpdateBudgetStatusBar();
         UpdateAlertIndicators();
-        if (lblStatusDot != null && !lblStatusDot.IsDisposed)
-            lblStatusDot.ForeColor = AppTheme.Green;
     }
 
     private void AutoSaveProject(bool force)

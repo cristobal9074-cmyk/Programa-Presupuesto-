@@ -277,9 +277,7 @@ public sealed class AppStatusBar : UserControl
 
     public void UpdateAutoSaveStatus(string text, Color backgroundColor, Color dotColor, Color textColor, bool animatePulse = false)
     {
-        // This would need a reference to the AnimatedStatusPill or a similar component
-        // For now, we'll just log this
-        System.Diagnostics.Debug.WriteLine($"[PE] StatusBar: AutoSaveStatus updated: {text}");
+        _statusLabel.ForeColor = textColor;
     }
 
     public void UpdateBudgetStatus(string status)

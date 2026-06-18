@@ -408,19 +408,6 @@ public sealed partial class MainForm
         return modernStatusBar;
     }
 
-    private void DrawStatusCapsule(Control c, Graphics g, Color fill, Color border)
-    {
-        if (c.Width <= 3 || c.Height <= 3) return;
-
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        var rect = new Rectangle(0, 0, c.Width - 1, c.Height - 1);
-        using var path = RoundedRect(rect, 15);
-        using var brush = new SolidBrush(fill);
-        using var pen = new Pen(Color.FromArgb(170, border), 1F);
-        g.FillPath(brush, path);
-        g.DrawPath(pen, path);
-    }
-
     private void UpdateConnectivityStatusBar()
     {
         try
@@ -581,9 +568,6 @@ public sealed partial class MainForm
         }
 
         currentBudgetStatus = transition.NextStatus;
-
-        if (pillBudgetStatus != null && !pillBudgetStatus.IsDisposed)
-            pillBudgetStatus.SetStatus(currentBudgetStatus);
 
         if (markDirty)
             MarkProjectDirty("project_info");

@@ -46,12 +46,6 @@ public sealed partial class MainForm : Form
     private System.Threading.CancellationTokenSource? dashboardLoadCts = null;
     private Label status = new();
     private AppStatusBar? modernStatusBar;
-    private Label lblStatusDot = new();
-    private AnimatedStatusPill lblStatusAutosave = new();
-    private Label lblStatusConnectivity = new();
-    private Label lblStatusVersion = new();
-    private Label lblStatusBudget = new();
-    private StatusPill pillBudgetStatus = new();
     private Button? btnUndo = null;
     private Button? btnRedo = null;
     // Hist.: ToolTips por área, no singleton global. Evita flickering entre sidebar, header y workspace.

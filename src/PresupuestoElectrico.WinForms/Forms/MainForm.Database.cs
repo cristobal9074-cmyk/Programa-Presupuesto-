@@ -386,12 +386,6 @@ public sealed partial class MainForm
         try
         {
             string file = Path.GetFileName(dbPath);
-            if (lblStatusAutosave != null && !lblStatusAutosave.IsDisposed)
-                lblStatusAutosave.SetState(
-                    $"SQLite {lastSQLiteSaveAt:HH:mm}",
-                    Color.FromArgb(229, 241, 255),
-                    AppTheme.Blue,
-                    AppTheme.Blue);
 
             if (status != null && !status.IsDisposed)
                 status.Text = $"SQLite incremental · {file} · {ProjectTitle()}";
