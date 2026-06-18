@@ -10,10 +10,6 @@
     <NoWarn>$(NoWarn);NU1701</NoWarn>
     <RestoreNoWarn>$(RestoreNoWarn);NU1701</RestoreNoWarn>
     <AssemblyName>PresupuestoElectrico</AssemblyName>
-    <Version>3.140.0</Version>
-    <AssemblyVersion>3.140.0.0</AssemblyVersion>
-    <FileVersion>3.140.0.0</FileVersion>
-    <InformationalVersion>3.140.0</InformationalVersion>
     <RootNamespace>PresupuestoElectrico</RootNamespace>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
@@ -23,7 +19,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.0" />
-    <PackageReference Include="LiveChartsCore.SkiaSharpView.WinForms" Version="2.0.4" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.9" />
   </ItemGroup>
   <ItemGroup>

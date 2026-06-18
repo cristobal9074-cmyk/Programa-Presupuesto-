@@ -49,6 +49,22 @@ exports/
 
 # ── Configuración privada del instalador (datos de empresa) ──────────────────
 installer/company.iss
+installer/Output/
+
+# ── Bases de datos locales ───────────────────────────────────────────────────
+*.db
+*.db-shm
+*.db-wal
+
+# ── Logs locales ─────────────────────────────────────────────────────────────
+logs/
+
+# ── Resultados de tests (TRX, coverage) ──────────────────────────────────────
+*.trx
+coverage/
+
+# ── Config local (no commit) ─────────────────────────────────────────────────
+appsettings.*.local.json
 
 # ── Screenshots / debug images captured locally ──────────────────────────────
 *.png
