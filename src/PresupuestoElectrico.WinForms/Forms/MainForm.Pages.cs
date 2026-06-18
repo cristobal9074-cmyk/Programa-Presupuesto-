@@ -12,7 +12,6 @@ public sealed partial class MainForm
                 this,
                 dashboardPresenter,
                 BuildPersistentAlertPanel,
-                BuildRealtimeVarianceDashboardCard,
                 ShowDashboardMetricHistoryPanel,
                 CorrectFinalReviewIssue)))
             .Register(new ProyectoPage(this, () => BuildCurrentFinalReviewSummary()))

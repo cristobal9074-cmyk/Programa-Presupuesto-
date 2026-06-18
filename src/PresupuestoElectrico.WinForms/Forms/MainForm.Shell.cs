@@ -6,6 +6,10 @@ namespace PresupuestoElectrico;
 
 public sealed partial class MainForm
 {
+    private const string WorkflowDraft = "Borrador";
+    private const string WorkflowReview = "En revisión";
+    private const string WorkflowApproved = "Aprobado";
+
     private void BuildShell()
     {
         DisposeRootControls();
@@ -242,6 +246,20 @@ public sealed partial class MainForm
         b.Width = Math.Max(width, minW);
         b.MinimumSize = new Size(b.Width, AppTheme.Metrics.ButtonHeight);
         return b;
+    }
+
+    private BudgetVarianceSummary AnalyzeVariance()
+    {
+        decimal threshold = _prefs.BudgetVarianceAlertThresholdPct <= 0m ? 8m : _prefs.BudgetVarianceAlertThresholdPct;
+        return services.BudgetVariance.Analyze(Itemizado, Cubicacion, BudgetVersions, RealCosts, threshold);
+    }
+
+    private static Color VarianceColor(decimal pct, decimal threshold)
+    {
+        threshold = threshold <= 0m ? 8m : threshold;
+        if (Math.Abs(pct) >= threshold) return AppTheme.Red;
+        if (Math.Abs(pct) >= threshold * 0.55m) return AppTheme.Orange;
+        return AppTheme.Green;
     }
 
 

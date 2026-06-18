@@ -21,14 +21,12 @@ public sealed class AppServices
     public IProjectRepository ProjectRepository { get; }
     public IPartidaCompletionService PartidaCompletion { get; }
     public IFinalReviewService FinalReview { get; }
-    private readonly Lazy<ISensitivityAnalysisService> sensitivityAnalysis;
     private readonly Lazy<IExcelProjectExporter> excelExporter;
     private readonly Lazy<IPdfProjectExporter> pdfExporter;
     private readonly Lazy<IPresentationLetterDocxExporter> wordLetterExporter;
     private readonly Lazy<ICubicacionReportExcelExporter> cubicacionReportExcelExporter;
     private readonly Lazy<ICubicacionReportPdfExporter> cubicacionReportPdfExporter;
 
-    public ISensitivityAnalysisService SensitivityAnalysis => sensitivityAnalysis.Value;
     public IPriceTraceabilityService PriceTraceability { get; }
     public IExcelProjectExporter ExcelExporter => excelExporter.Value;
     public IPdfProjectExporter PdfExporter => pdfExporter.Value;
@@ -56,7 +54,6 @@ public sealed class AppServices
         IProjectRepository projectRepository,
         IPartidaCompletionService partidaCompletion,
         IFinalReviewService finalReview,
-        ISensitivityAnalysisService sensitivityAnalysis,
         IPriceTraceabilityService priceTraceability,
         IExcelProjectExporter excelExporter,
         IPdfProjectExporter pdfExporter,
@@ -82,7 +79,6 @@ public sealed class AppServices
         ProjectRepository = projectRepository;
         PartidaCompletion = partidaCompletion;
         FinalReview = finalReview;
-        this.sensitivityAnalysis = new Lazy<ISensitivityAnalysisService>(() => sensitivityAnalysis, LazyThreadSafetyMode.ExecutionAndPublication);
         PriceTraceability = priceTraceability;
         this.excelExporter = new Lazy<IExcelProjectExporter>(() => excelExporter, LazyThreadSafetyMode.ExecutionAndPublication);
         this.pdfExporter = new Lazy<IPdfProjectExporter>(() => pdfExporter, LazyThreadSafetyMode.ExecutionAndPublication);
@@ -110,7 +106,6 @@ public sealed class AppServices
         IProjectRepository projectRepository,
         IPartidaCompletionService partidaCompletion,
         IFinalReviewService finalReview,
-        Lazy<ISensitivityAnalysisService> sensitivityAnalysis,
         IPriceTraceabilityService priceTraceability,
         Lazy<IExcelProjectExporter> excelExporter,
         Lazy<IPdfProjectExporter> pdfExporter,
@@ -136,7 +131,6 @@ public sealed class AppServices
         ProjectRepository = projectRepository;
         PartidaCompletion = partidaCompletion;
         FinalReview = finalReview;
-        this.sensitivityAnalysis = sensitivityAnalysis;
         PriceTraceability = priceTraceability;
         this.excelExporter = excelExporter;
         this.pdfExporter = pdfExporter;
@@ -170,9 +164,8 @@ public sealed class AppServices
         var priceBank = new PriceBankApplicationService(new PriceBankRepository());
 
         // Hist.: módulos pesados se crean bajo demanda. En equipos lentos reduce el tiempo
-        // de apertura porque Excel/PDF/Word/Sensibilidad ya no se construyen al iniciar la app.
-        var sensitivityAnalysis = new Lazy<ISensitivityAnalysisService>(() => new SensitivityAnalysisService(budgetCalculation), LazyThreadSafetyMode.ExecutionAndPublication);
-        var excelExporter = new Lazy<IExcelProjectExporter>(() => new ExcelExportInfrastructure(budgetCalculation, finalReview, sensitivityAnalysis.Value, priceTraceability, currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
+        // de apertura porque Excel/PDF/Word ya no se construyen al iniciar la app.
+        var excelExporter = new Lazy<IExcelProjectExporter>(() => new ExcelExportInfrastructure(budgetCalculation, finalReview, priceTraceability, currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
         var pdfExporter = new Lazy<IPdfProjectExporter>(() => new QuestPdfProjectExporter(budgetCalculation, currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
         var wordLetterExporter = new Lazy<IPresentationLetterDocxExporter>(() => new PresentationLetterDocxExporter(), LazyThreadSafetyMode.ExecutionAndPublication);
         var cubicacionReportExcelExporter = new Lazy<ICubicacionReportExcelExporter>(() => new CubicacionReportExcelExporter(currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
@@ -195,7 +188,6 @@ public sealed class AppServices
             projectRepository,
             partidaCompletion,
             finalReview,
-            sensitivityAnalysis,
             priceTraceability,
             excelExporter,
             pdfExporter,

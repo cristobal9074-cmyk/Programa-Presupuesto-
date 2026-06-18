@@ -21,6 +21,7 @@ public sealed class SensitivityPolicy
     public static SensitivityPolicy Materials(decimal pct) => new() { MaterialesPct = pct };
 }
 
+[System.Obsolete("Legacy. Sensibilidad fue retirada del producto estable.")]
 public sealed class SensitivityAnalysisService : ISensitivityAnalysisService
 {
     private readonly IBudgetCalculationService budgetCalculationService;

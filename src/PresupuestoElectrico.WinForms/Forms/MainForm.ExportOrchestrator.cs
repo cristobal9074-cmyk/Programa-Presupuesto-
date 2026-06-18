@@ -171,7 +171,7 @@ public sealed partial class MainForm
             CurrentProjectPath = currentProjectPath,
             ExportedBy = UserDisplayName(),
             ExportedAt = DateTime.Now,
-            SensitivityMaterialPct = sensitivityMaterialPct,
+            SensitivityMaterialPct = 0m,
             OfferNetAmountUf = OfferNetAmountUf(),
             ReviewSummary = BuildCurrentFinalReviewSummary()
         };

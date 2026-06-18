@@ -16,7 +16,6 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
 {
     private readonly IBudgetCalculationService budgetCalculation;
     private readonly IFinalReviewService finalReview;
-    private readonly ISensitivityAnalysisService sensitivityAnalysis;
     private readonly IPriceTraceabilityService priceTraceability;
     private readonly ICurrencyConversionService currencyConversion;
     private readonly IPurchaseListService purchaseList = new PurchaseListService();
@@ -24,20 +23,18 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
     private ExportProjectContext ctx = new();
 
     public ExcelExportInfrastructure()
-        : this(new BudgetCalculationService(), new FinalReviewService(), new SensitivityAnalysisService(new BudgetCalculationService()), new PriceTraceabilityService(), new CurrencyConversionService())
+        : this(new BudgetCalculationService(), new FinalReviewService(), new PriceTraceabilityService(), new CurrencyConversionService())
     {
     }
 
     public ExcelExportInfrastructure(
         IBudgetCalculationService budgetCalculation,
         IFinalReviewService finalReview,
-        ISensitivityAnalysisService sensitivityAnalysis,
         IPriceTraceabilityService priceTraceability,
         ICurrencyConversionService currencyConversion)
     {
         this.budgetCalculation = budgetCalculation;
         this.finalReview = finalReview;
-        this.sensitivityAnalysis = sensitivityAnalysis;
         this.priceTraceability = priceTraceability;
         this.currencyConversion = currencyConversion;
     }
@@ -60,7 +57,6 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
         ExportApu(wb);
         ExportMateriales(wb);
         ExportHojaCosto(wb);
-        ExportSensibilidad(wb);
         ExportRevisionFinal(wb);
         ExportOfertaCliente(wb);
         ExportAuditoriaPrecios(wb);
@@ -144,7 +140,6 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
             { "04_APU", "Interna", "Análisis de precios unitarios", "Equipo presupuestos" },
             { "05_LISTA_PRECIOS", "Interna", "Base de precios utilizada", "Equipo presupuestos" },
             { "06_HOJA_COSTO", "Interna", "Costo directo, GG, utilidad, IVA", "Gerencia" },
-            { "07_SENSIBILIDAD", "Interna", "Escenarios de variación de materiales", "Gerencia" },
             { "08_REVISION_FINAL", "Interna", "Hallazgos antes de ofertar", "Jefe de presupuesto" },
             { "09_OFERTA_CLIENTE", "Cliente", "Resumen formal para oferta", "Cliente" },
             { "10_AUDITORIA_PRECIOS", "Interna", "Trazabilidad de precios", "Equipo presupuestos" },
@@ -412,55 +407,7 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
         }
     }
 
-    private void ExportSensibilidad(XLWorkbook wb)
-    {
-        var ws = wb.Worksheets.Add("07_SENSIBILIDAD");
-        Prep(ws); Title(ws, "07 · ANÁLISIS DE SENSIBILIDAD", 10);
-        var baseCost = Cost();
-        Info(ws, 3, "Proyecto", ctx.ProjectTitle);
-        Info(ws, 4, "Cliente", ctx.ClientName);
-        Info(ws, 5, "Escenario actual materiales", ctx.SensitivityMaterialPct / 100m, "+0.00%;-0.00%;0.00%");
-        Info(ws, 6, "Total venta base UF", baseCost.TotalVentaUf, UfFmt);
 
-        int row = 9;
-        Header(ws, row, new[] { "Escenario materiales", "Material UF", "M.O. UF", "Costo directo UF", "GG UF", "Utilidad UF", "Total venta UF", "Delta UF", "Delta %", "Estado" });
-        row++;
-        var scenarios = sensitivityAnalysis.BuildScenarios(ctx.Cubicacion, ctx.Apus, ctx.Itemizado, new[] { -20m, -10m, -5m, 0m, 5m, 10m, 15m, 20m, ctx.SensitivityMaterialPct }, Settings);
-        foreach (var s in scenarios.OrderBy(x => x.MaterialVariationPct))
-        {
-            ws.Cell(row, 1).SetValue(D(s.MaterialVariationPct / 100m));
-            ws.Cell(row, 2).SetValue(D(s.MaterialNuevoUf));
-            ws.Cell(row, 3).SetValue(D(s.ManoObraUf));
-            ws.Cell(row, 4).SetValue(D(s.CostoDirectoUf));
-            ws.Cell(row, 5).SetValue(D(s.GastosGeneralesUf));
-            ws.Cell(row, 6).SetValue(D(s.UtilidadUf));
-            ws.Cell(row, 7).SetValue(D(s.TotalVentaUf));
-            ws.Cell(row, 8).SetValue(D(s.DeltaVentaUf));
-            ws.Cell(row, 9).SetValue(D(s.DeltaVentaPct / 100m));
-            ws.Cell(row, 10).Value = s.Estado;
-            row++;
-        }
-        StyleTable(ws, 9, 1, Math.Max(9, row - 1), 10, "tbl_sensibilidad_escenarios");
-        ws.Range(10, 1, Math.Max(row - 1, 10), 1).Style.NumberFormat.Format = "+0%;-0%;0%";
-        ws.Range(10, 2, Math.Max(row - 1, 10), 8).Style.NumberFormat.Format = UfFmt;
-        ws.Range(10, 9, Math.Max(row - 1, 10), 9).Style.NumberFormat.Format = "+0.00%;-0.00%;0.00%";
-
-        row += 2;
-        ws.Cell(row++, 1).Value = "Impacto por área";
-        int startArea = row;
-        Header(ws, row++, new[] { "Área", "Material base UF", "Venta base UF", "Venta nueva UF", "Delta UF", "Delta %" });
-        foreach (var a in sensitivityAnalysis.BuildAreaImpact(ctx.Cubicacion, ctx.Apus, ctx.Itemizado, ctx.SensitivityMaterialPct, Settings))
-        {
-            ws.Cell(row, 1).Value = a.Area;
-            ws.Cell(row, 2).SetValue(D(a.MaterialBaseUf));
-            ws.Cell(row, 3).SetValue(D(a.TotalVentaBaseUf));
-            ws.Cell(row, 4).SetValue(D(a.TotalVentaNuevoUf));
-            ws.Cell(row, 5).SetValue(D(a.DeltaVentaUf));
-            ws.Cell(row, 6).SetValue(D(a.DeltaVentaPct / 100m));
-            row++;
-        }
-        StyleTable(ws, startArea, 1, Math.Max(startArea, row - 1), 6, "tbl_sensibilidad_areas");
-    }
 
     private void ExportRevisionFinal(XLWorkbook wb)
     {

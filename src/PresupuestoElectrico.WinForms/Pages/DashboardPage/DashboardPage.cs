@@ -154,21 +154,19 @@ public sealed class DashboardPage : IAppPageRenderer
             var bottom = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                ColumnCount = 4,
+                ColumnCount = 3,
                 RowCount = 1,
                 BackColor = AppTheme.Bg,
                 Margin = AppTheme.Pad(0)
             };
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
+            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
+            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.34F));
             page.Controls.Add(bottom, 0, 3);
 
             bottom.Controls.Add(BuildAreaDistributionEjecutivoCard(cost), 0, 0);
             bottom.Controls.Add(BuildAlertasCriticasEjecutivoCard(review), 1, 0);
             bottom.Controls.Add(BuildSensitivityExecutiveCard(cost), 2, 0);
-            bottom.Controls.Add(dashboardServices.BuildVarianceCard(), 3, 0);
         }
         catch (Exception ex)
         {
