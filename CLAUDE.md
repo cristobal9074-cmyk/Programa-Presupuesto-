@@ -30,12 +30,13 @@ dotnet run --project src/PresupuestoElectrico.WinForms/PresupuestoElectrico.WinF
 
 ## Version vigente
 
-La fuente de verdad esta en `ProductVersionInfo`. No agregar versiones en comentarios — actualizar `ProductVersionInfo` y el CHANGELOG.
+La fuente de verdad de la version del producto esta en `Directory.Build.props` (`<VersionPrefix>`).
+Los numeros de esquema de BD, formato de proyecto y motor se definen en `ProductVersionInfo.cs`.
 
 | Componente | Version |
 |---|---|
 | Producto | 3.140.0 |
-| Base de datos SQLite | 16 |
+| Base de datos SQLite | 17 |
 | Formato de proyecto | 6 |
 | Motor de calculo | 2 |
 
