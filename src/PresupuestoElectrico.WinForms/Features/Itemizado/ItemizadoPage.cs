@@ -683,9 +683,19 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
 
     private static ModernActionButton ActionButtonWithIcon(string text, string iconGlyph, Color bg, Color fg, int width)
     {
+        bool isGhost = bg.R > 245 && bg.G > 245 && bg.B > 245;
+        Color hover = isGhost
+            ? (fg.ToArgb() == AppTheme.Red.ToArgb() ? Color.FromArgb(255, 245, 245) : Color.FromArgb(239, 246, 255))
+            : Color.FromArgb(Math.Max(0, bg.R - 20), Math.Max(0, bg.G - 20), Math.Max(0, bg.B - 20));
+        Color pressed = isGhost ? Color.FromArgb(225, 232, 240)
+            : Color.FromArgb(Math.Max(0, bg.R - 40), Math.Max(0, bg.G - 40), Math.Max(0, bg.B - 40));
+        Color border = isGhost ? AppTheme.Border : bg;
+        Color hoverBorder = isGhost ? (fg.ToArgb() == AppTheme.Red.ToArgb() ? AppTheme.Red : AppTheme.Blue) : hover;
+
         var b = new ModernActionButton
         {
-            Text = iconGlyph + "  " + text,
+            Text = text,
+            IconGlyph = iconGlyph,
             Width = width,
             Height = 32,
             BackColor = bg,
@@ -693,6 +703,7 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
             FlatStyle = FlatStyle.Flat,
             Margin = AppTheme.Pad(0, 0, 4, 0)
         };
+        b.Configure(bg, fg, border, hover, hoverBorder, pressed, isGhost);
         return b;
     }
 
