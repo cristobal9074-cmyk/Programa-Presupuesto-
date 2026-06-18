@@ -18,7 +18,6 @@ public enum ProjectSessionChangeKind
     Versiones,
     QtyHeaders,
     Zonas,
-    Calculadora,
     Saved,
     Reset
 }
@@ -138,8 +137,6 @@ public sealed class BudgetProjectSession
     public Dictionary<string, string[]> QtyHeadersByItem => Data.QtyHeadersByItem;
     public List<ZonaProyecto> ZonasProyecto => Data.Zonas;
     public List<MeasurementLineRow> Mediciones => Data.Mediciones;
-    public List<CalcCellRow> Calculadora => Data.Calculadora;
-
     public List<BudgetStatusHistoryRow> BudgetStatusHistory => ProjectInfo.HistorialEstados;
     public List<CubicacionCellCommentRow> CubicacionCellComments => ProjectInfo.CubicacionCellComments;
     public List<TechnicalValidationRuleRow> TechnicalValidationRules => ProjectInfo.TechnicalValidationRules;
@@ -348,7 +345,6 @@ public sealed class BudgetProjectSession
         "versiones" => ProjectSessionChangeKind.Versiones,
         "qty_headers" => ProjectSessionChangeKind.QtyHeaders,
         "zonas" => ProjectSessionChangeKind.Zonas,
-        "calculadora" => ProjectSessionChangeKind.Calculadora,
         "saved" => ProjectSessionChangeKind.Saved,
         "reset" => ProjectSessionChangeKind.Reset,
         _ => ProjectSessionChangeKind.Unknown

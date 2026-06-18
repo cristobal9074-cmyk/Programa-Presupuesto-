@@ -204,7 +204,6 @@ public sealed partial class MainForm : Form
         qtyHeadersByItem.Clear();
         ZonasProyecto.Clear();
         Mediciones.Clear();
-        ClearCalculadoraMemory();
         InvalidateMaterialSearchIndex();
     }
 

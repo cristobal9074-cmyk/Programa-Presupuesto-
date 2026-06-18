@@ -90,7 +90,6 @@ public sealed partial class MainForm
     {
         projectModifiedAt = DateTime.Now;
         EnsureBudgetStatusHistoryInitialized();
-        projectSession.Data.Calculadora = GetCalculadoraSnapshot();
         return projectSession.CreateSnapshot();
     }
 
@@ -99,7 +98,6 @@ public sealed partial class MainForm
     {
         projectSession.ApplySnapshot(data, markDirty: false);
 
-        LoadCalculadoraSnapshot(data.Calculadora);
         if (!string.IsNullOrWhiteSpace(projectSession.ActiveVersionId) && !BudgetVersions.Any(v => v.Id == projectSession.ActiveVersionId))
             projectSession.ActiveVersionId = BudgetVersions.FirstOrDefault()?.Id ?? "";
 
@@ -195,7 +193,6 @@ public sealed partial class MainForm
             DeleteAutoSaveFile(GetCurrentAutoSavePath());
             QueueAllSQLiteScopes();
             await PersistProjectToSQLiteAsync("guardado manual", force: true, snapshotOverride: snapshot);
-            SyncCurrentProjectToCrm();
             RefreshChrome();
             status.Text = $"Proyecto guardado: {Path.GetFileName(path)}";
             ErrorReporter.Info("Guardar proyecto", $"Proyecto guardado correctamente: {Path.GetFileName(path)}");
@@ -346,9 +343,6 @@ public sealed partial class MainForm
             Text = currentClientName,
             MaxLength = 80
         };
-        txtCliente.AutoCompleteCustomSource = BuildClientAutoCompleteSource();
-        foreach (string clientName in GetCrmClientNames())
-            txtCliente.Items.Add(clientName);
         var txtUbicacion = Txt(currentLocation, 120);
         var txtUsuario = Txt(UserDisplayName(), 60);
         var txtRol = Txt(UserRole(), 50);
@@ -545,7 +539,6 @@ public sealed partial class MainForm
 
         currentProjectName = cleanedNombre;
         currentClientName = cleanedCliente;
-        try { ClientCrmStore.UpsertClientName(currentClientName); } catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[PE] Proyecto: guardar cliente en CRM: {ex.Message}"); }
         currentLocation = cleanedUbicacion;
         currentUserName = cleanedUsuario;
         currentUserRole = cleanedRol;
@@ -571,7 +564,6 @@ public sealed partial class MainForm
         if (descuentoPct < 0) descuentoPct = 0;
         if (ivaPct < 0) ivaPct = 0;
         projectModifiedAt = DateTime.Now;
-        SyncCurrentProjectToCrm();
         MarkProjectDirty();
 
         RefreshChrome();

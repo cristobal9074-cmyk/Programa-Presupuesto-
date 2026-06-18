@@ -15,7 +15,6 @@ public sealed partial class MainForm
     private BudgetVersionData CreateBudgetVersionSnapshot()
     {
         projectModifiedAt = DateTime.Now;
-        projectSession.Data.Calculadora = GetCalculadoraSnapshot();
 
         var json = JsonSerializer.Serialize(projectSession.Data);
         return JsonSerializer.Deserialize<BudgetVersionData>(json) ?? new BudgetVersionData();
@@ -35,7 +34,6 @@ public sealed partial class MainForm
         fullData.ActiveVersionId = projectSession.Data.ActiveVersionId;
 
         projectSession.ApplySnapshot(fullData, markDirty: false);
-        LoadCalculadoraSnapshot(fullData.Calculadora);
 
         currentItemId = Itemizado.FirstOrDefault(x => !x.EsTitulo)?.Id ?? "";
         InvalidateMaterialSearchIndex();

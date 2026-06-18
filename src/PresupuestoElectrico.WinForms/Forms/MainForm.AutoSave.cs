@@ -157,7 +157,6 @@ public sealed partial class MainForm
             || Plantillas.Count > 0
             || Apus.Count > 0
             || OrdenesCambio.Count > 0
-            || GetCalculadoraSnapshot().Count > 0
             || !string.Equals(ProjectTitle(), "Proyecto sin nombre", StringComparison.OrdinalIgnoreCase)
             || !string.Equals(currentClientName?.Trim(), "Cliente sin nombre", StringComparison.OrdinalIgnoreCase)
             || !string.Equals(currentLocation?.Trim(), "Sin ubicación", StringComparison.OrdinalIgnoreCase)

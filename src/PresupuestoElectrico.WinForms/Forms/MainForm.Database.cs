@@ -92,7 +92,6 @@ public sealed partial class MainForm
             "Cubicacion" => "cubicacion",
             "Buscador" => "materiales",
             "Plantillas" => "plantillas",
-            "Calculadora" => "calculadora",
             "Versiones" => "versiones",
             "APU" => "apu",
             "HojaCosto" => "apu",
@@ -145,7 +144,6 @@ public sealed partial class MainForm
             }
 
             SetSQLiteSavedAt(DateTime.Now);
-            SyncCurrentProjectToCrm();
             string backupInfo = RotateSQLiteBackupIfNeeded(dbPath, reason, force || firstDatabaseSync);
             UpdateSQLiteStatusBar($"{reason}: {savedScopes}{backupInfo}", dbPath);
             MarkProjectSaved();

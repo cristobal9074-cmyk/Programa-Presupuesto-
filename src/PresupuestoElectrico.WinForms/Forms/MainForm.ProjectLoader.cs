@@ -118,7 +118,6 @@ public sealed partial class MainForm
         await Task.Delay(1);
         QueueAllSQLiteScopes();
         await PersistProjectToSQLiteAsync("proyecto cargado", force: true);
-        SyncCurrentProjectToCrm();
 
         progress.Report((100f, "¡Listo!"));
 

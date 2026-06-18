@@ -34,26 +34,6 @@ public sealed partial class MainForm
         page.BringToFront();
     }
 
-    // ── Página Mano de Obra por Jornada ─────────────────────────────────────
-    private void ShowLaborByDayPage()
-    {
-        var card = CleanCard("MANO DE OBRA POR JORNADA", "Convierte HH/APU en jornadas, cuadrillas y duración estimada por partida");
-        workspace.Controls.Add(card);
-
-        var page = new ManoObraJornadaPage(
-            Itemizado,
-            Apus,
-            LaborDaySettings,
-            saveSettings: _ =>
-            {
-                MarkProjectDirty("mano_obra_jornada");
-                Navigate("ManoObraJornada");
-            });
-        page.Dock = DockStyle.Fill;
-        card.Controls.Add(page);
-        page.BringToFront();
-    }
-
     // ── Página Precios Vencidos ──────────────────────────────────────────────
     private void ShowPriceExpiryAlertsPage()
     {
