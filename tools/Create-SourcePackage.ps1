@@ -6,6 +6,22 @@ $ErrorActionPreference = "Stop"
 
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 
+# No crear paquetes desde código con cambios sin confirmar.
+$gitStatus = git -C $root.Path status --porcelain
+
+if ($LASTEXITCODE -ne 0) {
+    throw "No fue posible comprobar el estado del repositorio Git."
+}
+
+if (-not [string]::IsNullOrWhiteSpace(($gitStatus -join "`n"))) {
+    Write-Host ""
+    Write-Host "Cambios pendientes encontrados:" -ForegroundColor Yellow
+    $gitStatus | ForEach-Object { Write-Host $_ }
+    Write-Host ""
+
+    throw "No se puede crear el ZIP: primero confirma o descarta los cambios pendientes."
+}
+
 # Lee la versión desde Directory.Build.props (fuente única de verdad).
 $propsFile = Join-Path $root.Path "Directory.Build.props"
 if (-not (Test-Path $propsFile)) { throw "No se encontró Directory.Build.props" }
@@ -29,7 +45,16 @@ if ([string]::IsNullOrWhiteSpace($OutputPath)) {
 
 New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 
-$excludeDirectoryNames = @(".git", ".vs", "bin", "obj", "TestResults", "artifacts", "publish")
+$excludeDirectoryNames = @(
+    ".git",
+    ".claude",
+    ".vs",
+    "bin",
+    "obj",
+    "TestResults",
+    "artifacts",
+    "publish"
+)
 $excludeFileExtensions  = @(".dll", ".exe", ".pdb", ".ilk", ".exp", ".lib", ".cache", ".zip")
 $excludeFileNames       = @("Thumbs.db", ".DS_Store", "desktop.ini", "company.iss")
 
