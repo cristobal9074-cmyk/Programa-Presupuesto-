@@ -94,7 +94,7 @@ public sealed partial class MainForm
             closed = true;
         }
 
-        if (activeToastCards.Count > 0)
+        if (toastHost != null)
         {
             CloseAllToasts();
             closed = true;

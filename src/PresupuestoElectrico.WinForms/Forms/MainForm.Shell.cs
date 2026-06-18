@@ -968,7 +968,6 @@ public sealed partial class MainForm
         main.Controls.Add(workspace);
         main.Controls.Add(modernStatusBar);
         main.Controls.Add(header);
-        main.Resize += (_, _) => LayoutToastCards();
 
         // Registra AppToast para que cualquier capa de la app pueda disparar notificaciones
         // sin depender de WinForms. Info/Success/Warning van al toast; Error sigue como diálogo.
@@ -977,15 +976,18 @@ public sealed partial class MainForm
             if (main == null || main.IsDisposed || !main.IsHandleCreated) return;
             var toastKind = kind switch
             {
-                AppToastKind.Success => ToastKind.Success,
-                AppToastKind.Warning => ToastKind.Warning,
-                AppToastKind.Error   => ToastKind.Error,
-                _                    => ToastKind.Info
+                AppToastKind.Success => AppToastHostKind.Success,
+                AppToastKind.Warning => AppToastHostKind.Warning,
+                AppToastKind.Error   => AppToastHostKind.Error,
+                _                    => AppToastHostKind.Info
             };
-            void Show() => ShowToast(msg, kind: toastKind);
+            void Show() => toastHost.Show(msg, kind: toastKind);
             if (main.InvokeRequired) main.BeginInvoke(Show);
             else Show();
         });
+
+        toastHost = new AppToastHost(main);
+        main.Resize += (_, _) => toastHost?.Layout();
 
         BuildPageHeader();
         ApplyCurrentVisualTheme(main);

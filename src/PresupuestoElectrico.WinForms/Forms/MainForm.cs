@@ -24,6 +24,7 @@ public sealed partial class MainForm : Form
 
     private Panel sidebar = new();
     private Panel main = new();
+    private AppToastHost toastHost = null!;
     private Panel header = new();
     private Panel toolbar = new();
     private Panel workspace = new();
