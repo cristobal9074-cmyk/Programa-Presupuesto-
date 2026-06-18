@@ -200,6 +200,23 @@ public static class AppTheme
 
         public static Font CachedSegoe(float size, FontStyle style = FontStyle.Regular) => FromLegacySize(size, style);
 
+        public static Font Safe(Func<Font> factory, FontStyle fallbackStyle = FontStyle.Regular)
+        {
+            try
+            {
+                var font = factory();
+                _ = font.Height;
+                return new Font(font, font.Style);
+            }
+            catch
+            {
+                var fallback = SystemFonts.MessageBoxFont;
+                return fallback == null
+                    ? new Font(Family, FontBody, fallbackStyle, GraphicsUnit.Point)
+                    : new Font(fallback, fallbackStyle);
+            }
+        }
+
         // Fuente desechable solo para dibujo temporal con tamaños dinámicos.
         // No asignar a controles. Usar con using var font = AppTheme.Fonts.Segoe(...).
         public static Font Segoe(float size, FontStyle style = FontStyle.Regular) => new(Family, SnapLegacySize(size), style, GraphicsUnit.Point);

@@ -103,8 +103,7 @@ public sealed class AppNavigationBar : UserControl
 
     public void SetWorkflowBar(Control bar)
     {
-        if (_root == null) return;
-        _root.Controls.Add(bar, 0, 2);
+        // Workflow timeline removed from the commercial shell.
     }
 
     // ── Construcción ─────────────────────────────────────────────────────────
@@ -115,14 +114,13 @@ public sealed class AppNavigationBar : UserControl
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 2,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0),
             Padding = AppTheme.Pad(0)
         };
         _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
         _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
-        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         var top = new TableLayoutPanel
         {

@@ -18,6 +18,7 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
     private int itemizadoDropTargetIndex = -1;
     private System.Windows.Forms.Timer? itemizadoDragScrollTimer;
     private readonly PegarItemizadoUseCase _pegarItemizadoUseCase = new();
+    private readonly ImportarItemizadoUseCase _importarItemizadoUseCase = new();
 
     public NavigationPage Page => NavigationPage.Itemizado;
 
@@ -51,7 +52,7 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
 
     private void MarkProjectDirty(params string[] scopes)
     {
-        host.MarkProjectDirty();
+        host.MarkProjectDirty(scopes);
     }
 
     private void ReportHandledException(Exception ex, string context, bool showUser = true)
@@ -209,14 +210,45 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
         {
             using var dlg = new OpenFileDialog
             {
-                Filter = "Archivos Excel (*.xlsx;*.xls)|*.xlsx;*.xls|Todos los archivos (*.*)|*.*",
+                Filter = "Archivos Excel (*.xlsx;*.xlsm)|*.xlsx;*.xlsm|Todos los archivos (*.*)|*.*",
                 Title = "Importar itemizado desde Excel"
             };
             if (dlg.ShowDialog(host as IWin32Window) != DialogResult.OK) return;
 
-            MarkProjectDirty("itemizado");
-            ShowToast("Importar", "Itemizado importado correctamente.", ToastKind.Success);
-            LoadItemizadoGrid();
+            var table = ReadFirstXlsxSheet(dlg.FileName);
+            var result = _importarItemizadoUseCase.Execute(table);
+            if (!string.IsNullOrWhiteSpace(result.Error))
+            {
+                ShowToast("Importar itemizado", result.Error, ToastKind.Warning, 7000);
+                return;
+            }
+
+            if (Itemizado.Count > 0)
+            {
+                var resp = MessageBox.Show(
+                    $"Esto reemplazara el itemizado actual ({Itemizado.Count:N0} filas) y borrara la cubicacion asociada.\n\n¿Continuar?",
+                    "Importar itemizado",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+                if (resp != DialogResult.Yes) return;
+            }
+
+            PushUndoPoint("Importar itemizado desde Excel");
+            Itemizado.Clear();
+            Cubicacion.Clear();
+            qtyHeadersByItem.Clear();
+            Itemizado.AddRange(result.Rows);
+            MarkProjectDirty("itemizado", "cubicacion", "qty_headers");
+            host.ClearWorkspace();
+            ShowItemizado();
+
+            int partidas = result.Rows.Count(r => !r.EsTitulo);
+            int titulos = result.Rows.Count(r => r.EsTitulo);
+            string detail = titulos > 0
+                ? $"{partidas:N0} partidas · {titulos:N0} titulos"
+                : $"{partidas:N0} partidas";
+            host.SetStatus($"Itemizado importado: {detail}.");
+            ShowToast("Itemizado importado", detail, ToastKind.Success);
         }
         catch (Exception ex)
         {
@@ -224,8 +256,31 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
         }
     }
 
+    private static List<List<string>> ReadFirstXlsxSheet(string fileName)
+    {
+        using var workbook = new ClosedXML.Excel.XLWorkbook(fileName);
+        var worksheet = workbook.Worksheets.FirstOrDefault()
+            ?? throw new InvalidOperationException("No se encontro ninguna hoja en el Excel.");
+        var range = worksheet.RangeUsed();
+        if (range == null)
+            return new List<List<string>>();
+
+        var rows = new List<List<string>>();
+        foreach (var rangeRow in range.RowsUsed())
+        {
+            var values = new List<string>();
+            foreach (var cell in rangeRow.Cells(1, range.ColumnCount()))
+                values.Add(cell.GetFormattedString().Trim());
+            rows.Add(values);
+        }
+
+        return rows;
+    }
+
     private void LoadItemizadoGrid()
     {
+        if (!IsItemizadoGridReady()) return;
+
         gridItemizado.Columns.Clear();
         gridItemizado.Rows.Clear();
         gridItemizado.Columns.Add("Id", "ID");
@@ -263,10 +318,20 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
             if (x.EsTitulo) MarkTitleRow(gridItemizado.Rows[r]);
             ApplyPartidaStatusCellStyle(gridItemizado.Rows[r].Cells["Estado"], state);
         }
+
+        UpdateGridEmptyState(
+            gridItemizado,
+            "ItemizadoPrincipal",
+            "Sin itemizado cargado",
+            "Importa o crea partidas para comenzar a preparar la cubicacion.",
+            "Importar",
+            ImportItemizadoFromExcel);
     }
 
     private void ApplyFixedItemizadoGridLayout()
     {
+        if (!IsItemizadoGridReady()) return;
+
         gridItemizado.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         gridItemizado.RowHeadersVisible = false;
         gridItemizado.ColumnHeadersHeight = 36;
@@ -313,7 +378,7 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
 
     private void SaveItemizadoFromGrid()
     {
-        if (gridItemizado == null || gridItemizado.Columns.Count == 0) return;
+        if (!IsItemizadoGridReady() || gridItemizado.Columns.Count == 0) return;
 
         for (int r = 0; r < gridItemizado.Rows.Count; r++)
         {
@@ -347,6 +412,11 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
 
         MarkProjectDirty("itemizado");
     }
+
+    private bool IsItemizadoGridReady()
+        => gridItemizado != null
+           && !gridItemizado.IsDisposed
+           && !gridItemizado.Disposing;
 
     private void GridItemizado_CellContentClick(object? sender, DataGridViewCellEventArgs e)
     {
@@ -656,27 +726,39 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
         {
             Dock = DockStyle.Fill,
             BackColor = AppTheme.Bg,
-            Padding = AppTheme.Pad(AppTheme.SpaceMD)
+            Padding = AppTheme.Pad(0)
         };
         p.Paint += (_, e) =>
         {
+            if (p.Width <= 2 * AppTheme.SpaceMD + 8 || p.Height <= 2 * AppTheme.SpaceMD + 8)
+                return;
+
             int headerHeight = 44;
-            var header = new Rectangle(AppTheme.SpaceMD, AppTheme.SpaceMD, p.Width - 2 * AppTheme.SpaceMD, headerHeight);
+            var header = new Rectangle(
+                AppTheme.SpaceMD,
+                AppTheme.SpaceMD,
+                Math.Max(1, p.Width - 2 * AppTheme.SpaceMD),
+                headerHeight);
             using var headerBg = new SolidBrush(AppTheme.Panel);
             e.Graphics.FillRectangle(headerBg, header);
             using var shadow = new SolidBrush(Color.FromArgb(8, 0, 0, 0));
-            e.Graphics.FillRectangle(shadow, header.X, header.Bottom, header.Width, 3);
-            using var titleFont = AppTheme.Fonts.Body(FontStyle.Bold);
+            e.Graphics.FillRectangle(shadow, header.X, header.Bottom, Math.Max(1, header.Width), 3);
+            using var titleFont = AppTheme.Fonts.Safe(() => AppTheme.Fonts.Body(FontStyle.Bold), FontStyle.Bold);
             using var titleBrush = new SolidBrush(AppTheme.TextDark);
             e.Graphics.DrawString(title, titleFont, titleBrush, header.X + 14, header.Y + 10);
             if (!string.IsNullOrWhiteSpace(subtitle))
             {
-                using var subFont = AppTheme.Fonts.Caption();
+                using var subFont = AppTheme.Fonts.Safe(() => AppTheme.Fonts.Caption());
                 using var subBrush = new SolidBrush(AppTheme.Muted);
                 e.Graphics.DrawString(subtitle, subFont, subBrush, header.X + 14, header.Y + 28);
             }
             using var borderPen = new Pen(AppTheme.Border);
-            e.Graphics.DrawRectangle(borderPen, new Rectangle(AppTheme.SpaceMD, AppTheme.SpaceMD, p.Width - 2 * AppTheme.SpaceMD - 1, p.Height - 2 * AppTheme.SpaceMD - 1));
+            var border = new Rectangle(
+                AppTheme.SpaceMD,
+                AppTheme.SpaceMD,
+                Math.Max(1, p.Width - 2 * AppTheme.SpaceMD - 1),
+                Math.Max(1, p.Height - 2 * AppTheme.SpaceMD - 1));
+            e.Graphics.DrawRectangle(borderPen, border);
         };
         return p;
     }
@@ -761,7 +843,18 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
 
     private void UpdateGridEmptyState(DataGridView grid, string key, string title, string subtitle, string actionLabel, Action? action)
     {
+        if (grid.Parent != null)
+        {
+            string tag = $"EmptyState_{key}";
+            foreach (Control control in grid.Parent.Controls.Cast<Control>().Where(c => Equals(c.Tag, tag)).ToList())
+            {
+                grid.Parent.Controls.Remove(control);
+                control.Dispose();
+            }
+        }
+
         bool empty = grid.Rows.Count == 0 || (grid.Rows.Count == 1 && grid.Rows[0].IsNewRow);
+        grid.Visible = !empty;
         if (!empty) return;
 
         grid.Visible = false;
@@ -773,14 +866,20 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
         };
         panel.Paint += (_, e) =>
         {
+            if (panel.Width < 260 || panel.Height < 120)
+                return;
+
             int cx = panel.Width / 2;
             int cy = panel.Height / 2;
-            using var titleFont = AppTheme.Fonts.Title();
-            using var subFont = AppTheme.Fonts.Body();
+            using var titleFont = AppTheme.Fonts.Safe(() => AppTheme.Fonts.Title(), FontStyle.Bold);
+            using var subFont = AppTheme.Fonts.Safe(() => AppTheme.Fonts.Body());
             using var titleBrush = new SolidBrush(AppTheme.Muted);
             using var subBrush = new SolidBrush(AppTheme.Border);
-            e.Graphics.DrawString(title, titleFont, titleBrush, cx - 120, cy - 50);
-            e.Graphics.DrawString(subtitle, subFont, subBrush, cx - 120, cy - 18);
+            var textRect = new RectangleF(Math.Max(16, cx - 220), Math.Max(12, cy - 56), Math.Min(440, panel.Width - 32), 72);
+            using var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Near };
+            e.Graphics.DrawString(title, titleFont, titleBrush, textRect, center);
+            textRect.Y += 34;
+            e.Graphics.DrawString(subtitle, subFont, subBrush, textRect, center);
         };
         if (!string.IsNullOrWhiteSpace(actionLabel) && action != null)
         {
@@ -794,7 +893,12 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
                 ForeColor = Color.White,
                 Font = AppTheme.Fonts.Table(FontStyle.Bold)
             };
-            btn.Location = new Point(panel.Width / 2 - 70, panel.Height / 2 + 16);
+            panel.Layout += (_, _) =>
+            {
+                btn.Location = new Point(
+                    Math.Max(12, (panel.ClientSize.Width - btn.Width) / 2),
+                    Math.Max(70, (panel.ClientSize.Height / 2) + 22));
+            };
             btn.Click += (_, _) => action();
             panel.Controls.Add(btn);
         }

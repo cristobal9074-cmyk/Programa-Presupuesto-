@@ -37,7 +37,7 @@ public static class SQLiteProjectStore
             UpsertMeta(connection, transaction, "saved_at", now);
             UpsertMeta(connection, transaction, "active_version_id", data.ActiveVersionId ?? "");
 
-            var proyecto = data.Proyecto ?? new ProjectInfoRow();
+            var proyecto = PrepareProjectInfoForSave(data, now);
             InsertProjectInfo(connection, transaction, proyecto, now);
             UpsertCollections(connection, transaction, proyecto, now);
 
@@ -127,7 +127,7 @@ public static class SQLiteProjectStore
 
             if (scopes.Contains("project_info"))
             {
-                var proyecto = data.Proyecto ?? new ProjectInfoRow();
+                var proyecto = PrepareProjectInfoForSave(data, now);
                 InsertProjectInfo(connection, transaction, proyecto, now);
                 UpsertCollections(connection, transaction, proyecto, now);
             }
@@ -313,6 +313,15 @@ public static class SQLiteProjectStore
     private static void EnsureSchema(SqliteConnection connection)
     {
         SQLiteSchemaMigrator.MigrateToLatest(connection);
+    }
+
+    private static ProjectInfoRow PrepareProjectInfoForSave(ProjectFileData data, string savedAtUtc)
+    {
+        data.Proyecto ??= new ProjectInfoRow();
+        data.Proyecto.LastSQLiteSavedAt = DateTime.TryParse(savedAtUtc, out var savedAt)
+            ? savedAt.ToLocalTime()
+            : DateTime.Now;
+        return data.Proyecto;
     }
 
     private static void InsertProjectInfo(SqliteConnection connection, SqliteTransaction transaction, ProjectInfoRow row, string now)

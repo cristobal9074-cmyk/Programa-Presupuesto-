@@ -39,7 +39,7 @@ internal sealed class ShellLayoutBuilder
         var sidebar = new SmoothPanel
         {
             Dock = DockStyle.Top,
-            Height = 116,
+            Height = 126,
             BackColor = Color.White,
             Name = "sidebar"
         };
@@ -66,7 +66,7 @@ internal sealed class ShellLayoutBuilder
         {
             Dock = DockStyle.Fill,
             BackColor = AppTheme.Bg,
-            Padding = AppTheme.Pad(AppTheme.SpaceMD),
+            Padding = AppTheme.Pad(0),
             AutoScroll = false,
             Name = "workspace"
         };

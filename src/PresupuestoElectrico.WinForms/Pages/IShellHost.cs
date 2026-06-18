@@ -20,7 +20,7 @@ public interface IShellHost
     void Navigate(NavigationPage page);
     void ClearWorkspace();
     void SetStatus(string text);
-    void MarkProjectDirty();
+    void MarkProjectDirty(params string[] scopes);
     void PushUndoPoint(string description);
     void RefreshChrome();
     void ReportError(Exception ex, string context);

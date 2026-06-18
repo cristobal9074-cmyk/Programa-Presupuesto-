@@ -99,7 +99,7 @@ public sealed partial class MainForm
     private void BuildNavigationBar()
     {
         sidebar.BackColor = AppTheme.Panel;
-        sidebar.Height = 174;
+        sidebar.Height = 126;
 
         appNavigationBar = new AppNavigationBar();
         appNavigationBar.NavigationRequested   += (_, page) => Navigate(page);
@@ -115,7 +115,6 @@ public sealed partial class MainForm
         appNavigationBar.RedoRequested         += (_, _) => RedoLastAction();
         appNavigationBar.AlertsClicked         += (_, _) => ShowAlertsPanel();
         appNavigationBar.KpiEditRequested      += HandleNavBarKpiEdit;
-        appNavigationBar.SetWorkflowBar(BuildWorkflowBar());
 
         UpdateNavBarData();
         sidebar.Controls.Add(appNavigationBar);

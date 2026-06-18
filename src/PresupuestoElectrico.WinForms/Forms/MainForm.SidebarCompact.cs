@@ -25,7 +25,7 @@ public sealed partial class MainForm
         try
         {
             if (sidebar == null || sidebar.IsDisposed) return;
-            sidebar.Height = 174;
+            sidebar.Height = 126;
             sidebar.PerformLayout();
             sidebar.Invalidate(true);
         }

@@ -14,7 +14,7 @@ public sealed partial class MainForm : IShellHost
     void IShellHost.Navigate(NavigationPage page) => Navigate(page);
     void IShellHost.ClearWorkspace() => ClearWorkspaceControls();
     void IShellHost.SetStatus(string text) => status.Text = text;
-    void IShellHost.MarkProjectDirty() => MarkProjectDirty();
+    void IShellHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
     void IShellHost.PushUndoPoint(string description) => PushUndoPoint(description);
     void IShellHost.RefreshChrome() => RefreshChrome();
     void IShellHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);

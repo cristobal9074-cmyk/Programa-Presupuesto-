@@ -172,6 +172,80 @@ public sealed class SQLiteProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public void SaveSnapshot_ThenLoad_PreservesCompleteProjectInfo()
+    {
+        var before = DateTime.Now.AddSeconds(-2);
+        var original = BuildProjectInfoRoundTripData();
+
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+        var after = DateTime.Now.AddSeconds(2);
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+        var project = Assert.IsType<ProjectInfoRow>(loaded.Proyecto);
+
+        Assert.Equal("Proyecto ProjectInfo completo", project.Nombre);
+        Assert.Equal("Cliente ProjectInfo", project.Cliente);
+        Assert.Equal("Obra Norte", project.Ubicacion);
+        Assert.Equal("Hospital", project.TipoProyecto);
+        Assert.Equal("Presupuestador", project.UsuarioNombre);
+        Assert.Equal("Jefe", project.UsuarioRol);
+        Assert.Equal(40768.69m, project.ValorUfClp);
+        Assert.Equal("UF", project.MonedaPresupuesto);
+        Assert.Equal(915.97m, project.TipoCambioUsdClp);
+        Assert.Equal("Revision final", project.EstadoPresupuesto);
+        Assert.False(project.AutoActualizarIndicadores);
+        Assert.Equal(0m, project.GastosGeneralesPct);
+        Assert.Equal(0m, project.UtilidadPct);
+        Assert.Equal(0m, project.IvaPct);
+        Assert.True(project.IncluirIvaEnTotal);
+        Assert.Equal(0m, project.RetencionPctDefault);
+        Assert.Equal(3.5m, project.HerramientasPct);
+        Assert.Equal(2.5m, project.MermasPct);
+        Assert.Equal("APU", project.ApuCostingMode);
+        Assert.Equal(1.25m, project.RiesgoPct);
+        Assert.Equal(0.75m, project.DescuentoPct);
+        Assert.Equal(1234.56m, project.MetrosCuadrados);
+        Assert.Equal(90, project.PriceExpiryWarningDays);
+        Assert.Equal(120, project.PriceExpiryCriticalDays);
+        Assert.Equal(42m, project.Variables["FactorEspecial"]);
+        Assert.Single(project.EstadosPago);
+        Assert.Equal("EP-001", project.EstadosPago[0].Id);
+        Assert.InRange(project.LastSQLiteSavedAt, before, after);
+    }
+
+    [Fact]
+    public void SaveIncremental_ProjectInfoScope_UpdatesProjectInfoAndSavedTimestamp()
+    {
+        var original = BuildProjectInfoRoundTripData();
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+        var firstLoaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+        var firstSavedAt = firstLoaded.Proyecto!.LastSQLiteSavedAt;
+
+        var modified = BuildProjectInfoRoundTripData();
+        modified.Proyecto!.Nombre = "Proyecto ProjectInfo incremental";
+        modified.Proyecto.Cliente = "Cliente modificado";
+        modified.Proyecto.GastosGeneralesPct = 0m;
+        modified.Proyecto.UtilidadPct = 7.25m;
+        modified.Proyecto.IvaPct = 0m;
+        modified.Proyecto.RetencionPctDefault = 0m;
+        modified.Proyecto.TipoProyecto = "Industrial";
+        modified.Proyecto.LastSQLiteSavedAt = DateTime.MinValue;
+
+        SQLiteProjectStore.SaveIncremental(_dbPath, modified, new[] { "project_info" });
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Equal("Proyecto ProjectInfo incremental", loaded.Proyecto?.Nombre);
+        Assert.Equal("Cliente modificado", loaded.Proyecto?.Cliente);
+        Assert.Equal(0m, loaded.Proyecto?.GastosGeneralesPct);
+        Assert.Equal(7.25m, loaded.Proyecto?.UtilidadPct);
+        Assert.Equal(0m, loaded.Proyecto?.IvaPct);
+        Assert.Equal(0m, loaded.Proyecto?.RetencionPctDefault);
+        Assert.Equal("Industrial", loaded.Proyecto?.TipoProyecto);
+        Assert.True(loaded.Proyecto!.LastSQLiteSavedAt >= firstSavedAt);
+        Assert.NotEqual(DateTime.MinValue, loaded.Proyecto.LastSQLiteSavedAt);
+    }
+
+    [Fact]
     public void SaveSnapshot_Twice_LastDataWins()
     {
         var v1 = BuildTestData();
@@ -433,5 +507,45 @@ public sealed class SQLiteProjectStoreTests : IDisposable
             },
             QtyHeadersByItem = new Dictionary<string, string[]>()
         };
+    }
+
+    private static ProjectFileData BuildProjectInfoRoundTripData()
+    {
+        var data = BuildTestData();
+        data.Proyecto = new ProjectInfoRow
+        {
+            Nombre = "Proyecto ProjectInfo completo",
+            Cliente = "Cliente ProjectInfo",
+            Ubicacion = "Obra Norte",
+            TipoProyecto = "Hospital",
+            UsuarioNombre = "Presupuestador",
+            UsuarioRol = "Jefe",
+            FechaCreacion = new DateTime(2026, 6, 1, 8, 30, 0),
+            FechaModificacion = new DateTime(2026, 6, 10, 9, 45, 0),
+            ValorUfClp = 40768.69m,
+            MonedaPresupuesto = "UF",
+            TipoCambioUsdClp = 915.97m,
+            FechaTipoCambio = new DateTime(2026, 6, 11),
+            AutoActualizarIndicadores = false,
+            EstadoPresupuesto = "Revision final",
+            GastosGeneralesPct = 0m,
+            UtilidadPct = 0m,
+            HerramientasPct = 3.5m,
+            MermasPct = 2.5m,
+            ApuCostingMode = "APU",
+            RiesgoPct = 1.25m,
+            DescuentoPct = 0.75m,
+            IvaPct = 0m,
+            IncluirIvaEnTotal = true,
+            MetrosCuadrados = 1234.56m,
+            LastSQLiteSavedAt = new DateTime(2026, 5, 1, 12, 0, 0),
+            RetencionPctDefault = 0m,
+            PriceExpiryWarningDays = 90,
+            PriceExpiryCriticalDays = 120
+        };
+
+        data.Proyecto.Variables["FactorEspecial"] = 42m;
+        data.Proyecto.EstadosPago.Add(new EstadoPagoRow { Id = "EP-001", Numero = "1", MontoUf = 12.34m });
+        return data;
     }
 }

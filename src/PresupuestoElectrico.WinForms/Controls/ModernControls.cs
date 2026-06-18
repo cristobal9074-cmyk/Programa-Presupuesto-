@@ -859,8 +859,7 @@ public sealed class MaterialTextBox : TextBox
         BorderStyle = BorderStyle.None;
         BackColor = AppTheme.Panel;
         ForeColor = AppTheme.TextDark;
-        try { Font = AppTheme.Fonts.Body(FontStyle.Regular); }
-        catch (ArgumentException) { /* GDI GetDC falló — heredar fuente del padre */ }
+        Font = AppTheme.Fonts.Safe(() => AppTheme.Fonts.Body(FontStyle.Regular));
         Height = 36;
         MinimumSize = new Size(0, 36);
         Margin = AppTheme.Pad(2, 4, 2, 6);
@@ -981,7 +980,7 @@ public sealed class SearchBox : UserControl
         {
             BorderStyle = BorderStyle.None,
             Dock = DockStyle.Fill,
-            Font = AppTheme.Fonts.Body(FontStyle.Regular),
+            Font = AppTheme.Fonts.Safe(() => AppTheme.Fonts.Body(FontStyle.Regular)),
             BackColor = AppTheme.Panel,
             ForeColor = AppTheme.TextDark,
             PlaceholderText = "",
@@ -993,7 +992,7 @@ public sealed class SearchBox : UserControl
             Dock = DockStyle.Right,
             Width = 28,
             Text = "\uE711",
-            Font = AppTheme.Fonts.Icon(8.5F, FontStyle.Regular),
+            Font = AppTheme.Fonts.Safe(() => AppTheme.Fonts.Icon(8.5F, FontStyle.Regular)),
             ForeColor = AppTheme.Muted,
             TextAlign = ContentAlignment.MiddleCenter,
             Cursor = Cursors.Hand,
