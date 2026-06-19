@@ -9,5 +9,6 @@ public interface ICubicacionPageHost
     void MarkProjectDirty(params string[] scopes);
     void ReportError(Exception ex, string context, bool showUser);
     void ShowToast(string title, string message, ToastKind kind, int durationMs = 4200);
+    bool Confirm(string title, string message, bool warning = false);
     void Navigate(NavigationPage page);
 }

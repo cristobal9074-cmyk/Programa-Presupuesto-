@@ -462,7 +462,7 @@ partial class CubicacionWorkspacePage
         int idx = ToAbsoluteCubicacionRowIndex(visualRow);
         if (idx < 0 || idx >= rows.Count) return;
 
-        if (MessageBox.Show($"¿Eliminar material?\n\n{rows[idx].Codigo} {rows[idx].Descripcion}", "Eliminar material", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+        if (!ConfirmAction("Eliminar material", $"¿Eliminar material?\n\n{rows[idx].Codigo} {rows[idx].Descripcion}"))
             return;
 
         Cubicacion.Remove(rows[idx]);
@@ -482,7 +482,7 @@ partial class CubicacionWorkspacePage
         if (tpl == null) return;
 
         string tipoPlantilla = tpl.Items.Any(x => IsTemplateReference(x)) ? "plantilla compuesta" : "plantilla";
-        if (MessageBox.Show($"Aplicar {tipoPlantilla}:\n\n{tpl.Nombre}\n\n¿Reemplazar materiales actuales?", "Aplicar plantilla", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+        if (!ConfirmAction("Aplicar plantilla", $"Aplicar {tipoPlantilla}:\n\n{tpl.Nombre}\n\n¿Reemplazar materiales actuales?"))
             return;
 
         List<CubicacionRow> rows;
@@ -506,11 +506,11 @@ partial class CubicacionWorkspacePage
         if (warnings.Count > 0)
         {
             status.Text = $"Plantilla aplicada con {warnings.Count:N0} advertencia(s): {tpl.Nombre}";
-            MessageBox.Show(
-                "La plantilla se aplicó, pero hay advertencias:\n\n" + string.Join("\n", warnings.Take(12)),
-                "Plantillas jerárquicas",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
+            ShowToast(
+                "Plantilla con advertencias",
+                string.Join("\n", warnings.Take(8)),
+                ToastKind.Warning,
+                9000);
         }
         else
         {
@@ -534,8 +534,10 @@ partial class CubicacionWorkspacePage
 
         if (Plantillas.Count == 0)
         {
-            MessageBox.Show("No hay plantillas cargadas. Crea o importa plantillas en la pestaña Plantillas.",
-                "Aplicar plantilla", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            ShowToast(
+                "Sin plantillas",
+                "No hay plantillas cargadas. Crea o importa plantillas en la pestaña Plantillas.",
+                ToastKind.Info);
             return;
         }
 
@@ -667,11 +669,11 @@ partial class CubicacionWorkspacePage
         if (warnings.Count > 0)
         {
             status.Text = $"Plantilla {verb} con {warnings.Count:N0} advertencia(s): {tpl.Nombre}";
-            MessageBox.Show(
-                "La plantilla se aplicó, pero hay advertencias:\n\n" + string.Join("\n", warnings.Take(12)),
-                "Plantillas jerárquicas",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
+            ShowToast(
+                "Plantilla con advertencias",
+                string.Join("\n", warnings.Take(8)),
+                ToastKind.Warning,
+                9000);
         }
         else
         {
@@ -683,11 +685,9 @@ partial class CubicacionWorkspacePage
     {
         if (ConjuntosElectricos.Count == 0)
         {
-            if (MessageBox.Show(
-                    "No hay conjuntos eléctricos en este proyecto.\n¿Ir a la biblioteca de conjuntos?",
+            if (ConfirmAction(
                     "Aplicar conjunto",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question) == DialogResult.Yes)
+                    "No hay conjuntos eléctricos en este proyecto.\n¿Ir a la biblioteca de conjuntos?"))
                 _deps.Host.Navigate(NavigationPage.ConjuntosElectricos);
             return;
         }
@@ -714,11 +714,11 @@ partial class CubicacionWorkspacePage
         status.Text = $"Conjunto aplicado a {result.PartidasProcesadas:N0} partida(s) · {result.FilasCubicacion:N0} filas";
         if (result.Warnings.Count > 0)
         {
-            MessageBox.Show(
-                string.Join(Environment.NewLine, result.Warnings.Take(12)),
+            ShowToast(
                 "Advertencias al aplicar conjunto",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
+                string.Join(Environment.NewLine, result.Warnings.Take(8)),
+                ToastKind.Warning,
+                9000);
         }
     }
 

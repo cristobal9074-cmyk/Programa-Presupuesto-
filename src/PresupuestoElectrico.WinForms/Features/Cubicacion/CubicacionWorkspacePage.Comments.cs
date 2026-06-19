@@ -10,15 +10,15 @@ partial class CubicacionWorkspacePage
 {
     private void InstallCubicacionCommentHandlers()
     {
-        if (gridQty == null || gridQty.IsDisposed) return;
+        if (gridFixed == null || gridFixed.IsDisposed) return;
 
-        gridQty.CellDoubleClick += (_, e) =>
+        gridFixed.CellDoubleClick += (_, e) =>
         {
             if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && IsQtyGridColumn(e.ColumnIndex))
                 ShowCubicacionCellCommentDialog(e.RowIndex, QtyOffsetFromGlobal(e.ColumnIndex));
         };
 
-        gridQty.CellPainting += (_, e) =>
+        gridFixed.CellPainting += (_, e) =>
         {
             if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
             if (!IsQtyGridColumn(e.ColumnIndex)) return;
@@ -37,7 +37,7 @@ partial class CubicacionWorkspacePage
             e.Handled = true;
         };
 
-        gridQty.CellToolTipTextNeeded += (_, e) =>
+        gridFixed.CellToolTipTextNeeded += (_, e) =>
         {
             if (e.RowIndex < 0 || e.ColumnIndex < 0 || !IsQtyGridColumn(e.ColumnIndex)) return;
             var comment = GetCubicacionCellComment(e.RowIndex, QtyOffsetFromGlobal(e.ColumnIndex));
@@ -124,7 +124,7 @@ partial class CubicacionWorkspacePage
             {
                 CubicacionCellComments.RemoveAll(x => string.Equals(CubicacionCommentKey(x), key, StringComparison.OrdinalIgnoreCase));
                 MarkProjectDirty("project_info");
-                gridQty.Invalidate();
+                gridFixed.Invalidate();
                 dlg.DialogResult = DialogResult.OK;
             };
             save.Click += (_, _) =>
@@ -161,7 +161,7 @@ partial class CubicacionWorkspacePage
                 }
 
                 MarkProjectDirty("project_info");
-                gridQty.Invalidate();
+                gridFixed.Invalidate();
                 status.Text = "Comentario de cubicación guardado.";
                 dlg.DialogResult = DialogResult.OK;
             };

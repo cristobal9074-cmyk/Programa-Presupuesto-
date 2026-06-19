@@ -186,6 +186,13 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void ICubicacionPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
     void ICubicacionPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
         => ShowToast(title, message, kind, durationMs);
+    bool ICubicacionPageHost.Confirm(string title, string message, bool warning)
+        => MessageBox.Show(
+            this,
+            message,
+            title,
+            MessageBoxButtons.YesNo,
+            warning ? MessageBoxIcon.Warning : MessageBoxIcon.Question) == DialogResult.Yes;
     void ICubicacionPageHost.Navigate(NavigationPage page) => Navigate(page);
 
     void ICubicacionSCPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)

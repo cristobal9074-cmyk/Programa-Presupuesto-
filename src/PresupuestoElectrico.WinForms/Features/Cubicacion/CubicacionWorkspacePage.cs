@@ -22,8 +22,6 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
     private const int CubicacionLeftMinWidth = 485;
 
     private DataGridView gridFixed = new();
-    private DataGridView gridCost => gridFixed;
-    private DataGridView gridQty => gridFixed;
     private DataGridView gridPartidas = new();
     private string currentItemId = "";
     private Label status = new();
@@ -96,6 +94,9 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
 
     private void ShowToast(string title, string message = "", ToastKind kind = ToastKind.Info, int visibleMilliseconds = 4200)
         => _deps.Host.ShowToast(title, message, kind, visibleMilliseconds);
+
+    private bool ConfirmAction(string title, string message, bool warning = false)
+        => _deps.Host.Confirm(title, message, warning);
 
     private void MarkProjectDirty(params string[] scopes)
         => _deps.Host.MarkProjectDirty(scopes);

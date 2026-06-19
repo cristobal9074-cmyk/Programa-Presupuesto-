@@ -51,7 +51,7 @@ partial class CubicacionWorkspacePage
 
     private string[] GetQtyExpressionsForVisualRow(int row)
     {
-        if (gridQty == null || row < 0 || row >= gridQty.Rows.Count)
+        if (gridFixed == null || row < 0 || row >= gridFixed.Rows.Count)
             return Array.Empty<string>();
 
         if (UseCubicacionVirtualMode())
@@ -63,9 +63,9 @@ partial class CubicacionWorkspacePage
                 .ToArray());
         }
 
-        var values = new string[Math.Min(QtyColumnCount, gridQty.Columns.Count)];
+        var values = new string[Math.Min(QtyColumnCount, gridFixed.Columns.Count)];
         for (int c = 0; c < values.Length; c++)
-            values[c] = (Convert.ToString(gridQty.Rows[row].Cells[c].Value) ?? "").Trim();
+            values[c] = (Convert.ToString(gridFixed.Rows[row].Cells[c].Value) ?? "").Trim();
 
         int last = values.Length - 1;
         while (last >= 0 && string.IsNullOrWhiteSpace(values[last])) last--;
@@ -113,10 +113,10 @@ partial class CubicacionWorkspacePage
 
     private void ApplyQtyCellFormulaFeedback(int row, int col, string raw, QuantityFormulaResult result)
     {
-        if (gridQty == null) return;
-        if (row < 0 || row >= gridQty.Rows.Count || col < 0 || col >= gridQty.Columns.Count) return;
+        if (gridFixed == null) return;
+        if (row < 0 || row >= gridFixed.Rows.Count || col < 0 || col >= gridFixed.Columns.Count) return;
 
-        var cell = gridQty.Rows[row].Cells[col];
+        var cell = gridFixed.Rows[row].Cells[col];
         bool empty = string.IsNullOrWhiteSpace(raw);
 
         if (empty)
