@@ -89,4 +89,20 @@ public static class CubicacionSCEngine
                       config.Flexibles.All(f =>
                           !string.Equals(f.Diametro, c.SeccionTuberia, StringComparison.OrdinalIgnoreCase)));
     }
+
+    /// <summary>
+    /// Aplica la configuración del sistema al circuito: número de conductores y merma.
+    /// Operación idempotente: si el sistema no existe en la config, solo asigna el nombre.
+    /// </summary>
+    public static void ApplySistema(CircuitoSCRow circuito, string nombreSistema, CubicacionScConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(circuito);
+        ArgumentNullException.ThrowIfNull(config);
+        circuito.Sistema = nombreSistema ?? "";
+        var sistema = config.Sistemas.FirstOrDefault(s =>
+            string.Equals(s.Nombre, nombreSistema, StringComparison.OrdinalIgnoreCase));
+        if (sistema == null) return;
+        circuito.NumConductores = sistema.NumConductores;
+        circuito.MermaPct       = sistema.MermaPct;
+    }
 }

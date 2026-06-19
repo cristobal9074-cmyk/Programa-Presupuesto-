@@ -323,4 +323,60 @@ public sealed class CubicacionSCEngineTests
         // 3 circuitos × 20m = 60m de tubería
         Assert.Equal(60m, result["TUBERIA PVCLH 20mm"].Cantidad);
     }
+
+    // ── ApplySistema ─────────────────────────────────────────────────────────
+
+    [Fact]
+    public void ApplySistema_SistemaExistente_CopiaConductoresYMerma()
+    {
+        var config = new CubicacionScConfig
+        {
+            Sistemas = new() { new SistemaSC { Nombre = "Trifásico", NumConductores = 4m, MermaPct = 10m } }
+        };
+        var c = new CircuitoSCRow();
+
+        CubicacionSCEngine.ApplySistema(c, "Trifásico", config);
+
+        Assert.Equal("Trifásico", c.Sistema);
+        Assert.Equal(4m, c.NumConductores);
+        Assert.Equal(10m, c.MermaPct);
+    }
+
+    [Fact]
+    public void ApplySistema_SistemaInexistente_SoloAsignaNombre()
+    {
+        var config = new CubicacionScConfig { Sistemas = new() };
+        var c = new CircuitoSCRow { NumConductores = 3m, MermaPct = 5m };
+
+        CubicacionSCEngine.ApplySistema(c, "Desconocido", config);
+
+        Assert.Equal("Desconocido", c.Sistema);
+        Assert.Equal(3m, c.NumConductores);
+        Assert.Equal(5m, c.MermaPct);
+    }
+
+    [Fact]
+    public void ApplySistema_NombreNulo_AsignaVacio()
+    {
+        var config = new CubicacionScConfig { Sistemas = new() };
+        var c = new CircuitoSCRow();
+
+        CubicacionSCEngine.ApplySistema(c, null!, config);
+
+        Assert.Equal("", c.Sistema);
+    }
+
+    [Fact]
+    public void ApplySistema_EsInsensibleAMayusculas()
+    {
+        var config = new CubicacionScConfig
+        {
+            Sistemas = new() { new SistemaSC { Nombre = "monofasico", NumConductores = 2m, MermaPct = 0m } }
+        };
+        var c = new CircuitoSCRow();
+
+        CubicacionSCEngine.ApplySistema(c, "MONOFASICO", config);
+
+        Assert.Equal(2m, c.NumConductores);
+    }
 }

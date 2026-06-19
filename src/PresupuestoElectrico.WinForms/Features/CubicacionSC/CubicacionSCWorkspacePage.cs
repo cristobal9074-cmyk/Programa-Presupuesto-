@@ -1079,16 +1079,8 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             LoadArtefactosDetailSC();
     }
 
-    // ── ApplySistemaToCircuito ────────────────────────────────────────────────
     private void ApplySistemaToCircuito(CircuitoSCRow circuito, string nombreSistema)
-    {
-        circuito.Sistema = nombreSistema ?? "";
-        var sistema = ScConfig.Sistemas.FirstOrDefault(s =>
-            string.Equals(s.Nombre, nombreSistema, StringComparison.OrdinalIgnoreCase));
-        if (sistema == null) return;
-        circuito.NumConductores = sistema.NumConductores;
-        circuito.MermaPct       = sistema.MermaPct;
-    }
+        => CubicacionSCEngine.ApplySistema(circuito, nombreSistema, ScConfig);
 
     // ── UpdateTableroSCHeaderTexts ────────────────────────────────────────────
     private void UpdateTableroSCHeaderTexts()
@@ -1190,310 +1182,11 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
     private void ShowCubicacionScParamsDialog()
     {
         var cfg = ScConfig;
-        var toolTip = new ToolTip();
+        using var dlg = new CubicacionSCParamsDialog(cfg);
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
 
-        var tubTipos   = new List<string>(cfg.TiposTuberia);
-        var tubDiam    = new List<string>(cfg.DiametrosTuberia);
-        var condTipos  = new List<string>(cfg.TiposConductor);
-        var condSec    = new List<string>(cfg.SeccionesConductor);
-        var cajas      = new List<string>(cfg.TiposCaja);
-        var artefactos = new List<string>(cfg.Artefactos);
-
-        using var dialog = new Form
-        {
-            Text = "Parámetros C.SC",
-            FormBorderStyle = FormBorderStyle.Sizable,
-            StartPosition = FormStartPosition.CenterParent,
-            MinimizeBox = false,
-            MaximizeBox = true,
-            ClientSize = new Size(1200, 900),
-            Font = AppTheme.Fonts.Body(),
-            BackColor = ScGrayBg
-        };
-        dialog.MinimumSize = new Size(1020, 760);
-
-        var header = new Panel { Dock = DockStyle.Top, Height = 62, BackColor = AppTheme.Panel };
-        header.Paint += (s, e) =>
-        {
-            using var pen = new Pen(ScLine);
-            e.Graphics.DrawLine(pen, 0, header.Height - 1, header.Width, header.Height - 1);
-        };
-        var lblTitle    = new Label { Text = "Parámetros C.SC", Font = AppTheme.Fonts.Title(), ForeColor = AppTheme.Navy, AutoSize = false, Location = new Point(18, 10), Size = new Size(420, 26) };
-        var lblSubtitle = new Label { Text = "Catálogos y reglas de cálculo del proyecto", Font = AppTheme.Fonts.Caption(), ForeColor = AppTheme.Muted, AutoSize = false, Location = new Point(20, 36), Size = new Size(520, 18) };
-        var lnkDefaults = new Label
-        {
-            Text = "↺  Restaurar valores por defecto",
-            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-            ForeColor = AppTheme.Blue, Cursor = Cursors.Hand,
-            AutoSize = false, TextAlign = ContentAlignment.MiddleRight,
-            Anchor = AnchorStyles.Top | AnchorStyles.Right,
-            Location = new Point(dialog.ClientSize.Width - 290, 20),
-            Size = new Size(270, 22)
-        };
-        header.Controls.Add(lblTitle);
-        header.Controls.Add(lblSubtitle);
-        header.Controls.Add(lnkDefaults);
-
-        var footer = new Panel { Dock = DockStyle.Bottom, Height = 60, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(14, 12, 14, 12) };
-        footer.Paint += (s, e) => { using var pen = new Pen(ScLine); e.Graphics.DrawLine(pen, 0, 0, footer.Width, 0); };
-        var btnGuardar  = ActionButton("Guardar parámetros", AppTheme.Navy, AppTheme.OnPrimary, 176); btnGuardar.Dock  = DockStyle.Right; btnGuardar.DialogResult  = DialogResult.OK;
-        var btnCancelar = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Muted, 110);          btnCancelar.Dock = DockStyle.Right; btnCancelar.DialogResult = DialogResult.Cancel;
-        footer.Controls.Add(btnGuardar);
-        footer.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 8, BackColor = AppTheme.Panel });
-        footer.Controls.Add(btnCancelar);
-
-        var body     = new Panel { Dock = DockStyle.Fill, BackColor = ScGrayBg, Padding = AppTheme.Pad(8) };
-        var bodyGrid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 4, BackColor = ScGrayBg };
-        bodyGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        bodyGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        bodyGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 26));
-        bodyGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 34));
-        bodyGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 22));
-        bodyGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 18));
-        body.Controls.Add(bodyGrid);
-
-        Panel NewCard()
-        {
-            var c = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Panel, Margin = AppTheme.Pad(6), Padding = AppTheme.Pad(16, 12, 16, 12) };
-            c.Paint += (s, e) =>
-            {
-                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                using var path   = RoundedRectSC(new Rectangle(0, 0, c.Width - 1, c.Height - 1), 10);
-                using var border = new Pen(ScLine);
-                e.Graphics.DrawPath(border, path);
-            };
-            return c;
-        }
-
-        Panel MakeChip(string text, Color bg, Color fg, bool dashed)
-        {
-            var font = AppTheme.Fonts.Caption(FontStyle.Bold);
-            var size = TextRenderer.MeasureText(text, font);
-            var chip = new Panel { Height = 26, Width = size.Width + 20, Margin = AppTheme.Pad(0, 0, 7, 7), BackColor = Color.Transparent };
-            chip.Paint += (s, e) =>
-            {
-                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                var r = new Rectangle(0, 0, chip.Width - 1, chip.Height - 1);
-                using var path = RoundedRectSC(r, 11);
-                if (dashed) { using var p = new Pen(ScLine) { DashStyle = DashStyle.Dash }; e.Graphics.DrawPath(p, path); }
-                else        { using var b = new SolidBrush(bg); e.Graphics.FillPath(b, path); }
-                TextRenderer.DrawText(e.Graphics, text, font, r, fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            };
-            return chip;
-        }
-
-        string PromptScValue(string titulo)
-        {
-            using var f = new Form
-            {
-                Text = titulo, FormBorderStyle = FormBorderStyle.FixedDialog,
-                StartPosition = FormStartPosition.CenterParent,
-                MinimizeBox = false, MaximizeBox = false,
-                ClientSize = new Size(340, 116), Font = AppTheme.Fonts.Body(), BackColor = AppTheme.Panel
-            };
-            var tb     = new TextBox { Left = 16, Top = 18, Width = 308, Font = AppTheme.Fonts.Body() };
-            var ok     = ActionButton("Agregar", AppTheme.Navy, AppTheme.OnPrimary, 100); ok.SetBounds(224, 62, 100, 34); ok.DialogResult = DialogResult.OK;
-            var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Muted, 96); cancel.SetBounds(120, 62, 96, 34); cancel.DialogResult = DialogResult.Cancel;
-            f.Controls.AddRange(new Control[] { tb, ok, cancel });
-            f.AcceptButton = ok; f.CancelButton = cancel;
-            return f.ShowDialog(dialog) == DialogResult.OK ? tb.Text.Trim() : "";
-        }
-
-        void RenderChips(FlowLayoutPanel flow, List<string> items, Color bg, Color fg)
-        {
-            flow.SuspendLayout();
-            flow.Controls.Clear();
-            foreach (var it in items.ToList())
-            {
-                var val  = it;
-                var chip = MakeChip($"{val}   ✕", bg, fg, false);
-                chip.Cursor = Cursors.Hand;
-                toolTip.SetToolTip(chip, "Clic para quitar");
-                chip.Click += (_, _) => { items.Remove(val); RenderChips(flow, items, bg, fg); };
-                flow.Controls.Add(chip);
-            }
-            var add = MakeChip("  +  ", AppTheme.OnPrimary, ScFaint, true);
-            add.Cursor = Cursors.Hand;
-            toolTip.SetToolTip(add, "Agregar valor");
-            add.Click += (_, _) =>
-            {
-                string nuevo = PromptScValue("Agregar valor");
-                if (nuevo.Length > 0 && !items.Contains(nuevo, StringComparer.OrdinalIgnoreCase))
-                { items.Add(nuevo); RenderChips(flow, items, bg, fg); }
-            };
-            flow.Controls.Add(add);
-            flow.ResumeLayout();
-        }
-
-        FlowLayoutPanel ChipFlow() => new() { Dock = DockStyle.Fill, WrapContents = true, AutoScroll = true, BackColor = Color.Transparent, Margin = AppTheme.Pad(0), Padding = AppTheme.Pad(0, 2, 0, 0) };
-        Label SectionTitle(string text)   => new() { Dock = DockStyle.Fill, Text = text, Font = AppTheme.Fonts.Body(FontStyle.Bold), ForeColor = AppTheme.Navy, TextAlign = ContentAlignment.MiddleLeft };
-        Label SectionCaption(string text) => new() { Dock = DockStyle.Fill, Text = text, Font = AppTheme.Fonts.Caption(), ForeColor = ScFaint, TextAlign = ContentAlignment.BottomLeft };
-
-        var cardTub  = NewCard();
-        var tubInner = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, BackColor = Color.Transparent };
-        tubInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 28)); tubInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
-        tubInner.RowStyles.Add(new RowStyle(SizeType.Percent, 50));  tubInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
-        tubInner.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        var flowTubTipos = ChipFlow(); var flowTubDiam = ChipFlow();
-        tubInner.Controls.Add(SectionTitle("Tubería"), 0, 0);   tubInner.Controls.Add(SectionCaption("Tipos"), 0, 1);
-        tubInner.Controls.Add(flowTubTipos, 0, 2);              tubInner.Controls.Add(SectionCaption("Diámetros"), 0, 3);
-        tubInner.Controls.Add(flowTubDiam, 0, 4);               cardTub.Controls.Add(tubInner);
-
-        var cardCond  = NewCard();
-        var condInner = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, BackColor = Color.Transparent };
-        condInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 28)); condInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
-        condInner.RowStyles.Add(new RowStyle(SizeType.Percent, 50));  condInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
-        condInner.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        var flowCondTipos = ChipFlow(); var flowCondSec = ChipFlow();
-        condInner.Controls.Add(SectionTitle("Conductor"), 0, 0);    condInner.Controls.Add(SectionCaption("Tipos de cable"), 0, 1);
-        condInner.Controls.Add(flowCondTipos, 0, 2);                condInner.Controls.Add(SectionCaption("Secciones (mm²)"), 0, 3);
-        condInner.Controls.Add(flowCondSec, 0, 4);                  cardCond.Controls.Add(condInner);
-
-        var cardSis  = NewCard();
-        var sisInner = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = Color.Transparent };
-        sisInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 28)); sisInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
-        sisInner.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        sisInner.Controls.Add(SectionTitle("Sistemas eléctricos · conductores y merma"), 0, 0);
-        sisInner.Controls.Add(SectionCaption("Cada sistema define n° de conductores y la merma que aplica a los metros de conductor."), 0, 1);
-        var gridSis = MakeGrid();
-        gridSis.Dock = DockStyle.Fill; gridSis.ReadOnly = false; gridSis.AllowUserToAddRows = true;
-        gridSis.EditMode = DataGridViewEditMode.EditOnEnter; gridSis.BorderStyle = BorderStyle.None;
-        gridSis.BackgroundColor = AppTheme.Panel; gridSis.RowHeadersVisible = false;
-        gridSis.DataError += (_, e) => e.ThrowException = false;
-        gridSis.Columns.Add(new DataGridViewTextBoxColumn { Name = "Nombre",  HeaderText = "Sistema", Width = 200 });
-        gridSis.Columns.Add(new DataGridViewTextBoxColumn { Name = "Cond",    HeaderText = "N° conductores", Width = 150, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleRight } });
-        gridSis.Columns.Add(new DataGridViewTextBoxColumn { Name = "Merma",   HeaderText = "Merma %", Width = 110, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleRight } });
-        gridSis.Columns.Add(new DataGridViewTextBoxColumn { Name = "Formula", HeaderText = "Fórmula resultante", Width = 220, ReadOnly = true, DefaultCellStyle = { ForeColor = ScFaint, BackColor = ScCalcBg } });
-        gridSis.Columns["Formula"]!.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-        void UpdateSisFormula(DataGridViewRow r)
-        {
-            if (r.IsNewRow) return;
-            decimal cond  = ScParseDec(Convert.ToString(r.Cells["Cond"].Value)  ?? "", 0m);
-            decimal merma = ScParseDec(Convert.ToString(r.Cells["Merma"].Value) ?? "", 0m);
-            r.Cells["Formula"].Value = $"largo × {ScNum(cond)} × {(1m + merma / 100m).ToString("0.00", CultureInfo.CurrentCulture)}";
-        }
-        gridSis.CellEndEdit += (_, e) => { if (e.RowIndex >= 0) UpdateSisFormula(gridSis.Rows[e.RowIndex]); };
-        sisInner.Controls.Add(gridSis, 0, 2);
-        cardSis.Controls.Add(sisInner);
-
-        var cardCaja  = NewCard();
-        var cajaInner = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Color.Transparent };
-        cajaInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 28)); cajaInner.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        var flowCajas = ChipFlow();
-        cajaInner.Controls.Add(SectionTitle("Tipos de caja"), 0, 0); cajaInner.Controls.Add(flowCajas, 0, 1);
-        cardCaja.Controls.Add(cajaInner);
-
-        var cardFlex  = NewCard();
-        var flexInner = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Color.Transparent };
-        flexInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 28)); flexInner.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        flexInner.Controls.Add(SectionTitle("Tubería flexible (auto por diámetro)"), 0, 0);
-        var gridFlex = MakeGrid();
-        gridFlex.Dock = DockStyle.Fill; gridFlex.ReadOnly = false; gridFlex.AllowUserToAddRows = true;
-        gridFlex.EditMode = DataGridViewEditMode.EditOnEnter; gridFlex.BorderStyle = BorderStyle.None;
-        gridFlex.BackgroundColor = AppTheme.Panel; gridFlex.RowHeadersVisible = false;
-        gridFlex.DataError += (_, e) => e.ThrowException = false;
-        gridFlex.Columns.Add(new DataGridViewTextBoxColumn { Name = "Diametro", HeaderText = "Diámetro",         Width = 96 });
-        gridFlex.Columns.Add(new DataGridViewTextBoxColumn { Name = "Flex",     HeaderText = "Tubería flexible", Width = 220 });
-        gridFlex.Columns.Add(new DataGridViewTextBoxColumn { Name = "MtsCaja",  HeaderText = "m / caja", Width = 90, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleRight } });
-        gridFlex.Columns["Flex"]!.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-        flexInner.Controls.Add(gridFlex, 0, 1);
-        cardFlex.Controls.Add(flexInner);
-
-        var cardArt  = NewCard();
-        var artInner = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = Color.Transparent };
-        artInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 22)); artInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 16));
-        artInner.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        artInner.Controls.Add(SectionTitle("Artefactos"), 0, 0);
-        artInner.Controls.Add(SectionCaption("Interruptores, enchufes y otros artefactos disponibles en la grilla de circuitos"), 0, 1);
-        var flowArtefactos = ChipFlow();
-        artInner.Controls.Add(flowArtefactos, 0, 2);
-        cardArt.Controls.Add(artInner);
-
-        bodyGrid.Controls.Add(cardTub,  0, 0); bodyGrid.Controls.Add(cardCond, 1, 0);
-        bodyGrid.Controls.Add(cardSis,  0, 1); bodyGrid.SetColumnSpan(cardSis, 2);
-        bodyGrid.Controls.Add(cardCaja, 0, 2); bodyGrid.Controls.Add(cardFlex, 1, 2);
-        bodyGrid.Controls.Add(cardArt,  0, 3); bodyGrid.SetColumnSpan(cardArt, 2);
-
-        void LoadGridsFrom(IEnumerable<SistemaSC> sistemas, IEnumerable<FlexibleMapSC> flexibles)
-        {
-            gridSis.Rows.Clear();
-            foreach (var s in sistemas) { int i = gridSis.Rows.Add(s.Nombre, ScNum(s.NumConductores), ScNum(s.MermaPct), ""); UpdateSisFormula(gridSis.Rows[i]); }
-            gridFlex.Rows.Clear();
-            foreach (var f in flexibles) gridFlex.Rows.Add(f.Diametro, f.TipoFlexible, ScNum(f.MetrosPorCaja));
-        }
-
-        void RenderAllChips()
-        {
-            RenderChips(flowTubTipos, tubTipos, ScPurpleBg, ScPurpleFg);
-            RenderChips(flowTubDiam, tubDiam, ScGrayBg, AppTheme.TextDark);
-            RenderChips(flowCondTipos, condTipos, ScTealBg, ScTealFg);
-            RenderChips(flowCondSec, condSec, ScGrayBg, AppTheme.TextDark);
-            RenderChips(flowCajas, cajas, ScGrayBg, AppTheme.TextDark);
-            RenderChips(flowArtefactos, artefactos, ScAmberBg, ScAmberFg);
-        }
-
-        RenderAllChips();
-        LoadGridsFrom(cfg.Sistemas, cfg.Flexibles);
-
-        dialog.Controls.Add(body);
-        dialog.Controls.Add(footer);
-        dialog.Controls.Add(header);
-        dialog.AcceptButton = btnGuardar;
-        dialog.CancelButton = btnCancelar;
-
-        lnkDefaults.Click += (_, _) =>
-        {
-            if (MessageBox.Show(dialog, "¿Restaurar todos los parámetros C.SC a los valores por defecto?",
-                    "Parámetros C.SC", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
-                return;
-            var def = CubicacionScConfig.Default();
-            tubTipos = new List<string>(def.TiposTuberia); tubDiam    = new List<string>(def.DiametrosTuberia);
-            condTipos = new List<string>(def.TiposConductor); condSec = new List<string>(def.SeccionesConductor);
-            cajas = new List<string>(def.TiposCaja); artefactos = new List<string>(def.Artefactos);
-            RenderAllChips(); LoadGridsFrom(def.Sistemas, def.Flexibles);
-        };
-
-        if (dialog.ShowDialog(this) != DialogResult.OK) return;
-
-        cfg.TiposTuberia      = tubTipos.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        cfg.DiametrosTuberia  = tubDiam.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        cfg.TiposConductor    = condTipos.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        cfg.SeccionesConductor = condSec.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        cfg.TiposCaja         = cajas.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        cfg.Artefactos        = artefactos.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (cfg.Artefactos.Count == 0) cfg.Artefactos.AddRange(CubicacionScConfig.Default().Artefactos);
         if (gridArtefactosSC.Columns["Art"] is DataGridViewComboBoxColumn colArtUpdate)
             colArtUpdate.DataSource = ScCatalogoArtefactos.ToList();
-
-        cfg.Sistemas = new List<SistemaSC>();
-        foreach (DataGridViewRow r in gridSis.Rows)
-        {
-            if (r.IsNewRow) continue;
-            string nombre = (Convert.ToString(r.Cells["Nombre"].Value) ?? "").Trim();
-            if (nombre.Length == 0) continue;
-            cfg.Sistemas.Add(new SistemaSC
-            {
-                Nombre = nombre,
-                NumConductores = ScParseDec(Convert.ToString(r.Cells["Cond"].Value) ?? "", 3m),
-                MermaPct       = ScParseDec(Convert.ToString(r.Cells["Merma"].Value) ?? "", 0m)
-            });
-        }
-        if (cfg.Sistemas.Count == 0) cfg.Sistemas.AddRange(CubicacionScConfig.Default().Sistemas);
-
-        cfg.Flexibles = new List<FlexibleMapSC>();
-        foreach (DataGridViewRow r in gridFlex.Rows)
-        {
-            if (r.IsNewRow) continue;
-            string diam = (Convert.ToString(r.Cells["Diametro"].Value) ?? "").Trim();
-            string flex = (Convert.ToString(r.Cells["Flex"].Value)     ?? "").Trim();
-            if (diam.Length == 0 || flex.Length == 0) continue;
-            cfg.Flexibles.Add(new FlexibleMapSC
-            {
-                Diametro     = diam,
-                TipoFlexible = flex,
-                MetrosPorCaja = ScParseDec(Convert.ToString(r.Cells["MtsCaja"].Value) ?? "", 0m)
-            });
-        }
 
         foreach (var cuadro in CubicacionScData)
             foreach (var c in cuadro.Circuitos)
@@ -1520,13 +1213,8 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         return ("CAJAS", 3, ScPurpleBg, AppTheme.Blue, "▢");
     }
 
-    private string BuildScResumenHash(IReadOnlyDictionary<string, CubicacionSCEngine.MaterialSC> totals)
-    {
-        var sb = new System.Text.StringBuilder();
-        foreach (var kv in totals.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
-            sb.Append(kv.Key).Append('=').Append(kv.Value.Cantidad.ToString("0.##", CultureInfo.InvariantCulture)).Append(';');
-        return sb.ToString();
-    }
+    private static string BuildScResumenHash(IReadOnlyDictionary<string, CubicacionSCEngine.MaterialSC> totals)
+        => CubicacionSCBudgetService.BuildResumenHash(totals);
 
     private void UpdateEnviarBadge(string currentHash)
     {
@@ -1737,8 +1425,8 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             return;
         }
 
-        bool hayFlexiblesSinConfig = CubicacionSCEngine.HasFlexiblesWithoutConfig(CubicacionScData, ScConfig);
-        if (hayFlexiblesSinConfig)
+        var preview = CubicacionSCBudgetService.BuildResult(totals, CubicacionScData, ScConfig);
+        if (preview?.HayFlexiblesSinConfig == true)
         {
             var r = MessageBox.Show(this,
                 "Hay circuitos activos con cajas cuya tubería no tiene tubería flexible configurada en Parámetros.\n\nLa tubería flexible de esos circuitos no se incluirá en el envío.\n\n¿Continuar de todas formas?",
@@ -1747,52 +1435,16 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             if (r != DialogResult.Yes) return;
         }
 
-        const string partidaDesc = "CUBICACION SERVICIOS COMUNES (C.SC)";
-        var partida = projectSession.Itemizado.FirstOrDefault(i =>
-            string.Equals(i.Descripcion, partidaDesc, StringComparison.OrdinalIgnoreCase));
-        if (partida == null)
-        {
-            partida = new ItemizadoRow
-            {
-                Id = Guid.NewGuid().ToString("N"),
-                Item = "C.SC",
-                Descripcion = partidaDesc,
-                Unidad = "GL",
-                Cantidad = 1
-            };
-            projectSession.Itemizado.Add(partida);
-        }
-
-        projectSession.Cubicacion.RemoveAll(c => c.ItemId == partida.Id);
-
-        int conPrecio = 0, codigoSeq = 1;
-        foreach (var kv in totals.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
-        {
-            var material = projectData.Materiales.FirstOrDefault(m =>
-                string.Equals(m.Descripcion, kv.Key, StringComparison.OrdinalIgnoreCase));
-            var row = new CubicacionRow
-            {
-                ItemId = partida.Id,
-                Tipo = "MAT",
-                Codigo = material?.Codigo ?? $"CSC-{codigoSeq:000}",
-                Descripcion = kv.Key,
-                Unidad = material?.Unidad is { Length: > 0 } u ? u : kv.Value.Unidad,
-                Cantidad = Math.Round(kv.Value.Cantidad, 2),
-                MatUf = material?.MatUf ?? 0m,
-                MoUf  = material?.MoUf  ?? 0m,
-                Area  = "C.SC"
-            };
-            if (material != null) conPrecio++;
-            projectSession.Cubicacion.Add(row);
-            codigoSeq++;
-        }
+        var result = CubicacionSCBudgetService.Apply(
+            totals, CubicacionScData, ScConfig,
+            projectSession.Itemizado, projectSession.Cubicacion, projectData.Materiales);
 
         scLastSentHash = BuildScResumenHash(totals);
         UpdateEnviarBadge(scLastSentHash);
         MarkProjectDirty("itemizado", "cubicacion");
         ShowToast(
             "Enviado a presupuesto",
-            $"{totals.Count} materiales en la partida {partidaDesc}. {conPrecio} con precio de catálogo, {totals.Count - conPrecio} pendientes de precio.",
+            $"{result.TotalMateriales} materiales en la partida {result.PartidaDescripcion}. {result.ConPrecio} con precio de catálogo, {result.SinPrecio} pendientes de precio.",
             ToastKind.Success);
     }
 
@@ -1894,43 +1546,9 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         var totals = AggregateCubicacionSC();
         if (totals.Count == 0) { SetScSyncStatus("", AppTheme.Muted); return; }
 
-        const string partidaDesc = "CUBICACION SERVICIOS COMUNES (C.SC)";
-        var partida = projectSession.Itemizado.FirstOrDefault(i =>
-            string.Equals(i.Descripcion, partidaDesc, StringComparison.OrdinalIgnoreCase));
-        if (partida == null)
-        {
-            partida = new ItemizadoRow
-            {
-                Id = Guid.NewGuid().ToString("N"),
-                Item = "C.SC",
-                Descripcion = partidaDesc,
-                Unidad = "GL",
-                Cantidad = 1
-            };
-            projectSession.Itemizado.Add(partida);
-        }
-
-        projectSession.Cubicacion.RemoveAll(c => c.ItemId == partida.Id);
-
-        int codigoSeq = 1;
-        foreach (var kv in totals.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
-        {
-            var material = projectData.Materiales.FirstOrDefault(m =>
-                string.Equals(m.Descripcion, kv.Key, StringComparison.OrdinalIgnoreCase));
-            projectSession.Cubicacion.Add(new CubicacionRow
-            {
-                ItemId = partida.Id,
-                Tipo = "MAT",
-                Codigo = material?.Codigo ?? $"CSC-{codigoSeq:000}",
-                Descripcion = kv.Key,
-                Unidad = material?.Unidad is { Length: > 0 } u ? u : kv.Value.Unidad,
-                Cantidad = Math.Round(kv.Value.Cantidad, 2),
-                MatUf = material?.MatUf ?? 0m,
-                MoUf  = material?.MoUf  ?? 0m,
-                Area  = "C.SC"
-            });
-            codigoSeq++;
-        }
+        CubicacionSCBudgetService.Apply(
+            totals, CubicacionScData, ScConfig,
+            projectSession.Itemizado, projectSession.Cubicacion, projectData.Materiales);
 
         scLastSentHash = BuildScResumenHash(totals);
         UpdateEnviarBadge(scLastSentHash);
@@ -1944,86 +1562,22 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
 
     private void ShowTableroSCDialog(CuadroCargaSCRow? existing)
     {
-        bool esNuevo = existing == null;
-        using var dialog = new Form
-        {
-            Text = esNuevo ? "Nuevo cuadro de carga" : $"Editar {existing!.Nombre}",
-            FormBorderStyle = FormBorderStyle.FixedDialog,
-            StartPosition = FormStartPosition.CenterParent,
-            MinimizeBox = false,
-            MaximizeBox = false,
-            ClientSize = new Size(460, 264),
-            Font = AppTheme.Fonts.Body(),
-            BackColor = AppTheme.Panel,
-            Padding = AppTheme.Pad(0)
-        };
+        using var dlg = new CubicacionSCTableroDialog(CubicacionScData.Count, existing);
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
 
-        var header = new Label
-        {
-            Dock = DockStyle.Top,
-            Height = 58,
-            Text = esNuevo
-                ? "Defina el tablero y cuántos espacios de circuito proyecta el plano.\nDespués podrá crearlos en lote por tipo (alumbrado / enchufe / fuerza)."
-                : "Modifique el nombre del tablero o la cantidad de circuitos proyectados.",
-            Font = AppTheme.Fonts.Caption(),
-            ForeColor = AppTheme.Muted,
-            BackColor = ScGrayBg,
-            Padding = AppTheme.Pad(16, 0, 16, 0),
-            TextAlign = ContentAlignment.MiddleLeft
-        };
-        dialog.Controls.Add(header);
-
-        var lblNombre = new Label { Text = "Nombre del tablero", Left = 18, Top = 74, Width = 250, Font = AppTheme.Fonts.Caption(FontStyle.Bold), ForeColor = AppTheme.TextDark };
-        var txtNombre = new TextBox
-        {
-            Left = 18, Top = 96, Width = 424,
-            Font = AppTheme.Fonts.Body(),
-            Text = esNuevo ? $"TDA SC {CubicacionScData.Count + 1}" : existing!.Nombre
-        };
-        var lblProy = new Label { Text = "Circuitos proyectados (espacios del cuadro de carga)", Left = 18, Top = 134, Width = 330, Font = AppTheme.Fonts.Caption(FontStyle.Bold), ForeColor = AppTheme.TextDark };
-        var nudProy = new NumericUpDown
-        {
-            Left = 18, Top = 156, Width = 96,
-            Minimum = 1, Maximum = 300,
-            Font = AppTheme.Fonts.Body(),
-            Value = esNuevo ? 40 : Math.Max(1, existing!.CircuitosProyectados)
-        };
-        var hint = new Label
-        {
-            Left = 126, Top = 158, Width = 320, Height = 30,
-            Text = "Ej.: 40 espacios = 15 alumbrado + 15 enchufe + 10 disponibles",
-            Font = AppTheme.Fonts.Caption(),
-            ForeColor = ScFaint
-        };
-
-        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Muted, 100);
-        cancel.SetBounds(232, 208, 100, 36);
-        cancel.DialogResult = DialogResult.Cancel;
-        var ok = ActionButton(esNuevo ? "Crear tablero" : "Guardar cambios", AppTheme.Navy, AppTheme.OnPrimary, 136);
-        ok.SetBounds(340, 208, 136, 36);
-        ok.Left = dialog.ClientSize.Width - ok.Width - 18;
-        cancel.Left = ok.Left - cancel.Width - 8;
-        ok.DialogResult = DialogResult.OK;
-        dialog.Controls.AddRange(new Control[] { lblNombre, txtNombre, lblProy, nudProy, hint, cancel, ok });
-        dialog.AcceptButton = ok;
-        dialog.CancelButton = cancel;
-        txtNombre.SelectAll();
-
-        if (dialog.ShowDialog(this) != DialogResult.OK || string.IsNullOrWhiteSpace(txtNombre.Text)) return;
-
-        if (esNuevo)
+        if (existing == null)
         {
             CubicacionScData.Add(new CuadroCargaSCRow
             {
-                Nombre = txtNombre.Text.Trim().ToUpperInvariant(),
-                CircuitosProyectados = (int)nudProy.Value
+                Nombre = dlg.NombreTablero,
+                CircuitosProyectados = dlg.CircuitosProyectados
             });
             cubicacionScSelectedIndex = CubicacionScData.Count - 1;
         }
         else
         {
-            existing!.Nombre = txtNombre.Text.Trim().ToUpperInvariant();
-            existing.CircuitosProyectados = (int)nudProy.Value;
+            existing.Nombre = dlg.NombreTablero;
+            existing.CircuitosProyectados = dlg.CircuitosProyectados;
         }
 
         MarkProjectDirty("cubicacion");
@@ -2079,153 +1633,17 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         var cuadro = CurrentCuadroSC;
         if (cuadro == null) { ShowToast("Cree primero un tablero", "Use + Tablero para crear el cuadro de carga.", ToastKind.Warning); return; }
 
-        using var dialog = new Form
-        {
-            Text = $"Agregar circuitos en lote — {cuadro.Nombre}",
-            FormBorderStyle = FormBorderStyle.FixedDialog,
-            StartPosition = FormStartPosition.CenterParent,
-            MinimizeBox = false,
-            MaximizeBox = false,
-            ClientSize = new Size(960, 430),
-            Font = AppTheme.Fonts.Body(),
-            BackColor = AppTheme.Panel
-        };
+        using var dlg = new CubicacionSCBatchDialog(cuadro, ScConfig);
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
 
-        var header = new Label
-        {
-            Dock = DockStyle.Top,
-            Height = 58,
-            Text = "Defina grupos por tipo y sistema, y cree todos los circuitos de una vez con numeración automática.\nLuego solo completará distancias, largos y artefactos de cada circuito en la grilla.",
-            Font = AppTheme.Fonts.Caption(),
-            ForeColor = AppTheme.Muted,
-            BackColor = ScGrayBg,
-            Padding = AppTheme.Pad(16, 0, 16, 0),
-            TextAlign = ContentAlignment.MiddleLeft
-        };
-        dialog.Controls.Add(header);
+        foreach (var c in dlg.CreatedCircuits)
+            cuadro.Circuitos.Add(c);
 
-        var grid = MakeGrid();
-        grid.ReadOnly = false;
-        grid.AllowUserToAddRows = false;
-        grid.Dock = DockStyle.None;
-        grid.SetBounds(16, 72, 928, 226);
-        grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
-        grid.EditMode = DataGridViewEditMode.EditOnEnter;
-        grid.DataError += (_, e) => e.ThrowException = false;
-        DataGridViewComboBoxColumn BatchCombo(string name, string hdr, int width, IList<string> items) => new()
-        {
-            Name = name,
-            HeaderText = hdr,
-            Width = width,
-            FlatStyle = FlatStyle.Flat,
-            DisplayStyle = DataGridViewComboBoxDisplayStyle.Nothing,
-            DataSource = items
-        };
-        var sistemasBatch = ScConfig.Sistemas.Select(s => s.Nombre).ToList();
-        string sistemaDefault = sistemasBatch.FirstOrDefault() ?? "";
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Cant", HeaderText = "Cantidad", Width = 70, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleRight } });
-        grid.Columns.Add(BatchCombo("Tipo", "Tipo de circuito", 130, new List<string> { "Alumbrado", "Enchufe", "Clima", "Disponible" }));
-        grid.Columns.Add(BatchCombo("Sistema", "Sistema", 116, sistemasBatch));
-        grid.Columns.Add(BatchCombo("Tub", "Tubería", 96, ScConfig.TiposTuberia.ToList()));
-        grid.Columns.Add(BatchCombo("TubSec", "Sección tubería", 110, ScConfig.DiametrosTuberia.ToList()));
-        grid.Columns.Add(BatchCombo("Cond", "Conductor distribución", 150, ScConfig.TiposConductor.ToList()));
-        grid.Columns.Add(BatchCombo("Sec", "Sección distrib.", 110, ScConfig.SeccionesConductor.ToList()));
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Rango", HeaderText = "Numeración", Width = 96, ReadOnly = true, DefaultCellStyle = { BackColor = ScCalcBg, ForeColor = ScFaint } });
-        grid.Rows.Add("15", "Alumbrado", sistemaDefault, "PVCLH", "20mm", "H07V-U", "1.5mm2", "");
-        grid.Rows.Add("15", "Enchufe", sistemaDefault, "PVCLH", "20mm", "H07V-U", "2.5mm2", "");
-        grid.Rows.Add("10", "Disponible", sistemaDefault, "PVCLH", "20mm", "H07V-U", "1.5mm2", "");
-        dialog.Controls.Add(grid);
-
-        var lblTotal = new Label
-        {
-            Left = 16, Top = 312, Width = 928, Height = 34,
-            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-            ForeColor = AppTheme.Muted,
-            BackColor = ScTealBg,
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = AppTheme.Pad(12, 0, 0, 0)
-        };
-        dialog.Controls.Add(lblTotal);
-
-        void UpdateTotal()
-        {
-            int total = 0;
-            int numero = cuadro.Circuitos.Count == 0 ? 1 : cuadro.Circuitos.Max(c => c.Numero) + 1;
-            int siguiente = numero;
-            foreach (DataGridViewRow r in grid.Rows)
-            {
-                int cant = ScParseInt(Convert.ToString(r.Cells["Cant"].Value) ?? "", 0);
-                r.Cells["Rango"].Value = cant > 0 ? $"{siguiente} – {siguiente + cant - 1}" : "—";
-                siguiente += cant;
-                total += cant;
-            }
-            int yaCreados = cuadro.Circuitos.Count;
-            bool excede = (total + yaCreados) > cuadro.CircuitosProyectados;
-            lblTotal.Text = excede
-                ? $"⚠  Total a crear: {total}  ·  existentes: {yaCreados}  ·  EXCEDE los {cuadro.CircuitosProyectados} espacios proyectados del tablero"
-                : $"✓  Total a crear: {total}  ·  existentes: {yaCreados}  ·  proyectados: {cuadro.CircuitosProyectados}";
-            lblTotal.BackColor = excede ? AppTheme.ErrorSoft : ScTealBg;
-            lblTotal.ForeColor = excede ? AppTheme.ErrorFg : ScTealFg;
-        }
-        grid.CellValueChanged += (_, _) => UpdateTotal();
-        UpdateTotal();
-
-        var btnGrupo = ActionButton("+ Agregar grupo", AppTheme.Panel, AppTheme.Navy, 136);
-        btnGrupo.SetBounds(16, 372, 136, 38);
-        btnGrupo.Click += (_, _) => { grid.Rows.Add("1", "Alumbrado", sistemaDefault, "PVCLH", "20mm", "H07V-U", "1.5mm2", ""); UpdateTotal(); };
-        dialog.Controls.Add(btnGrupo);
-
-        var btnQuitarGrupo = ActionButton("Quitar grupo", AppTheme.Panel, AppTheme.Muted, 116);
-        btnQuitarGrupo.SetBounds(160, 372, 116, 38);
-        btnQuitarGrupo.Click += (_, _) => { if (grid.CurrentRow != null && grid.Rows.Count > 1) { grid.Rows.Remove(grid.CurrentRow); UpdateTotal(); } };
-        dialog.Controls.Add(btnQuitarGrupo);
-
-        var btnCancelar = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Muted, 100);
-        btnCancelar.SetBounds(688, 372, 100, 38);
-        btnCancelar.DialogResult = DialogResult.Cancel;
-        dialog.Controls.Add(btnCancelar);
-        dialog.CancelButton = btnCancelar;
-
-        var btnCrear = ActionButton("Crear circuitos", AppTheme.Green, AppTheme.OnPrimary, 148);
-        btnCrear.SetBounds(796, 372, 148, 38);
-        btnCrear.DialogResult = DialogResult.OK;
-        dialog.Controls.Add(btnCrear);
-        dialog.AcceptButton = btnCrear;
-
-        if (dialog.ShowDialog(this) != DialogResult.OK) return;
-
-        int numeroBase = cuadro.Circuitos.Count == 0 ? 1 : cuadro.Circuitos.Max(c => c.Numero) + 1;
-        int creados = 0;
-        foreach (DataGridViewRow r in grid.Rows)
-        {
-            int cant = ScParseInt(Convert.ToString(r.Cells["Cant"].Value) ?? "", 0);
-            string tipo = Convert.ToString(r.Cells["Tipo"].Value) ?? "Alumbrado";
-            string sistema = Convert.ToString(r.Cells["Sistema"].Value) ?? sistemaDefault;
-            bool disponible = string.Equals(tipo, "Disponible", StringComparison.OrdinalIgnoreCase);
-            for (int i = 0; i < cant; i++)
-            {
-                var nuevo = new CircuitoSCRow
-                {
-                    Numero = numeroBase++,
-                    Tipo = disponible ? "" : tipo,
-                    Estado = disponible ? "Disponible" : "Activo",
-                    TipoTuberia = Convert.ToString(r.Cells["Tub"].Value) ?? "PVCLH",
-                    SeccionTuberia = Convert.ToString(r.Cells["TubSec"].Value) ?? "20mm",
-                    ConductorDistribucion = Convert.ToString(r.Cells["Cond"].Value) ?? "H07V-U",
-                    SeccionDistribucion = Convert.ToString(r.Cells["Sec"].Value) ?? "1.5mm2",
-                    Cajas100x65 = disponible ? 0 : 1
-                };
-                ApplySistemaToCircuito(nuevo, sistema);
-                cuadro.Circuitos.Add(nuevo);
-                creados++;
-            }
-        }
-
-        if (creados > 0)
+        if (dlg.CreatedCircuits.Count > 0)
         {
             MarkProjectDirty("cubicacion");
             ReloadCircuitosSCGrid();
-            ShowToast("Circuitos creados", $"{creados} circuitos agregados a {cuadro.Nombre}. Solo falta completar distancias, largos y artefactos.", ToastKind.Success);
+            ShowToast("Circuitos creados", $"{dlg.CreatedCircuits.Count} circuitos agregados a {cuadro.Nombre}. Solo falta completar distancias, largos y artefactos.", ToastKind.Success);
         }
     }
 
