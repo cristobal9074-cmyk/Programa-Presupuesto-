@@ -69,13 +69,14 @@ public sealed class ApuRow
     public string Proveedor { get; set; } = "";
     public string Estado { get; set; } = EstadoRecurso.OK;
     public string NotaRevision { get; set; } = "";
+    public ApuCondicionesLaboralesRow CondicionesLaborales { get; set; } = new();
     public List<ApuRecursoRow> Recursos { get; set; } = new();
 
     public decimal CostoMaterialUf => Recursos.Where(r => r.Tipo == ApuTipoRecurso.MAT).Sum(r => r.CostoUnitUf);
-    public decimal CostoMoUf => Recursos.Where(r => r.Tipo == ApuTipoRecurso.MO).Sum(r => r.CostoUnitUf);
+    public decimal CostoMoUf => Recursos.Where(r => r.Tipo == ApuTipoRecurso.MO).Sum(r => ApuLaborEngine.CostoUnitLabor(r, CondicionesLaborales));
     public decimal CostoEquipoUf => Recursos.Where(r => r.Tipo == ApuTipoRecurso.EQ).Sum(r => r.CostoUnitUf);
-    public decimal CostoScUf => Recursos.Where(r => r.Tipo == ApuTipoRecurso.SC).Sum(r => r.CostoUnitUf);
-    public decimal CostoHhUf => Recursos.Where(r => r.Tipo == ApuTipoRecurso.HH).Sum(r => r.CostoUnitUf);
+    public decimal CostoScUf => Recursos.Where(r => r.Tipo == ApuTipoRecurso.SC).Sum(r => ApuLaborEngine.CostoUnitLabor(r, CondicionesLaborales));
+    public decimal CostoHhUf => Recursos.Where(r => r.Tipo == ApuTipoRecurso.HH).Sum(r => ApuLaborEngine.CostoUnitLabor(r, CondicionesLaborales));
     public decimal CostoHerramientasRecursoUf => Recursos.Where(r => r.Tipo == ApuTipoRecurso.HERR).Sum(r => r.CostoUnitUf);
     public decimal CostoTransporteRecursoUf => Recursos.Where(r => r.Tipo == ApuTipoRecurso.TR).Sum(r => r.CostoUnitUf);
     public decimal CostoDirectoBaseUf => CostoMaterialUf + CostoMoUf + CostoEquipoUf + CostoScUf + CostoHhUf + CostoHerramientasRecursoUf + CostoTransporteRecursoUf;

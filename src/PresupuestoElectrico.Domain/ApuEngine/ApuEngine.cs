@@ -21,7 +21,8 @@ public sealed class ApuEngine
             CantidadPartida = item.Cantidad <= 0m ? 1m : item.Cantidad,
             FechaPrecio = DateTime.Today,
             FuentePrecio = "APU creado desde itemizado",
-            Estado = "Falta precio"
+            Estado = "Falta precio",
+            CondicionesLaborales = new ApuCondicionesLaboralesRow()
         };
     }
 

@@ -216,6 +216,8 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
 
         var apu = GetApuByItemId(itemId, createIfMissing: true)!;
         apu.ItemId = item.Id;
+        apu.CondicionesLaborales ??= new ApuCondicionesLaboralesRow();
+        ApuLaborEngine.SyncCalendarioFromProject(apu.CondicionesLaborales, Project.LaborDaySettings);
         if (string.IsNullOrWhiteSpace(apu.Descripcion)) apu.Descripcion = item.Descripcion;
         if (string.IsNullOrWhiteSpace(apu.Unidad)) apu.Unidad = item.Unidad;
         if (apu.CantidadPartida <= 0m) apu.CantidadPartida = item.Cantidad <= 0m ? 1m : item.Cantidad;
@@ -296,6 +298,8 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
         tabs.TabPages.Add(CreateApuTab("Materiales", gridMat));
         tabs.TabPages.Add(CreateApuTab("Mano de obra", gridMo));
         tabs.TabPages.Add(CreateApuTab("Otros costos", gridOtros));
+        var (laborHost, laborBindings) = BuildApuLaborTab(apu);
+        tabs.TabPages.Add(CreateApuTab("Condiciones MO", laborHost));
         root.Controls.Add(tabs, 0, 1);
 
         LoadApuResourceRows(gridMat, apu.Recursos.Where(x => x.Tipo == ApuTipoRecurso.MAT));
@@ -328,6 +332,8 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
             apu.Recursos.AddRange(ReadApuResourceGrid(gridMat, ApuTipoRecurso.MAT));
             apu.Recursos.AddRange(ReadApuMoGrid(gridMo, apu.ValorHHUf));
             apu.Recursos.AddRange(ReadApuResourceGrid(gridOtros, null));
+            ReadLaborBindings(laborBindings, apu);
+            ApuLaborEngine.EnsureRendimientoEstimado(apu);
             apu.Estado = GetApuProfessionalStatus(apu);
             if (cboEstado.Items.Contains(apu.Estado)) cboEstado.SelectedItem = apu.Estado;
 
@@ -363,7 +369,7 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
             ShowApuEditorForItem(hostPanel, item.Id, refreshPartidas, forceRefresh: true);
         };
 
-        Action livePreview = () => RenderApuSummary(summaryHost, BuildTemporaryApu(apu, txtCantidad, txtRendimiento, txtCuadrilla, txtHh, txtValorHh, txtMerma, txtHerr, txtTransporte, txtImp, txtFuente, txtProveedor, txtFecha, cboEstado, gridMat, gridMo, gridOtros));
+        Action livePreview = () => RenderApuSummary(summaryHost, BuildTemporaryApu(apu, txtCantidad, txtRendimiento, txtCuadrilla, txtHh, txtValorHh, txtMerma, txtHerr, txtTransporte, txtImp, txtFuente, txtProveedor, txtFecha, cboEstado, gridMat, gridMo, gridOtros, laborBindings));
         gridMat.CellEndEdit += (_, _) => livePreview();
         gridMo.CellEndEdit += (_, _) => livePreview();
         gridOtros.CellEndEdit += (_, _) => livePreview();
@@ -590,12 +596,15 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
         table.Controls.Add(box, col, row);
     }
 
-    private TabPage CreateApuTab(string title, DataGridView grid)
+    private TabPage CreateApuTab(string title, Control content)
     {
         var tab = new TabPage(title) { BackColor = AppTheme.Panel, Padding = AppTheme.Pad(AppTheme.SpaceSM) };
-        tab.Controls.Add(grid);
+        content.Dock = DockStyle.Fill;
+        tab.Controls.Add(content);
         return tab;
     }
+
+    private TabPage CreateApuTab(string title, DataGridView grid) => CreateApuTab(title, (Control)grid);
 
     private DataGridView CreateApuResourceGrid(bool includeTipo)
     {
@@ -828,6 +837,9 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
         grid.Controls.Add(ApuSummaryBox("Total partida", totalVenta), 3, 2);
         grid.Controls.Add(ApuSummaryBox("Fuente", apu.FuentePrecio, false), 0, 3);
         grid.Controls.Add(ApuSummaryBox("Estado", GetApuProfessionalStatus(apu), false), 1, 3);
+        grid.Controls.Add(ApuSummaryBox("Factor MO", ApuLaborEngine.FactorCompuesto(apu.CondicionesLaborales), money: false), 2, 3);
+        var desv = ApuLaborEngine.DesviacionRendimientoPct(apu.CondicionesLaborales);
+        grid.Controls.Add(ApuSummaryBox("Desv. rend.", desv.HasValue ? $"{desv.Value:0.#}%" : "—", money: false), 3, 3);
 
         hostPanel.Controls.Add(card);
         hostPanel.ResumeLayout(true);
@@ -857,7 +869,7 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
 
     // ── Calculation ─────────────────────────────────────────────────────────
 
-    private ApuRow BuildTemporaryApu(ApuRow baseApu, TextBox txtCantidad, TextBox txtRendimiento, TextBox txtCuadrilla, TextBox txtHh, TextBox txtValorHh, TextBox txtMerma, TextBox txtHerr, TextBox txtTransporte, TextBox txtImp, TextBox txtFuente, TextBox txtProveedor, TextBox txtFecha, ComboBox cboEstado, DataGridView gridMat, DataGridView gridMo, DataGridView gridOtros)
+    private ApuRow BuildTemporaryApu(ApuRow baseApu, TextBox txtCantidad, TextBox txtRendimiento, TextBox txtCuadrilla, TextBox txtHh, TextBox txtValorHh, TextBox txtMerma, TextBox txtHerr, TextBox txtTransporte, TextBox txtImp, TextBox txtFuente, TextBox txtProveedor, TextBox txtFecha, ComboBox cboEstado, DataGridView gridMat, DataGridView gridMo, DataGridView gridOtros, ApuLaborBindings? laborBindings)
     {
         var tmp = new ApuRow
         {
@@ -876,11 +888,13 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
             FuentePrecio = txtFuente.Text,
             Proveedor = txtProveedor.Text,
             FechaPrecio = DateTime.TryParse(txtFecha.Text, out DateTime dt) ? dt : DateTime.Today,
-            Estado = Convert.ToString(cboEstado.SelectedItem) ?? "OK"
+            Estado = Convert.ToString(cboEstado.SelectedItem) ?? "OK",
+            CondicionesLaborales = baseApu.CondicionesLaborales ?? new ApuCondicionesLaboralesRow()
         };
         tmp.Recursos.AddRange(ReadApuResourceGrid(gridMat, ApuTipoRecurso.MAT));
         tmp.Recursos.AddRange(ReadApuMoGrid(gridMo, tmp.ValorHHUf));
         tmp.Recursos.AddRange(ReadApuResourceGrid(gridOtros, null));
+        if (laborBindings != null) ReadLaborBindings(laborBindings, tmp);
         return tmp;
     }
 
@@ -898,6 +912,7 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
     {
         if (apu == null || apu.Recursos == null || apu.Recursos.Count == 0) return "Falta precio";
         if (apu.Recursos.Any(r => r.PrecioBaseUf <= 0m || string.Equals(r.Estado, "Falta precio", StringComparison.OrdinalIgnoreCase))) return "Falta precio";
+        if (ApuLaborEngine.RequiereRevisionRendimiento(apu.CondicionesLaborales)) return "Revisar rendimiento";
         if (apu.Recursos.Any(r => r.Rendimiento <= 0m || string.Equals(r.Estado, "Revisar rendimiento", StringComparison.OrdinalIgnoreCase))) return "Revisar rendimiento";
         return "OK";
     }
