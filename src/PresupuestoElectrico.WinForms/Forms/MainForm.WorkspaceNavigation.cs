@@ -108,6 +108,23 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         => ShowToast(title, message, kind, durationMs);
     void IItemizadoPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
     void IItemizadoPageHost.Navigate(NavigationPage page) => Navigate(page);
+    bool IItemizadoPageHost.Confirm(string title, string message, bool warning)
+        => MessageBox.Show(
+            this,
+            message,
+            title,
+            MessageBoxButtons.YesNo,
+            warning ? MessageBoxIcon.Warning : MessageBoxIcon.Question) == DialogResult.Yes;
+
+    string? IItemizadoPageHost.PickItemizadoExcelFile()
+    {
+        using var dlg = new OpenFileDialog
+        {
+            Filter = "Archivos Excel (*.xlsx;*.xlsm)|*.xlsx;*.xlsm|Todos los archivos (*.*)|*.*",
+            Title = "Importar itemizado desde Excel"
+        };
+        return dlg.ShowDialog(this) == DialogResult.OK ? dlg.FileName : null;
+    }
 
     Form IPreciosPageHost.OwnerForm => this;
     void IPreciosPageHost.PushUndoPoint(string description) => PushUndoPoint(description);

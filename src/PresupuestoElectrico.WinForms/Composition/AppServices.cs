@@ -18,6 +18,9 @@ public sealed class AppServices
     public IValidationService Validation { get; }
     public ICubicacionService Cubicacion { get; }
     public IItemizadoService Itemizado { get; }
+    public IItemizadoSpreadsheetReader ItemizadoSpreadsheet { get; }
+    public ImportarItemizadoUseCase ImportItemizado { get; }
+    public PegarItemizadoUseCase PasteItemizado { get; }
     public IProjectRepository ProjectRepository { get; }
     public IPartidaCompletionService PartidaCompletion { get; }
     public IFinalReviewService FinalReview { get; }
@@ -103,6 +106,9 @@ public sealed class AppServices
         IValidationService validation,
         ICubicacionService cubicacion,
         IItemizadoService itemizado,
+        IItemizadoSpreadsheetReader itemizadoSpreadsheet,
+        ImportarItemizadoUseCase importItemizado,
+        PegarItemizadoUseCase pasteItemizado,
         IProjectRepository projectRepository,
         IPartidaCompletionService partidaCompletion,
         IFinalReviewService finalReview,
@@ -128,6 +134,9 @@ public sealed class AppServices
         Validation = validation;
         Cubicacion = cubicacion;
         Itemizado = itemizado;
+        ItemizadoSpreadsheet = itemizadoSpreadsheet;
+        ImportItemizado = importItemizado;
+        PasteItemizado = pasteItemizado;
         ProjectRepository = projectRepository;
         PartidaCompletion = partidaCompletion;
         FinalReview = finalReview;
@@ -156,6 +165,9 @@ public sealed class AppServices
         var validation = new ValidationService();
         var cubicacion = new CubicacionService();
         var itemizado = new ItemizadoService();
+        var itemizadoSpreadsheet = new ItemizadoSpreadsheetReader();
+        var importItemizado = new ImportarItemizadoUseCase();
+        var pasteItemizado = new PegarItemizadoUseCase();
         var projectRepository = new ProjectRepository();
         var partidaCompletion = new PartidaCompletionService();
         var finalReview = new FinalReviewService();
@@ -185,6 +197,9 @@ public sealed class AppServices
             validation,
             cubicacion,
             itemizado,
+            itemizadoSpreadsheet,
+            importItemizado,
+            pasteItemizado,
             projectRepository,
             partidaCompletion,
             finalReview,

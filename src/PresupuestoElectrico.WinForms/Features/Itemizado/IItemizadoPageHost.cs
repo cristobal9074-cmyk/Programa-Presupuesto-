@@ -12,4 +12,6 @@ public interface IItemizadoPageHost
     void ShowToast(string title, string message, ToastKind kind, int durationMs = 4200);
     void ReportError(Exception ex, string context);
     void Navigate(NavigationPage page);
+    bool Confirm(string title, string message, bool warning = false);
+    string? PickItemizadoExcelFile();
 }

@@ -56,6 +56,9 @@ public interface IItemizadoService
     ItemizadoMutationResult MoveTo(List<ItemizadoRow> itemizado, int fromIndex, int toIndex);
     ItemizadoMutationResult DeleteAt(List<ItemizadoRow> itemizado, List<CubicacionRow> cubicacion, Dictionary<string, string[]> qtyHeadersByItem, int selectedIndex);
     void Clear(List<ItemizadoRow> itemizado, List<CubicacionRow> cubicacion, Dictionary<string, string[]> qtyHeadersByItem);
+    void ReplaceAll(List<ItemizadoRow> itemizado, List<CubicacionRow> cubicacion, Dictionary<string, string[]> qtyHeadersByItem, IEnumerable<ItemizadoRow> newRows);
+    void SyncEditableRows(List<ItemizadoRow> itemizado, IReadOnlyList<ItemizadoEditableCell> cells);
+    void ApplyAssistedPartidaDetails(List<ItemizadoRow> itemizado, int rowIndex, string code, string description, string unit);
     string ParentOf(string id);
     string NextChildId(IEnumerable<ItemizadoRow> itemizado, string parent);
 }

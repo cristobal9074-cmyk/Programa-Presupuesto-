@@ -15,7 +15,7 @@ public sealed partial class ItemizadoWorkspacePage
             string text = Clipboard.GetText();
             if (string.IsNullOrWhiteSpace(text)) return;
 
-            var result = _pegarItemizadoUseCase.Execute(text);
+            var (result, plan) = _presenter.TryBuildPastePlan(text);
             if (result.Rows.Count == 0)
             {
                 ShowToast("Pegar itemizado", "No se encontraron partidas en el portapapeles.", ToastKind.Warning);
@@ -23,34 +23,22 @@ public sealed partial class ItemizadoWorkspacePage
             }
 
             if (!ShowItemizadoClipboardPreview(result)) return;
+            if (plan == null) return;
 
-            if (Itemizado.Count > 0)
-            {
-                var resp = MessageBox.Show(
-                    $"Esto reemplazará el itemizado actual ({Itemizado.Count} partidas) y borrará la cubicación asociada.\n\n¿Continuar?",
-                    "Pegar itemizado",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-                if (resp != DialogResult.Yes) return;
-            }
+            if (plan.RequiresReplaceConfirmation &&
+                !_deps.Host.Confirm(
+                    plan.ActionLabel,
+                    _presenter.BuildReplaceConfirmationMessage(plan.CurrentRowCount, plan.ActionLabel)))
+                return;
 
             PushUndoPoint("Pegar itemizado desde portapapeles");
-            Itemizado.Clear();
-            Cubicacion.Clear();
-            qtyHeadersByItem.Clear();
-            Itemizado.AddRange(result.Rows);
+            _presenter.CommitReplace(plan.Rows);
             MarkProjectDirty("itemizado", "cubicacion", "qty_headers");
             LoadItemizadoGrid();
 
-            int partidas = result.Rows.Count(r => !r.EsTitulo);
-            int titulos = result.Rows.Count(r => r.EsTitulo);
-            string detail = titulos > 0
-                ? $"{partidas} partidas · {titulos} títulos"
-                : $"{partidas} partidas";
+            string detail = _presenter.BuildImportStatusMessage(plan.Partidas, plan.Titulos);
             _deps.Host.SetStatus($"Itemizado pegado: {detail}.");
             ShowToast("Itemizado pegado", detail, ToastKind.Success);
-
-            Navigate("Cubicacion");
         }
         catch (Exception ex)
         {
@@ -256,7 +244,7 @@ public sealed partial class ItemizadoWorkspacePage
                     return;
                 }
 
-                if (Itemizado.Count == 0)
+                if (_presenter.CountRows() == 0)
                 {
                     PasteItemizadoFromClipboard();
                     e.Handled = true;

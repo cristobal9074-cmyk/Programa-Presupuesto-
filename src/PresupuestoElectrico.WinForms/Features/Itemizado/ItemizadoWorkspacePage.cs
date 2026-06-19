@@ -6,10 +6,10 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
+public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemizadoView
 {
     private readonly ItemizadoPageDeps _deps;
-    private readonly CubicacionPresenter cubicacionPresenter;
+    private readonly ItemizadoPresenter _presenter;
     private DataGridView gridItemizado = new();
     private DataGridView gridItemizadoCubicacionPreview = new();
     private Label lblItemizadoCubicacionPreviewTitle = new();
@@ -17,15 +17,17 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
     private int itemizadoDragRowIndex = -1;
     private int itemizadoDropTargetIndex = -1;
     private System.Windows.Forms.Timer? itemizadoDragScrollTimer;
-    private readonly PegarItemizadoUseCase _pegarItemizadoUseCase = new();
-    private readonly ImportarItemizadoUseCase _importarItemizadoUseCase = new();
 
     public override NavigationPage Page => NavigationPage.Itemizado;
 
     public ItemizadoWorkspacePage(ItemizadoPageDeps deps)
     {
         _deps = deps ?? throw new ArgumentNullException(nameof(deps));
-        cubicacionPresenter = new CubicacionPresenter(deps.Services, deps.Session);
+        _presenter = new ItemizadoPresenter(
+            deps.Services,
+            deps.Session,
+            deps.Services.ImportItemizado,
+            deps.Services.PasteItemizado);
         Dock = DockStyle.Fill;
         BackColor = AppTheme.Bg;
         BuildUi();
@@ -39,9 +41,32 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
 
     private AppServices services => _deps.Services;
     private BudgetProjectSession projectSession => _deps.Session;
-    private List<ItemizadoRow> Itemizado => _deps.Session.Itemizado;
-    private List<CubicacionRow> Cubicacion => _deps.Session.Cubicacion;
-    private Dictionary<string, string[]> qtyHeadersByItem => _deps.Session.QtyHeadersByItem;
+
+    public IReadOnlyList<ItemizadoEditableCell> ReadEditableRows()
+    {
+        if (!IsItemizadoGridReady() || gridItemizado.Columns.Count == 0)
+            return Array.Empty<ItemizadoEditableCell>();
+
+        var cells = new List<ItemizadoEditableCell>();
+        for (int r = 0; r < gridItemizado.Rows.Count; r++)
+        {
+            if (gridItemizado.Rows[r].IsNewRow) continue;
+
+            string id = Convert.ToString(gridItemizado.Rows[r].Cells["Id"].Value) ?? "";
+            string itemCode = Convert.ToString(gridItemizado.Rows[r].Cells["Item"].Value) ?? "";
+            string desc = Convert.ToString(gridItemizado.Rows[r].Cells["Descripcion"].Value) ?? "";
+            string unidad = Convert.ToString(gridItemizado.Rows[r].Cells["Unidad"].Value) ?? "GL";
+            decimal cant = r < _presenter.CountRows()
+                ? (_presenter.GetRowAt(r)?.Cantidad ?? 1m)
+                : 1m;
+
+            cells.Add(new ItemizadoEditableCell(id, itemCode, desc, unidad, cant));
+        }
+
+        return cells;
+    }
+
+    public int SelectedRowIndex => SelectedRow(gridItemizado);
 
     private void PushUndoPoint(string reason, bool captureUiState = true)
     {
@@ -63,10 +88,55 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
         _deps.Host.ReportError(ex, context);
     }
 
-    private void Navigate(string pageKey)
+    private void Navigate(NavigationPage page) => _deps.Host.Navigate(page);
+
+    private void ImportItemizadoFromExcel()
     {
-        if (Enum.TryParse<NavigationPage>(pageKey, out var page))
-            _deps.Host.Navigate(page);
+        try
+        {
+            string? file = _deps.Host.PickItemizadoExcelFile();
+            if (string.IsNullOrWhiteSpace(file)) return;
+
+            (ItemizadoImportPlan? plan, string? error) importResult;
+            try
+            {
+                importResult = _presenter.TryBuildImportPlan(file);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.IO.IOException)
+            {
+                ShowToast("Importar itemizado", ex.Message, ToastKind.Warning, 7000);
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(importResult.error))
+            {
+                ShowToast("Importar itemizado", importResult.error, ToastKind.Warning, 7000);
+                return;
+            }
+
+            var plan = importResult.plan;
+            if (plan == null) return;
+
+            if (plan.RequiresReplaceConfirmation &&
+                !_deps.Host.Confirm(
+                    plan.ActionLabel,
+                    _presenter.BuildReplaceConfirmationMessage(plan.CurrentRowCount, plan.ActionLabel)))
+                return;
+
+            PushUndoPoint("Importar itemizado desde Excel");
+            _presenter.CommitReplace(plan.Rows);
+            MarkProjectDirty("itemizado", "cubicacion", "qty_headers");
+            LoadItemizadoGrid();
+            ApplyPendingSelection();
+
+            string detail = _presenter.BuildImportStatusMessage(plan.Partidas, plan.Titulos);
+            _deps.Host.SetStatus($"Itemizado importado: {detail}.");
+            ShowToast("Itemizado importado", detail, ToastKind.Success);
+        }
+        catch (Exception ex)
+        {
+            ReportHandledException(ex, "Importar itemizado desde Excel", showUser: true);
+        }
     }
 
     private void BuildUi()
@@ -207,79 +277,6 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
         }
     }
 
-    private void ImportItemizadoFromExcel()
-    {
-        try
-        {
-            using var dlg = new OpenFileDialog
-            {
-                Filter = "Archivos Excel (*.xlsx;*.xlsm)|*.xlsx;*.xlsm|Todos los archivos (*.*)|*.*",
-                Title = "Importar itemizado desde Excel"
-            };
-            if (dlg.ShowDialog(_deps.Host.OwnerForm) != DialogResult.OK) return;
-
-            var table = ReadFirstXlsxSheet(dlg.FileName);
-            var result = _importarItemizadoUseCase.Execute(table);
-            if (!string.IsNullOrWhiteSpace(result.Error))
-            {
-                ShowToast("Importar itemizado", result.Error, ToastKind.Warning, 7000);
-                return;
-            }
-
-            if (Itemizado.Count > 0)
-            {
-                var resp = MessageBox.Show(
-                    $"Esto reemplazara el itemizado actual ({Itemizado.Count:N0} filas) y borrara la cubicacion asociada.\n\n¿Continuar?",
-                    "Importar itemizado",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-                if (resp != DialogResult.Yes) return;
-            }
-
-            PushUndoPoint("Importar itemizado desde Excel");
-            Itemizado.Clear();
-            Cubicacion.Clear();
-            qtyHeadersByItem.Clear();
-            Itemizado.AddRange(result.Rows);
-            MarkProjectDirty("itemizado", "cubicacion", "qty_headers");
-            LoadItemizadoGrid();
-            ApplyPendingSelection();
-
-            int partidas = result.Rows.Count(r => !r.EsTitulo);
-            int titulos = result.Rows.Count(r => r.EsTitulo);
-            string detail = titulos > 0
-                ? $"{partidas:N0} partidas · {titulos:N0} titulos"
-                : $"{partidas:N0} partidas";
-            _deps.Host.SetStatus($"Itemizado importado: {detail}.");
-            ShowToast("Itemizado importado", detail, ToastKind.Success);
-        }
-        catch (Exception ex)
-        {
-            ReportHandledException(ex, "Importar itemizado desde Excel", showUser: true);
-        }
-    }
-
-    private static List<List<string>> ReadFirstXlsxSheet(string fileName)
-    {
-        using var workbook = new ClosedXML.Excel.XLWorkbook(fileName);
-        var worksheet = workbook.Worksheets.FirstOrDefault()
-            ?? throw new InvalidOperationException("No se encontro ninguna hoja en el Excel.");
-        var range = worksheet.RangeUsed();
-        if (range == null)
-            return new List<List<string>>();
-
-        var rows = new List<List<string>>();
-        foreach (var rangeRow in range.RowsUsed())
-        {
-            var values = new List<string>();
-            foreach (var cell in rangeRow.Cells(1, range.ColumnCount()))
-                values.Add(cell.GetFormattedString().Trim());
-            rows.Add(values);
-        }
-
-        return rows;
-    }
-
     private void LoadItemizadoGrid()
     {
         if (!IsItemizadoGridReady()) return;
@@ -310,9 +307,10 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
         ProfessionalUiStyles.ApplyTableGrid(gridItemizado);
         ApplyFixedItemizadoGridLayout();
 
-        var completion = cubicacionPresenter.GetCompletion(Itemizado, Cubicacion);
+        var gridState = _presenter.BuildGridState();
+        var completion = gridState.Completion;
 
-        foreach (var x in Itemizado)
+        foreach (var x in gridState.Rows)
         {
             var state = completion.GetState(x.Id);
             var detail = completion.GetDetail(x.Id);
@@ -383,36 +381,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
     {
         if (!IsItemizadoGridReady() || gridItemizado.Columns.Count == 0) return;
 
-        for (int r = 0; r < gridItemizado.Rows.Count; r++)
-        {
-            if (gridItemizado.Rows[r].IsNewRow) continue;
-
-            string id = Convert.ToString(gridItemizado.Rows[r].Cells["Id"].Value) ?? "";
-            string itemCode = Convert.ToString(gridItemizado.Rows[r].Cells["Item"].Value) ?? "";
-            string desc = Convert.ToString(gridItemizado.Rows[r].Cells["Descripcion"].Value) ?? "";
-            string unidad = Convert.ToString(gridItemizado.Rows[r].Cells["Unidad"].Value) ?? "GL";
-            decimal cant = r < Itemizado.Count ? Itemizado[r].Cantidad : 1m;
-
-            if (string.IsNullOrWhiteSpace(desc) && string.IsNullOrWhiteSpace(itemCode))
-                continue;
-
-            if (r >= Itemizado.Count)
-            {
-                bool esTitulo = !string.IsNullOrWhiteSpace(itemCode) && !itemCode.Contains(".");
-                string safeId = string.IsNullOrWhiteSpace(id)
-                    ? (esTitulo ? itemCode.Replace(",", ".") : $"0.0.{r + 1:00000}")
-                    : id;
-
-                Itemizado.Add(new ItemizadoRow { Id = safeId, EsTitulo = esTitulo });
-            }
-
-            Itemizado[r].Id = string.IsNullOrWhiteSpace(id) ? Itemizado[r].Id : id;
-            Itemizado[r].Item = itemCode.Trim();
-            Itemizado[r].Descripcion = desc.Trim();
-            Itemizado[r].Unidad = string.IsNullOrWhiteSpace(unidad) ? "GL" : unidad.Trim();
-            Itemizado[r].Cantidad = cant;
-        }
-
+        _presenter.SyncFromView(ReadEditableRows());
         MarkProjectDirty("itemizado");
     }
 
@@ -439,15 +408,18 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
             string id = Convert.ToString(gridItemizado.Rows[rowIndex].Cells["Id"].Value) ?? "";
             if (string.IsNullOrWhiteSpace(id)) return;
 
-            var item = Itemizado.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
-            if (item == null || item.EsTitulo)
+            string? validation = _presenter.ValidateCubicacionNavigation(id);
+            if (validation != null)
             {
-                ShowToast("Itemizado", "Selecciona una partida, no un título, para cubicar.", ToastKind.Warning);
+                ShowToast("Itemizado", validation, ToastKind.Warning);
                 return;
             }
 
-            Navigate("Cubicacion");
-            ShowToast("Partida abierta", $"Cubicación del ítem {item.Item}: {ShortLabel(item.Descripcion, 56)}", ToastKind.Success, 2600);
+            var navigation = _presenter.TryBuildCubicacionNavigation(id);
+            if (navigation == null) return;
+
+            Navigate(NavigationPage.Cubicacion);
+            ShowToast("Partida abierta", $"Cubicación del ítem {navigation.ItemCode}: {ShortLabel(navigation.Description, 56)}", ToastKind.Success, 2600);
         }
         catch (Exception ex)
         {
@@ -458,7 +430,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
     private void AddItemizadoBelow(string desc, string unidad)
     {
         SaveItemizadoFromGrid();
-        var result = services.Itemizado.AddBelow(Itemizado, SelectedRow(gridItemizado), desc, unidad);
+        var result = _presenter.AddBelow(SelectedRowIndex, desc, unidad);
         LoadItemizadoGrid();
 
         if (result.SelectedIndex >= 0 && result.SelectedIndex < gridItemizado.Rows.Count)
@@ -472,7 +444,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
     private void AddTituloItemizado()
     {
         SaveItemizadoFromGrid();
-        var result = services.Itemizado.AddTitle(Itemizado);
+        var result = _presenter.AddTitle();
         LoadItemizadoGrid();
 
         if (result.SelectedIndex >= 0 && result.SelectedIndex < gridItemizado.Rows.Count)
@@ -486,8 +458,8 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
     private void MoveItemizado(int dir)
     {
         SaveItemizadoFromGrid();
-        var result = services.Itemizado.Move(Itemizado, SelectedRow(gridItemizado), dir);
-        if (result.SelectedIndex < 0 || result.SelectedIndex >= Itemizado.Count) return;
+        var result = _presenter.Move(SelectedRowIndex, dir);
+        if (result.SelectedIndex < 0 || result.SelectedIndex >= _presenter.CountRows()) return;
 
         LoadItemizadoGrid();
         gridItemizado.CurrentCell = gridItemizado.Rows[result.SelectedIndex].Cells["Descripcion"];
@@ -496,12 +468,13 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
 
     private void DeleteItemizado()
     {
-        int row = SelectedRow(gridItemizado);
-        if (row < 0 || row >= Itemizado.Count) return;
-        var x = Itemizado[row];
-        if (MessageBox.Show($"¿Eliminar?\n\n{x.Descripcion}", "Eliminar partida", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        int row = SelectedRowIndex;
+        var item = _presenter.GetRowAt(row);
+        if (item == null) return;
+        if (!_deps.Host.Confirm("Eliminar partida", _presenter.BuildDeleteConfirmationMessage(item.Descripcion)))
+            return;
 
-        var result = services.Itemizado.DeleteAt(Itemizado, Cubicacion, qtyHeadersByItem, row);
+        var result = _presenter.DeleteAt(row);
         MarkProjectDirty("itemizado", "cubicacion", "qty_headers");
         LoadItemizadoGrid();
 
@@ -514,16 +487,12 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
 
     private void ClearItemizado()
     {
-        if (Itemizado.Count == 0) return;
+        if (_presenter.CountRows() == 0) return;
 
-        if (MessageBox.Show(
-                "¿Vaciar todo el itemizado?\n\nEsto también eliminará la cubicación asociada.",
-                "Vaciar itemizado",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning) != DialogResult.Yes)
+        if (!_deps.Host.Confirm("Vaciar itemizado", _presenter.BuildClearConfirmationMessage(), warning: true))
             return;
 
-        services.Itemizado.Clear(Itemizado, Cubicacion, qtyHeadersByItem);
+        _presenter.ClearAll();
         MarkProjectDirty("itemizado", "cubicacion", "qty_headers");
         LoadItemizadoGrid();
         _deps.Host.SetStatus("Itemizado vaciado.");
@@ -552,12 +521,12 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
         int from = (int)e.Data.GetData(typeof(int))!;
         Point point = gridItemizado.PointToClient(new Point(e.X, e.Y));
         int to = gridItemizado.HitTest(point.X, point.Y).RowIndex;
-        if (to < 0) to = Itemizado.Count - 1;
+        if (to < 0) to = Math.Max(0, _presenter.CountRows() - 1);
         if (from == to) return;
 
         PushUndoPoint("Reordenar itemizado con drag-and-drop");
         SaveItemizadoFromGrid();
-        var result = services.Itemizado.MoveTo(Itemizado, from, to);
+        var result = _presenter.MoveTo(from, to);
         MarkProjectDirty("itemizado");
         LoadItemizadoGrid();
         if (result.SelectedIndex >= 0 && result.SelectedIndex < gridItemizado.Rows.Count)
@@ -581,8 +550,8 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
             if (rowIndex >= 0 && rowIndex < gridItemizado.Rows.Count && !gridItemizado.Rows[rowIndex].IsNewRow)
                 id = Convert.ToString(gridItemizado.Rows[rowIndex].Cells["Id"].Value) ?? "";
 
-            var item = Itemizado.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
-            var rows = Cubicacion.Where(x => string.Equals(x.ItemId, id, StringComparison.OrdinalIgnoreCase)).ToList();
+            var item = projectSession.Itemizado.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+            var rows = projectSession.Cubicacion.Where(x => string.Equals(x.ItemId, id, StringComparison.OrdinalIgnoreCase)).ToList();
             gridItemizadoCubicacionPreview.Rows.Clear();
 
             if (item == null || item.EsTitulo)

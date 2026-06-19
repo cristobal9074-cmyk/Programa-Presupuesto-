@@ -5,6 +5,13 @@ using System.Linq;
 namespace PresupuestoElectrico;
 
 public sealed record ItemizadoTreeRow(ItemizadoRow Source, string DisplayDescription, int Nivel);
+public sealed record ItemizadoEditableCell(
+    string Id,
+    string Item,
+    string Descripcion,
+    string Unidad,
+    decimal Cantidad);
+
 public sealed record ItemizadoMutationResult(int SelectedIndex, IReadOnlyList<string> RemovedItemIds);
 
 public sealed class ItemizadoService : IItemizadoService
@@ -158,6 +165,55 @@ public sealed class ItemizadoService : IItemizadoService
         itemizado.Clear();
         cubicacion.Clear();
         qtyHeadersByItem.Clear();
+    }
+
+    public void ReplaceAll(
+        List<ItemizadoRow> itemizado,
+        List<CubicacionRow> cubicacion,
+        Dictionary<string, string[]> qtyHeadersByItem,
+        IEnumerable<ItemizadoRow> newRows)
+    {
+        Clear(itemizado, cubicacion, qtyHeadersByItem);
+        itemizado.AddRange(newRows);
+    }
+
+    public void SyncEditableRows(List<ItemizadoRow> itemizado, IReadOnlyList<ItemizadoEditableCell> cells)
+    {
+        if (itemizado == null || cells == null || cells.Count == 0)
+            return;
+
+        for (int i = 0; i < cells.Count; i++)
+        {
+            var cell = cells[i];
+            if (string.IsNullOrWhiteSpace(cell.Descripcion) && string.IsNullOrWhiteSpace(cell.Item))
+                continue;
+
+            if (i >= itemizado.Count)
+            {
+                bool esTitulo = !string.IsNullOrWhiteSpace(cell.Item) && !cell.Item.Contains('.');
+                string safeId = string.IsNullOrWhiteSpace(cell.Id)
+                    ? (esTitulo ? cell.Item.Replace(",", ".") : $"0.0.{i + 1:00000}")
+                    : cell.Id;
+
+                itemizado.Add(new ItemizadoRow { Id = safeId, EsTitulo = esTitulo });
+            }
+
+            itemizado[i].Id = string.IsNullOrWhiteSpace(cell.Id) ? itemizado[i].Id : cell.Id;
+            itemizado[i].Item = (cell.Item ?? "").Trim();
+            itemizado[i].Descripcion = (cell.Descripcion ?? "").Trim();
+            itemizado[i].Unidad = string.IsNullOrWhiteSpace(cell.Unidad) ? "GL" : cell.Unidad.Trim();
+            itemizado[i].Cantidad = cell.Cantidad;
+        }
+    }
+
+    public void ApplyAssistedPartidaDetails(List<ItemizadoRow> itemizado, int rowIndex, string code, string description, string unit)
+    {
+        if (itemizado == null || rowIndex < 0 || rowIndex >= itemizado.Count)
+            return;
+
+        itemizado[rowIndex].Item = code;
+        itemizado[rowIndex].Unidad = unit;
+        itemizado[rowIndex].Descripcion = description;
     }
 
     public string ParentOf(string id)

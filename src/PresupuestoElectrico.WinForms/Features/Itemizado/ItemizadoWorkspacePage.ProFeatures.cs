@@ -15,12 +15,10 @@ public sealed partial class ItemizadoWorkspacePage
             if (suggestion == null) return;
             PushUndoPoint("Agregar partida asistida");
             AddItemizadoBelow(suggestion.Value.Description, suggestion.Value.Unit);
-            int row = SelectedRow(gridItemizado);
-            if (row >= 0 && row < Itemizado.Count)
+            int row = SelectedRowIndex;
+            if (row >= 0 && row < _presenter.CountRows())
             {
-                Itemizado[row].Item = suggestion.Value.Code;
-                Itemizado[row].Unidad = suggestion.Value.Unit;
-                Itemizado[row].Descripcion = suggestion.Value.Description;
+                _presenter.ApplyAssistedPartida(row, suggestion.Value.Code, suggestion.Value.Description, suggestion.Value.Unit);
                 LoadItemizadoGrid();
             }
             MarkProjectDirty("itemizado", "project_info");
@@ -129,7 +127,7 @@ public sealed partial class ItemizadoWorkspacePage
     {
         string text = (input ?? "").Trim();
         string norm = text.ToLowerInvariant();
-        var similar = Itemizado.Where(x => !x.EsTitulo && !string.IsNullOrWhiteSpace(x.Descripcion))
+        var similar = projectSession.Itemizado.Where(x => !x.EsTitulo && !string.IsNullOrWhiteSpace(x.Descripcion))
             .Select(x => new { Item = x, Score = SimilarityScore(norm, x.Descripcion.ToLowerInvariant()) })
             .Where(x => x.Score > 0)
             .OrderByDescending(x => x.Score)
@@ -165,7 +163,7 @@ public sealed partial class ItemizadoWorkspacePage
 
     private string NextItemCode()
     {
-        var nums = Itemizado.Where(x => !x.EsTitulo).Select(x => x.Item).Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
+        var nums = projectSession.Itemizado.Where(x => !x.EsTitulo).Select(x => x.Item).Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
         int max = 0;
         foreach (string n in nums)
         {

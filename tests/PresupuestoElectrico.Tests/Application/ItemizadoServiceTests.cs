@@ -211,4 +211,38 @@ public sealed class ItemizadoServiceTests
         var result = _service.FilterForCubicacion(items, "", "2.1");
         Assert.Single(result);
     }
+
+    [Fact]
+    public void ReplaceAll_ClearsCubicacionAndReplacesItemizado()
+    {
+        var itemizado = new List<ItemizadoRow> { Item("1.1", "1.1", "Vieja") };
+        var cubicacion = new List<CubicacionRow> { new() { ItemId = "1.1", Codigo = "A" } };
+        var headers = new Dictionary<string, string[]> { ["1.1"] = new[] { "A", "B", "C" } };
+        var nuevas = new[] { Item("2.1", "2.1", "Nueva") };
+
+        _service.ReplaceAll(itemizado, cubicacion, headers, nuevas);
+
+        Assert.Single(itemizado);
+        Assert.Equal("Nueva", itemizado[0].Descripcion);
+        Assert.Empty(cubicacion);
+        Assert.Empty(headers);
+    }
+
+    [Fact]
+    public void SyncEditableRows_UpdatesExistingAndAppendsRows()
+    {
+        var itemizado = new List<ItemizadoRow> { Item("1.1", "1.1", "Antes", esTitulo: false) };
+        itemizado[0].Cantidad = 2m;
+
+        _service.SyncEditableRows(itemizado, new[]
+        {
+            new ItemizadoEditableCell("1.1", "1.1", "Después", "ML", 2m),
+            new ItemizadoEditableCell("1.2", "1.2", "Nueva", "UN", 1m)
+        });
+
+        Assert.Equal(2, itemizado.Count);
+        Assert.Equal("Después", itemizado[0].Descripcion);
+        Assert.Equal("ML", itemizado[0].Unidad);
+        Assert.Equal("Nueva", itemizado[1].Descripcion);
+    }
 }
