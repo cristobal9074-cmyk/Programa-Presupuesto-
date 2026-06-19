@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Globalization;
+using System.Drawing;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 

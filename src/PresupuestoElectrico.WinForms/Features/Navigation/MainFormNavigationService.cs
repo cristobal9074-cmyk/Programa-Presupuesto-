@@ -21,7 +21,6 @@ internal sealed class MainFormNavigationService
         NavigationPage targetPage = NormalizeNavigationRequest(page);
         string pageKey = NavigationService.ToKey(targetPage);
 
-        _shell.ShellNavigation.CancelDashboardLoad();
         if (_shell.ShellState.InternalNavigation || _shell.ShellState.IsNavigatingPage) return;
         if (string.Equals(_shell.ShellState.CurrentPage, pageKey, StringComparison.OrdinalIgnoreCase)
             && _shell.ShellLayout.WorkspaceControlCount > 0)

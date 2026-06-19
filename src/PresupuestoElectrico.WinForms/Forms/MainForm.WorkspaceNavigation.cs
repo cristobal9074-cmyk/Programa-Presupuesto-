@@ -79,12 +79,11 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     private DashboardPageDeps CreateDashboardPageDeps() => new(
         projectSession,
         services,
-        new MainFormDashboardServices(
+        new DashboardPageServices(
             projectSession,
             dashboardPresenter,
-            BuildPersistentAlertPanel,
-            ShowDashboardMetricHistoryPanel,
-            issue => finalReviewNavigation.CorrectFinalReviewIssue(issue)),
+            workflowUi,
+            finalReviewNavigation),
         this);
 
     private ProyectoPageDeps CreateProyectoPageDeps() => new(

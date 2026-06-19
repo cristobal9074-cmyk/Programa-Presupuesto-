@@ -35,8 +35,6 @@ public sealed partial class MainForm : Form
     private bool sidebarConnectivityEventsInstalled = false;
     private bool isNavigatingPage = false;
     private bool sidebarCompactMode = false;
-    private Panel? dashboardExpandedChartPanel = null;
-    private System.Threading.CancellationTokenSource? dashboardLoadCts = null;
     private Label status = new();
     private AppStatusBar? modernStatusBar;
     private Button? btnUndo = null;
@@ -158,8 +156,6 @@ public sealed partial class MainForm : Form
         FormClosing += (_, _) =>
         {
             CaptureAndSavePreferences();
-            dashboardLoadCts?.Cancel();
-            dashboardLoadCts?.Dispose();
             DisposeContextualToolTips();
         };
 

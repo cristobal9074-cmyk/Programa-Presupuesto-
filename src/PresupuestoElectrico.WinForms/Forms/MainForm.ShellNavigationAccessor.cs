@@ -28,7 +28,6 @@ public sealed partial class MainForm
         internal void BuildSidebar() => _form.BuildSidebar();
         internal void BuildShell() => _form.BuildShell();
         internal void UpdateSidebarSelection() => _form.UpdateSidebarSelection();
-        internal void CancelDashboardLoad() => _form.dashboardLoadCts?.Cancel();
         internal void CloseNotificationsFlyout(bool animated) => _form.CloseNotificationsFlyout(animated);
         internal Bitmap? CaptureWorkspaceTransitionSnapshot() => _form.CaptureWorkspaceTransitionSnapshot();
         internal void StartWorkspacePageFadeTransition(Bitmap? snapshot) => _form.StartWorkspacePageFadeTransition(snapshot);

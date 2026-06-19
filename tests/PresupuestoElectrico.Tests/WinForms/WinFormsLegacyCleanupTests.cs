@@ -18,6 +18,8 @@ public sealed class WinFormsLegacyCleanupTests
         "Pages/ExportarPage.cs",
         "Pages/MonedasPage.cs",
         "Pages/DashboardPage/DashboardPage.cs",
+        "Forms/MainForm.Dashboard.cs",
+        "Forms/MainForm.DashboardExpandedCharts.cs",
         "Pages/CubicacionPage/CubicacionPage.cs",
         "Pages/CubicacionSCPage/CubicacionSCPage.cs",
         "Features/Apus/ApuPage.cs",

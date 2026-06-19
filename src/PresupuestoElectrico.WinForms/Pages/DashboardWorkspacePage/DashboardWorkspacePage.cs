@@ -215,48 +215,38 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         var row = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 6,
+            ColumnCount = 4,
             RowCount = 1,
             BackColor = AppTheme.Bg,
             Margin = AppTheme.Pad(0)
         };
-        for (int i = 0; i < 6; i++)
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6F));
+        for (int i = 0; i < 4; i++)
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
         row.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
-        var cards = new List<(string Title, string Value, string Caption, Color Accent, bool Primary, string Help, List<decimal> Spark)>
+        var cards = new List<(string Title, string Value, string Caption, Color Accent, bool Primary, string Help)>
         {
             ("TOTAL VENTA", FormatMoneyFromUf(cost.TotalVentaUf), "Valor comercial oficial", AppTheme.Blue, true,
-                "Total venta calculado por BudgetEngine: costo directo + riesgo + gastos generales + utilidad - descuento + IVA si corresponde.",
-                GetKpiHistoryValues("Venta", cost.TotalVentaUf)),
-            ("COSTO DIRECTO", FormatMoneyFromUf(cost.CostoDirectoUf), "Materiales + MO + equipos", AppTheme.Navy, false,
-                "Costo directo: materiales, mano de obra, equipos, subcontratos, herramientas, transporte y mermas.",
-                GetKpiHistoryValues("CostoDirecto", cost.CostoDirectoUf)),
-            ("MARGEN REAL", cost.MargenRealPct.ToString("N1") + "%", "Sobre precio de venta", AppTheme.Green, false,
-                "Margen real = (Total venta - costo directo) / total venta. Mide la holgura real del presupuesto.",
-                BuildSeedSparkValues(cost.MargenRealPct)),
-            ($"{ProjectCurrencyLabel()} / m²", cost.UfM2 > 0m ? FormatMoneyFromUf(cost.UfM2) : "Configurar m²", "Costo comercial por superficie", AppTheme.Orange, false,
-                "UF/m² = total venta / metros cuadrados del proyecto. Debes configurar m² en datos del proyecto.",
-                GetKpiHistoryValues("UfM2", cost.UfM2)),
+                "Total venta calculado por BudgetEngine: costo directo + riesgo + gastos generales + utilidad - descuento + IVA si corresponde."),
             ("PARTIDAS LISTAS", totalPartidas > 0 ? $"{listas:N0}/{totalPartidas:N0}" : "0/0", $"Confianza {review.ConfidencePct:N0}%", AppTheme.Blue, false,
-                "Partidas listas según revisión final: sin vacíos críticos y con APU cuando corresponde.",
-                BuildSeedSparkValues(listas)),
+                "Partidas listas según revisión final: sin vacíos críticos y con APU cuando corresponde. Corrige pendientes en Revisión final."),
+            ($"{ProjectCurrencyLabel()} / m²", cost.UfM2 > 0m ? FormatMoneyFromUf(cost.UfM2) : "Configurar m²", "Costo comercial por superficie", AppTheme.Orange, false,
+                "UF/m² = total venta / metros cuadrados. Configura m² en Datos del proyecto si falta."),
             ("RIESGO OFERTA", riesgo, $"+10% materiales: {impacto10:N1}%", RiskColor(riesgo), false,
-                "Riesgo de oferta combina críticos del checklist, advertencias y sensibilidad ante alza de materiales.",
-                BuildSeedSparkValues(Math.Abs(impacto10))),
+                "Riesgo de oferta combina críticos del checklist, advertencias y sensibilidad ante alza de materiales."),
         };
 
         for (int i = 0; i < cards.Count; i++)
         {
             var k = cards[i];
-            row.Controls.Add(ExecutiveKpiCard(k.Title, k.Value, k.Caption, k.Accent, k.Primary, k.Help, k.Spark), i, 0);
+            row.Controls.Add(ExecutiveKpiCard(k.Title, k.Value, k.Caption, k.Accent, k.Primary, k.Help), i, 0);
         }
 
         wrap.Controls.Add(row);
         return wrap;
     }
 
-    private Panel ExecutiveKpiCard(string title, string value, string caption, Color accent, bool primary, string help, List<decimal> sparkValues)
+    private Panel ExecutiveKpiCard(string title, string value, string caption, Color accent, bool primary, string help)
     {
         Color bg = primary ? AppTheme.Navy : AppTheme.Panel;
         Color main = primary ? AppTheme.OnPrimary : AppTheme.TextDark;
@@ -304,9 +294,6 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
                 AppTheme.WithAlpha(accent, 125),
                 LinearGradientMode.Vertical);
             e.Graphics.FillRectangle(accentBrush, rect.X, rect.Y + 10, 5, Math.Max(1, rect.Height - 20));
-
-            Rectangle spark = new Rectangle(Math.Max(18, card.Width - 106), Math.Max(52, card.Height - 42), 78, 24);
-            AppTheme.DrawSparkline(e.Graphics, spark, sparkValues, accent, AppTheme.Surfaces.KpiSparkFill(primary, accent));
         };
 
         var titleLbl = new Label
@@ -350,7 +337,6 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         card.Controls.Add(valueLbl);
         card.Controls.Add(titleLbl);
         pageToolTip.SetToolTip(card, help);
-        BindClickRecursive(card, (_, _) => DashboardServices.ShowMetricHistory(title, sparkValues, accent));
         return card;
     }
 
@@ -730,26 +716,6 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
             .ToList();
     }
 
-    private List<decimal> BuildSeedSparkValues(decimal currentValue)
-    {
-        decimal seed = currentValue == 0m ? 1m : Math.Abs(currentValue);
-        return new List<decimal>
-        {
-            seed * 0.92m,
-            seed * 0.96m,
-            seed * 0.94m,
-            seed * 1.01m,
-            seed * 0.98m,
-            seed * 1.03m,
-            currentValue
-        };
-    }
-
-    private List<decimal> GetKpiHistoryValues(string metricKey, decimal currentValue)
-    {
-        return Services.BudgetKpi.GetHistoryValues(metricKey, currentValue, Project.Versiones);
-    }
-
     private Panel Card(string title, string subtitle = "")
     {
         var p = new SmoothPanel
@@ -841,13 +807,6 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
 
     private static GraphicsPath RoundedRect(Rectangle b, int radius)
         => AppTheme.RoundedRect(b, radius);
-
-    private static void BindClickRecursive(Control root, EventHandler handler)
-    {
-        root.Click += handler;
-        foreach (Control child in root.Controls)
-            BindClickRecursive(child, handler);
-    }
 
     private string FormatMoneyFromUf(decimal uf)
     {
