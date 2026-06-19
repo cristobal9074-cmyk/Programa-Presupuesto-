@@ -9,7 +9,7 @@ public static class ProductVersionInfo
     public static int ProjectFormatVersion => ReadMetadataInt(nameof(ProjectFormatVersion), 6);
     public static int CalculationEngineVersion => ReadMetadataInt(nameof(CalculationEngineVersion), 2);
 
-    public static string ProductVersion => AssemblyVersion(3);
+    public static string ProductVersion => AssemblyVersion(2);
     public static string ProductVersionLabel => $"v{ProductVersion}";
     public static string ProjectFormatLabel => $"pepro-{ProjectFormatVersion}";
     public static string CalculationEngineLabel => $"cost-engine-{CalculationEngineVersion}";
@@ -29,8 +29,8 @@ public static class ProductVersionInfo
 
     private static string AssemblyVersion(int fieldCount)
     {
-        var v = Assembly.GetEntryAssembly()?.GetName()?.Version;
-        return v is null ? "0.0.0" : fieldCount switch
+        var v = typeof(ProductVersionInfo).Assembly.GetName().Version;
+        return v is null ? "0.1" : fieldCount switch
         {
             1 => $"{v.Major}",
             2 => $"{v.Major}.{v.Minor}",

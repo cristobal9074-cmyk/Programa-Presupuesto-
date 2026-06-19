@@ -7,7 +7,7 @@ namespace PresupuestoElectrico;
 
 internal sealed class OnboardingService
 {
-    internal const string CurrentOnboardingVersion = "3.119";
+    internal const string CurrentOnboardingVersion = "0.1";
 
     private readonly MainForm _shell;
 

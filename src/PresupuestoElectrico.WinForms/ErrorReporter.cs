@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -135,7 +134,7 @@ internal static class ErrorReporter
             ExceptionMessage = ex?.Message,
             StackTrace = ex?.ToString(),
             ThreadId = Environment.CurrentManagedThreadId,
-            AppVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? ""
+            AppVersion = ProductVersionInfo.ProductVersion
         };
 
         if (properties != null)
@@ -172,7 +171,7 @@ internal static class ErrorReporter
         sb.AppendLine("Presupuesto Eléctrico PRO - reporte de diagnóstico");
         sb.AppendLine($"Fecha: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         sb.AppendLine($"Contexto: {context}");
-        sb.AppendLine($"Versión: {Assembly.GetExecutingAssembly().GetName().Version}");
+        sb.AppendLine($"Versión: {ProductVersionInfo.ProductVersionLabel}");
         sb.AppendLine($"Proceso: {Process.GetCurrentProcess().ProcessName} ({Environment.ProcessId})");
         sb.AppendLine($"Hilo: {Thread.CurrentThread.ManagedThreadId}");
         sb.AppendLine(new string('-', 80));

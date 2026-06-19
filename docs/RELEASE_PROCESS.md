@@ -36,7 +36,7 @@ git status --porcelain
 Editar `Directory.Build.props`:
 
 ```xml
-<VersionPrefix>3.141.0</VersionPrefix>
+<VersionPrefix>0.1</VersionPrefix>
 ```
 
 ### 5. Actualizar CLAUDE.md
@@ -51,13 +51,13 @@ Agregar entrada con los cambios de la nueva versión.
 
 ```powershell
 git add Directory.Build.props CHANGELOG.md CLAUDE.md
-git commit -m "release: bump to 3.141.0"
+git commit -m "release: bump to 0.1"
 ```
 
 ### 8. Tag semántico
 
 ```powershell
-git tag v3.141.0
+git tag v0.1
 ```
 
 ### 9. Push + tags

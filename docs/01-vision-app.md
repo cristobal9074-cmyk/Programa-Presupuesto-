@@ -34,7 +34,7 @@ La fuente de verdad esta en `ProductVersionInfo`.
 
 | Componente | Version |
 | --- | --- |
-| Producto | 3.140.0 |
+| Producto | 0.1 |
 | Base de datos SQLite | 13 |
 | Formato de proyecto | 5 |
 | Motor de calculo | 2 |
