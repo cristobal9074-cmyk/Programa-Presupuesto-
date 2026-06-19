@@ -7,11 +7,7 @@ namespace PresupuestoElectrico.Tests.WinForms;
 public sealed class ItemizadoPresenterTests
 {
     private static ItemizadoPresenter CreatePresenter(BudgetProjectSession session)
-        => new(
-            AppServices.CreateDefault(),
-            session,
-            new ImportarItemizadoUseCase(),
-            new PegarItemizadoUseCase());
+        => new(ItemizadoPageServices.From(new AppServicesBuilder().Build()), session);
 
     [Fact]
     public void CommitReplace_clears_cubicacion_and_qty_headers()

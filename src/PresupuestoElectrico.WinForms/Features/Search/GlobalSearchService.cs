@@ -861,7 +861,7 @@ internal sealed class GlobalSearchService
     private void AddElectricalPartidaFromCommandPalette()
     {
         _shell.ShellOps.PushUndoPoint("Nueva partida eléctrica desde Command Palette");
-        _shell.ShellState.Services.Itemizado.AddBelow(Session.Itemizado, -1, "Nueva partida eléctrica", "GL");
+        _shell.ShellState.Shell.Itemizado.Itemizado.AddBelow(Session.Itemizado, -1, "Nueva partida eléctrica", "GL");
         _shell.ShellPersistence.MarkProjectDirty("itemizado");
         _shell.ShellNavigation.Navigate(NavigationPage.Itemizado);
     }

@@ -93,7 +93,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
 
     private BudgetProjectSession projectSession => _deps.Session;
     private ProjectFileData projectData => projectSession.Data;
-    private AppServices services => _deps.Services;
+    private CubicacionSCPageServices services => _deps.Services;
 
     private List<CuadroCargaSCRow> CubicacionScData => projectData.CubicacionSC;
 

@@ -28,7 +28,7 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
     private TableLayoutPanel _root = null!;
 
     private BudgetProjectSession Project => _deps.Session;
-    private AppServices Services => _deps.Services;
+    private ICurrencyConversionService CurrencyConversion => _deps.CurrencyConversion;
     private IDashboardServices DashboardServices => _deps.DashboardServices;
 
     public override NavigationPage Page => NavigationPage.Dashboard;
@@ -811,7 +811,7 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
     private string FormatMoneyFromUf(decimal uf)
     {
         var project = Project.ProjectInfo;
-        return Services.CurrencyConversion.FormatMoneyFromUf(uf, project.MonedaPresupuesto, project.ValorUfClp, project.TipoCambioUsdClp);
+        return CurrencyConversion.FormatMoneyFromUf(uf, project.MonedaPresupuesto, project.ValorUfClp, project.TipoCambioUsdClp);
     }
 
     private string ProjectCurrencyLabel()

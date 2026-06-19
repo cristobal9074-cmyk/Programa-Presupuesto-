@@ -29,9 +29,9 @@ public sealed partial class MainForm
         // se marca solo el ItemId activo para que BudgetEngine pueda tomar la ruta incremental.
         // Cambios de proyecto, itemizado, APUs, materiales u órdenes fuerzan cache completa segura.
         if (reason.Equals("cubicacion", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(cubicacionUiState.CurrentItemId))
-            services.BudgetCalculation.MarkDirtyItem(cubicacionUiState.CurrentItemId);
+            shell.Budget.Calculation.MarkDirtyItem(cubicacionUiState.CurrentItemId);
         else
-            services.BudgetCalculation.ResetIncrementalCache();
+            shell.Budget.Calculation.ResetIncrementalCache();
     }
 
     /// <summary>

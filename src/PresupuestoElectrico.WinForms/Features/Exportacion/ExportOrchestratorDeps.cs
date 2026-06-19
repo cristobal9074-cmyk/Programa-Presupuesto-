@@ -7,7 +7,7 @@ using System.Windows.Forms;
 namespace PresupuestoElectrico;
 
 internal sealed record ExportOrchestratorDeps(
-    AppServices Services,
+    ExportPageServices Services,
     BudgetProjectSession ProjectSession,
     Func<ProjectFileData> GetProjectData,
     Panel Workspace,

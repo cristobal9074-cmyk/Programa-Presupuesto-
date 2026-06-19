@@ -4,7 +4,7 @@ namespace PresupuestoElectrico;
 
 public sealed record ProyectoPageDeps(
     BudgetProjectSession Session,
-    AppServices Services,
+    ProyectoPageServices Services,
     Func<CostBreakdown> GetCostBreakdown,
     Func<FinalReviewSummary> GetReviewSummary,
     IProyectoPageHost Host);

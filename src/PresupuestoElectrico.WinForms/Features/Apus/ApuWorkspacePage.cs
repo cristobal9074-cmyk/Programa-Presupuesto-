@@ -23,7 +23,7 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
 
     private string loadedItemId = "";
     private BudgetProjectSession Project => _deps.Session;
-    private AppServices Services => _deps.Services;
+    private ApuPageServices Services => _deps.Services;
 
     public override NavigationPage Page => NavigationPage.HojaCosto;
 

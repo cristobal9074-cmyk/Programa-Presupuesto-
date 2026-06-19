@@ -13,20 +13,16 @@ public sealed record DashboardPageState(
     int StateVersion,
     DateTime BuiltAt);
 
-/// <summary>
-/// MVP Hist.: la pantalla Dashboard ya puede pedir un estado de página completo
-/// y testeable, sin leer directamente 20 campos de MainForm.
-/// </summary>
 public sealed class DashboardPresenter
 {
-    private readonly AppServices services;
+    private readonly DashboardPresenterServices services;
     private readonly BudgetProjectSession? session;
 
-    public DashboardPresenter(AppServices services) : this(services, null)
+    public DashboardPresenter(DashboardPresenterServices services) : this(services, null)
     {
     }
 
-    public DashboardPresenter(AppServices services, BudgetProjectSession? session)
+    public DashboardPresenter(DashboardPresenterServices services, BudgetProjectSession? session)
     {
         this.services = services;
         this.session = session;

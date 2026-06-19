@@ -19,6 +19,7 @@ namespace PresupuestoElectrico;
 public sealed partial class MainForm : Form
 {
     private readonly AppServices services;
+    private readonly ShellServices shell;
     private readonly BudgetProjectSession projectSession = new();
     private CubicacionWorkspacePage cubicacionPage = null!;
 
@@ -68,17 +69,18 @@ public sealed partial class MainForm : Form
     public MainForm(AppServices? services)
     {
         this.services = services ?? AppServices.CreateDefault();
+        this.shell = ShellServices.From(this.services);
         ShellState = new ShellProjectStateAccessor(this);
         ShellOps = new ShellOperationsAccessor(this);
         ShellPersistence = new ShellPersistenceAccessor(this);
         ShellNavigation = new ShellNavigationAccessor(this);
         ShellPresentation = new ShellPresentationAccessor(this);
         ShellLayout = new ShellLayoutAccessor(this);
-        budgetPresenter = new BudgetPresenter(this.services, projectSession);
-        dashboardPresenter = new DashboardPresenter(this.services, projectSession);
-        cubicacionPresenter = new CubicacionPresenter(this.services, projectSession);
-        apuPresenter = new ApuPresenter(this.services, projectSession);
-        exportPresenter = new ExportPresenter(this.services, projectSession);
+        budgetPresenter = new BudgetPresenter(BudgetPresenterServices.From(this.services), projectSession);
+        dashboardPresenter = new DashboardPresenter(DashboardPresenterServices.From(this.services), projectSession);
+        cubicacionPresenter = new CubicacionPresenter(CubicacionPageServices.From(this.services), projectSession);
+        apuPresenter = new ApuPresenter(ApuPresenterServices.From(this.services), projectSession);
+        exportPresenter = new ExportPresenter(ExportPresenterServices.From(this.services), projectSession);
         navigationPresenter = new NavigationPresenter(navigationService);
         InitializeFinalReviewNavigation();
         InitializeWorkspaceNavigation();
@@ -223,7 +225,7 @@ public sealed partial class MainForm : Form
         materialesUiState.MaterialSearchIndex.Clear();
         materialesUiState.MaterialPvcHighlightCache.Clear();
 
-        var builtIndex = services.MaterialSearch.BuildIndex(Materiales);
+        var builtIndex = shell.MaterialSearch.Search.BuildIndex(Materiales);
         materialesUiState.MaterialSearchIndex.AddRange(builtIndex);
 
         foreach (var entry in builtIndex)
@@ -249,14 +251,14 @@ public sealed partial class MainForm : Form
     private List<MaterialRow> FindMaterialMatches(string search, int limit = 50)
     {
         EnsureMaterialSearchIndex();
-        return services.MaterialSearch.FindMatches(search, Materiales, materialesUiState.MaterialSearchIndex, limit);
+        return shell.MaterialSearch.Search.FindMatches(search, Materiales, materialesUiState.MaterialSearchIndex, limit);
     }
 
 
     private List<MaterialRow> FindMaterialMatches(string search, MaterialCatalogFilter? filter, int limit = 50)
     {
         EnsureMaterialSearchIndex();
-        return services.MaterialSearch.FindMatches(search, Materiales, materialesUiState.MaterialSearchIndex, filter, limit);
+        return shell.MaterialSearch.Search.FindMatches(search, Materiales, materialesUiState.MaterialSearchIndex, filter, limit);
     }
 
 

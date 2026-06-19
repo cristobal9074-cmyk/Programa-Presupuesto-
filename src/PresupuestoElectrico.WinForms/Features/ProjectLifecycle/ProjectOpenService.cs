@@ -29,7 +29,7 @@ internal sealed class ProjectOpenService
         {
             using (_shell.ShellOps.BeginBusyOperation("Cargando SQLite sin bloquear la interfaz..."))
             {
-                data = await _shell.ShellState.Services.ProjectRepository.LoadSQLiteSnapshotAsync(databasePath);
+                data = await _shell.ShellState.Shell.Project.Repository.LoadSQLiteSnapshotAsync(databasePath);
             }
         }
         else
@@ -90,7 +90,7 @@ internal sealed class ProjectOpenService
         {
             using (_shell.ShellOps.BeginBusyOperation("Cargando proyecto sin bloquear la interfaz..."))
             {
-                data = await _shell.ShellState.Services.ProjectRepository.LoadProjectFileAsync(
+                data = await _shell.ShellState.Shell.Project.Repository.LoadProjectFileAsync(
                     path,
                     _shell.ShellOps.ProjectJsonOptions());
             }

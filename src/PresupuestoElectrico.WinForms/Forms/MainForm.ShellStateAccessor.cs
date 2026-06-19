@@ -15,6 +15,7 @@ public sealed partial class MainForm
         internal ShellProjectStateAccessor(MainForm form) => _form = form;
 
         internal BudgetProjectSession Session => _form.projectSession;
+        internal ShellServices Shell => _form.shell;
         internal AppServices Services => _form.services;
         internal ProjectInfoRow ProjectInfo => _form.ProjectInfo;
         internal IReadOnlyList<BudgetVersionRow> BudgetVersions => _form.BudgetVersions;

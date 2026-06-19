@@ -28,7 +28,7 @@ internal sealed class ApuAutoSyncService
     internal ApuRow BuildApuDesdeCubicacion(ItemizadoRow item)
     {
         var session = _shell.ShellState.Session;
-        var nuevo = _shell.ShellState.Services.Apu.CrearDesdeItem(item);
+        var nuevo = _shell.ShellState.Shell.Apu.Apu.CrearDesdeItem(item);
         nuevo.CantidadPartida = item.Cantidad <= 0m ? 1m : item.Cantidad;
         nuevo.FuentePrecio = "Cubicacion valorizada";
         nuevo.FechaPrecio = DateTime.Today;

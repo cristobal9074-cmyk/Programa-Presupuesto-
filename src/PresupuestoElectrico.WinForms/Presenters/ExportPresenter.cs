@@ -8,14 +8,14 @@ public sealed record ExportReadinessState(
 
 public sealed class ExportPresenter
 {
-    private readonly AppServices services;
+    private readonly ExportPresenterServices services;
     private readonly BudgetProjectSession? session;
 
-    public ExportPresenter(AppServices services) : this(services, null)
+    public ExportPresenter(ExportPresenterServices services) : this(services, null)
     {
     }
 
-    public ExportPresenter(AppServices services, BudgetProjectSession? session)
+    public ExportPresenter(ExportPresenterServices services, BudgetProjectSession? session)
     {
         this.services = services;
         this.session = session;

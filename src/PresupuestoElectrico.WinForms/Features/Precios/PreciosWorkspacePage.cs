@@ -84,7 +84,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         CheckPendingMaterialSelection();
     }
 
-    private AppServices services => _deps.Services;
+    private PreciosPageServices services => _deps.Services;
     private BudgetProjectSession projectSession => _deps.Session;
     private List<MaterialRow> Materiales => _deps.Session.Materiales;
     private List<CubicacionRow> Cubicacion => _deps.Session.Cubicacion;

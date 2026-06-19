@@ -49,21 +49,21 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         LoadProjectWithDialog,
         ExportToJsonAsync);
 
-    private ItemizadoPageDeps CreateItemizadoPageDeps() => new(projectSession, services, this);
+    private ItemizadoPageDeps CreateItemizadoPageDeps() => new(projectSession, ItemizadoPageServices.From(services), this);
 
-    private PreciosPageDeps CreatePreciosPageDeps() => new(projectSession, services, this);
+    private PreciosPageDeps CreatePreciosPageDeps() => new(projectSession, PreciosPageServices.From(services), this);
 
     private PlantillasPageDeps CreatePlantillasPageDeps() => new(
         projectSession,
-        services,
+        PlantillasPageServices.From(services),
         v => cubicacionUiState.CurrentTemplate = v,
         this);
 
-    private ConjuntosPageDeps CreateConjuntosPageDeps() => new(projectSession, services, this);
+    private ConjuntosPageDeps CreateConjuntosPageDeps() => new(projectSession, this);
 
     private RevisionPageDeps CreateRevisionPageDeps() => new(
         projectSession,
-        services,
+        RevisionPageServices.From(services),
         () => finalReviewNavigation.BuildCurrentFinalReviewSummary(),
         (itemId, codigo) => finalReviewNavigation.NavigateToCubicacionIssue(itemId, codigo),
         issue => finalReviewNavigation.NavigateToMaterialPriceIssue(issue),
@@ -74,11 +74,11 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         () => finalReviewNavigation.PendingExportKind,
         this);
 
-    private ApuPageDeps CreateApuPageDeps() => new(projectSession, services, this);
+    private ApuPageDeps CreateApuPageDeps() => new(projectSession, ApuPageServices.From(services), this);
 
     private DashboardPageDeps CreateDashboardPageDeps() => new(
         projectSession,
-        services,
+        services.CurrencyConversion,
         new DashboardPageServices(
             projectSession,
             dashboardPresenter,
@@ -90,14 +90,14 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
 
     private ProyectoPageDeps CreateProyectoPageDeps() => new(
         projectSession,
-        services,
+        ProyectoPageServices.From(services),
         GetCachedBudgetCostBreakdown,
         () => finalReviewNavigation.BuildCurrentFinalReviewSummary(),
         this);
 
-    private CubicacionPageDeps CreateCubicacionPageDeps() => new(projectSession, services, this);
+    private CubicacionPageDeps CreateCubicacionPageDeps() => new(projectSession, CubicacionPageServices.From(services), this);
 
-    private CubicacionSCPageDeps CreateCubicacionSCPageDeps() => new(projectSession, services, this);
+    private CubicacionSCPageDeps CreateCubicacionSCPageDeps() => new(projectSession, CubicacionSCPageServices.From(services), this);
 
     void IMonedasPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
     void IMonedasPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);

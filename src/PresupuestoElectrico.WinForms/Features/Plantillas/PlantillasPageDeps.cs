@@ -4,6 +4,6 @@ namespace PresupuestoElectrico;
 
 public sealed record PlantillasPageDeps(
     BudgetProjectSession Session,
-    AppServices Services,
+    PlantillasPageServices Services,
     Action<string> OnTemplateChanged,
     IPlantillasPageHost Host);

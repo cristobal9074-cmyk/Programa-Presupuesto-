@@ -20,7 +20,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
     private string finalReviewFilter = "Todos";
 
     private BudgetProjectSession Project => _deps.Session;
-    private AppServices Services => _deps.Services;
+    private RevisionPageServices Services => _deps.Services;
 
     public override NavigationPage Page => NavigationPage.RevisionFinal;
 

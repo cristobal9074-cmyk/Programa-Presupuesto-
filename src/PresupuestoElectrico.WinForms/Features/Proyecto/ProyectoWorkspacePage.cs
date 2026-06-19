@@ -12,7 +12,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
     private readonly ProyectoPageDeps _deps;
 
     private BudgetProjectSession Project => _deps.Session;
-    private AppServices Services => _deps.Services;
+    private ProyectoPageServices Services => _deps.Services;
 
     public override NavigationPage Page => NavigationPage.Proyecto;
 

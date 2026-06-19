@@ -84,7 +84,7 @@ internal sealed class ProjectLifecycleCoordinator
             var snapshot = _lifecycle.CreateProjectSnapshot();
             using (_shell.ShellOps.BeginBusyOperation("Exportando proyecto a JSON..."))
             {
-                await _shell.ShellState.Services.ProjectRepository.SaveProjectFileAsync(
+                await _shell.ShellState.Shell.Project.Repository.SaveProjectFileAsync(
                     path,
                     snapshot,
                     _lifecycle.ProjectJsonOptions());

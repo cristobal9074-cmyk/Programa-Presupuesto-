@@ -25,7 +25,7 @@ internal sealed class ExportShellService
     internal void Initialize()
     {
         var deps = new ExportOrchestratorDeps(
-            Services: _shell.ShellState.Services,
+            Services: ExportPageServices.From(_shell.ShellState.Services),
             ProjectSession: _shell.ShellState.Session,
             GetProjectData: () => _shell.ShellState.Session.Data,
             Workspace: _shell.ShellLayout.Workspace,
@@ -118,7 +118,7 @@ internal sealed class ExportShellService
         {
             await _shell.ShellOps.RunBackgroundAsyncAction(
                 "Exportar carta DOCX",
-                () => _shell.ShellState.Services.WordLetterExporter.Export(exportContext, dialog.FileName),
+                () => _shell.ShellState.Shell.Export.WordLetter.Export(exportContext, dialog.FileName),
                 showProgress: true);
         }
         _shell.ShellLayout.Status.Text = $"Carta DOCX exportada: {Path.GetFileName(dialog.FileName)}";
@@ -288,7 +288,7 @@ internal sealed class ExportShellService
         int version = _shell.ShellState.Session.GetScopeVersion("cubicacion");
         if (_areaTotalsCache != null && _areaTotalsCacheCubicacionVersion == version)
             return _areaTotalsCache;
-        _areaTotalsCache = _shell.ShellState.Services.BudgetCalculation.GetAreaTotals(_shell.ShellState.Cubicacion);
+        _areaTotalsCache = _shell.ShellState.Shell.Budget.Calculation.GetAreaTotals(_shell.ShellState.Cubicacion);
         _areaTotalsCacheCubicacionVersion = version;
         return _areaTotalsCache;
     }
@@ -298,7 +298,7 @@ internal sealed class ExportShellService
         int version = _shell.ShellState.Session.GetScopeVersion("cubicacion");
         if (_materialTotalsCache != null && _materialTotalsCacheCubicacionVersion == version)
             return _materialTotalsCache;
-        _materialTotalsCache = _shell.ShellState.Services.BudgetCalculation.GetMaterialTotals(_shell.ShellState.Cubicacion);
+        _materialTotalsCache = _shell.ShellState.Shell.Budget.Calculation.GetMaterialTotals(_shell.ShellState.Cubicacion);
         _materialTotalsCacheCubicacionVersion = version;
         return _materialTotalsCache;
     }

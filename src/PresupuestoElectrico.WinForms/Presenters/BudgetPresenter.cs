@@ -2,21 +2,16 @@ using System.Collections.Generic;
 
 namespace PresupuestoElectrico;
 
-/// <summary>
-/// MVP Hist.: presenter de presupuesto sin dependencia de controles WinForms.
-/// Expone cálculo, validación e invalidación a partir de ProjectSession para que
-/// Dashboard, StatusBar, Exportación y Revisión Final no repitan lógica en Forms.
-/// </summary>
 public sealed class BudgetPresenter
 {
-    private readonly AppServices services;
+    private readonly BudgetPresenterServices services;
     private readonly BudgetProjectSession? session;
 
-    public BudgetPresenter(AppServices services) : this(services, null)
+    public BudgetPresenter(BudgetPresenterServices services) : this(services, null)
     {
     }
 
-    public BudgetPresenter(AppServices services, BudgetProjectSession? session)
+    public BudgetPresenter(BudgetPresenterServices services, BudgetProjectSession? session)
     {
         this.services = services;
         this.session = session;

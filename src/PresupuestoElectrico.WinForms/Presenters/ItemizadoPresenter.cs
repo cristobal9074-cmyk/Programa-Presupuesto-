@@ -23,21 +23,13 @@ public sealed record ItemizadoCubicacionNavigation(
 
 public sealed class ItemizadoPresenter
 {
-    private readonly AppServices _services;
+    private readonly ItemizadoPageServices _services;
     private readonly BudgetProjectSession _session;
-    private readonly ImportarItemizadoUseCase _importarItemizado;
-    private readonly PegarItemizadoUseCase _pegarItemizado;
 
-    public ItemizadoPresenter(
-        AppServices services,
-        BudgetProjectSession session,
-        ImportarItemizadoUseCase importarItemizado,
-        PegarItemizadoUseCase pegarItemizado)
+    public ItemizadoPresenter(ItemizadoPageServices services, BudgetProjectSession session)
     {
         _services = services ?? throw new ArgumentNullException(nameof(services));
         _session = session ?? throw new ArgumentNullException(nameof(session));
-        _importarItemizado = importarItemizado ?? throw new ArgumentNullException(nameof(importarItemizado));
-        _pegarItemizado = pegarItemizado ?? throw new ArgumentNullException(nameof(pegarItemizado));
     }
 
     public ItemizadoGridState BuildGridState()
@@ -61,7 +53,7 @@ public sealed class ItemizadoPresenter
         string actionLabel = "Importar itemizado")
     {
         var mutable = table.Select(row => row.ToList()).ToList();
-        var result = _importarItemizado.Execute(mutable);
+        var result = _services.ImportItemizado.Execute(mutable);
         if (!string.IsNullOrWhiteSpace(result.Error))
             return (null, result.Error);
 
@@ -70,7 +62,7 @@ public sealed class ItemizadoPresenter
 
     public (PegarItemizadoResult Result, ItemizadoImportPlan? Plan) TryBuildPastePlan(string clipboardText)
     {
-        var result = _pegarItemizado.Execute(clipboardText);
+        var result = _services.PasteItemizado.Execute(clipboardText);
         if (result.Rows.Count == 0)
             return (result, null);
 

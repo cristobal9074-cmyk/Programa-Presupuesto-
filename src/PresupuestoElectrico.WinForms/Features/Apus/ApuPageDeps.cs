@@ -2,5 +2,5 @@ namespace PresupuestoElectrico;
 
 public sealed record ApuPageDeps(
     BudgetProjectSession Session,
-    AppServices Services,
+    ApuPageServices Services,
     IApuPageHost Host);

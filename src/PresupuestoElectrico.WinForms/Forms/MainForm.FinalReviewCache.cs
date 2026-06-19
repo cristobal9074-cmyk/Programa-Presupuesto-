@@ -40,7 +40,7 @@ public sealed partial class MainForm
 
         var sw = Stopwatch.StartNew();
         var snapshot = CreateProjectSnapshot();
-        var summary = services.FinalReview.Build(
+        var summary = shell.FinalReview.FinalReview.Build(
             Itemizado,
             Materiales,
             Cubicacion,

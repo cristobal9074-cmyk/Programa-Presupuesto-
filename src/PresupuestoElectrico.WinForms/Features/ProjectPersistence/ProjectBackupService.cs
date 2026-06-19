@@ -20,11 +20,11 @@ internal sealed class ProjectBackupService
     {
         try
         {
-            return _shell.ShellState.Services.ProjectRepository.LoadSQLiteSnapshot(databasePath);
+            return _shell.ShellState.Shell.Project.Repository.LoadSQLiteSnapshot(databasePath);
         }
         catch (Exception ex)
         {
-            string backupPath = _shell.ShellState.Services.ProjectRepository.GetLatestUsableSQLiteBackup(databasePath);
+            string backupPath = _shell.ShellState.Shell.Project.Repository.GetLatestUsableSQLiteBackup(databasePath);
             if (string.IsNullOrWhiteSpace(backupPath))
                 throw;
 
@@ -37,10 +37,10 @@ internal sealed class ProjectBackupService
             if (resp != DialogResult.Yes)
                 throw;
 
-            if (!_shell.ShellState.Services.ProjectRepository.RestoreSQLiteBackup(backupPath, databasePath))
+            if (!_shell.ShellState.Shell.Project.Repository.RestoreSQLiteBackup(backupPath, databasePath))
                 throw new InvalidDataException("No se pudo restaurar el backup SQLite seleccionado.");
 
-            return _shell.ShellState.Services.ProjectRepository.LoadSQLiteSnapshot(databasePath);
+            return _shell.ShellState.Shell.Project.Repository.LoadSQLiteSnapshot(databasePath);
         }
     }
 
@@ -58,7 +58,7 @@ internal sealed class ProjectBackupService
             string backupPath;
             using (_shell.ShellOps.BeginBusyOperation("Creando backup SQLite..."))
             {
-                backupPath = await _shell.ShellState.Services.ProjectRepository.CreateNumberedSQLiteBackupAsync(
+                backupPath = await _shell.ShellState.Shell.Project.Repository.CreateNumberedSQLiteBackupAsync(
                     dbPath,
                     BackupSlots,
                     reason,
@@ -89,7 +89,7 @@ internal sealed class ProjectBackupService
             if (!force && !dueByTime)
                 return "";
 
-            string backupPath = _shell.ShellState.Services.ProjectRepository.CreateNumberedSQLiteBackup(
+            string backupPath = _shell.ShellState.Shell.Project.Repository.CreateNumberedSQLiteBackup(
                 dbPath,
                 BackupSlots,
                 reason);

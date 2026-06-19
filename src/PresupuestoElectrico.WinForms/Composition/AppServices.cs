@@ -96,7 +96,7 @@ public sealed class AppServices
         PriceBank = priceBank;
     }
 
-    private AppServices(
+    internal AppServices(
         IBudgetCalculationService budgetCalculation,
         IMaterialSearchService materialSearch,
         IBudgetKpiService budgetKpi,
@@ -162,74 +162,5 @@ public sealed class AppServices
         PriceBank = priceBank;
     }
 
-    public static AppServices CreateDefault()
-    {
-        var budgetCalculation = new BudgetCalculationService();
-        var materialSearch = new MaterialSearchService();
-        var currencyConversion = new CurrencyConversionService();
-        var cubicacionViewModel = new CubicacionViewModelService(budgetCalculation);
-        var proyectoViewModel = new ProyectoViewModelService(budgetCalculation, cubicacionViewModel);
-        var apuViewModel = new ApuViewModelService(cubicacionViewModel);
-        var apu = new ApuService();
-        var budgetKpi = new BudgetKpiService(budgetCalculation);
-        var purchaseList = new PurchaseListService();
-        var template = new TemplateService();
-        var validation = new ValidationService();
-        var cubicacion = new CubicacionService();
-        var itemizado = new ItemizadoService();
-        var itemizadoSpreadsheet = new ItemizadoSpreadsheetReader();
-        var materialSpreadsheet = new MaterialSpreadsheetImporter(itemizadoSpreadsheet);
-        var templateSpreadsheet = new TemplateSpreadsheetService();
-        var purchaseListExcel = new PurchaseListExcelExporter();
-        var cubicacionSCExcel = new CubicacionSCExcelExporter();
-        var importItemizado = new ImportarItemizadoUseCase();
-        var pasteItemizado = new PegarItemizadoUseCase();
-        var projectRepository = new ProjectRepository();
-        var partidaCompletion = new PartidaCompletionService();
-        var finalReview = new FinalReviewService();
-        var priceTraceability = new PriceTraceabilityService();
-        var budgetVariance = new BudgetVarianceService();
-        var priceBank = new PriceBankApplicationService(new PriceBankRepository());
-
-        // Hist.: módulos pesados se crean bajo demanda. En equipos lentos reduce el tiempo
-        // de apertura porque Excel/PDF/Word ya no se construyen al iniciar la app.
-        var excelExporter = new Lazy<IExcelProjectExporter>(() => new ExcelExportInfrastructure(budgetCalculation, finalReview, priceTraceability, currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
-        var pdfExporter = new Lazy<IPdfProjectExporter>(() => new QuestPdfProjectExporter(budgetCalculation, currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
-        var wordLetterExporter = new Lazy<IPresentationLetterDocxExporter>(() => new PresentationLetterDocxExporter(), LazyThreadSafetyMode.ExecutionAndPublication);
-        var cubicacionReportExcelExporter = new Lazy<ICubicacionReportExcelExporter>(() => new CubicacionReportExcelExporter(currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
-        var cubicacionReportPdfExporter = new Lazy<ICubicacionReportPdfExporter>(() => new QuestPdfCubicacionReportExporter(currencyConversion), LazyThreadSafetyMode.ExecutionAndPublication);
-
-        return new AppServices(
-            budgetCalculation,
-            materialSearch,
-            budgetKpi,
-            currencyConversion,
-            cubicacionViewModel,
-            proyectoViewModel,
-            apuViewModel,
-            apu,
-            purchaseList,
-            template,
-            validation,
-            cubicacion,
-            itemizado,
-            itemizadoSpreadsheet,
-            materialSpreadsheet,
-            templateSpreadsheet,
-            purchaseListExcel,
-            cubicacionSCExcel,
-            importItemizado,
-            pasteItemizado,
-            projectRepository,
-            partidaCompletion,
-            finalReview,
-            priceTraceability,
-            excelExporter,
-            pdfExporter,
-            wordLetterExporter,
-            cubicacionReportExcelExporter,
-            cubicacionReportPdfExporter,
-            budgetVariance,
-            priceBank);
-    }
+    public static AppServices CreateDefault() => new AppServicesBuilder().Build();
 }

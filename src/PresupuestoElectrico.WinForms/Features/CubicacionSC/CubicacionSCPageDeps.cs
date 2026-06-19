@@ -2,5 +2,5 @@ namespace PresupuestoElectrico;
 
 public sealed record CubicacionSCPageDeps(
     BudgetProjectSession Session,
-    AppServices Services,
+    CubicacionSCPageServices Services,
     ICubicacionSCPageHost Host);

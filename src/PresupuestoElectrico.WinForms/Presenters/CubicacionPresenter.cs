@@ -18,15 +18,15 @@ public sealed record CubicacionPageState(
 /// </summary>
 public sealed class CubicacionPresenter
 {
-    private readonly AppServices services;
+    private readonly CubicacionPageServices services;
     private readonly BudgetProjectSession? session;
     private readonly CubicacionCompositionService _composition = new();
 
-    public CubicacionPresenter(AppServices services) : this(services, null)
+    public CubicacionPresenter(CubicacionPageServices services) : this(services, null)
     {
     }
 
-    public CubicacionPresenter(AppServices services, BudgetProjectSession? session)
+    public CubicacionPresenter(CubicacionPageServices services, BudgetProjectSession? session)
     {
         this.services = services;
         this.session = session;

@@ -4,14 +4,14 @@ namespace PresupuestoElectrico;
 
 public sealed class ApuPresenter
 {
-    private readonly AppServices services;
+    private readonly ApuPresenterServices services;
     private readonly BudgetProjectSession? session;
 
-    public ApuPresenter(AppServices services) : this(services, null)
+    public ApuPresenter(ApuPresenterServices services) : this(services, null)
     {
     }
 
-    public ApuPresenter(AppServices services, BudgetProjectSession? session)
+    public ApuPresenter(ApuPresenterServices services, BudgetProjectSession? session)
     {
         this.services = services;
         this.session = session;

@@ -73,7 +73,7 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
         // Instancia singleton del shell; no destruir al cambiar de ruta.
     }
 
-    private AppServices services => _deps.Services;
+    private CubicacionPageServices services => _deps.Services;
     private BudgetProjectSession projectSession => _deps.Session;
     private List<ZonaProyecto> ZonasProyecto => projectSession.ZonasProyecto;
     private List<ItemizadoRow> Itemizado => projectSession.Itemizado;

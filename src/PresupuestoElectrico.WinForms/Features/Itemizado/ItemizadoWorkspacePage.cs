@@ -23,11 +23,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
     public ItemizadoWorkspacePage(ItemizadoPageDeps deps)
     {
         _deps = deps ?? throw new ArgumentNullException(nameof(deps));
-        _presenter = new ItemizadoPresenter(
-            deps.Services,
-            deps.Session,
-            deps.Services.ImportItemizado,
-            deps.Services.PasteItemizado);
+        _presenter = new ItemizadoPresenter(deps.Services, deps.Session);
         Dock = DockStyle.Fill;
         BackColor = AppTheme.Bg;
         BuildUi();
@@ -39,7 +35,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
         ApplyPendingSelection();
     }
 
-    private AppServices services => _deps.Services;
+    private ItemizadoPageServices services => _deps.Services;
     private BudgetProjectSession projectSession => _deps.Session;
 
     public IReadOnlyList<ItemizadoEditableCell> ReadEditableRows()

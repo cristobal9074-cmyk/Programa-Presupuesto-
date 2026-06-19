@@ -17,7 +17,7 @@ public sealed partial class MainForm
 
     private string NormalizeProjectCurrency(string? currency)
     {
-        return services.CurrencyConversion.NormalizeCurrency(currency);
+        return shell.Currency.Conversion.NormalizeCurrency(currency);
     }
 
     private string ProjectCurrencyLabel()
@@ -28,7 +28,7 @@ public sealed partial class MainForm
 
     private string ProjectCurrencyNumberFormat()
     {
-        return services.CurrencyConversion.GetNumberFormat(ProjectCurrencyLabel());
+        return shell.Currency.Conversion.GetNumberFormat(ProjectCurrencyLabel());
     }
 
     private string CurrencyInfoShort()
@@ -41,42 +41,42 @@ public sealed partial class MainForm
 
     private decimal ConvertUfToClp(decimal uf)
     {
-        return services.CurrencyConversion.ConvertUfToClp(uf, valorUfClp);
+        return shell.Currency.Conversion.ConvertUfToClp(uf, valorUfClp);
     }
 
     private decimal ConvertClpToUf(decimal clp)
     {
-        return services.CurrencyConversion.ConvertClpToUf(clp, valorUfClp);
+        return shell.Currency.Conversion.ConvertClpToUf(clp, valorUfClp);
     }
 
     private decimal ConvertUfToUsd(decimal uf)
     {
-        return services.CurrencyConversion.ConvertUfToUsd(uf, valorUfClp, tipoCambioUsdClp);
+        return shell.Currency.Conversion.ConvertUfToUsd(uf, valorUfClp, tipoCambioUsdClp);
     }
 
     private decimal ConvertUsdToUf(decimal usd)
     {
-        return services.CurrencyConversion.ConvertUsdToUf(usd, valorUfClp, tipoCambioUsdClp);
+        return shell.Currency.Conversion.ConvertUsdToUf(usd, valorUfClp, tipoCambioUsdClp);
     }
 
     private decimal ConvertUfToProjectCurrency(decimal uf)
     {
-        return services.CurrencyConversion.ConvertUfToCurrency(uf, ProjectCurrencyLabel(), valorUfClp, tipoCambioUsdClp);
+        return shell.Currency.Conversion.ConvertUfToCurrency(uf, ProjectCurrencyLabel(), valorUfClp, tipoCambioUsdClp);
     }
 
     private decimal ConvertProjectCurrencyToUf(decimal value)
     {
-        return services.CurrencyConversion.ConvertCurrencyToUf(value, ProjectCurrencyLabel(), valorUfClp, tipoCambioUsdClp);
+        return shell.Currency.Conversion.ConvertCurrencyToUf(value, ProjectCurrencyLabel(), valorUfClp, tipoCambioUsdClp);
     }
 
     private string FormatMoneyFromUf(decimal uf)
     {
-        return services.CurrencyConversion.FormatMoneyFromUf(uf, ProjectCurrencyLabel(), valorUfClp, tipoCambioUsdClp);
+        return shell.Currency.Conversion.FormatMoneyFromUf(uf, ProjectCurrencyLabel(), valorUfClp, tipoCambioUsdClp);
     }
 
     private string FormatMoneyFromUfCompact(decimal uf)
     {
-        return services.CurrencyConversion.FormatMoneyFromUfCompact(uf, ProjectCurrencyLabel(), valorUfClp, tipoCambioUsdClp);
+        return shell.Currency.Conversion.FormatMoneyFromUfCompact(uf, ProjectCurrencyLabel(), valorUfClp, tipoCambioUsdClp);
     }
 
 

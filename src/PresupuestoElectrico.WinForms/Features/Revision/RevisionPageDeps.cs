@@ -4,7 +4,7 @@ namespace PresupuestoElectrico;
 
 public sealed record RevisionPageDeps(
     BudgetProjectSession Session,
-    AppServices Services,
+    RevisionPageServices Services,
     Func<FinalReviewSummary> GetSummary,
     Action<string, string> NavigateToCubicacionIssue,
     Action<FinalReviewIssue> NavigateToMaterialPriceIssue,

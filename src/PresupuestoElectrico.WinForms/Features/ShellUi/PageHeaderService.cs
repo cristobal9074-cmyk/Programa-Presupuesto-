@@ -110,7 +110,7 @@ internal sealed class PageHeaderService
                 AddToolbarButton(flow, "Nueva", 92, () =>
                 {
                     _shell.ShellOps.PushUndoPoint("Nueva partida desde toolbar");
-                    _shell.ShellState.Services.Itemizado.AddBelow(_shell.ShellState.Session.Itemizado, -1, "NUEVA PARTIDA", "GL");
+                    _shell.ShellState.Shell.Itemizado.Itemizado.AddBelow(_shell.ShellState.Session.Itemizado, -1, "NUEVA PARTIDA", "GL");
                     _shell.ShellPersistence.MarkProjectDirty("itemizado");
                 }, primary: false);
                 break;

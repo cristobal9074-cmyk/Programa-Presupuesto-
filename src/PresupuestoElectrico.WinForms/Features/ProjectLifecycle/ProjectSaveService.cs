@@ -36,7 +36,7 @@ internal sealed class ProjectSaveService
         {
             validation = await _shell.ShellOps.RunBackgroundAsync(
                 "Validar proyecto antes de guardar",
-                () => _shell.ShellState.Services.Validation.ValidateProject(snapshot));
+                () => _shell.ShellState.Shell.Project.Validation.ValidateProject(snapshot));
         }
 
         if (validation.HasErrors)

@@ -164,7 +164,7 @@ internal sealed class ProjectPersistenceService
             {
                 if (firstDatabaseSync)
                 {
-                    await _shell.ShellState.Services.ProjectRepository.SaveSQLiteSnapshotAsync(dbPath, snapshot);
+                    await _shell.ShellState.Shell.Project.Repository.SaveSQLiteSnapshotAsync(dbPath, snapshot);
                     sqliteDirtyScopes.Clear();
                     _shell.ShellState.Session.ClearDirtyScopes();
                     savedScopes = "sync inicial";
@@ -179,7 +179,7 @@ internal sealed class ProjectPersistenceService
 
                     if (scopesToSave.Length > 0)
                     {
-                        await _shell.ShellState.Services.ProjectRepository.SaveSQLiteIncrementalAsync(dbPath, snapshot, scopesToSave);
+                        await _shell.ShellState.Shell.Project.Repository.SaveSQLiteIncrementalAsync(dbPath, snapshot, scopesToSave);
                         _shell.ShellState.Session.ClearDirtyScopes(scopesToSave);
                     }
 
@@ -361,7 +361,7 @@ internal sealed class ProjectPersistenceService
         ProjectFileData data;
         using (_shell.ShellOps.BeginBusyOperation("Cargando SQLite sin bloquear la interfaz..."))
         {
-            data = await _shell.ShellState.Services.ProjectRepository.LoadSQLiteSnapshotAsync(databasePath);
+            data = await _shell.ShellState.Shell.Project.Repository.LoadSQLiteSnapshotAsync(databasePath);
         }
 
         _shell.ShellOps.ApplyProjectSnapshot(data);
@@ -392,7 +392,7 @@ internal sealed class ProjectPersistenceService
             return lastSQLiteSaveAt;
         }
 
-        DateTime savedAt = _shell.ShellState.Services.ProjectRepository.GetSQLiteLastSavedAt(databasePath);
+        DateTime savedAt = _shell.ShellState.Shell.Project.Repository.GetSQLiteLastSavedAt(databasePath);
         SetSQLiteSavedAt(savedAt);
         return savedAt;
     }
@@ -479,7 +479,7 @@ internal sealed class ProjectPersistenceService
             string savedScopes;
             if (firstDatabaseSync)
             {
-                _shell.ShellState.Services.ProjectRepository.SaveSQLiteSnapshot(dbPath, snapshot);
+                _shell.ShellState.Shell.Project.Repository.SaveSQLiteSnapshot(dbPath, snapshot);
                 sqliteDirtyScopes.Clear();
                 _shell.ShellState.Session.ClearDirtyScopes();
                 savedScopes = "sync inicial";
@@ -494,7 +494,7 @@ internal sealed class ProjectPersistenceService
 
                 if (scopesToSave.Length > 0)
                 {
-                    _shell.ShellState.Services.ProjectRepository.SaveSQLiteIncremental(dbPath, snapshot, scopesToSave);
+                    _shell.ShellState.Shell.Project.Repository.SaveSQLiteIncremental(dbPath, snapshot, scopesToSave);
                     _shell.ShellState.Session.ClearDirtyScopes(scopesToSave);
                 }
 
@@ -542,7 +542,7 @@ internal sealed class ProjectPersistenceService
     private string GetSQLiteDatabasePathForProject(string projectPath)
     {
         return ProjectStoragePaths.GetSqliteSidecarPath(
-            _shell.ShellState.Services.ProjectRepository,
+            _shell.ShellState.Shell.Project.Repository,
             projectPath,
             _shell.ShellOps.SafeFileName(_shell.ShellOps.ProjectTitle()));
     }

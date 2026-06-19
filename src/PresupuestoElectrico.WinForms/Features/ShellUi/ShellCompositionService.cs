@@ -255,7 +255,7 @@ internal sealed class ShellCompositionService
             session.ProactiveAlertRules,
             "VariacionPct",
             ProactiveAlertDefaults.DefaultVariancePct);
-        return _shell.ShellState.Services.BudgetVariance.Analyze(
+        return _shell.ShellState.Shell.Budget.Variance.Analyze(
             session.Itemizado,
             _shell.ShellState.Cubicacion,
             _shell.ShellState.BudgetVersions,
