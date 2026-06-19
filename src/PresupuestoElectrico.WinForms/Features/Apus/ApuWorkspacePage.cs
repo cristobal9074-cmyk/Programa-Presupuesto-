@@ -481,6 +481,9 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
 
     private int RefreshApuPricesFromCatalogCore()
     {
+        if (Project.ProjectInfo.PreciosCongelados)
+            return 0;
+
         var catalogo = Project.Materiales
             .Where(m => !string.IsNullOrWhiteSpace(m.Codigo))
             .GroupBy(m => m.Codigo, StringComparer.OrdinalIgnoreCase)
@@ -525,6 +528,18 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
 
     private void RefreshApuPricesFromCatalog(bool notify)
     {
+        if (Project.ProjectInfo.PreciosCongelados)
+        {
+            if (notify)
+            {
+                ShowToast(
+                    "Precios congelados",
+                    "Este presupuesto tiene precios congelados. Actualiza desde Materiales con revisión antes/después.",
+                    ToastKind.Warning);
+            }
+            return;
+        }
+
         int cambios = RefreshApuPricesFromCatalogCore();
         if (notify)
             ShowToast(

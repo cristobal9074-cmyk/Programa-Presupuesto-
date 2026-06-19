@@ -9,6 +9,15 @@ namespace PresupuestoElectrico;
 /// </summary>
 public sealed record PriceBankImportResult(int MaterialesProcesados, int EntradasGuardadas);
 
+public enum PriceBankApplyStatus
+{
+    Applied,
+    NothingToApply,
+    BlockedByFrozenPrices
+}
+
+public sealed record PriceBankApplyResult(PriceBankApplyStatus Status, int AppliedCount);
+
 /// <summary>
 /// Orquesta el banco de precios reutilizable: combina la lógica pura (<see cref="PriceBankService"/>)
 /// con la persistencia (<see cref="IPriceBankRepository"/>). Es el punto de entrada para la UI.
@@ -17,17 +26,18 @@ public sealed class PriceBankApplicationService
 {
     private readonly IPriceBankRepository _repository;
     private readonly PriceBankService _domain;
+    private readonly ProjectPriceFreezeService _freeze;
 
-    public PriceBankApplicationService(IPriceBankRepository repository, PriceBankService? domain = null)
+    public PriceBankApplicationService(
+        IPriceBankRepository repository,
+        PriceBankService? domain = null,
+        ProjectPriceFreezeService? freeze = null)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         _domain = domain ?? new PriceBankService();
+        _freeze = freeze ?? new ProjectPriceFreezeService();
     }
 
-    /// <summary>
-    /// Aporta los materiales de un proyecto al banco central: deduplica por código, conserva el
-    /// precio más reciente y los persiste en una sola transacción.
-    /// </summary>
     public PriceBankImportResult ImportFromProject(IEnumerable<MaterialRow>? materiales, string proyectoOrigen = "")
     {
         var list = (materiales ?? Enumerable.Empty<MaterialRow>()).ToList();
@@ -36,29 +46,33 @@ public sealed class PriceBankApplicationService
         return new PriceBankImportResult(list.Count, saved);
     }
 
-    /// <summary>
-    /// Calcula qué materiales del proyecto tienen un precio más reciente en el banco, sin mutarlos.
-    /// La UI muestra estos cambios para que el usuario los confirme antes de aplicarlos.
-    /// </summary>
-    public IReadOnlyList<PriceBankPriceUpdate> PreviewProjectUpdates(IEnumerable<MaterialRow>? projectMaterials)
+    public IReadOnlyList<PriceBankPriceUpdate> PreviewProjectUpdates(
+        IEnumerable<MaterialRow>? projectMaterials,
+        decimal valorUfProyecto = 0m)
     {
         var bank = _repository.GetAll()
             .GroupBy(e => e.Codigo, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-        return _domain.BuildProjectUpdates(projectMaterials, bank);
+        return _domain.BuildProjectUpdates(projectMaterials, bank, valorUfProyecto);
     }
 
-    /// <summary>
-    /// Aplica los precios del banco a los materiales del proyecto (in-place) y devuelve cuántos
-    /// se actualizaron. Solo toca los que el banco tiene más recientes y con precio distinto.
-    /// </summary>
-    public int ApplyBankPricesToProject(IList<MaterialRow>? projectMaterials)
+    public PriceBankApplyResult ApplyBankPricesToProject(
+        IList<MaterialRow>? projectMaterials,
+        ProjectInfoRow? proyecto,
+        IReadOnlyList<PriceBankPriceUpdate>? selectedUpdates = null,
+        decimal valorUfProyecto = 0m,
+        bool allowWhenFrozen = false)
     {
-        if (projectMaterials == null || projectMaterials.Count == 0) return 0;
+        if (projectMaterials == null || projectMaterials.Count == 0)
+            return new PriceBankApplyResult(PriceBankApplyStatus.NothingToApply, 0);
 
-        var updates = PreviewProjectUpdates(projectMaterials)
+        if (_freeze.IsFrozen(proyecto) && !allowWhenFrozen)
+            return new PriceBankApplyResult(PriceBankApplyStatus.BlockedByFrozenPrices, 0);
+
+        var updates = (selectedUpdates ?? PreviewProjectUpdates(projectMaterials, valorUfProyecto))
             .ToDictionary(u => u.Codigo, StringComparer.OrdinalIgnoreCase);
-        if (updates.Count == 0) return 0;
+        if (updates.Count == 0)
+            return new PriceBankApplyResult(PriceBankApplyStatus.NothingToApply, 0);
 
         int applied = 0;
         foreach (var material in projectMaterials)
@@ -68,11 +82,21 @@ public sealed class PriceBankApplicationService
 
             material.MatUf = update.MatUfNuevo;
             material.MoUf = update.MoUfNuevo;
-            material.FechaPrecio = update.FechaPrecioBanco;
+            material.FechaPrecio = update.FechaPrecioNuevo;
+            material.Proveedor = update.ProveedorNuevo;
+            material.MonedaPrecio = update.MonedaNueva;
+            if (valorUfProyecto > 0m)
+                material.UfUsadaClp = valorUfProyecto;
+            else if (update.UfUsadaClpNuevo > 0m)
+                material.UfUsadaClp = update.UfUsadaClpNuevo;
             material.OrigenPrecio = "Banco de precios";
+            material.UltimaActualizacionPrecio = DateTime.Now;
+            if (_freeze.IsFrozen(proyecto))
+                material.PrecioCongelado = _freeze.SnapshotMaterial(material, proyecto!);
             applied++;
         }
-        return applied;
+
+        return new PriceBankApplyResult(PriceBankApplyStatus.Applied, applied);
     }
 
     public IReadOnlyList<PriceBankEntry> Search(string text) => _repository.Search(text);

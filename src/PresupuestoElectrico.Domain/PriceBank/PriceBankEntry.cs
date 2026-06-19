@@ -47,4 +47,11 @@ public sealed record PriceBankPriceUpdate(
     decimal MoUfAnterior,
     decimal MatUfNuevo,
     decimal MoUfNuevo,
-    DateTime FechaPrecioBanco);
+    DateTime FechaPrecioAnterior,
+    DateTime FechaPrecioNuevo,
+    string ProveedorAnterior,
+    string ProveedorNuevo,
+    string MonedaAnterior,
+    string MonedaNueva,
+    decimal UfUsadaClpAnterior,
+    decimal UfUsadaClpNuevo);

@@ -9,7 +9,7 @@ namespace PresupuestoElectrico.Tests.Application;
 public sealed class PriceBankApplicationServiceTests
 {
     /// <summary>Repositorio en memoria que imita el upsert por código del store SQLite.</summary>
-    private sealed class FakePriceBankRepository : IPriceBankRepository
+    internal sealed class FakePriceBankRepository : IPriceBankRepository
     {
         public readonly Dictionary<string, PriceBankEntry> Data = new(StringComparer.OrdinalIgnoreCase);
 
@@ -71,9 +71,10 @@ public sealed class PriceBankApplicationServiceTests
         var svc = new PriceBankApplicationService(repo);
 
         var project = new List<MaterialRow> { Mat("A", 10m, 1m, new DateTime(2026, 1, 1)) };
-        int applied = svc.ApplyBankPricesToProject(project);
+        var result = svc.ApplyBankPricesToProject(project, new ProjectInfoRow(), valorUfProyecto: 39000m);
 
-        Assert.Equal(1, applied);
+        Assert.Equal(PriceBankApplyStatus.Applied, result.Status);
+        Assert.Equal(1, result.AppliedCount);
         Assert.Equal(20m, project[0].MatUf);
         Assert.Equal(2m, project[0].MoUf);
         Assert.Equal("Banco de precios", project[0].OrigenPrecio);
@@ -85,8 +86,10 @@ public sealed class PriceBankApplicationServiceTests
     {
         var svc = new PriceBankApplicationService(new FakePriceBankRepository());
         var project = new List<MaterialRow> { Mat("A", 10m, 1m, DateTime.Today) };
+        var result = svc.ApplyBankPricesToProject(project, new ProjectInfoRow());
 
-        Assert.Equal(0, svc.ApplyBankPricesToProject(project));
+        Assert.Equal(PriceBankApplyStatus.NothingToApply, result.Status);
+        Assert.Equal(0, result.AppliedCount);
         Assert.Equal(10m, project[0].MatUf);
     }
 }

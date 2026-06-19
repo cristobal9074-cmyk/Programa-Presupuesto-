@@ -159,6 +159,14 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void IDashboardPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
 
     void IProyectoPageHost.Navigate(NavigationPage page) => Navigate(page);
+    Form IProyectoPageHost.OwnerForm => this;
+    void IProyectoPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
+    void IProyectoPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
+    void IProyectoPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
+        => ShowToast(title, message, kind, durationMs);
+    bool IProyectoPageHost.Confirm(string title, string message, bool warning)
+        => MessageBox.Show(this, message, title, MessageBoxButtons.YesNo, warning ? MessageBoxIcon.Warning : MessageBoxIcon.Question) == DialogResult.Yes;
+    string IProyectoPageHost.UserDisplayName() => UserDisplayName();
 
     void ICubicacionPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
     void ICubicacionPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);

@@ -40,10 +40,13 @@ internal sealed class PageHeaderService
         string statusText = string.IsNullOrWhiteSpace(_shell.ShellState.CurrentBudgetStatus)
             ? "Borrador"
             : _shell.ShellState.CurrentBudgetStatus.Trim();
+        string freezeText = _shell.ShellState.Session.ProjectInfo.PreciosCongelados ? "Precios congelados" : "";
         string ufText = _shell.ShellState.ValorUfClp > 0m
             ? $"UF {_shell.ShellState.ValorUfClp:N0}"
             : _shell.ShellOps.ProjectCurrencyLabel();
-        return $"{project}  |  {client}  |  {ufText}  |  {statusText}";
+        return string.IsNullOrWhiteSpace(freezeText)
+            ? $"{project}  |  {client}  |  {ufText}  |  {statusText}"
+            : $"{project}  |  {client}  |  {ufText}  |  {statusText}  |  {freezeText}";
     }
 
     private IReadOnlyList<AppBreadcrumbSegment> BuildBreadcrumbSegments()

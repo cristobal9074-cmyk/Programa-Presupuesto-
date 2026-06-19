@@ -93,14 +93,100 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         };
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66F));
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
-        body.Controls.Add(content);
+
+        var policy = BuildPricePolicyCard(project);
+        policy.Dock = DockStyle.Top;
+        policy.Height = 96;
         body.Controls.Add(quickAccess);
+        body.Controls.Add(policy);
+        body.Controls.Add(content);
 
         content.Controls.Add(BuildProjectDetailsCard(proyectoVm, cost), 0, 0);
         content.Controls.Add(BuildOperationalSummaryCard(partidas, materiales, review, cost, proyectoVm), 1, 0);
 
         page.SizeChanged += (_, _) => ApplyResponsiveFonts(page);
         ApplyResponsiveFonts(page);
+    }
+
+    private Control BuildPricePolicyCard(ProjectInfoRow project)
+    {
+        var card = BudgetUi.Panel(
+            "Política de precios del presupuesto",
+            project.PreciosCongelados
+                ? "Los precios quedaron fijados con proveedor, fecha, moneda y UF usada. El banco no los cambia sin tu confirmación."
+                : "Los precios siguen al catálogo y al banco. Congélalos antes de cerrar la oferta.");
+        card.Padding = AppTheme.Pad(16, 58, 16, 12);
+        card.Dock = DockStyle.Top;
+
+        var actions = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Margin = AppTheme.Pad(0)
+        };
+
+        if (project.PreciosCongelados)
+        {
+            string congelado = project.FechaCongelamientoPrecios?.ToString("dd/MM/yyyy HH:mm") ?? "—";
+            string uf = project.ValorUfClpCongelado > 0m ? $"UF {project.ValorUfClpCongelado:N0}" : "UF no registrada";
+            actions.Controls.Add(new Label
+            {
+                AutoSize = true,
+                Text = $"Congelado el {congelado} · {uf}",
+                ForeColor = AppTheme.State.Warning.Foreground,
+                Margin = AppTheme.Pad(0, 6, 16, 0)
+            });
+            actions.Controls.Add(BudgetUi.QuickButton("Descongelar precios", UnfreezeProjectPrices, width: 150));
+            actions.Controls.Add(BudgetUi.QuickButton("Actualizar desde banco…", () => _deps.Host.Navigate(NavigationPage.Buscador), width: 180));
+        }
+        else
+        {
+            actions.Controls.Add(new Label
+            {
+                AutoSize = true,
+                Text = "Precios vivos (catálogo / banco)",
+                ForeColor = AppTheme.Muted,
+                Margin = AppTheme.Pad(0, 6, 16, 0)
+            });
+            actions.Controls.Add(BudgetUi.QuickButton("Congelar precios", FreezeProjectPrices, primary: true, width: 150));
+        }
+
+        card.Controls.Add(actions);
+        actions.BringToFront();
+        return card;
+    }
+
+    private void FreezeProjectPrices()
+    {
+        if (!_deps.Host.Confirm(
+                "Congelar precios del presupuesto",
+                "Se guardará un snapshot de MAT, M.O., proveedor, fecha, moneda y UF usada en cada material.\n\n¿Continuar?",
+                warning: false))
+            return;
+
+        _deps.Host.PushUndoPoint("Congelar precios del presupuesto");
+        var freeze = new ProjectPriceFreezeService();
+        freeze.Freeze(Project.Data, _deps.Host.UserDisplayName());
+        _deps.Host.MarkProjectDirty("project_info", "materiales");
+        _deps.Host.ShowToast("Precios congelados", "El presupuesto ya no tomará cambios del banco sin confirmación.", ToastKind.Success);
+        RefreshContent();
+    }
+
+    private void UnfreezeProjectPrices()
+    {
+        if (!_deps.Host.Confirm(
+                "Descongelar precios",
+                "El proyecto volverá a sincronizar precios desde el catálogo y el banco.\nLos snapshots guardados se conservan como referencia.\n\n¿Continuar?",
+                warning: true))
+            return;
+
+        _deps.Host.PushUndoPoint("Descongelar precios del presupuesto");
+        new ProjectPriceFreezeService().Unfreeze(Project.ProjectInfo);
+        _deps.Host.MarkProjectDirty("project_info");
+        _deps.Host.ShowToast("Precios descongelados", "Puedes actualizar desde el banco o el catálogo.", ToastKind.Info);
+        RefreshContent();
     }
 
     private Control BuildProjectDetailsCard(ProyectoViewModel vm, CostBreakdown cost)

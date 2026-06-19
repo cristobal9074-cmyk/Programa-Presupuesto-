@@ -56,4 +56,13 @@ public sealed class ProjectInfoRow
     public LaborDaySettingsRow LaborDaySettings { get; set; } = new();
     public int PriceExpiryWarningDays { get; set; } = 150;
     public int PriceExpiryCriticalDays { get; set; } = 180;
+
+    /// <summary>Si es true, el banco y el catálogo no actualizan precios del proyecto sin confirmación explícita.</summary>
+    public bool PreciosCongelados { get; set; }
+
+    public DateTime? FechaCongelamientoPrecios { get; set; }
+    public string UsuarioCongelamientoPrecios { get; set; } = "";
+    public decimal ValorUfClpCongelado { get; set; }
+    public decimal TipoCambioUsdClpCongelado { get; set; }
+    public DateTime FechaTipoCambioCongelado { get; set; } = DateTime.MinValue;
 }

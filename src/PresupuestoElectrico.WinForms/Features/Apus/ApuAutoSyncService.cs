@@ -112,6 +112,9 @@ internal sealed class ApuAutoSyncService
 
     internal int RefreshApuPricesFromCatalogCore()
     {
+        if (_shell.ShellState.Session.ProjectInfo.PreciosCongelados)
+            return 0;
+
         var session = _shell.ShellState.Session;
         var catalogo = session.Materiales
             .Where(m => !string.IsNullOrWhiteSpace(m.Codigo))
@@ -157,6 +160,18 @@ internal sealed class ApuAutoSyncService
 
     internal void RefreshApuPricesFromCatalog(bool notify)
     {
+        if (_shell.ShellState.Session.ProjectInfo.PreciosCongelados)
+        {
+            if (notify)
+            {
+                _shell.ShellPresentation.ShowToast(
+                    "Precios congelados",
+                    "Este presupuesto tiene precios congelados. Descongela o actualiza desde Materiales con revisión antes/después.",
+                    ToastKind.Warning);
+            }
+            return;
+        }
+
         int cambios = RefreshApuPricesFromCatalogCore();
         if (cambios > 0)
             MarkApuDirtySafe();

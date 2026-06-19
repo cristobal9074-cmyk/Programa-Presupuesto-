@@ -90,7 +90,8 @@ public sealed class PriceBankService
     /// </summary>
     public IReadOnlyList<PriceBankPriceUpdate> BuildProjectUpdates(
         IEnumerable<MaterialRow>? projectMaterials,
-        IReadOnlyDictionary<string, PriceBankEntry>? bankByCode)
+        IReadOnlyDictionary<string, PriceBankEntry>? bankByCode,
+        decimal valorUfProyecto = 0m)
     {
         var updates = new List<PriceBankPriceUpdate>();
         if (bankByCode == null || bankByCode.Count == 0) return updates;
@@ -108,11 +109,23 @@ public sealed class PriceBankService
             if (bank.MatUf == material.MatUf && bank.MoUf == material.MoUf)
                 continue;
 
+            decimal ufNuevo = material.UfUsadaClp > 0m ? material.UfUsadaClp : valorUfProyecto;
+
             updates.Add(new PriceBankPriceUpdate(
-                code, material.Descripcion ?? "",
-                material.MatUf, material.MoUf,
-                bank.MatUf, bank.MoUf,
-                bank.FechaPrecio));
+                code,
+                material.Descripcion ?? "",
+                material.MatUf,
+                material.MoUf,
+                bank.MatUf,
+                bank.MoUf,
+                material.FechaPrecio == default ? DateTime.MinValue : material.FechaPrecio,
+                bank.FechaPrecio,
+                material.Proveedor ?? "",
+                bank.Proveedor ?? "",
+                string.IsNullOrWhiteSpace(material.MonedaPrecio) ? Moneda.UF : material.MonedaPrecio,
+                string.IsNullOrWhiteSpace(bank.MonedaPrecio) ? Moneda.UF : bank.MonedaPrecio,
+                material.UfUsadaClp,
+                ufNuevo));
         }
         return updates;
     }

@@ -24,4 +24,5 @@ public sealed class MaterialRow
     public string UsuarioPrecio { get; set; } = "";
     public DateTime UltimaActualizacionPrecio { get; set; } = DateTime.Now;
     public string EstadoPrecio { get; set; } = EstadoRecurso.OK;
+    public PrecioCongeladoRow? PrecioCongelado { get; set; }
 }

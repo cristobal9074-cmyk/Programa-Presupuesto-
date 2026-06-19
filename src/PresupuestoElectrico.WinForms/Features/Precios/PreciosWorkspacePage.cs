@@ -425,33 +425,59 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
 
     private async System.Threading.Tasks.Task SyncPriceFeedAsync(Button btn)
     {
-        // This reads from MainForm._prefs which is private.
-        // For now this is a simplified version showing the mechanism.
         btn.Enabled = false;
-        btn.Text = "Sincronizando…";
-        _deps.Host.SetStatus("Sincronizando banco de precios…");
-        int updated = 0;
-        int errors = 0;
+        btn.Text = "Revisando…";
+        _deps.Host.SetStatus("Buscando precios más recientes en el banco…");
         try
         {
-            using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-            // URLs would come from preferences — simplified stub
-            // Full implementation reads from _prefs.PriceFeedUrls
-            _deps.Host.SetStatus("Configura URLs de precios en Preferencias.");
+            await System.Threading.Tasks.Task.Yield();
+            var proyecto = projectSession.ProjectInfo;
+            var updates = services.PriceBank.PreviewProjectUpdates(Materiales, proyecto.ValorUfClp);
+            if (updates.Count == 0)
+            {
+                _deps.Host.ShowToast("Banco al día", "No hay precios más recientes que los del proyecto.", ToastKind.Info);
+                _deps.Host.SetStatus("Catálogo sin cambios pendientes desde el banco.");
+                return;
+            }
+
+            using var dialog = new PriceUpdateReviewForm(
+                updates,
+                proyecto.PreciosCongelados,
+                proyecto.Nombre);
+            if (dialog.ShowDialog(_deps.Host.OwnerForm) != DialogResult.OK)
+            {
+                _deps.Host.SetStatus("Actualización desde banco cancelada.");
+                return;
+            }
+
+            _deps.Host.PushUndoPoint("Actualizar precios desde banco");
+            var result = services.PriceBank.ApplyBankPricesToProject(
+                Materiales,
+                proyecto,
+                dialog.SelectedUpdates.ToList(),
+                proyecto.ValorUfClp,
+                allowWhenFrozen: true);
+
+            if (result.Status == PriceBankApplyStatus.Applied && result.AppliedCount > 0)
+            {
+                MarkProjectDirty("materiales");
+                LoadMaterialesGrid(materialGridFilter, resetPage: false);
+                _deps.Host.ShowToast(
+                    "Precios actualizados",
+                    $"{result.AppliedCount} materiales tomaron valores del banco tras tu confirmación.",
+                    ToastKind.Success);
+                _deps.Host.SetStatus($"{result.AppliedCount} precios aplicados desde el banco.");
+            }
+            else
+            {
+                _deps.Host.SetStatus("No se aplicaron cambios desde el banco.");
+            }
         }
         finally
         {
             btn.Enabled = true;
-            btn.Text = "Sincronizar precios ↓";
+            btn.Text = "Actualizar desde banco";
         }
-        if (updated > 0)
-        {
-            MarkProjectDirty("materiales");
-            LoadMaterialesGrid(materialGridFilter, resetPage: false);
-        }
-        _deps.Host.SetStatus(errors > 0
-            ? $"Sincronización completada con errores: {updated} precios actualizados, {errors} URLs fallidas."
-            : $"Precios actualizados: {updated} materiales sincronizados.");
     }
 
     // ── Hub layout ──────────────────────────────────────────────────────────
@@ -632,7 +658,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         var save = ActionButton("Guardar", AppTheme.Panel, AppTheme.Navy, 88);
         var del = ActionButton("Eliminar", AppTheme.Red, AppTheme.OnPrimary, 88);
         var clear = ActionButton("Vaciar", AppTheme.Panel, AppTheme.Red, 75);
-        var syncBtn = ActionButton("Sincronizar precios ↓", AppTheme.Blue, AppTheme.OnPrimary, 140);
+        var syncBtn = ActionButton("Actualizar desde banco", AppTheme.Blue, AppTheme.OnPrimary, 156);
 
         plantillas.Click += (_, _) => Navigate(NavigationPage.Plantillas);
         importar.Click += (_, _) => ImportMaterialesFromExcel();

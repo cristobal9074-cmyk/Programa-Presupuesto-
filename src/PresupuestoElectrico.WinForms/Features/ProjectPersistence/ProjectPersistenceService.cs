@@ -98,9 +98,10 @@ internal sealed class ProjectPersistenceService
 
         if (!_shell.ShellOps.SyncingAutoApus && scopes != null)
         {
-            if (scopes.Contains("cubicacion", StringComparer.OrdinalIgnoreCase))
+            bool frozen = _shell.ShellState.Session.ProjectInfo.PreciosCongelados;
+            if (!frozen && scopes.Contains("cubicacion", StringComparer.OrdinalIgnoreCase))
                 _shell.ShellOps.SyncAutoApusFromCubicacion();
-            else if (scopes.Contains("materiales", StringComparer.OrdinalIgnoreCase))
+            else if (!frozen && scopes.Contains("materiales", StringComparer.OrdinalIgnoreCase))
                 _shell.ShellOps.RefreshApuPricesFromCatalog(notify: false);
         }
     }
