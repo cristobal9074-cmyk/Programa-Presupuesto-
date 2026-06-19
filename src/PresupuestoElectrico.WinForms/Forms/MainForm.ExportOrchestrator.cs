@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using ClosedXML.Excel;
 
 namespace PresupuestoElectrico;
 
@@ -38,7 +37,6 @@ public sealed partial class MainForm
     private void ExportProjectToPdf(string path) => exportShell.ExportProjectToPdf(path);
     private void ExportOfferPdf(string path) => exportShell.ExportOfferPdf(path);
     private decimal OfferNetAmountUf() => exportShell.OfferNetAmountUf();
-    private void ExportClosedXmlCartaPresentacion(ClosedXML.Excel.XLWorkbook wb) => exportShell.ExportClosedXmlCartaPresentacion(wb);
     private void ExportPresentationLetterDocxWithDialog() => exportShell.ExportPresentationLetterDocxWithDialog();
     private BudgetSettings CurrentBudgetSettings() => exportShell.CurrentBudgetSettings();
     private CostBreakdown GetFullCostBreakdown() => exportShell.GetFullCostBreakdown();
@@ -49,18 +47,6 @@ public sealed partial class MainForm
     private string ShortLabel(string text, int max) => exportShell.ShortLabel(text, max);
     private ExportProjectContext BuildExportContext() => exportShell.BuildExportContext();
     private decimal PromptDecimal(string title, string message, string defaultValue) => exportShell.PromptDecimal(title, message, defaultValue);
-
-    private static double D(decimal value) => ClosedXmlExportStyler.ToDouble(value);
-    private void AddSheetTitle(IXLWorksheet ws, string title, int columnCount) => ClosedXmlExportStyler.AddSheetTitle(ws, title, columnCount);
-    private void SetHeaderRow(IXLWorksheet ws, int row, IEnumerable<string> headers, int startColumn = 1) => ClosedXmlExportStyler.SetHeaderRow(ws, row, headers, startColumn);
-    private void StyleClosedXmlTable(IXLWorksheet ws, int headerRow, int firstColumn, int lastRow, int lastColumn, string tableName) => ClosedXmlExportStyler.StyleClosedXmlTable(ws, headerRow, firstColumn, lastRow, lastColumn, tableName);
-    private void PrepareClosedXmlSheet(IXLWorksheet ws) => ClosedXmlExportStyler.PrepareClosedXmlSheet(ws);
-    private void FinalizeClosedXmlWorksheet(IXLWorksheet ws) => ClosedXmlExportStyler.FinalizeClosedXmlWorksheet(ws);
-    private void WriteInfoPair(IXLWorksheet ws, int row, string label, object? value, string? numberFormat = null) => ClosedXmlExportStyler.WriteInfoPair(ws, row, label, value, numberFormat);
-    private string UfExcelFormat() => ClosedXmlExportStyler.UfExcelFormat();
-    private string ClpExcelFormat() => ClosedXmlExportStyler.ClpExcelFormat();
-    private string UsdExcelFormat() => ClosedXmlExportStyler.UsdExcelFormat();
-    private string ProjectCurrencyExcelFormat() => ClosedXmlExportStyler.ProjectCurrencyExcelFormat(ProjectCurrencyLabel());
 
     private string HeaderKey(string value) => ItemizadoImportParser.HeaderKey(value);
     private int FindColumn(List<string> headers, params string[] names) => ItemizadoImportParser.FindColumn(headers, names);

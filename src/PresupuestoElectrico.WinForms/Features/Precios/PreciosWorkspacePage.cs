@@ -1362,48 +1362,25 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
     {
         try
         {
-            using var wb = new ClosedXML.Excel.XLWorkbook(path);
-            var ws = wb.Worksheet(1);
-            if (ws == null) { _deps.Host.SetStatus("El archivo Excel no tiene hojas."); return; }
-
+            var spreadsheetRows = services.MaterialSpreadsheet.ReadRows(path);
             int imported = 0;
             int updated = 0;
-            int firstRow = ws.FirstRowUsed().RowNumber();
-            int lastRow = ws.LastRowUsed().RowNumber();
 
-            int colCodigo = FindExcelColumn(ws, firstRow, "CÓDIGO", "CODIGO", "CODE");
-            int colDesc = FindExcelColumn(ws, firstRow, "DESCRIPCIÓN", "DESCRIPCION", "DESC", "NOMBRE", "NAME");
-            int colUnidad = FindExcelColumn(ws, firstRow, "UNIDAD", "UN", "UD", "U.");
-            int colMat = FindExcelColumn(ws, firstRow, "MAT", "MATERIAL", "PRECIO", "COSTO");
-            int colMo = FindExcelColumn(ws, firstRow, "M/O", "MO", "MANO", "MONTO");
-
-            if (colCodigo < 0 || colDesc < 0)
+            foreach (var row in spreadsheetRows)
             {
-                _deps.Host.SetStatus("Formato no reconocido: no se encontraron columnas CÓDIGO y DESCRIPCIÓN.");
-                MessageBox.Show("No se encontraron las columnas esperadas (CÓDIGO y DESCRIPCIÓN) en la primera fila.",
-                    "Importar materiales", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            for (int r = firstRow + 1; r <= lastRow; r++)
-            {
-                string code = Convert.ToString(ws.Cell(r, colCodigo).Value)?.Trim() ?? "";
-                string desc = Convert.ToString(ws.Cell(r, colDesc).Value)?.Trim() ?? "";
-                if (string.IsNullOrWhiteSpace(code) && string.IsNullOrWhiteSpace(desc)) continue;
-                if (string.IsNullOrWhiteSpace(code)) continue;
-
-                string unidad = colUnidad > 0 ? (Convert.ToString(ws.Cell(r, colUnidad).Value) ?? "UN").Trim() : "UN";
-                if (string.IsNullOrWhiteSpace(unidad)) unidad = "UN";
-                decimal matUf = colMat > 0 ? ParseDecimal(Convert.ToString(ws.Cell(r, colMat).Value) ?? "0") : 0m;
-                decimal moUf = colMo > 0 ? ParseDecimal(Convert.ToString(ws.Cell(r, colMo).Value) ?? "0") : 0m;
+                string code = row.Codigo;
+                string desc = row.Descripcion;
+                string unidad = row.Unidad;
+                decimal matUf = ConvertProjectCurrencyToUf(row.MatValue);
+                decimal moUf = ConvertProjectCurrencyToUf(row.MoValue);
 
                 var existing = Materiales.FirstOrDefault(m => m.Codigo.Equals(code, StringComparison.OrdinalIgnoreCase));
                 if (existing != null)
                 {
                     existing.Descripcion = desc;
                     existing.Unidad = unidad;
-                    existing.MatUf = ConvertProjectCurrencyToUf(matUf);
-                    existing.MoUf = ConvertProjectCurrencyToUf(moUf);
+                    existing.MatUf = matUf;
+                    existing.MoUf = moUf;
                     existing.UltimaActualizacionPrecio = DateTime.Now;
                     updated++;
                 }
@@ -1416,8 +1393,8 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
                         Unidad = unidad,
                         Categoria = "General",
                         Subcategoria = "Sin clasificar",
-                        MatUf = ConvertProjectCurrencyToUf(matUf),
-                        MoUf = ConvertProjectCurrencyToUf(moUf),
+                        MatUf = matUf,
+                        MoUf = moUf,
                         FechaPrecio = DateTime.Today
                     });
                     imported++;
@@ -1438,26 +1415,16 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
                 _deps.Host.SetStatus("No se encontraron materiales nuevos en el archivo.");
             }
         }
+        catch (InvalidOperationException ex)
+        {
+            _deps.Host.SetStatus(ex.Message);
+            MessageBox.Show(ex.Message, "Importar materiales", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
         catch (Exception ex)
         {
             ReportHandledException(ex, "Importar materiales desde Excel", showUser: true);
             _deps.Host.SetStatus("Error al importar materiales.");
         }
-    }
-
-    private static int FindExcelColumn(ClosedXML.Excel.IXLWorksheet ws, int headerRow, params string[] names)
-    {
-        int lastCol = ws.LastColumnUsed().ColumnNumber();
-        for (int c = 1; c <= lastCol; c++)
-        {
-            string val = Convert.ToString(ws.Cell(headerRow, c).Value)?.Trim().ToUpperInvariant() ?? "";
-            foreach (var name in names)
-            {
-                if (val == name.ToUpperInvariant() || val.StartsWith(name.ToUpperInvariant()))
-                    return c;
-            }
-        }
-        return -1;
     }
 
     // ── CLP-UF conversion ──────────────────────────────────────────────────

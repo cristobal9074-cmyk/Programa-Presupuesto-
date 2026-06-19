@@ -1817,48 +1817,19 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         var catalogoDict = projectData.Materiales
             .ToDictionary(m => m.Descripcion, m => m, StringComparer.OrdinalIgnoreCase);
 
-        using var wb = new ClosedXML.Excel.XLWorkbook();
-        var ws = wb.Worksheets.Add("Resumen C.SC");
-
-        ws.Cell(1, 1).Value = $"Resumen C.SC — {ProjectTitle()} — {DateTime.Today:dd/MM/yyyy}";
-        ws.Range(1, 1, 1, 6).Merge().Style.Font.Bold = true;
-
-        string[] headers = { "Categoría", "Material", "Cantidad", "Unidad", "UF Unit.", "UF Total" };
-        for (int i = 0; i < headers.Length; i++)
-        {
-            ws.Cell(2, i + 1).Value = headers[i];
-            ws.Cell(2, i + 1).Style.Font.Bold = true;
-            ws.Cell(2, i + 1).Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromArgb(15, 111, 214);
-            ws.Cell(2, i + 1).Style.Font.FontColor = ClosedXML.Excel.XLColor.White;
-        }
-
-        var grupos = totals
+        var exportRows = totals
             .Select(kv => new { kv.Key, kv.Value, Cat = ScCategoriaMaterial(kv.Key) })
             .GroupBy(x => x.Cat.Cat)
-            .OrderBy(g => g.First().Cat.Orden);
-
-        int excelRow = 3;
-        foreach (var grupo in grupos)
-        {
-            foreach (var x in grupo.OrderByDescending(i => i.Value.Cantidad))
+            .OrderBy(g => g.First().Cat.Orden)
+            .SelectMany(grupo => grupo.OrderByDescending(i => i.Value.Cantidad))
+            .Select(x =>
             {
-                decimal ufUnit  = catalogoDict.TryGetValue(x.Key, out var mat) ? mat.MatUf + mat.MoUf : 0m;
-                decimal ufTotal = ufUnit * x.Value.Cantidad;
-                ws.Cell(excelRow, 1).Value = grupo.Key;
-                ws.Cell(excelRow, 2).Value = x.Key;
-                ws.Cell(excelRow, 3).Value = (double)x.Value.Cantidad;
-                ws.Cell(excelRow, 4).Value = x.Value.Unidad;
-                if (ufUnit  != 0m) ws.Cell(excelRow, 5).Value = (double)ufUnit;
-                if (ufTotal != 0m) ws.Cell(excelRow, 6).Value = (double)ufTotal;
-                ws.Cell(excelRow, 3).Style.NumberFormat.Format = "#,##0.##";
-                ws.Cell(excelRow, 5).Style.NumberFormat.Format = "#,##0.0000";
-                ws.Cell(excelRow, 6).Style.NumberFormat.Format = "#,##0.0000";
-                excelRow++;
-            }
-        }
+                decimal ufUnit = catalogoDict.TryGetValue(x.Key, out var mat) ? mat.MatUf + mat.MoUf : 0m;
+                return new CubicacionSCExcelRow(x.Cat.Cat, x.Key, x.Value.Cantidad, x.Value.Unidad, ufUnit, ufUnit * x.Value.Cantidad);
+            })
+            .ToList();
 
-        ws.Columns().AdjustToContents();
-        wb.SaveAs(dlg.FileName);
+        services.CubicacionSCExcel.Export(dlg.FileName, ProjectTitle(), exportRows);
 
         ShowToast("Resumen C.SC exportado", System.IO.Path.GetFileName(dlg.FileName), ToastKind.Success);
         try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dlg.FileName) { UseShellExecute = true }); } catch { }

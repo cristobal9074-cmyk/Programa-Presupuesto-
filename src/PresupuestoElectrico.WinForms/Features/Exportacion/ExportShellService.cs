@@ -100,7 +100,6 @@ internal sealed class ExportShellService
     internal void ExportProjectToPdf(string path) => _exportOrchestrator.ExportProjectToPdf(path);
     internal void ExportOfferPdf(string path) => _exportOrchestrator.ExportOfferPdf(path);
     internal decimal OfferNetAmountUf() => _exportOrchestrator.OfferNetAmount();
-    internal void ExportClosedXmlCartaPresentacion(ClosedXML.Excel.XLWorkbook wb) => _exportOrchestrator.ExportClosedXmlCartaPresentacion(wb);
 
     internal async void ExportPresentationLetterDocxWithDialog()
     {

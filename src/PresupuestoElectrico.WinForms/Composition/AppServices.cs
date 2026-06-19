@@ -19,6 +19,10 @@ public sealed class AppServices
     public ICubicacionService Cubicacion { get; }
     public IItemizadoService Itemizado { get; }
     public IItemizadoSpreadsheetReader ItemizadoSpreadsheet { get; }
+    public IMaterialSpreadsheetImporter MaterialSpreadsheet { get; }
+    public ITemplateSpreadsheetService TemplateSpreadsheet { get; }
+    public IPurchaseListExcelExporter PurchaseListExcel { get; }
+    public ICubicacionSCExcelExporter CubicacionSCExcel { get; }
     public ImportarItemizadoUseCase ImportItemizado { get; }
     public PegarItemizadoUseCase PasteItemizado { get; }
     public IProjectRepository ProjectRepository { get; }
@@ -107,6 +111,10 @@ public sealed class AppServices
         ICubicacionService cubicacion,
         IItemizadoService itemizado,
         IItemizadoSpreadsheetReader itemizadoSpreadsheet,
+        IMaterialSpreadsheetImporter materialSpreadsheet,
+        ITemplateSpreadsheetService templateSpreadsheet,
+        IPurchaseListExcelExporter purchaseListExcel,
+        ICubicacionSCExcelExporter cubicacionSCExcel,
         ImportarItemizadoUseCase importItemizado,
         PegarItemizadoUseCase pasteItemizado,
         IProjectRepository projectRepository,
@@ -135,6 +143,10 @@ public sealed class AppServices
         Cubicacion = cubicacion;
         Itemizado = itemizado;
         ItemizadoSpreadsheet = itemizadoSpreadsheet;
+        MaterialSpreadsheet = materialSpreadsheet;
+        TemplateSpreadsheet = templateSpreadsheet;
+        PurchaseListExcel = purchaseListExcel;
+        CubicacionSCExcel = cubicacionSCExcel;
         ImportItemizado = importItemizado;
         PasteItemizado = pasteItemizado;
         ProjectRepository = projectRepository;
@@ -166,6 +178,10 @@ public sealed class AppServices
         var cubicacion = new CubicacionService();
         var itemizado = new ItemizadoService();
         var itemizadoSpreadsheet = new ItemizadoSpreadsheetReader();
+        var materialSpreadsheet = new MaterialSpreadsheetImporter(itemizadoSpreadsheet);
+        var templateSpreadsheet = new TemplateSpreadsheetService();
+        var purchaseListExcel = new PurchaseListExcelExporter();
+        var cubicacionSCExcel = new CubicacionSCExcelExporter();
         var importItemizado = new ImportarItemizadoUseCase();
         var pasteItemizado = new PegarItemizadoUseCase();
         var projectRepository = new ProjectRepository();
@@ -198,6 +214,10 @@ public sealed class AppServices
             cubicacion,
             itemizado,
             itemizadoSpreadsheet,
+            materialSpreadsheet,
+            templateSpreadsheet,
+            purchaseListExcel,
+            cubicacionSCExcel,
             importItemizado,
             pasteItemizado,
             projectRepository,

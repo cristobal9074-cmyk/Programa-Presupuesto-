@@ -910,22 +910,6 @@ internal sealed class ExportOrchestrator
         }
     }
 
-    public void ExportClosedXmlCartaPresentacion(ClosedXML.Excel.XLWorkbook wb)
-    {
-        var ws = wb.Worksheets.Add("Carta Presentación");
-        ClosedXmlExportStyler.PrepareClosedXmlSheet(ws);
-        ClosedXmlExportStyler.AddSheetTitle(ws, "CARTA DE PRESENTACIÓN", 8);
-        var settings = _deps.GetOfferPdfSettings();
-        int r = 3;
-        ClosedXmlExportStyler.WriteInfoPair(ws, r++, "Incluir en PDF", settings.IncludePresentationLetter ? "Sí" : "No");
-        ClosedXmlExportStyler.WriteInfoPair(ws, r++, "Título", settings.PresentationLetterTitle);
-        ClosedXmlExportStyler.WriteInfoPair(ws, r++, "Proyecto", _deps.GetProjectTitle());
-        ClosedXmlExportStyler.WriteInfoPair(ws, r++, "Cliente", _deps.GetClientName());
-        ClosedXmlExportStyler.WriteInfoPair(ws, r++, "Fecha", settings.OfferDate == default ? DateTime.Today : settings.OfferDate);
-        r++;
-        ws.Cell(r, 1).Value = settings.PresentationLetterText;
-        ClosedXmlExportStyler.FinalizeClosedXmlWorksheet(ws);
-    }
 
     // ── BC3 format ──────────────────────────────────────────────────────────
 
@@ -1097,13 +1081,14 @@ internal sealed class ExportOrchestrator
         {
             using var dialog = new OpenFileDialog { Title = "Importación Excel inteligente", Filter = "Excel (*.xlsx;*.xlsm)|*.xlsx;*.xlsm" };
             if (dialog.ShowDialog(_deps.OwnerForm) != DialogResult.OK) return;
-            using var wb = new ClosedXML.Excel.XLWorkbook(dialog.FileName);
-            var ws = wb.Worksheets.First();
-            var range = ws.RangeUsed();
-            if (range == null) { AppToast.ShowWarning("El archivo no tiene datos."); return; }
-            var rows = range.RowsUsed().Take(120).ToList();
+
+            var sheetRows = _deps.Services.ItemizadoSpreadsheet.ReadFirstWorksheet(dialog.FileName);
+            if (sheetRows.Count == 0) { AppToast.ShowWarning("El archivo no tiene datos."); return; }
+
+            var rows = sheetRows.Take(120).Select(r => r.ToList()).ToList();
             if (rows.Count == 0) return;
-            var headers = rows.First().Cells().Select(c => c.GetString().Trim()).ToList();
+
+            var headers = rows.First().Select(c => (c ?? "").Trim()).ToList();
             var map = BuildExcelColumnMap(headers);
             using var preview = new Form { Text = "Preview de importación inteligente", StartPosition = FormStartPosition.CenterParent, Size = new Size(1100, 720), BackColor = AppTheme.Panel };
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = AppTheme.Panel };
@@ -1111,19 +1096,25 @@ internal sealed class ExportOrchestrator
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
             preview.Controls.Add(root);
-            root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = $"Hoja: {ws.Name} · columnas detectadas: {string.Join(", ", map.Select(kv => kv.Key + "=" + kv.Value))}", Font = AppTheme.Fonts.Body(FontStyle.Bold), ForeColor = AppTheme.TextDark, BackColor = AppTheme.Panel }, 0, 0);
+            root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = $"Columnas detectadas: {string.Join(", ", map.Select(kv => kv.Key + "=" + kv.Value))}", Font = AppTheme.Fonts.Body(FontStyle.Bold), ForeColor = AppTheme.TextDark, BackColor = AppTheme.Panel }, 0, 0);
             var grid = _deps.CreateGrid();
             grid.Dock = DockStyle.Fill;
             foreach (var h in headers.Take(12)) grid.Columns.Add(SafeColumnName(h), h);
-            foreach (var r in rows.Skip(1).Take(80)) grid.Rows.Add(r.Cells(1, Math.Min(headers.Count, 12)).Select(c => c.GetString()).Cast<object>().ToArray());
+            foreach (var r in rows.Skip(1).Take(80))
+            {
+                var values = new object[Math.Min(headers.Count, 12)];
+                for (int i = 0; i < values.Length; i++)
+                    values[i] = i < r.Count ? r[i] : "";
+                grid.Rows.Add(values);
+            }
             root.Controls.Add(grid, 0, 1);
             var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
             var importItem = _deps.CreateActionButton("Importar como itemizado", AppTheme.Navy, Color.White, 180);
             var importMat = _deps.CreateActionButton("Importar como materiales", AppTheme.Green, Color.White, 180);
             var cancel = _deps.CreateActionButton("Cancelar", Color.White, AppTheme.Navy, 100);
             cancel.Click += (_, _) => preview.Close();
-            importItem.Click += (_, _) => { ImportPreviewAsItemizado(rows, headers, map); preview.Close(); };
-            importMat.Click += (_, _) => { ImportPreviewAsMaterials(rows, headers, map); preview.Close(); };
+            importItem.Click += (_, _) => { ImportPreviewAsItemizado(rows, map); preview.Close(); };
+            importMat.Click += (_, _) => { ImportPreviewAsMaterials(rows, map); preview.Close(); };
             footer.Controls.Add(importMat); footer.Controls.Add(importItem); footer.Controls.Add(cancel);
             root.Controls.Add(footer, 0, 2);
             preview.ShowDialog(_deps.OwnerForm);
@@ -1141,17 +1132,17 @@ internal sealed class ExportOrchestrator
         for (int i = 0; i < headers.Count; i++)
         {
             string h = (headers[i] ?? "").ToLowerInvariant();
-            if (!map.ContainsKey("item") && (h.Contains("item") || h.Contains("ítem") || h.Contains("wbs"))) map["item"] = i + 1;
-            if (!map.ContainsKey("descripcion") && (h.Contains("desc") || h.Contains("glosa") || h.Contains("partida"))) map["descripcion"] = i + 1;
-            if (!map.ContainsKey("unidad") && (h.Contains("unidad") || h == "ud" || h == "u")) map["unidad"] = i + 1;
-            if (!map.ContainsKey("cantidad") && h.Contains("cant")) map["cantidad"] = i + 1;
-            if (!map.ContainsKey("codigo") && (h.Contains("codigo") || h.Contains("código") || h == "cod")) map["codigo"] = i + 1;
-            if (!map.ContainsKey("precio") && (h.Contains("precio") || h.Contains("uf") || h.Contains("valor"))) map["precio"] = i + 1;
+            if (!map.ContainsKey("item") && (h.Contains("item") || h.Contains("ítem") || h.Contains("wbs"))) map["item"] = i;
+            if (!map.ContainsKey("descripcion") && (h.Contains("desc") || h.Contains("glosa") || h.Contains("partida"))) map["descripcion"] = i;
+            if (!map.ContainsKey("unidad") && (h.Contains("unidad") || h == "ud" || h == "u")) map["unidad"] = i;
+            if (!map.ContainsKey("cantidad") && h.Contains("cant")) map["cantidad"] = i;
+            if (!map.ContainsKey("codigo") && (h.Contains("codigo") || h.Contains("código") || h == "cod")) map["codigo"] = i;
+            if (!map.ContainsKey("precio") && (h.Contains("precio") || h.Contains("uf") || h.Contains("valor"))) map["precio"] = i;
         }
         return map;
     }
 
-    private void ImportPreviewAsItemizado(List<ClosedXML.Excel.IXLRangeRow> rows, List<string> headers, Dictionary<string, int> map)
+    private void ImportPreviewAsItemizado(IReadOnlyList<List<string>> rows, Dictionary<string, int> map)
     {
         int imported = 0;
         var data = _deps.GetProjectData();
@@ -1179,7 +1170,7 @@ internal sealed class ExportOrchestrator
         AppToast.ShowSuccess($"Se importaron {imported:N0} partidas nuevas. Duplicados omitidos.");
     }
 
-    private void ImportPreviewAsMaterials(List<ClosedXML.Excel.IXLRangeRow> rows, List<string> headers, Dictionary<string, int> map)
+    private void ImportPreviewAsMaterials(IReadOnlyList<List<string>> rows, Dictionary<string, int> map)
     {
         int added = 0, merged = 0;
         var data = _deps.GetProjectData();
@@ -1222,8 +1213,8 @@ internal sealed class ExportOrchestrator
         return string.IsNullOrWhiteSpace(s) ? "Col" : s;
     }
 
-    private static string CellString(ClosedXML.Excel.IXLRangeRow row, Dictionary<string, int> map, string key)
-        => map.TryGetValue(key, out int col) ? row.Cell(col).GetString().Trim() : "";
+    private static string CellString(IReadOnlyList<string> row, Dictionary<string, int> map, string key)
+        => map.TryGetValue(key, out int col) && col >= 0 && col < row.Count ? (row[col] ?? "").Trim() : "";
 
     // ── XLSX raw parsing (zip-based, no ClosedXML dependency) ───────────────
 

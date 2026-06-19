@@ -8,7 +8,6 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using ClosedXML.Excel;
 
 namespace PresupuestoElectrico;
 
@@ -52,7 +51,7 @@ public sealed partial class PlantillasWorkspacePage
             string sourceClient = _deps.Session.ProjectInfo.Cliente;
 
             if (ext == ".xlsx")
-                await Task.Run(() => ExportTemplatesToXlsx(dialog.FileName, templatesSnapshot, sourceProject, sourceClient));
+                await Task.Run(() => _deps.Services.TemplateSpreadsheet.Export(dialog.FileName, templatesSnapshot, sourceProject, sourceClient));
             else
                 await Task.Run(() => ExportTemplatesToJson(dialog.FileName, templatesSnapshot, sourceProject, sourceClient));
 
@@ -171,87 +170,10 @@ public sealed partial class PlantillasWorkspacePage
         File.WriteAllText(path, json, Encoding.UTF8);
     }
 
-    private void ExportTemplatesToXlsx(string path, IReadOnlyList<TemplateRow> templates, string sourceProject, string sourceClient)
-    {
-        using var wb = new XLWorkbook();
-
-        var wsTpl = wb.Worksheets.Add("Plantillas");
-        string[] tplHeaders = { "Nombre", "Descripcion", "UnidadBase", "Area", "Keywords", "Componentes" };
-        for (int c = 0; c < tplHeaders.Length; c++)
-            wsTpl.Cell(1, c + 1).Value = tplHeaders[c];
-
-        int r = 2;
-        foreach (var tpl in templates.OrderBy(x => x.Nombre, StringComparer.OrdinalIgnoreCase))
-        {
-            wsTpl.Cell(r, 1).Value = tpl.Nombre;
-            wsTpl.Cell(r, 2).Value = tpl.Descripcion;
-            wsTpl.Cell(r, 3).Value = tpl.UnidadBase;
-            wsTpl.Cell(r, 4).Value = tpl.Area;
-            wsTpl.Cell(r, 5).Value = tpl.Keywords;
-            wsTpl.Cell(r, 6).Value = tpl.Items.Count;
-            r++;
-        }
-        FormatTemplateWorksheet(wsTpl, tplHeaders.Length);
-
-        var wsItems = wb.Worksheets.Add("Componentes");
-        string[] itemHeaders = { "Plantilla", "Clase", "Codigo", "SubPlantilla", "Tipo", "Factor", "Minimo" };
-        for (int c = 0; c < itemHeaders.Length; c++)
-            wsItems.Cell(1, c + 1).Value = itemHeaders[c];
-
-        r = 2;
-        foreach (var tpl in templates.OrderBy(x => x.Nombre, StringComparer.OrdinalIgnoreCase))
-        {
-            foreach (var item in tpl.Items)
-            {
-                wsItems.Cell(r, 1).Value = tpl.Nombre;
-                wsItems.Cell(r, 2).Value = string.IsNullOrWhiteSpace(item.Clase) ? "MATERIAL" : item.Clase;
-                wsItems.Cell(r, 3).Value = item.Codigo;
-                wsItems.Cell(r, 4).Value = item.SubPlantilla;
-                wsItems.Cell(r, 5).Value = item.Tipo;
-                wsItems.Cell(r, 6).SetValue(ClosedXmlExportStyler.ToDouble(item.Factor));
-                wsItems.Cell(r, 7).SetValue(ClosedXmlExportStyler.ToDouble(item.Minimo));
-                r++;
-            }
-        }
-        FormatTemplateWorksheet(wsItems, itemHeaders.Length);
-        wsItems.Column(6).Style.NumberFormat.Format = "#,##0.000";
-        wsItems.Column(7).Style.NumberFormat.Format = "#,##0.00";
-
-        var wsInfo = wb.Worksheets.Add("Info");
-        wsInfo.Cell(1, 1).Value = "Formato";
-        wsInfo.Cell(1, 2).Value = "PresupuestoElectrico.TemplateLibrary";
-        wsInfo.Cell(2, 1).Value = "Version";
-        wsInfo.Cell(2, 2).Value = 1;
-        wsInfo.Cell(3, 1).Value = "Proyecto origen";
-        wsInfo.Cell(3, 2).Value = sourceProject;
-        wsInfo.Cell(4, 1).Value = "Cliente origen";
-        wsInfo.Cell(4, 2).Value = sourceClient;
-        wsInfo.Cell(5, 1).Value = "Exportado";
-        wsInfo.Cell(5, 2).Value = DateTime.Now;
-        FormatTemplateWorksheet(wsInfo, 2);
-
-        wb.SaveAs(path);
-    }
-
-    private static void FormatTemplateWorksheet(IXLWorksheet ws, int headerColumns)
-    {
-        var header = ws.Range(1, 1, 1, headerColumns);
-        header.Style.Font.Bold = true;
-        header.Style.Fill.BackgroundColor = XLColor.FromHtml("#0F2742");
-        header.Style.Font.FontColor = XLColor.White;
-        header.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-
-        ws.SheetView.FreezeRows(1);
-        ws.Columns().AdjustToContents();
-
-        foreach (var col in ws.ColumnsUsed())
-            if (col.Width < 12) col.Width = 12;
-    }
-
     private List<TemplateRow> ImportTemplatesFromFile(string path)
     {
         string ext = Path.GetExtension(path).ToLowerInvariant();
-        if (ext == ".xlsx") return ImportTemplatesFromXlsx(path);
+        if (ext == ".xlsx") return _deps.Services.TemplateSpreadsheet.Import(path);
         return ImportTemplatesFromJson(path);
     }
 
@@ -285,136 +207,6 @@ public sealed partial class PlantillasWorkspacePage
         catch { }
 
         throw new InvalidDataException("El archivo JSON no contiene una biblioteca de plantillas válida.");
-    }
-
-    private List<TemplateRow> ImportTemplatesFromXlsx(string path)
-    {
-        using var wb = new XLWorkbook(path);
-        var wsTpl = wb.Worksheets.FirstOrDefault(w => string.Equals(w.Name.Trim(), "Plantillas", StringComparison.OrdinalIgnoreCase))
-                    ?? wb.Worksheets.FirstOrDefault();
-        var wsItems = wb.Worksheets.FirstOrDefault(w => string.Equals(w.Name.Trim(), "Componentes", StringComparison.OrdinalIgnoreCase))
-                      ?? wb.Worksheets.FirstOrDefault(w => HeaderRowContains(w, "Plantilla") && HeaderRowContains(w, "Codigo"));
-
-        if (wsTpl == null)
-            throw new InvalidDataException("El Excel no contiene hoja de plantillas.");
-
-        var templates = new List<TemplateRow>();
-        var map = new Dictionary<string, TemplateRow>(StringComparer.OrdinalIgnoreCase);
-        var tplHeaders = ReadClosedXmlHeader(wsTpl);
-
-        int cNombre = FindColumn(tplHeaders, "NOMBRE", "PLANTILLA", "TEMPLATE");
-        int cDesc = FindColumn(tplHeaders, "DESCRIPCION", "DESCRIPCIÓN", "DETALLE");
-        int cUnidad = FindColumn(tplHeaders, "UNIDADBASE", "UNIDAD", "UD", "UNI");
-        int cArea = FindColumn(tplHeaders, "AREA", "ÁREA", "FAMILIA");
-        int cKeywords = FindColumn(tplHeaders, "KEYWORDS", "PALABRASCLAVE", "BUSQUEDA", "BÚSQUEDA");
-
-        if (cNombre < 0)
-            throw new InvalidDataException("La hoja Plantillas debe tener una columna Nombre.");
-
-        foreach (var row in wsTpl.RowsUsed().Skip(1))
-        {
-            string nombre = GetClosedXmlCell(row, cNombre).Trim();
-            if (string.IsNullOrWhiteSpace(nombre)) continue;
-            if (HeaderKey(nombre) == "NOMBRE") continue;
-
-            var tpl = new TemplateRow
-            {
-                Nombre = nombre,
-                Descripcion = GetClosedXmlCell(row, cDesc).Trim(),
-                UnidadBase = DefaultIfBlank(GetClosedXmlCell(row, cUnidad), "ML"),
-                Area = DefaultIfBlank(GetClosedXmlCell(row, cArea), "General"),
-                Keywords = GetClosedXmlCell(row, cKeywords).Trim(),
-                Items = new List<TemplateItemRow>()
-            };
-
-            templates.Add(tpl);
-            map[tpl.Nombre] = tpl;
-        }
-
-        if (wsItems != null)
-        {
-            var itemHeaders = ReadClosedXmlHeader(wsItems);
-            int cPlantilla = FindColumn(itemHeaders, "PLANTILLA", "NOMBREPLANTILLA", "TEMPLATE");
-            int cClase = FindColumn(itemHeaders, "CLASE", "TIPOREFERENCIA");
-            int cCodigo = FindColumn(itemHeaders, "CODIGO", "CÓDIGO", "MATERIAL", "CODE");
-            int cSub = FindColumn(itemHeaders, "SUBPLANTILLA", "SUBPLANTILLA", "PLANTILLAHIJA", "HIJA");
-            int cTipo = FindColumn(itemHeaders, "TIPO", "RECURSO");
-            int cFactor = FindColumn(itemHeaders, "FACTOR", "RENDIMIENTO", "CANTIDAD");
-            int cMinimo = FindColumn(itemHeaders, "MINIMO", "MÍNIMO", "MIN");
-
-            if (cPlantilla >= 0)
-            {
-                foreach (var row in wsItems.RowsUsed().Skip(1))
-                {
-                    string parentName = GetClosedXmlCell(row, cPlantilla).Trim();
-                    if (string.IsNullOrWhiteSpace(parentName) || HeaderKey(parentName) == "PLANTILLA") continue;
-
-                    if (!map.TryGetValue(parentName, out var tpl))
-                    {
-                        tpl = new TemplateRow { Nombre = parentName, Descripcion = "Importada desde Excel", UnidadBase = "ML", Area = "General", Items = new List<TemplateItemRow>() };
-                        templates.Add(tpl);
-                        map[tpl.Nombre] = tpl;
-                    }
-
-                    string clase = DefaultIfBlank(GetClosedXmlCell(row, cClase), "MATERIAL");
-                    string sub = GetClosedXmlCell(row, cSub).Trim();
-                    string codigo = GetClosedXmlCell(row, cCodigo).Trim();
-                    string tipo = DefaultIfBlank(GetClosedXmlCell(row, cTipo), "MAT");
-
-                    if (string.Equals(clase.Trim(), "PLANTILLA", StringComparison.OrdinalIgnoreCase) || !string.IsNullOrWhiteSpace(sub))
-                    {
-                        clase = "PLANTILLA";
-                        if (string.IsNullOrWhiteSpace(sub)) sub = codigo;
-                        if (string.IsNullOrWhiteSpace(codigo)) codigo = sub;
-                        tipo = "TPL";
-                    }
-
-                    if (string.IsNullOrWhiteSpace(codigo) && string.IsNullOrWhiteSpace(sub)) continue;
-
-                    decimal factor = ParseDecimal(GetClosedXmlCell(row, cFactor));
-                    decimal minimo = ParseDecimal(GetClosedXmlCell(row, cMinimo));
-
-                    tpl.Items.Add(new TemplateItemRow
-                    {
-                        Clase = clase.Trim(),
-                        Codigo = codigo,
-                        SubPlantilla = sub,
-                        Tipo = tipo.Trim(),
-                        Factor = factor <= 0m ? 1m : factor,
-                        Minimo = minimo < 0m ? 0m : minimo
-                    });
-                }
-            }
-        }
-
-        return templates;
-    }
-
-    private bool HeaderRowContains(IXLWorksheet ws, string header)
-    {
-        string wanted = HeaderKey(header);
-        var firstRow = ws.FirstRowUsed();
-        if (firstRow == null) return false;
-        return firstRow.CellsUsed().Any(c => HeaderKey(c.GetFormattedString()).Contains(wanted));
-    }
-
-    private static List<string> ReadClosedXmlHeader(IXLWorksheet ws)
-    {
-        var firstRow = ws.FirstRowUsed();
-        if (firstRow == null) return new List<string>();
-
-        int lastColumn = firstRow.LastCellUsed()?.Address.ColumnNumber ?? 0;
-        var headers = new List<string>();
-        for (int c = 1; c <= lastColumn; c++)
-            headers.Add(firstRow.Cell(c).GetFormattedString());
-
-        return headers;
-    }
-
-    private static string GetClosedXmlCell(IXLRow row, int zeroBasedColumn)
-    {
-        if (row == null || zeroBasedColumn < 0) return "";
-        return row.Cell(zeroBasedColumn + 1).GetFormattedString() ?? "";
     }
 
     private static string DefaultIfBlank(string value, string fallback)
