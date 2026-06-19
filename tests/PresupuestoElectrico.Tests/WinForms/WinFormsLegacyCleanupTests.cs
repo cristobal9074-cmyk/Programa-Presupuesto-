@@ -28,6 +28,11 @@ public sealed class WinFormsLegacyCleanupTests
         "Forms/MainForm.ProjectCenter.cs",
         "Pages/CubicacionPage/CubicacionPage.cs",
         "Pages/CubicacionSCPage/CubicacionSCPage.cs",
+        "Pages/CubicacionWorkspacePage/CubicacionWorkspacePage.cs",
+        "Pages/CubicacionSCWorkspacePage/CubicacionSCWorkspacePage.cs",
+        "Pages/DashboardWorkspacePage/DashboardWorkspacePage.cs",
+        "Pages/ProyectoWorkspacePage.cs",
+        "Pages/BudgetUi.cs",
         "Features/Apus/ApuPage.cs",
         "Features/Precios/PreciosPage.cs",
         "Features/Itemizado/ItemizadoPage.cs",
@@ -60,6 +65,35 @@ public sealed class WinFormsLegacyCleanupTests
         Assert.Contains("IWorkspacePageFactory", navigator, StringComparison.Ordinal);
         Assert.DoesNotContain("IAppPageRenderer", navigator, StringComparison.Ordinal);
         Assert.DoesNotContain("PageRenderRegistry", navigator, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WorkspacePages_LiveUnderFeaturesOnly()
+    {
+        var featuresRoot = Path.Combine(WinFormsRoot, "Features");
+        var pagesRoot = Path.Combine(WinFormsRoot, "Pages");
+
+        Assert.False(Directory.Exists(pagesRoot), "El directorio Pages/ ya no debe existir; las pantallas viven en Features/.");
+
+        var workspacePagesOutsideFeatures = Directory
+            .GetFiles(WinFormsRoot, "*.cs", SearchOption.AllDirectories)
+            .Where(path => IsWorkspacePageImplementation(Path.GetFileName(path)))
+            .Where(path => !path.StartsWith(featuresRoot, StringComparison.OrdinalIgnoreCase))
+            .Select(path => Path.GetRelativePath(WinFormsRoot, path))
+            .ToList();
+
+        Assert.True(
+            workspacePagesOutsideFeatures.Count == 0,
+            "Workspace pages fuera de Features/:" + Environment.NewLine + string.Join(Environment.NewLine, workspacePagesOutsideFeatures));
+    }
+
+    private static bool IsWorkspacePageImplementation(string fileName)
+    {
+        if (fileName is "WorkspacePageBase.cs" or "WorkspacePageFactory.cs" or "IWorkspacePage.cs" or "IWorkspacePageFactory.cs")
+            return false;
+
+        return fileName.EndsWith("WorkspacePage.cs", StringComparison.Ordinal)
+            || fileName.Contains("WorkspacePage.", StringComparison.Ordinal);
     }
 
     private static string FindWinFormsRoot()

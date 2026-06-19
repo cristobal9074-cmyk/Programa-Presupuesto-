@@ -192,7 +192,7 @@ partial class CubicacionWorkspacePage
         // Los botones de paginacion legacy ya no existen: el modo virtual muestra todo con scroll.
         cboCubicacionPageSize = null;
 
-        gridFixed = MakeCubicacionGrid(); _deps.Host.NotifyCubicacionGridCreated(gridFixed);
+        gridFixed = MakeCubicacionGrid();
         gridFixed.Dock = DockStyle.Fill;
         gridFixed.ScrollBars = ScrollBars.Both;
         gridFixed.Margin = AppTheme.Pad(0);

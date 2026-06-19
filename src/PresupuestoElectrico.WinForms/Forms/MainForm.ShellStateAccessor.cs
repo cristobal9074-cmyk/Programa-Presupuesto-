@@ -220,14 +220,14 @@ public sealed partial class MainForm
 
         internal bool ExportAllowedFromFinalReview
         {
-            get => _form.exportAllowedFromFinalReview;
-            set => _form.exportAllowedFromFinalReview = value;
+            get => _form.finalReviewNavigation.ExportAllowedFromFinalReview;
+            set => _form.finalReviewNavigation.ExportAllowedFromFinalReview = value;
         }
 
         internal string PendingFinalReviewExport
         {
-            get => _form.pendingFinalReviewExport;
-            set => _form.pendingFinalReviewExport = value ?? "";
+            get => _form.finalReviewNavigation.PendingExportKind;
+            set => _form.finalReviewNavigation.PendingExportKind = value;
         }
 
         internal OfferPdfSettings OfferPdfSettings

@@ -71,7 +71,7 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         scope => MarkProjectDirty(scope),
         () => InvalidateFinalReviewCache(),
         kind => finalReviewNavigation.BeginExportFromFinalReview(kind),
-        () => pendingFinalReviewExport,
+        () => finalReviewNavigation.PendingExportKind,
         this);
 
     private ApuPageDeps CreateApuPageDeps() => new(projectSession, services, this);
@@ -187,7 +187,6 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void ICubicacionPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
         => ShowToast(title, message, kind, durationMs);
     void ICubicacionPageHost.Navigate(NavigationPage page) => Navigate(page);
-    void ICubicacionPageHost.NotifyCubicacionGridCreated(DataGridView grid) => gridFixed = grid;
 
     void ICubicacionSCPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
         => ShowToast(title, message, kind, durationMs);

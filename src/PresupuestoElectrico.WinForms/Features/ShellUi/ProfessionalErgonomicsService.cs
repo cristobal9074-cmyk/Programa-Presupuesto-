@@ -113,7 +113,8 @@ internal sealed class ProfessionalErgonomicsService
 
     private void CycleCubicacionGridFocus(int direction)
     {
-        var grids = new[] { _shell.ShellLayout.GridFixed, _shell.ShellGridPartidas }
+        var cubicacionPage = _shell.ShellNavigation.CubicacionPage;
+        var grids = new[] { cubicacionPage.GridFixed, cubicacionPage.GridPartidas }
             .Where(g => g != null && !g.IsDisposed && g.Visible && g.Rows.Count > 0 && g.Columns.Count > 0)
             .ToList();
         if (grids.Count == 0) return;
@@ -136,7 +137,7 @@ internal sealed class ProfessionalErgonomicsService
             return;
         }
 
-        var gridFixed = _shell.ShellLayout.GridFixed;
+        var gridFixed = _shell.ShellNavigation.CubicacionPage.GridFixed;
         var activeGrid = _shell.ActiveControl as DataGridView
             ?? (gridFixed != null && !gridFixed.IsDisposed && ContainsFocusSafe(gridFixed) ? gridFixed : null);
 

@@ -51,8 +51,9 @@ internal sealed class WindowChromeService
         {
             if (_shell.ShellState.CurrentPage == "Cubicacion")
             {
-                bool activelyTyping = _shell.ShellLayout.GridFixed != null && !_shell.ShellLayout.GridFixed.IsDisposed &&
-                    _shell.ShellLayout.GridFixed.IsCurrentCellInEditMode && _shell.ShellLayout.GridFixed.ContainsFocus;
+                var gridFixed = _shell.ShellNavigation.CubicacionPage.GridFixed;
+                bool activelyTyping = gridFixed != null && !gridFixed.IsDisposed &&
+                    gridFixed.IsCurrentCellInEditMode && gridFixed.ContainsFocus;
                 if (!activelyTyping)
                     _shell.ShellNavigation.CubicacionPage.EndCubicacionGridEdits();
                 _shell.ShellNavigation.CubicacionPage.SaveQtyHeaderValues();

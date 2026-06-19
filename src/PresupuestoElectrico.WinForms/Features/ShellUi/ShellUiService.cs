@@ -462,7 +462,7 @@ internal sealed class ShellUiService
         const int rowHeight = AppTheme.Metrics.GridRowHeight;
         const int headerHeight = AppTheme.Metrics.GridHeaderHeight;
 
-        var gridFixed = _shell.ShellLayout.GridFixed;
+        var gridFixed = _shell.ShellNavigation.CubicacionPage.GridFixed;
         if (gridFixed != null && !gridFixed.IsDisposed)
         {
             gridFixed.RowTemplate.Height = rowHeight;
@@ -808,7 +808,7 @@ internal sealed class ShellUiService
         int rowH = AppTheme.Metrics.GridRowHeight;
         int headerH = AppTheme.Metrics.GridHeaderHeight;
 
-        var gridFixed = _shell.ShellLayout.GridFixed;
+        var gridFixed = _shell.ShellNavigation.CubicacionPage.GridFixed;
         if (gridFixed == null) return;
 
         gridFixed.Margin = AppTheme.Pad(0);

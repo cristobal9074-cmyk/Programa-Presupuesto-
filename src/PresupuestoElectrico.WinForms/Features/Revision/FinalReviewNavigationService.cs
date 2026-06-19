@@ -7,6 +7,19 @@ namespace PresupuestoElectrico;
 internal sealed class FinalReviewNavigationService
 {
     private readonly MainForm _shell;
+    private bool exportAllowedFromFinalReview;
+    private string pendingFinalReviewExport = "";
+
+    internal string PendingExportKind
+    {
+        get => pendingFinalReviewExport;
+        set => pendingFinalReviewExport = value ?? "";
+    }
+    internal bool ExportAllowedFromFinalReview
+    {
+        get => exportAllowedFromFinalReview;
+        set => exportAllowedFromFinalReview = value;
+    }
 
     internal FinalReviewNavigationService(MainForm shell) => _shell = shell;
 
@@ -30,7 +43,7 @@ internal sealed class FinalReviewNavigationService
     {
         try
         {
-            var gridPartidas = _shell.ShellGridPartidas;
+            var gridPartidas = _shell.ShellNavigation.CubicacionPage.GridPartidas;
             if (gridPartidas == null || gridPartidas.IsDisposed || gridPartidas.Rows.Count == 0) return;
 
             int rowIndex = _shell.ShellNavigation.CubicacionPage.FindVisiblePartidaRowIndex(itemId);
@@ -51,7 +64,7 @@ internal sealed class FinalReviewNavigationService
                 _shell.ShellNavigation.CubicacionPage.SelectPartida();
             }
 
-            var gridFixed = _shell.ShellLayout.GridFixed;
+            var gridFixed = _shell.ShellNavigation.CubicacionPage.GridFixed;
             if (!string.IsNullOrWhiteSpace(codigo) && gridFixed != null)
             {
                 for (int i = 0; i < gridFixed.Rows.Count; i++)
@@ -117,7 +130,7 @@ internal sealed class FinalReviewNavigationService
 
     internal void RequestExportThroughFinalReview(string kind)
     {
-        _shell.ShellState.PendingFinalReviewExport = kind;
+        pendingFinalReviewExport = kind;
         if (string.Equals(_shell.ShellState.CurrentPage, "RevisionFinal", StringComparison.OrdinalIgnoreCase))
             _shell.ShellNavigation.RenderPage(NavigationPage.RevisionFinal);
         else
@@ -147,10 +160,10 @@ internal sealed class FinalReviewNavigationService
             if (resp != DialogResult.Yes) return;
         }
 
-        _shell.ShellState.ExportAllowedFromFinalReview = true;
+        exportAllowedFromFinalReview = true;
         try
         {
-            _shell.ShellState.PendingFinalReviewExport = "";
+            pendingFinalReviewExport = "";
             if (string.Equals(kind, "PDF", StringComparison.OrdinalIgnoreCase))
                 _shell.ShellOps.ExportPdfWithDialog();
             else
@@ -158,7 +171,7 @@ internal sealed class FinalReviewNavigationService
         }
         finally
         {
-            _shell.ShellState.ExportAllowedFromFinalReview = false;
+            exportAllowedFromFinalReview = false;
         }
     }
 }

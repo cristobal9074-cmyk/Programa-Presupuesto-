@@ -46,6 +46,9 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
     private int inlineMaterialRowIndex = -1;
     private string cubicacionEditOriginalValue = "";
 
+    internal DataGridView GridPartidas => gridPartidas;
+    internal DataGridView GridFixed => gridFixed;
+
     public override NavigationPage Page => NavigationPage.Cubicacion;
 
     public CubicacionWorkspacePage(CubicacionPageDeps deps)

@@ -52,7 +52,7 @@ Un cambio esta listo cuando:
 ## Reglas de arquitectura
 
 - La logica de negocio va en Domain o Application, nunca en WinForms
-- Las nuevas pantallas se registran en `WinForms/Pages`, no como otro `switch` en `MainForm`
+- Las nuevas pantallas van en `WinForms/Features/{Modulo}/` (`*WorkspacePage`, `*PageDeps`, `I*PageHost`) y se registran en `WorkspacePageFactory`, no como otro `switch` en `MainForm`
 - `MainForm` actua como shell: no agrega logica nueva
 - No mezclar datos internos de cubicacion/APU con la oferta al cliente
 

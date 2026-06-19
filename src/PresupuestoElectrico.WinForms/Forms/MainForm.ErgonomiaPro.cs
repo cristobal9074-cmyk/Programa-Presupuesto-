@@ -16,7 +16,6 @@ public sealed partial class MainForm
     private void ToggleActiveGridFullScreen()
         => professionalErgonomics.ToggleActiveGridFullScreen();
 
-    internal DataGridView ShellGridPartidas => gridPartidas;
     internal GlobalSearchService ShellGlobalSearch => globalSearch;
     internal AppToastHost? ShellToastHost => toastHost;
     internal void ShellDrawBottomLine(Control c, Graphics g) => DrawBottomLine(c, g);

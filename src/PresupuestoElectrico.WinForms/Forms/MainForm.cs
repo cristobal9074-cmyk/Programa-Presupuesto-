@@ -56,40 +56,10 @@ public sealed partial class MainForm : Form
     private string currentPage => navigationService.CurrentKey;
     private readonly CubicacionUiState cubicacionUiState = new();
     private readonly MaterialesUiState materialesUiState = new();
-    private const int CubicacionLeftDefaultWidth = 470;
-    private const int CubicacionLeftMinWidth = 485;
-    private const int QtyColumnCount = 50;
-    private const int QtyVisibleColumns = 5;
-    private const int QtyColumnWidth = 72;
-    // Estado persistente del proyecto: centralizado en BudgetProjectSession.
-    // Mantener estos miembros como propiedades conserva compatibilidad con los partials existentes,
-    // pero el dato real ya no vive en MainForm.
 
-    private DataGridView gridPartidas = new();
-    // Hist.: Cubicación usa UNA sola grilla unificada con columnas congeladas
-    // (Código/Descripción/Ud), 50 zonas al centro y costos a la derecha.
-    // gridQty y gridCost quedan como alias de la misma grilla para compatibilidad
-    // con el código existente; las columnas conservan sus nombres únicos
-    // (Codigo, Descripcion, Unidad, Q1..Qn, Cantidad, FormulaTotal, Mat, Mo, Unit, Total).
-    private DataGridView gridFixed = new();
-    private DataGridView gridQty => gridFixed;
-    private DataGridView gridCost => gridFixed;
-    private bool exportAllowedFromFinalReview = false;
-    private string pendingFinalReviewExport = "";
-
-    private Label lblSelectedPartida = new();
-    private Label lblSuggestion = new();
-    private Label lblCubicacionProgress = new();
-    private ProgressBar progressCubicacion = new();
-    private Button btnPrevPartida = new();
-    private Button btnNextPartida = new();
-    private TextBox? txtCubicacionSearch;
-    private readonly HashSet<string> collapsedTitleIds = new(StringComparer.OrdinalIgnoreCase);
-    private TextBox txtSector = new();
-    private Label lblKpiMat = new();
-    private Label lblKpiMo = new();
-    private Label lblKpiTotal = new();
-    private Label lblCubicacionLeftProgress = new();
+    // Datos del presupuesto: BudgetProjectSession (ver MainForm.ProjectState.cs).
+    // Controles de módulos: cada *WorkspacePage en Features/.
+    // Chrome del shell: sidebar, header, workspace y barras de estado.
 
     public MainForm() : this(AppServices.CreateDefault())
     {

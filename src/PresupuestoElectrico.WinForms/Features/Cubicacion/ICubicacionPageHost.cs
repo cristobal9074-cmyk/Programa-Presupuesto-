@@ -10,5 +10,4 @@ public interface ICubicacionPageHost
     void ReportError(Exception ex, string context, bool showUser);
     void ShowToast(string title, string message, ToastKind kind, int durationMs = 4200);
     void Navigate(NavigationPage page);
-    void NotifyCubicacionGridCreated(DataGridView grid);
 }

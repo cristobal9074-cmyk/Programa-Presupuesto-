@@ -19,7 +19,6 @@ public sealed partial class MainForm
         internal Panel Toolbar => _form.toolbar;
         internal Panel Main => _form.main;
         internal Label Status => _form.status;
-        internal DataGridView GridFixed => _form.gridFixed;
         internal AppStatusBar? ModernStatusBar => _form.modernStatusBar;
         internal AppNavigationBar? AppNavigationBar => _form.appNavigationBar;
         internal AppTitleBar AppTitleBar => _form.appTitleBar;
