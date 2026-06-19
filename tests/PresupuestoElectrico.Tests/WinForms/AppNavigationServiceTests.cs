@@ -44,4 +44,32 @@ public sealed class AppNavigationServiceTests
 
         Assert.Equal(AppRoute.Home, service.CurrentRoute);
     }
+
+    [Fact]
+    public void NavigateTo_ConContexto_Tipado_PreservaContextoActual()
+    {
+        var service = new AppNavigationService();
+        var context = new CubicacionNavigationContext("1.2");
+
+        service.NavigateTo(AppRoute.Cubicacion, context);
+
+        Assert.Equal(context, service.Current?.Context);
+        Assert.Equal(AppRoute.Cubicacion, service.CurrentRoute);
+    }
+
+    [Fact]
+    public void GoHome_LimpiaHistorial_YRetornaAlInicio()
+    {
+        var service = new AppNavigationService();
+
+        service.NavigateTo(AppRoute.Home, addToHistory: false);
+        service.NavigateTo(AppRoute.Itemizado);
+        service.NavigateTo(AppRoute.Cubicacion);
+
+        service.GoHome();
+
+        Assert.Equal(AppRoute.Inicio, service.CurrentRoute);
+        Assert.Equal(NavigationPage.Inicio, service.CurrentPage);
+        Assert.False(service.CanGoBack);
+    }
 }

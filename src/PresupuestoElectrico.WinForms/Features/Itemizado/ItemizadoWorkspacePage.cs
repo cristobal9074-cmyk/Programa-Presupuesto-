@@ -84,8 +84,6 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
         _deps.Host.ReportError(ex, context, showUser);
     }
 
-    private void Navigate(NavigationPage page) => _deps.Navigation.Navigate(page);
-
     private void ImportItemizadoFromExcel()
     {
         try
@@ -414,7 +412,9 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
             var navigation = _presenter.TryBuildCubicacionNavigation(id);
             if (navigation == null) return;
 
-            Navigate(NavigationPage.Cubicacion);
+            _deps.Navigation.NavigateTo(
+                AppRoute.Cubicacion,
+                new CubicacionNavigationContext(navigation.ItemId));
             ShowToast("Partida abierta", $"Cubicación del ítem {navigation.ItemCode}: {ShortLabel(navigation.Description, 56)}", ToastKind.Success, 2600);
         }
         catch (Exception ex)

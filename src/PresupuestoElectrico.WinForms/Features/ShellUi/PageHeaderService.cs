@@ -24,11 +24,11 @@ internal sealed class PageHeaderService
         _pageHeader = null;
     }
 
-    internal string PageTitle(NavigationPage page) => NavigationService.Title(page);
+    internal string PageTitle(NavigationPage page) => NavigationPageCatalog.Title(page);
 
     internal string PageTitle(string page)
-        => NavigationService.TryFromKey(page, out NavigationPage target)
-            ? NavigationService.Title(target)
+        => NavigationPageCatalog.TryFromKey(page, out NavigationPage target)
+            ? NavigationPageCatalog.Title(target)
             : page;
 
     private string BuildHeaderProjectContextText()

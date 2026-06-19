@@ -422,7 +422,10 @@ internal sealed class GlobalSearchService
         RecordCommandPaletteUse(item);
         if (HandleCommandPaletteAction(item))
             return;
-        _shell.ShellNavigation.Navigate(item.Page);
+        if (NavigationPageCatalog.TryFromKey(item.Page, out NavigationPage target))
+        {
+            _shell.ShellNavigation.Navigate(target);
+        }
 
         _shell.ShellPresentation.SafeBeginInvoke(() =>
         {
@@ -799,7 +802,10 @@ internal sealed class GlobalSearchService
 
     private void OpenAlertTarget(BudgetAlertItem alert)
     {
-        _shell.ShellNavigation.Navigate(alert.Page);
+        if (NavigationPageCatalog.TryFromKey(alert.Page, out NavigationPage target))
+        {
+            _shell.ShellNavigation.Navigate(target);
+        }
         _shell.ShellPresentation.SafeBeginInvoke(() =>
         {
             if (alert.Page == "Cubicacion" && !string.IsNullOrWhiteSpace(alert.TargetId))

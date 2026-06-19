@@ -53,32 +53,32 @@ internal sealed class AppNavigationService : IAppNavigationService
         Navigated?.Invoke(this, new NavigationChangedEventArgs(Current!, previous));
     }
 
-    public void GoHome() => NavigateTo(AppRoute.Inicio);
+    public void GoHome()
+    {
+        var previous = Current;
+        if (previous is not null
+            && previous.Route == AppRoute.Inicio
+            && previous.Context is null
+            && _history.Count == 0)
+        {
+            return;
+        }
+
+        _history.Clear();
+        Current = ResolveEntry(AppRoute.Inicio);
+        Navigated?.Invoke(this, new NavigationChangedEventArgs(Current, previous));
+    }
 
     public bool CanNavigate(AppRoute route) => _entries.ContainsKey(route);
 
     public void Navigate(NavigationPage page) => NavigateTo(AppRouteMapper.FromNavigationPage(page));
-
-    public void Navigate(string pageKey)
-    {
-        if (NavigationService.TryFromKey(pageKey, out var page))
-        {
-            Navigate(page);
-            return;
-        }
-
-        if (Enum.TryParse<AppRoute>(pageKey, true, out var route))
-        {
-            NavigateTo(route);
-        }
-    }
 
     public NavigationPage CurrentPage => Current is null
         ? NavigationPage.Inicio
         : Current.Page;
 
     public string CurrentKey => Current is null
-        ? NavigationService.ToKey(NavigationPage.Inicio)
+        ? NavigationPageCatalog.ToKey(NavigationPage.Inicio)
         : Current.Key;
 
     private NavigationEntry ResolveEntry(AppRoute route)
@@ -94,8 +94,8 @@ internal sealed class AppNavigationService : IAppNavigationService
             entries[route] = new NavigationEntry(
                 route,
                 page,
-                NavigationService.ToKey(page),
-                NavigationService.Title(page));
+                NavigationPageCatalog.ToKey(page),
+                NavigationPageCatalog.Title(page));
         }
 
         return entries;

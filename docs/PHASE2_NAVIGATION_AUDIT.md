@@ -15,6 +15,7 @@ La navegación activa quedó desacoplada de `MainForm` y consolidada en una sola
 `AppNavigationService` -> `WorkspaceNavigationCoordinator` -> `PageNavigator`
 
 `MainForm` ya no implementa los `PageHost`. Esa responsabilidad quedó en un adaptador interno de shell.
+También se eliminó la infraestructura legada `NavigationService` y la sobrecarga `Navigate(string)`, dejando solo navegación tipada.
 
 ## Criterios revisados
 
@@ -98,13 +99,13 @@ Resultado: **Correcta**
 
 `dotnet test tests\\PresupuestoElectrico.Tests\\PresupuestoElectrico.Tests.csproj -c Debug --no-restore`
 
-Resultado: **667 total, 667 superadas, 0 omitidas**
+Resultado: **668 total, 668 superadas, 0 omitidas**
 
 ### Release
 
 `dotnet test tests\\PresupuestoElectrico.Tests\\PresupuestoElectrico.Tests.csproj -c Release --no-restore`
 
-Resultado: **667 total, 667 superadas, 0 omitidas**
+Resultado: **668 total, 668 superadas, 0 omitidas**
 
 ## Búsquedas de auditoría
 

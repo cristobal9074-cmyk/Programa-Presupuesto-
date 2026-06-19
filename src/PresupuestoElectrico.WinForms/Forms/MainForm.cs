@@ -54,7 +54,7 @@ public sealed partial class MainForm : Form
     private NavigationPage currentNavigationPage => appNavigation?.CurrentPage ?? NavigationPage.Inicio;
     // Hist.: currentPage es solo lectura. La navegación con efectos secundarios debe pasar
     // explícitamente por Navigate(...), evitando que asignar una propiedad dispare cambios de UI.
-    private string currentPage => appNavigation?.CurrentKey ?? NavigationService.ToKey(NavigationPage.Inicio);
+    private string currentPage => appNavigation?.CurrentKey ?? NavigationPageCatalog.ToKey(NavigationPage.Inicio);
     private readonly CubicacionUiState cubicacionUiState = new();
     private readonly MaterialesUiState materialesUiState = new();
 

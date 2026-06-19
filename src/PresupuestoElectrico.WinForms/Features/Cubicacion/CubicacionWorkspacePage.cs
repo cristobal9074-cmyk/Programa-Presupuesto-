@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32Window
+public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32Window, INavigationAware
 {
     private readonly CubicacionPageDeps _deps;
     private readonly CubicacionCompositionService _composition = new();
@@ -62,6 +62,15 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
         _isActive = true;
         Controls.Clear();
         ShowCubicacion();
+    }
+
+    void INavigationAware.OnNavigatedTo(NavigationContext? context)
+    {
+        if (context is CubicacionNavigationContext cubicacionContext
+            && !string.IsNullOrWhiteSpace(cubicacionContext.ItemId))
+        {
+            currentItemId = cubicacionContext.ItemId.Trim();
+        }
     }
 
     public override void OnNavigatedFrom()

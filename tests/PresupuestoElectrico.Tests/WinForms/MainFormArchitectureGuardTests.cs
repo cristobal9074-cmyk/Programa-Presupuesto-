@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using Xunit;
 
 namespace PresupuestoElectrico.Tests.WinForms;
@@ -81,6 +80,20 @@ public sealed class MainFormArchitectureGuardTests
         Assert.Empty(offenders);
     }
 
+    [Fact]
+    public void IAppNavigationService_NoDebeExponerNavigateString()
+    {
+        var source = File.ReadAllText(LocateNavigationSource("IAppNavigationService.cs"));
+        Assert.DoesNotContain("Navigate(string pageKey)", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NavigationService_LegacyFile_NoDebeExistir()
+    {
+        string source = LocateNavigationSource("NavigationService.cs");
+        Assert.False(File.Exists(source), $"No debe existir el helper legado: {source}");
+    }
+
     private static IReadOnlyList<string> LocateMainFormSources()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -99,5 +112,22 @@ public sealed class MainFormArchitectureGuardTests
         }
 
         throw new InvalidOperationException("No se encontró el directorio Forms de PresupuestoElectrico.WinForms.");
+    }
+
+    private static string LocateNavigationSource(string fileName)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null)
+        {
+            var candidate = Path.Combine(dir.FullName, "src", "PresupuestoElectrico.WinForms", "Navigation", fileName);
+            if (File.Exists(candidate) || string.Equals(fileName, "NavigationService.cs", StringComparison.Ordinal))
+            {
+                return candidate;
+            }
+
+            dir = dir.Parent;
+        }
+
+        throw new InvalidOperationException("No se encontró el directorio Navigation de PresupuestoElectrico.WinForms.");
     }
 }

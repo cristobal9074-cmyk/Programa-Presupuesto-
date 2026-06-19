@@ -19,13 +19,17 @@ public sealed class PageNavigator
         _pageFactory = pageFactory ?? throw new ArgumentNullException(nameof(pageFactory));
     }
 
-    public void Navigate(NavigationPage target)
+    public void Navigate(NavigationPage target, NavigationContext? context = null)
     {
         Panel workspace = GetWorkspace();
 
         if (_activePage?.Page == target)
         {
             AttachView(workspace, _activePage.View);
+            if (_activePage is INavigationAware aware)
+            {
+                aware.OnNavigatedTo(context);
+            }
             _activePage.OnNavigatedTo();
             return;
         }
@@ -38,6 +42,10 @@ public sealed class PageNavigator
 
         previous?.Dispose();
         _activePage = nextPage;
+        if (_activePage is INavigationAware nextAware)
+        {
+            nextAware.OnNavigatedTo(context);
+        }
         _activePage.OnNavigatedTo();
 
         PageChanged?.Invoke(this, target);

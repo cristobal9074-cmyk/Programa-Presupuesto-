@@ -25,12 +25,7 @@ internal sealed class WorkspaceNavigationCoordinator : IDisposable
             return;
         }
 
-        _navigator.Navigate(e.Current.Page);
-
-        if (_navigator.ActivePage is INavigationAware aware)
-        {
-            aware.OnNavigatedTo(e.Current.Context);
-        }
+        _navigator.Navigate(e.Current.Page, e.Current.Context);
     }
 
     public void Dispose()

@@ -106,7 +106,13 @@ internal sealed class ShellCompositionService
         sidebar.Height = AppTheme.Metrics.NavigationBarHeight;
 
         var navBar = new AppNavigationBar();
-        navBar.NavigationRequested += (_, page) => _shell.ShellNavigation.Navigate(page);
+        navBar.NavigationRequested += (_, page) =>
+        {
+            if (NavigationPageCatalog.TryFromKey(page, out NavigationPage target))
+            {
+                _shell.ShellNavigation.Navigate(target);
+            }
+        };
         navBar.SaveRequested += (_, _) => _shell.ShellOps.SaveProjectWithDialog(false);
         navBar.NewProjectRequested += (_, _) => _shell.ShellOps.StartNewProjectWizardFromCenter();
         navBar.OpenProjectRequested += (_, _) => _shell.ShellOps.LoadProjectWithDialog();

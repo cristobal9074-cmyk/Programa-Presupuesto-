@@ -42,6 +42,7 @@ public sealed class WinFormsLegacyCleanupTests
         "Composition/PageServiceImplementations.cs",
         "Composition/Interfaces/PageServicesInterfaces.cs",
         "Hybrid/HybridUiContracts.cs",
+        "Navigation/NavigationService.cs",
     ];
 
     [Fact]

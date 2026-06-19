@@ -9,21 +9,19 @@ public sealed partial class MainForm
     {
         var menu = new ContextMenuStrip { ShowImageMargin = false };
 
-        void Add(string text, Action action)
+        void Add(string text, AppRoute route)
         {
             var item = new ToolStripMenuItem(text);
-            item.Click += (_, _) => action();
+            item.Click += (_, _) => appNavigation.NavigateTo(route);
             menu.Items.Add(item);
         }
 
         bool experimental = _prefs?.ExperimentalFeaturesEnabled ?? false;
 
-        Add("Centro de proyectos", () => Navigate(NavigationPage.Inicio));
-        Add("Cubicación S.C.", () => Navigate(NavigationPage.CubicacionSC));
-        Add("Plantillas de cubicación", () => Navigate(NavigationPage.Plantillas));
-        Add("Conjuntos eléctricos", () => Navigate(NavigationPage.ConjuntosElectricos));
-        menu.Items.Add(new ToolStripSeparator());
-        Add("Configuración", () => Navigate(NavigationPage.Preferencias));
+        foreach (var entry in ShellNavigationCatalog.SecondaryTools)
+        {
+            Add(entry.Text, entry.Route);
+        }
 
         if (experimental)
         {
@@ -34,13 +32,11 @@ public sealed partial class MainForm
                 ForeColor = AppTheme.Muted
             };
             menu.Items.Add(expHeader);
-            Add("  Resumen / Dashboard", () => Navigate(NavigationPage.Dashboard));
-            Add("  Lista de compra", () => Navigate(NavigationPage.ListaCompra));
-            menu.Items.Add(new ToolStripSeparator());
-            Add("  Auditoría de precios", () => Navigate(NavigationPage.AuditoriaPrecios));
-            Add("  Monedas (pantalla separada)", () => Navigate(NavigationPage.Monedas));
-            menu.Items.Add(new ToolStripSeparator());
-            Add("  Preferencias", () => Navigate(NavigationPage.Preferencias));
+
+            foreach (var entry in ShellNavigationCatalog.ExperimentalTools)
+            {
+                Add($"  {entry.Text}", entry.Route);
+            }
         }
 
         Point location;

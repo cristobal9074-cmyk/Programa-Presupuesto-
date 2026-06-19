@@ -62,7 +62,14 @@ internal sealed class WorkflowUiService
             Margin = AppTheme.Pad(0)
         };
         bar.SetSteps(steps);
-        bar.StepClicked += step => { if (!string.IsNullOrEmpty(step.NavPage)) _shell.ShellNavigation.Navigate(step.NavPage); };
+        bar.StepClicked += step =>
+        {
+            if (!string.IsNullOrEmpty(step.NavPage)
+                && NavigationPageCatalog.TryFromKey(step.NavPage, out NavigationPage target))
+            {
+                _shell.ShellNavigation.Navigate(target);
+            }
+        };
 
         return bar;
     }

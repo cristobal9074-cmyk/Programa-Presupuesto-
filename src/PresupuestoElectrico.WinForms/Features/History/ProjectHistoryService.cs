@@ -133,7 +133,7 @@ internal sealed class ProjectHistoryService
                 _shell.ShellState.Session.PendingBuscadorTab = "Auditoria";
                 _shell.ShellNavigation.RenderPage(NavigationPage.Buscador);
             }
-            else if (NavigationService.TryFromKey(current, out NavigationPage target))
+            else if (NavigationPageCatalog.TryFromKey(current, out NavigationPage target))
             {
                 _shell.ShellNavigation.RenderPage(target);
             }

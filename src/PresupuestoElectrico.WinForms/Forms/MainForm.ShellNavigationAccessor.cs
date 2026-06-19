@@ -14,9 +14,7 @@ public sealed partial class MainForm
         internal ShellNavigationAccessor(MainForm form) => _form = form;
 
         internal void Navigate(NavigationPage page) => _form.Navigate(page);
-        internal void Navigate(string page) => _form.Navigate(page);
         internal void NavigationNavigateTo(NavigationPage target) => _form.Navigate(target);
-        internal void NavigationNavigateTo(string target) => _form.Navigate(target);
         internal void NavigateAfterProjectLoad() => _form.NavigateAfterProjectLoad();
         internal void ClearWorkspaceControls() => _form.ClearWorkspaceControls();
         internal void RenderPage(NavigationPage page)
@@ -41,10 +39,10 @@ public sealed partial class MainForm
                 _form.BuildShell();
         }
 
-        internal string PageTitle(NavigationPage page) => NavigationService.Title(page);
+        internal string PageTitle(NavigationPage page) => NavigationPageCatalog.Title(page);
         internal string PageTitle(string page)
-            => NavigationService.TryFromKey(page, out NavigationPage target)
-                ? NavigationService.Title(target)
+            => NavigationPageCatalog.TryFromKey(page, out NavigationPage target)
+                ? NavigationPageCatalog.Title(target)
                 : page;
         internal void ShowGlobalCommandPalette() => _form.ShowGlobalCommandPalette();
         internal void ShowSecondaryToolsMenu() => _form.ShowSecondaryToolsMenu();

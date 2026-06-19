@@ -13,5 +13,4 @@ public interface IAppNavigationService
     void GoBack();
     void GoHome();
     void Navigate(NavigationPage page);
-    void Navigate(string pageKey);
 }
