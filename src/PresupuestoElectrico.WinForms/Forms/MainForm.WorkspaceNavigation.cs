@@ -1,6 +1,6 @@
 namespace PresupuestoElectrico;
 
-public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPreciosPageHost, IPlantillasPageHost, IConjuntosPageHost, IRevisionPageHost, IApuPageHost, IDashboardPageHost, IProyectoPageHost, ICubicacionPageHost, ICubicacionSCPageHost, IPreferenciasPageHost
+public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPreciosPageHost, IPlantillasPageHost, IConjuntosPageHost, IRevisionPageHost, IApuPageHost, IDashboardPageHost, IProyectoPageHost, ICubicacionPageHost, ICubicacionSCPageHost, IPreferenciasPageHost, IPreferencesShell
 {
     private readonly WorkspacePageFactory workspacePageFactory = new();
     private PageNavigator pageNavigator = null!;

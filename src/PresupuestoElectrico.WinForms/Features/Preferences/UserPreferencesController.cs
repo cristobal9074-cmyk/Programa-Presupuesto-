@@ -9,11 +9,11 @@ namespace PresupuestoElectrico;
 
 public sealed class UserPreferencesController
 {
-    private readonly MainForm _shell;
+    private readonly IPreferencesShell _shell;
     internal UserPreferences Current => _prefs;
     private UserPreferences _prefs = new();
 
-    internal UserPreferencesController(MainForm shell) => _shell = shell;
+    internal UserPreferencesController(IPreferencesShell shell) => _shell = shell;
     private readonly HashSet<string> _gridPreferenceSubscriptions = new(StringComparer.OrdinalIgnoreCase);
 
     // ══════════════════════════════════════════════════════════════════════
@@ -28,8 +28,8 @@ public sealed class UserPreferencesController
     {
         _prefs = UserPreferencesStore.Load();
         ApplyWindowState();
-        _shell.ShellState.SidebarCompactMode = _prefs.SidebarCompactMode;
-        _shell.ShellPresentation.ApplyThemeFromPreferences();
+        _shell.SidebarCompactMode = _prefs.SidebarCompactMode;
+        _shell.ApplyThemeFromPreferences();
         ApplyFontSize(_prefs.FontSize);
         ApplyMaterialsPageSize();
         // Las columnas de grillas se aplican cuando cada grilla se construye
@@ -56,12 +56,12 @@ public sealed class UserPreferencesController
     internal void CaptureAndSavePreferences()
     {
         CaptureWindowState();
-        _prefs.LastPage        = _shell.ShellState.CurrentPage;
-        _prefs.LastProjectPath = _shell.ShellState.CurrentProjectPath;
-        _prefs.FontSize        = _shell.Font.Size;
-        _prefs.MaterialsPageSize = _shell.ShellState.MaterialGridPageSize;
-        _prefs.SidebarCompactMode = _shell.ShellState.SidebarCompactMode;
-        AddRecentFile(_shell.ShellState.CurrentProjectPath);
+        _prefs.LastPage        = _shell.CurrentPage;
+        _prefs.LastProjectPath = _shell.CurrentProjectPath;
+        _prefs.FontSize        = _shell.FontSize;
+        _prefs.MaterialsPageSize = _shell.MaterialGridPageSize;
+        _prefs.SidebarCompactMode = _shell.SidebarCompactMode;
+        AddRecentFile(_shell.CurrentProjectPath);
         UserPreferencesStore.Save(_prefs);
     }
 
@@ -90,7 +90,7 @@ public sealed class UserPreferencesController
             // Hist.: fijar el rectángulo maximizado al área de trabajo ANTES de maximizar.
             // Si no, un form sin borde se maximiza a pantalla completa y cubre la barra de
             // tareas, dejando la barra de estado inferior fuera de la zona visible.
-            _shell.ShellLayout.ApplyCustomMaximizedBounds();
+            _shell.ApplyCustomMaximizedBounds();
             _shell.WindowState = FormWindowState.Maximized;
         }
     }
@@ -99,8 +99,8 @@ public sealed class UserPreferencesController
     {
         if (_prefs.MaterialsPageSize > 0)
         {
-            _shell.ShellState.MaterialGridPageSize = _prefs.MaterialsPageSize;
-            _shell.ShellState.CubicacionGridPageSize = Math.Max(100, _prefs.MaterialsPageSize);
+            _shell.MaterialGridPageSize = _prefs.MaterialsPageSize;
+            _shell.CubicacionGridPageSize = Math.Max(100, _prefs.MaterialsPageSize);
         }
     }
 
@@ -144,7 +144,7 @@ public sealed class UserPreferencesController
         {
             CaptureAllColumnLayout(gridName, grid);
             UserPreferencesStore.Save(_prefs);
-            _shell.ShellLayout.Status.Text = $"Columnas de {gridName} guardadas.";
+            _shell.SetStatus($"Columnas de {gridName} guardadas.");
         });
 
         GridConditionalFormatter.EnableSparkBars(grid, () => EstimateGridNumericMaxValue(grid));
@@ -208,16 +208,16 @@ public sealed class UserPreferencesController
 
         ApplyLiveGridFontZoom(grid);
         UserPreferencesStore.Save(_prefs);
-        _shell.ShellLayout.Status.Text = $"Zoom de grilla: {_shell.Font.Size:0.0} pt";
+        _shell.SetStatus($"Zoom de grilla: {_shell.FontSize:0.0} pt");
     }
 
     private void ApplyLiveGridFontZoom(DataGridView grid)
     {
         if (grid == null || grid.IsDisposed) return;
 
-        grid.DefaultCellStyle.Font = AppTheme.Fonts.CachedSegoe(_shell.Font.Size);
-        grid.ColumnHeadersDefaultCellStyle.Font = AppTheme.Fonts.CachedSegoe(Math.Max(_shell.Font.Size, 9.5f), FontStyle.Bold);
-        grid.RowTemplate.Height = Math.Max(30, (int)Math.Round(_shell.Font.Size * 3.4));
+        grid.DefaultCellStyle.Font = AppTheme.Fonts.CachedSegoe(_shell.FontSize);
+        grid.ColumnHeadersDefaultCellStyle.Font = AppTheme.Fonts.CachedSegoe(Math.Max(_shell.FontSize, 9.5f), FontStyle.Bold);
+        grid.RowTemplate.Height = Math.Max(30, (int)Math.Round(_shell.FontSize * 3.4));
         grid.Invalidate();
     }
 
@@ -237,6 +237,7 @@ public sealed class UserPreferencesController
             _prefs.WindowWidth  = _shell.Bounds.Width;
             _prefs.WindowHeight = _shell.Bounds.Height;
         }
+
     }
 
     private void CaptureColumnWidth(string gridName, DataGridViewColumn col)
@@ -286,31 +287,31 @@ public sealed class UserPreferencesController
     private void ApplyFontSize(float size)
     {
         float clamped = Math.Max(FontSteps[0], Math.Min(size, FontSteps[^1]));
-        _shell.Font = AppTheme.Fonts.CachedSegoe(clamped);
+        _shell.FontSize = clamped;
         _prefs.FontSize = clamped;
     }
 
     /// <summary>Aumenta un paso. Llamar desde Ctrl++ o botón.</summary>
     internal void ZoomIn()
     {
-        float next = FontSteps.FirstOrDefault(s => s > _shell.Font.Size, FontSteps[^1]);
+        float next = FontSteps.FirstOrDefault(s => s > _shell.FontSize, FontSteps[^1]);
         ApplyFontSize(next);
-        _shell.ShellPresentation.RefreshChrome();
+        _shell.RefreshChrome();
     }
 
     /// <summary>Reduce un paso. Llamar desde Ctrl+- o botón.</summary>
     internal void ZoomOut()
     {
-        float prev = FontSteps.LastOrDefault(s => s < _shell.Font.Size, FontSteps[0]);
+        float prev = FontSteps.LastOrDefault(s => s < _shell.FontSize, FontSteps[0]);
         ApplyFontSize(prev);
-        _shell.ShellPresentation.RefreshChrome();
+        _shell.RefreshChrome();
     }
 
     /// <summary>Restablece el zoom al tamaño por defecto (9 pt).</summary>
     internal void ZoomReset()
     {
         ApplyFontSize(DefaultFontSize);
-        _shell.ShellPresentation.RefreshChrome();
+        _shell.RefreshChrome();
     }
 
     // ══════════════════════════════════════════════════════════════════════
