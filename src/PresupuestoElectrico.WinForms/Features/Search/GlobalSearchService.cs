@@ -230,7 +230,7 @@ internal sealed class GlobalSearchService
                 }
             };
             var btnReview = _shell.ShellPresentation.ActionButton("Revisión final", Color.White, AppTheme.Navy, 132);
-            btnReview.Click += (_, _) => { CloseNotificationsFlyout(animated: true); _shell.ShellNavigation.Navigate("RevisionFinal"); };
+            btnReview.Click += (_, _) => { CloseNotificationsFlyout(animated: true); _shell.ShellNavigation.Navigate(NavigationPage.RevisionFinal); };
             var btnClearHistory = _shell.ShellPresentation.ActionButton("Limpiar historial", Color.White, AppTheme.Muted, 138);
             btnClearHistory.Click += (_, _) => { notificationHistory.Clear(); CloseNotificationsFlyout(animated: true); _shell.ShellLayout.Status.Text = "Historial de alertas limpiado"; };
             footer.Controls.Add(btnOpen);
@@ -480,17 +480,17 @@ internal sealed class GlobalSearchService
                 return true;
 
             case "__action_import_itemizado":
-                _shell.ShellNavigation.Navigate("Itemizado");
+                _shell.ShellNavigation.Navigate(NavigationPage.Itemizado);
                 _shell.ShellPresentation.SafeBeginInvoke(_shell.ShellOps.ImportItemizadoFromExcel);
                 return true;
 
             case "__action_export_pdf":
-                _shell.ShellNavigation.Navigate("Exportar");
+                _shell.ShellNavigation.Navigate(NavigationPage.Exportar);
                 _shell.ShellPresentation.SafeBeginInvoke(() => _shell.ShellOps.RequestExportThroughFinalReview("PDF"));
                 return true;
 
             case "__action_export_excel":
-                _shell.ShellNavigation.Navigate("Exportar");
+                _shell.ShellNavigation.Navigate(NavigationPage.Exportar);
                 _shell.ShellPresentation.SafeBeginInvoke(() => _shell.ShellOps.RequestExportThroughFinalReview("Excel"));
                 return true;
 
@@ -519,7 +519,7 @@ internal sealed class GlobalSearchService
                 return true;
 
             case "__action_split_itemizado":
-                _shell.ShellNavigation.Navigate("Itemizado");
+                _shell.ShellNavigation.Navigate(NavigationPage.Itemizado);
                 return true;
 
             default:
@@ -876,7 +876,7 @@ internal sealed class GlobalSearchService
         _shell.ShellOps.PushUndoPoint("Nueva partida eléctrica desde Command Palette");
         _shell.ShellState.Services.Itemizado.AddBelow(Session.Itemizado, -1, "Nueva partida eléctrica", "GL");
         _shell.ShellPersistence.MarkProjectDirty("itemizado");
-        _shell.ShellNavigation.Navigate("Itemizado");
+        _shell.ShellNavigation.Navigate(NavigationPage.Itemizado);
     }
 
     private void ChangeBudgetStatusFromCommandPalette(string statusName)

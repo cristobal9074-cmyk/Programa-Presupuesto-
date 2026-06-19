@@ -15,22 +15,16 @@ internal sealed class MainFormNavigationService
 
     internal MainFormNavigationService(MainForm shell) => _shell = shell;
 
-    internal void Navigate(NavigationPage page) => Navigate(NavigationService.ToKey(page));
-
-    internal void Navigate(string page)
+    internal void Navigate(NavigationPage page)
     {
         string? previousBuscadorTab = _shell.ShellState.Session.PendingBuscadorTab;
-        page = NormalizeNavigationRequest(page);
-        _shell.ShellNavigation.CancelDashboardLoad();
-        if (!NavigationService.TryFromKey(page, out NavigationPage targetPage))
-        {
-            Debug.WriteLine($"[Navigation] Ruta desconocida rechazada: '{page}'");
-            return;
-        }
+        NavigationPage targetPage = NormalizeNavigationRequest(page);
+        string pageKey = NavigationService.ToKey(targetPage);
 
-        page = NavigationService.ToKey(targetPage);
+        _shell.ShellNavigation.CancelDashboardLoad();
         if (_shell.ShellState.InternalNavigation || _shell.ShellState.IsNavigatingPage) return;
-        if (_shell.ShellState.CurrentPage == page && _shell.ShellLayout.WorkspaceControlCount > 0)
+        if (string.Equals(_shell.ShellState.CurrentPage, pageKey, StringComparison.OrdinalIgnoreCase)
+            && _shell.ShellLayout.WorkspaceControlCount > 0)
         {
             if (targetPage == NavigationPage.Buscador
                 && !string.IsNullOrWhiteSpace(_shell.ShellState.Session.PendingBuscadorTab)
@@ -76,13 +70,13 @@ internal sealed class MainFormNavigationService
 
             try
             {
-                _shell.ShellNavigation.NavigationNavigateTo(page);
+                _shell.ShellNavigation.NavigationNavigateTo(targetPage);
                 UpdateSidebarSelection();
                 _shell.ShellNavigation.BuildPageHeader();
 
                 if (showSkeleton)
                 {
-                    ShowNavigationSkeleton(page);
+                    ShowNavigationSkeleton(targetPage);
                     _shell.ShellLayout.Workspace.Refresh();
                 }
 
@@ -99,7 +93,7 @@ internal sealed class MainFormNavigationService
                 TrackNavigationPerformance(targetPage, navigationWatch.ElapsedMilliseconds);
                 _shell.ShellPresentation.UpdateModernStatusBar(
                     "Listo",
-                    $"{_shell.ShellNavigation.PageTitle(page)} · {_shell.ShellOps.ProjectCurrencyLabel()}");
+                    $"{_shell.ShellNavigation.PageTitle(targetPage)} · {_shell.ShellOps.ProjectCurrencyLabel()}");
             }
             finally
             {
@@ -111,7 +105,7 @@ internal sealed class MainFormNavigationService
         }
         catch (Exception ex)
         {
-            _shell.ShellPresentation.ReportHandledException(ex, $"Cambio de pestaña a {page}", showUser: true);
+            _shell.ShellPresentation.ReportHandledException(ex, $"Cambio de pestaña a {pageKey}", showUser: true);
         }
         finally
         {
@@ -120,42 +114,36 @@ internal sealed class MainFormNavigationService
         }
     }
 
-    internal string NormalizeNavigationRequest(string? page)
+    internal void Navigate(string page)
     {
-        string clean = string.IsNullOrWhiteSpace(page) ? "Dashboard" : page.Trim();
-
-        if (clean.Equals("ListaCompra", StringComparison.OrdinalIgnoreCase))
+        if (!NavigationService.TryFromKey(page, out NavigationPage targetPage))
         {
-            _shell.ShellState.Session.PendingBuscadorTab = "Compra";
-            return "Buscador";
+            Debug.WriteLine($"[Navigation] Ruta desconocida rechazada: '{page}'");
+            return;
         }
 
-        if (clean.Equals("AuditoriaPrecios", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("AuditoríaPrecios", StringComparison.OrdinalIgnoreCase))
+        Navigate(targetPage);
+    }
+
+    internal NavigationPage NormalizeNavigationRequest(NavigationPage page)
+    {
+        switch (page)
         {
-            _shell.ShellState.Session.PendingBuscadorTab = "Auditoria";
-            return "Buscador";
+            case NavigationPage.ListaCompra:
+                _shell.ShellState.Session.PendingBuscadorTab = "Compra";
+                return NavigationPage.Buscador;
+            case NavigationPage.AuditoriaPrecios:
+                _shell.ShellState.Session.PendingBuscadorTab = "Auditoria";
+                return NavigationPage.Buscador;
+            case NavigationPage.Buscador:
+                if (string.IsNullOrWhiteSpace(_shell.ShellState.Session.PendingBuscadorTab))
+                    _shell.ShellState.Session.PendingBuscadorTab = "Catalogo";
+                return NavigationPage.Buscador;
+            case NavigationPage.Monedas:
+                return NavigationPage.Proyecto;
+            default:
+                return page;
         }
-
-        if (clean.Equals("Buscador", StringComparison.OrdinalIgnoreCase) ||
-            clean.Equals("Materiales", StringComparison.OrdinalIgnoreCase))
-        {
-            if (string.IsNullOrWhiteSpace(_shell.ShellState.Session.PendingBuscadorTab))
-                _shell.ShellState.Session.PendingBuscadorTab = "Catalogo";
-
-            return "Buscador";
-        }
-
-        if (clean.Equals("Dashboard", StringComparison.OrdinalIgnoreCase))
-            return "Dashboard";
-
-        if (clean.Equals("Inicio", StringComparison.OrdinalIgnoreCase))
-            return "Inicio";
-
-        if (clean.Equals("Monedas", StringComparison.OrdinalIgnoreCase))
-            return "Proyecto";
-
-        return clean;
     }
 
     internal void ShowSecondaryToolsMenu()
@@ -171,11 +159,11 @@ internal sealed class MainFormNavigationService
 
         bool experimental = _shell._prefs?.ExperimentalFeaturesEnabled ?? false;
 
-        Add("Centro de proyectos", () => Navigate("Inicio"));
-        Add("Cubicación S.C.", () => Navigate("CubicacionSC"));
-        Add("Plantillas de cubicación", () => Navigate("Plantillas"));
+        Add("Centro de proyectos", () => Navigate(NavigationPage.Inicio));
+        Add("Cubicación S.C.", () => Navigate(NavigationPage.CubicacionSC));
+        Add("Plantillas de cubicación", () => Navigate(NavigationPage.Plantillas));
         menu.Items.Add(new ToolStripSeparator());
-        Add("Configuración", () => Navigate("Preferencias"));
+        Add("Configuración", () => Navigate(NavigationPage.Preferencias));
 
         if (experimental)
         {
@@ -185,14 +173,14 @@ internal sealed class MainFormNavigationService
             expHeader.ForeColor = AppTheme.Muted;
             menu.Items.Add(expHeader);
 
-            Add("  Resumen / Dashboard", () => Navigate("Dashboard"));
-            Add("  Lista de compra", () => Navigate("ListaCompra"));
+            Add("  Resumen / Dashboard", () => Navigate(NavigationPage.Dashboard));
+            Add("  Lista de compra", () => Navigate(NavigationPage.ListaCompra));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(new ToolStripSeparator());
-            Add("  Auditoría de precios", () => Navigate("AuditoriaPrecios"));
-            Add("  Monedas (pantalla separada)", () => Navigate("Monedas"));
+            Add("  Auditoría de precios", () => Navigate(NavigationPage.AuditoriaPrecios));
+            Add("  Monedas (pantalla separada)", () => Navigate(NavigationPage.Monedas));
             menu.Items.Add(new ToolStripSeparator());
-            Add("  Preferencias", () => Navigate("Preferencias"));
+            Add("  Preferencias", () => Navigate(NavigationPage.Preferencias));
         }
 
         Point location;
@@ -208,7 +196,7 @@ internal sealed class MainFormNavigationService
         menu.Show(_shell, location);
     }
 
-    private void ShowNavigationSkeleton(string page)
+    private void ShowNavigationSkeleton(NavigationPage page)
     {
         var workspace = _shell.ShellLayout.Workspace;
         if (workspace == null || workspace.IsDisposed) return;

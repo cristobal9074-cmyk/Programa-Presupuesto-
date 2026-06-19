@@ -111,10 +111,10 @@ internal sealed class ShellCompositionService
         navBar.NewProjectRequested += (_, _) => _shell.ShellOps.StartNewProjectWizardFromCenter();
         navBar.OpenProjectRequested += (_, _) => _shell.ShellOps.LoadProjectWithDialog();
         navBar.RecentProjectsRequested += (_, _) => _shell.ShellOps.ShowProjectSwitcherFlyout();
-        navBar.ExportRequested += (_, _) => _shell.ShellNavigation.Navigate("Exportar");
+        navBar.ExportRequested += (_, _) => _shell.ShellNavigation.Navigate(NavigationPage.Exportar);
         navBar.RecalculateRequested += (_, _) => _shell.ShellOps.RecalculateBudgetNow();
         navBar.SearchRequested += (_, _) => _shell.ShellNavigation.ShowGlobalCommandPalette();
-        navBar.SettingsRequested += (_, _) => _shell.ShellNavigation.Navigate("Preferencias");
+        navBar.SettingsRequested += (_, _) => _shell.ShellNavigation.Navigate(NavigationPage.Preferencias);
         navBar.UndoRequested += (_, _) => _shell.ShellOps.UndoLastAction();
         navBar.RedoRequested += (_, _) => _shell.ShellOps.RedoLastAction();
         navBar.AlertsClicked += (_, _) => _shell.ShellPresentation.ShowAlertsPanel();

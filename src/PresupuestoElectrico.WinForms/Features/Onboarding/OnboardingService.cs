@@ -53,7 +53,7 @@ internal sealed class OnboardingService
                 ApplyOnboardingProject(wizard.Result);
                 MarkOnboardingCompleted();
                 _shell.ShellOps.SaveUserPreferences();
-                _shell.ShellNavigation.Navigate("Dashboard");
+                _shell.ShellNavigation.Navigate(NavigationPage.Dashboard);
                 _shell.ShellLayout.Status.Text = "Proyecto inicial creado desde asistente. Continúa con Itemizado o Cubicación.";
                 return;
             }

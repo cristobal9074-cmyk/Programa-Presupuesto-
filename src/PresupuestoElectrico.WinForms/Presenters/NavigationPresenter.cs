@@ -46,11 +46,21 @@ public sealed class NavigationPresenter
     public bool CanGoBack => backStack.Count > 0;
     public bool CanGoForward => forwardStack.Count > 0;
 
-    public string NormalizePage(string? page) => NavigationService.ToKey(NavigationService.FromKey(page));
-    public string GetTitle(string? page) => NavigationService.Title(NavigationService.FromKey(page));
+    public string GetTitle(string? page)
+    {
+        if (!NavigationService.TryFromKey(page, out NavigationPage target))
+            return page ?? string.Empty;
+        return NavigationService.Title(target);
+    }
+
     public string GetTitle(NavigationPage page) => NavigationService.Title(page);
 
-    public bool NavigateTo(string? pageKey) => NavigateTo(NavigationService.FromKey(pageKey));
+    public bool NavigateTo(string? pageKey)
+    {
+        if (!NavigationService.TryFromKey(pageKey, out NavigationPage page))
+            return false;
+        return NavigateTo(page);
+    }
 
     public bool NavigateTo(NavigationPage page)
     {

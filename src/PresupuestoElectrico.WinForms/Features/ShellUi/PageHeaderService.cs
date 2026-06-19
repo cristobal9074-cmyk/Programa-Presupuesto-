@@ -34,8 +34,12 @@ internal sealed class PageHeaderService
         header.Controls.Add(_pageHeader);
     }
 
+    internal string PageTitle(NavigationPage page) => NavigationService.Title(page);
+
     internal string PageTitle(string page)
-        => NavigationService.Title(NavigationService.FromKey(page));
+        => NavigationService.TryFromKey(page, out NavigationPage target)
+            ? NavigationService.Title(target)
+            : page;
 
     private string BuildHeaderProjectContextText()
     {
@@ -123,7 +127,7 @@ internal sealed class PageHeaderService
                 AddToolbarButton(flow, "Acarreo", 92, () => _shell.ShellNavigation.CubicacionPage.ShowCopyQtyZoneDialog(), primary: false);
                 AddToolbarButton(flow, "Reglas", 86, () => _shell.ShellNavigation.CubicacionPage.ShowCubicacionRowRulesDialog(), primary: false);
                 AddToolbarGroupSeparator(flow);
-                AddToolbarButton(flow, "Buscar", 84, () => _shell.ShellNavigation.Navigate("Buscador"), primary: false);
+                AddToolbarButton(flow, "Buscar", 84, () => _shell.ShellNavigation.Navigate(NavigationPage.Buscador), primary: false);
                 AddToolbarButton(flow, "Base", 76, () => _shell.ShellNavigation.CubicacionPage.SeedProfessionalElectricalCatalog(), primary: false);
                 AddToolbarGroupSeparator(flow);
                 AddToolbarMiniCaption(flow, "Ver");
@@ -135,15 +139,15 @@ internal sealed class PageHeaderService
                 break;
 
             case "Buscador":
-                AddToolbarButton(flow, "Importar", 104, () => _shell.ShellNavigation.Navigate("Buscador"), primary: true);
-                AddToolbarButton(flow, "Compra", 92, () => _shell.ShellNavigation.Navigate("ListaCompra"), primary: false);
-                AddToolbarButton(flow, "Auditoría", 102, () => _shell.ShellNavigation.Navigate("AuditoriaPrecios"), primary: false);
+                AddToolbarButton(flow, "Importar", 104, () => _shell.ShellNavigation.Navigate(NavigationPage.Buscador), primary: true);
+                AddToolbarButton(flow, "Compra", 92, () => _shell.ShellNavigation.Navigate(NavigationPage.ListaCompra), primary: false);
+                AddToolbarButton(flow, "Auditoría", 102, () => _shell.ShellNavigation.Navigate(NavigationPage.AuditoriaPrecios), primary: false);
                 break;
 
             case "HojaCosto":
-                AddToolbarButton(flow, "Revisar", 96, () => _shell.ShellNavigation.Navigate("RevisionFinal"), primary: true);
-                AddToolbarButton(flow, "Materiales", 104, () => _shell.ShellNavigation.Navigate("Buscador"), primary: false);
-                AddToolbarButton(flow, "Dashboard", 108, () => _shell.ShellNavigation.Navigate("Dashboard"), primary: false);
+                AddToolbarButton(flow, "Revisar", 96, () => _shell.ShellNavigation.Navigate(NavigationPage.RevisionFinal), primary: true);
+                AddToolbarButton(flow, "Materiales", 104, () => _shell.ShellNavigation.Navigate(NavigationPage.Buscador), primary: false);
+                AddToolbarButton(flow, "Dashboard", 108, () => _shell.ShellNavigation.Navigate(NavigationPage.Dashboard), primary: false);
                 break;
 
             case "RevisionFinal":
@@ -152,7 +156,7 @@ internal sealed class PageHeaderService
                     _shell.ShellOps.InvalidateFinalReviewCache("");
                     _shell.ShellNavigation.RenderPage(NavigationPage.RevisionFinal);
                 }, primary: true);
-                AddToolbarButton(flow, "Exportar", 98, () => _shell.ShellNavigation.Navigate("Exportar"), primary: false);
+                AddToolbarButton(flow, "Exportar", 98, () => _shell.ShellNavigation.Navigate(NavigationPage.Exportar), primary: false);
                 break;
 
             case "Dashboard":
@@ -162,7 +166,7 @@ internal sealed class PageHeaderService
                     _shell.ShellNavigation.ClearWorkspaceControls();
                     _shell.ShellNavigation.RenderPage(NavigationPage.Dashboard);
                 }, primary: true);
-                AddToolbarButton(flow, "Revisión", 98, () => _shell.ShellNavigation.Navigate("RevisionFinal"), primary: false);
+                AddToolbarButton(flow, "Revisión", 98, () => _shell.ShellNavigation.Navigate(NavigationPage.RevisionFinal), primary: false);
                 break;
 
             case "Exportar":
@@ -176,12 +180,12 @@ internal sealed class PageHeaderService
             case "Proyecto":
             case "Monedas":
                 AddToolbarButton(flow, "Editar", 92, _shell.ShellOps.EditProjectSettings, primary: true);
-                AddToolbarButton(flow, "Prefs", 82, () => _shell.ShellNavigation.Navigate("Preferencias"), primary: false);
+                AddToolbarButton(flow, "Prefs", 82, () => _shell.ShellNavigation.Navigate(NavigationPage.Preferencias), primary: false);
                 break;
 
             default:
-                AddToolbarButton(flow, "Itemizado", 106, () => _shell.ShellNavigation.Navigate("Itemizado"), primary: true);
-                AddToolbarButton(flow, "Cubicar", 92, () => _shell.ShellNavigation.Navigate("Cubicacion"), primary: false);
+                AddToolbarButton(flow, "Itemizado", 106, () => _shell.ShellNavigation.Navigate(NavigationPage.Itemizado), primary: true);
+                AddToolbarButton(flow, "Cubicar", 92, () => _shell.ShellNavigation.Navigate(NavigationPage.Cubicacion), primary: false);
                 break;
         }
     }

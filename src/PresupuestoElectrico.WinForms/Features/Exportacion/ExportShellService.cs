@@ -33,7 +33,7 @@ internal sealed class ExportShellService
             ShowToast: (title, message, kind) => _shell.ShellPresentation.ShowToast(title, message, kind),
             ReportError: (ex, context) => _shell.ShellPresentation.ReportHandledException(ex, context, showUser: false),
             ClearWorkspace: _shell.ShellNavigation.ClearWorkspaceControls,
-            Navigate: page => _shell.ShellNavigation.Navigate(NavigationService.ToKey(page)),
+            Navigate: page => _shell.ShellNavigation.Navigate(page),
             PushUndoPoint: _shell.ShellOps.PushUndoPoint,
             MarkProjectDirty: _shell.ShellPersistence.MarkProjectDirty,
             OwnerForm: _shell,

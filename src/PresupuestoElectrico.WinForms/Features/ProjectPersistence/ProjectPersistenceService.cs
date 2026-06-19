@@ -314,7 +314,7 @@ internal sealed class ProjectPersistenceService
             if (resp == DialogResult.Yes)
             {
                 LoadProjectFromAutoSave(latest.FullName, keepProjectPath: "");
-                _shell.ShellNavigation.NavigationNavigateTo("Dashboard");
+                _shell.ShellNavigation.NavigationNavigateTo(NavigationPage.Dashboard);
                 _shell.ShellNavigation.RebuildCurrentPageAfterHistory();
                 MarkProjectDirty();
                 _shell.ShellLayout.Status.Text = $"Autoguardado recuperado: {latest.Name}";

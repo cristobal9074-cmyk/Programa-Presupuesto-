@@ -110,11 +110,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         _deps.Host.ReportError(ex, context);
     }
 
-    private void Navigate(string pageKey)
-    {
-        if (Enum.TryParse<NavigationPage>(pageKey, out var page))
-            _deps.Host.Navigate(page);
-    }
+    private void Navigate(NavigationPage page) => _deps.Host.Navigate(page);
 
     private string ProjectTitle()
     {
@@ -638,7 +634,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         var clear = ActionButton("Vaciar", Color.White, AppTheme.Red, 75);
         var syncBtn = ActionButton("Sincronizar precios ↓", AppTheme.Blue, Color.White, 140);
 
-        plantillas.Click += (_, _) => Navigate("Plantillas");
+        plantillas.Click += (_, _) => Navigate(NavigationPage.Plantillas);
         importar.Click += (_, _) => ImportMaterialesFromExcel();
         add.Click += (_, _) => { PushUndoPoint("Agregar material a lista de precios"); AddMaterialPrice(); };
         clpUf.Click += (_, _) => { PushUndoPoint("Convertir CLP a UF"); ConvertMaterialesClpToUf(); };

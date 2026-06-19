@@ -112,7 +112,7 @@ internal sealed class WorkflowUiService
         };
         var btn = _shell.ShellPresentation.ActionButton("Ver revisión final", Color.White, AppTheme.Navy, 145);
         btn.Dock = DockStyle.Right;
-        btn.Click += (_, _) => _shell.ShellNavigation.Navigate("RevisionFinal");
+        btn.Click += (_, _) => _shell.ShellNavigation.Navigate(NavigationPage.RevisionFinal);
 
         panel.Controls.Add(lbl);
         panel.Controls.Add(btn);

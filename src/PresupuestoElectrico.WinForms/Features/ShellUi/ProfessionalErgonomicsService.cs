@@ -41,24 +41,24 @@ internal sealed class ProfessionalErgonomicsService
 
         if (e.Alt && !e.Control && !e.Shift)
         {
-            string? page = e.KeyCode switch
+            NavigationPage? page = e.KeyCode switch
             {
-                Keys.D1 or Keys.NumPad1 => "Proyecto",
-                Keys.D2 or Keys.NumPad2 => "Itemizado",
-                Keys.D3 or Keys.NumPad3 => "Cubicacion",
-                Keys.D4 or Keys.NumPad4 => "HojaCosto",
-                Keys.D5 or Keys.NumPad5 => "RevisionFinal",
-                Keys.D6 or Keys.NumPad6 => "Exportar",
-                Keys.D7 or Keys.NumPad7 => "Buscador",
-                Keys.D8 or Keys.NumPad8 => "Plantillas",
-                Keys.D9 or Keys.NumPad9 => "Dashboard",
+                Keys.D1 or Keys.NumPad1 => NavigationPage.Proyecto,
+                Keys.D2 or Keys.NumPad2 => NavigationPage.Itemizado,
+                Keys.D3 or Keys.NumPad3 => NavigationPage.Cubicacion,
+                Keys.D4 or Keys.NumPad4 => NavigationPage.HojaCosto,
+                Keys.D5 or Keys.NumPad5 => NavigationPage.RevisionFinal,
+                Keys.D6 or Keys.NumPad6 => NavigationPage.Exportar,
+                Keys.D7 or Keys.NumPad7 => NavigationPage.Buscador,
+                Keys.D8 or Keys.NumPad8 => NavigationPage.Plantillas,
+                Keys.D9 or Keys.NumPad9 => NavigationPage.Dashboard,
                 _ => null
             };
 
-            if (!string.IsNullOrWhiteSpace(page))
+            if (page.HasValue)
             {
-                _shell.ShellNavigation.Navigate(page);
-                _shell.ShellPresentation.ShowToast("Navegación rápida", $"Módulo abierto: {_shell.PageTitle(page)}", ToastKind.Info, 1800);
+                _shell.ShellNavigation.Navigate(page.Value);
+                _shell.ShellPresentation.ShowToast("Navegación rápida", $"Módulo abierto: {_shell.PageTitle(page.Value)}", ToastKind.Info, 1800);
                 e.SuppressKeyPress = true;
                 e.Handled = true;
                 return true;

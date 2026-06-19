@@ -56,16 +56,15 @@ internal sealed class ProjectLifecycleService
 
     internal void NavigateAfterProjectLoad()
     {
-        string target = _shell.ShellState.ItemizadoCount > 0 ? "Cubicacion" : "Dashboard";
+        NavigationPage target = _shell.ShellState.ItemizadoCount > 0
+            ? NavigationPage.Cubicacion
+            : NavigationPage.Dashboard;
         _shell.ShellNavigation.NavigationNavigateTo(target);
         _shell.ShellNavigation.ClearWorkspaceControls();
         _shell.ShellLayout.UpdateCustomTitleBarState();
         _shell.ShellNavigation.BuildPageHeader();
         _shell.ShellNavigation.BuildSidebar();
-        if (target == "Cubicacion")
-            _shell.ShellNavigation.RenderPage(NavigationPage.Cubicacion);
-        else
-            _shell.ShellNavigation.RenderPage(NavigationPage.Dashboard);
+        _shell.ShellNavigation.RenderPage(target);
     }
 
     internal ProjectFileData CreateProjectSnapshot()

@@ -22,7 +22,7 @@ internal sealed class FinalReviewNavigationService
     {
         if (string.IsNullOrWhiteSpace(itemId)) return;
 
-        _shell.ShellNavigation.Navigate("Cubicacion");
+        _shell.ShellNavigation.Navigate(NavigationPage.Cubicacion);
         _shell.ShellPresentation.SafeBeginInvoke(() => SelectCubicacionItemFromReview(itemId, codigo));
     }
 
@@ -112,7 +112,7 @@ internal sealed class FinalReviewNavigationService
         }
 
         _shell.ShellState.Session.PendingMaterialSelectionCode = code;
-        _shell.ShellNavigation.Navigate("Buscador");
+        _shell.ShellNavigation.Navigate(NavigationPage.Buscador);
     }
 
     internal void RequestExportThroughFinalReview(string kind)
@@ -121,7 +121,7 @@ internal sealed class FinalReviewNavigationService
         if (string.Equals(_shell.ShellState.CurrentPage, "RevisionFinal", StringComparison.OrdinalIgnoreCase))
             _shell.ShellNavigation.RenderPage(NavigationPage.RevisionFinal);
         else
-            _shell.ShellNavigation.Navigate("RevisionFinal");
+            _shell.ShellNavigation.Navigate(NavigationPage.RevisionFinal);
     }
 
     internal void BeginExportFromFinalReview(string kind)

@@ -91,15 +91,6 @@ public sealed class NavigationService
         return KeyToPage.TryGetValue(pageKey.Trim(), out page);
     }
 
-    public static NavigationPage FromKey(string? pageKey)
-    {
-        if (string.IsNullOrWhiteSpace(pageKey))
-            return NavigationPage.Inicio;
-
-        string clean = pageKey.Trim();
-        return KeyToPage.TryGetValue(clean, out NavigationPage page) ? page : NavigationPage.Inicio;
-    }
-
     public static string ToKey(NavigationPage page) => page switch
     {
         NavigationPage.Inicio => "Inicio",

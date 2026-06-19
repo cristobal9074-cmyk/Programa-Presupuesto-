@@ -321,7 +321,7 @@ internal sealed class ProjectHubService
         _shell.ShellOps.ApplyOnboardingProject(wizard.Result);
         _shell.ShellOps.MarkOnboardingCompleted();
         _shell.ShellOps.SaveUserPreferences();
-        _shell.ShellNavigation.NavigationNavigateTo("Proyecto");
+        _shell.ShellNavigation.NavigationNavigateTo(NavigationPage.Proyecto);
         _shell.ShellNavigation.RebuildCurrentPageAfterHistory();
         _shell.ShellPresentation.ShowToast("Proyecto creado", "Completa los datos del proyecto o importa el itemizado.", ToastKind.Success);
     }
@@ -374,8 +374,8 @@ internal sealed class ProjectHubService
         grid.Controls.Add(BuildProjectCenterActionCard("Nuevo proyecto", "Crear presupuesto desde asistente", "Completa cliente, obra, moneda e item inicial.", AppTheme.Blue, StartNewProjectWizardFromCenter), 0, 0);
         grid.Controls.Add(BuildProjectCenterActionCard("Abrir proyecto", "Cargar .pepro o SQLite", "Continúa un presupuesto existente sin buscar en menús.", AppTheme.Navy, () => _ = LoadProjectWithProgressAsync()), 1, 0);
         grid.Controls.Add(BuildProjectCenterActionCard("Últimos proyectos", "Ver accesos recientes", "Abre rápido archivos usados recientemente.", AppTheme.Green, FocusRecentProjectList), 2, 0);
-        grid.Controls.Add(BuildProjectCenterActionCard("Plantillas", "Biblioteca de partidas", "Gestiona plantillas reutilizables para cubicación.", AppTheme.Orange, () => _shell.ShellNavigation.Navigate("Plantillas")), 3, 0);
-        grid.Controls.Add(BuildProjectCenterActionCard("Base de precios", "Materiales y tarifas", "Importa, revisa o busca códigos de materiales.", Color.FromArgb(90, 72, 166), () => _shell.ShellNavigation.Navigate("Buscador")), 4, 0);
+        grid.Controls.Add(BuildProjectCenterActionCard("Plantillas", "Biblioteca de partidas", "Gestiona plantillas reutilizables para cubicación.", AppTheme.Orange, () => _shell.ShellNavigation.Navigate(NavigationPage.Plantillas)), 3, 0);
+        grid.Controls.Add(BuildProjectCenterActionCard("Base de precios", "Materiales y tarifas", "Importa, revisa o busca códigos de materiales.", Color.FromArgb(90, 72, 166), () => _shell.ShellNavigation.Navigate(NavigationPage.Buscador)), 4, 0);
         grid.Controls.Add(BuildProjectCenterActionCard("Importar Excel", "Itemizado de constructora", "Pega o carga partidas para iniciar el flujo.", AppTheme.Red, _shell.ShellOps.ImportItemizadoFromExcel), 5, 0);
 
         return grid;
@@ -683,7 +683,7 @@ internal sealed class ProjectHubService
         progress.Report((92f, "Construyendo vistas…"));
         await Task.Delay(1);
         EnsureProjectWorkspaceShell();
-        _shell.ShellNavigation.NavigationNavigateTo("Dashboard");
+        _shell.ShellNavigation.NavigationNavigateTo(NavigationPage.Dashboard);
         _shell.ShellNavigation.ClearWorkspaceControls();
         _shell.ShellLayout.UpdateCustomTitleBarState();
         _shell.ShellNavigation.BuildPageHeader();
@@ -740,7 +740,7 @@ internal sealed class ProjectHubService
         await Task.Delay(1);
         _shell.ShellPersistence.MarkProjectDirty();
         EnsureProjectWorkspaceShell();
-        _shell.ShellNavigation.NavigationNavigateTo("Dashboard");
+        _shell.ShellNavigation.NavigationNavigateTo(NavigationPage.Dashboard);
         _shell.ShellNavigation.ClearWorkspaceControls();
         _shell.ShellLayout.UpdateCustomTitleBarState();
         _shell.ShellNavigation.BuildPageHeader();

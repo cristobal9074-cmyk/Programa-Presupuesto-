@@ -262,7 +262,7 @@ internal sealed class ProjectHistoryService
 
             if (e.Control && e.KeyCode == Keys.F)
             {
-                _shell.ShellNavigation.Navigate("Buscador");
+                _shell.ShellNavigation.Navigate(NavigationPage.Buscador);
                 e.SuppressKeyPress = true;
                 return;
             }
@@ -348,7 +348,7 @@ internal sealed class ProjectHistoryService
         _shell.ShellState.MetrosCuadrados = 0m;
         _shell.ShellState.ClearProjectVariables();
         _shell.ShellOps.SeedData();
-        _shell.ShellNavigation.NavigationNavigateTo("Dashboard");
+        _shell.ShellNavigation.NavigationNavigateTo(NavigationPage.Dashboard);
         RebuildCurrentPageAfterHistory();
         _shell.ShellLayout.Status.Text = "Proyecto nuevo creado. Resumen preparado.";
     }

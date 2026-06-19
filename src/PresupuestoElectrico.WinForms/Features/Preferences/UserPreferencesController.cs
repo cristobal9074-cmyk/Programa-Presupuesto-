@@ -470,7 +470,7 @@ internal sealed class UserPreferencesController
         var btnCancel = MakeDialogBtn("Cancelar", 90);
         btnPanel.Controls.AddRange(new Control[] { btnOk, btnCancel });
 
-        btnCancel.Click += (_, _) => _shell.ShellNavigation.Navigate("Dashboard");
+        btnCancel.Click += (_, _) => _shell.ShellNavigation.Navigate(NavigationPage.Dashboard);
         btnOk.Click += (_, _) =>
         {
             if (int.TryParse(cboPage.SelectedItem?.ToString(), out int ps) && ps > 0)
@@ -502,7 +502,7 @@ internal sealed class UserPreferencesController
             UserPreferencesStore.Save(_prefs);
 
             _shell.ShellLayout.Status.Text = $"Preferencias guardadas · Fuente {_shell.Font.Size:N1} pt";
-            _shell.ShellNavigation.Navigate("Dashboard");
+            _shell.ShellNavigation.Navigate(NavigationPage.Dashboard);
         };
 
         var builder = new FormRowBuilder(220, boldLabels: true)

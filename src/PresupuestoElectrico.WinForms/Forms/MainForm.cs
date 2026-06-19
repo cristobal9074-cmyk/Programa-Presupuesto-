@@ -183,7 +183,7 @@ public sealed partial class MainForm : Form
     {
         try
         {
-            Navigate("Inicio");
+            Navigate(NavigationPage.Inicio);
             ApplyReadableTextLayout();
         }
         catch (Exception ex)
