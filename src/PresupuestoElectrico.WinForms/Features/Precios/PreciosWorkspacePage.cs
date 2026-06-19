@@ -665,7 +665,16 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         plantillas.Click += (_, _) => Navigate(NavigationPage.Plantillas);
         conjuntos.Click += (_, _) => Navigate(NavigationPage.ConjuntosElectricos);
         importar.Click += (_, _) => ImportMaterialesFromExcel();
-        add.Click += (_, _) => { PushUndoPoint("Agregar material a lista de precios"); AddMaterialPrice(); };
+        add.Click += (_, _) =>
+        {
+            if (gridMateriales.CurrentRow == null)
+            {
+                _deps.Host.SetStatus("Selecciona una fila para agregar un precio.");
+                return;
+            }
+            PushUndoPoint("Agregar material a lista de precios");
+            AddMaterialPrice();
+        };
         clpUf.Click += (_, _) => { PushUndoPoint("Convertir CLP a UF"); ConvertMaterialesClpToUf(); };
         save.Click += (_, _) => SaveMaterialesFromGrid();
         del.Click += (_, _) => { PushUndoPoint("Eliminar material de lista de precios"); DeleteSelectedMaterialPrice(); };

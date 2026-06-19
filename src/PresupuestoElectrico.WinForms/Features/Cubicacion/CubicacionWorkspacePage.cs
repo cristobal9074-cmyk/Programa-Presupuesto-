@@ -359,10 +359,11 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
             control.Update();
     }
 
+    private readonly Dictionary<DataGridView, (string Title, string Subtitle, string ActionLabel, Action? Action)> _gridEmptyStates = new();
+
     private void UpdateGridEmptyState(DataGridView grid, string emptyMessage, string emptyActionHint = "", Action? action = null)
     {
-        if (grid == null || grid.IsDisposed) return;
-        if (grid.Rows.Count > 0) return;
+        SetGridEmptyState(grid, emptyMessage, emptyActionHint, "", action);
     }
 
     private void EnsureMaterialSearchIndex()
@@ -483,9 +484,20 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
 
     private void UpdateHeaderBreadcrumbText()
     {
+        if (!string.IsNullOrWhiteSpace(currentItemId)) return;
+        if (lblSelectedPartida != null && !lblSelectedPartida.IsDisposed)
+            lblSelectedPartida.Text = "Sin partida seleccionada";
+        if (lblSuggestion != null && !lblSuggestion.IsDisposed)
+            lblSuggestion.Text = "";
     }
 
-    private string CubicacionKpiHelpText(string title) => "";
+    private string CubicacionKpiHelpText(string title) => title switch
+    {
+        "Mat." => "Costo de materiales de la partida seleccionada. No incluye mano de obra, gastos generales ni utilidad.",
+        "M.O." => "Costo de mano de obra de la partida seleccionada. No incluye materiales ni gastos generales.",
+        "Total partida" => "Costo directo total de la partida (materiales + M.O.). Sin gastos generales ni utilidad.",
+        _ => ""
+    };
 
     private string BuildCubicacionItemSignature(string itemId)
     {
@@ -512,14 +524,67 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
     // ── Overloads for UpdateGridEmptyState ──
     private void UpdateGridEmptyState(DataGridView grid, string key, string title, string subtitle, string actionLabel, Action? action)
     {
-        if (grid == null || grid.IsDisposed) return;
-        if (grid.Rows.Count > 0) return;
+        UpdateGridEmptyState(grid, key, title, subtitle, actionLabel, action, false);
     }
 
     private void UpdateGridEmptyState(DataGridView grid, string key, string title, string subtitle, string actionLabel, Action? action, bool forceVisible)
     {
         if (grid == null || grid.IsDisposed) return;
-        if (grid.Rows.Count > 0) return;
+        bool shouldShow = (grid.Rows.Count == 0 || forceVisible) && !string.IsNullOrEmpty(title);
+        SetGridEmptyState(grid, shouldShow ? title : "", shouldShow ? subtitle : "", shouldShow ? actionLabel : "", shouldShow ? action : null);
+    }
+
+    private void SetGridEmptyState(DataGridView grid, string title, string subtitle, string actionLabel, Action? action)
+    {
+        if (grid == null || grid.IsDisposed) return;
+        bool isNew = !_gridEmptyStates.ContainsKey(grid);
+        _gridEmptyStates[grid] = (title, subtitle, actionLabel, action);
+        if (isNew)
+        {
+            grid.Paint += OnGridEmptyStatePaint;
+            grid.Click += OnGridEmptyStateClick;
+        }
+        grid.Invalidate();
+    }
+
+    private void OnGridEmptyStatePaint(object? sender, PaintEventArgs e)
+    {
+        if (sender is not DataGridView grid || grid.Rows.Count > 0) return;
+        if (!_gridEmptyStates.TryGetValue(grid, out var state) || string.IsNullOrEmpty(state.Title)) return;
+
+        var rect = grid.ClientRectangle;
+        using var bg = new SolidBrush(grid.BackgroundColor);
+        e.Graphics.FillRectangle(bg, rect);
+
+        bool hasAction = !string.IsNullOrEmpty(state.ActionLabel);
+        int blockH = 26 + (string.IsNullOrEmpty(state.Subtitle) ? 0 : 44) + (hasAction ? 36 : 0);
+        int y = Math.Max(12, (rect.Height - blockH) / 2);
+
+        TextRenderer.DrawText(e.Graphics, state.Title, AppTheme.Fonts.Body(FontStyle.Bold),
+            new Rectangle(rect.X + 20, y, rect.Width - 40, 26),
+            AppTheme.Navy, TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis);
+
+        if (!string.IsNullOrEmpty(state.Subtitle))
+        {
+            TextRenderer.DrawText(e.Graphics, state.Subtitle, AppTheme.Fonts.BodySmall(),
+                new Rectangle(rect.X + 20, y + 30, rect.Width - 40, 44),
+                AppTheme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak);
+        }
+
+        if (hasAction)
+        {
+            int linkY = y + 30 + (string.IsNullOrEmpty(state.Subtitle) ? 0 : 44) + 4;
+            TextRenderer.DrawText(e.Graphics, $"→ {state.ActionLabel}", AppTheme.Fonts.Body(FontStyle.Bold),
+                new Rectangle(rect.X + 20, linkY, rect.Width - 40, 26),
+                AppTheme.Blue, TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis);
+        }
+    }
+
+    private void OnGridEmptyStateClick(object? sender, EventArgs e)
+    {
+        if (sender is not DataGridView grid || grid.Rows.Count > 0) return;
+        if (!_gridEmptyStates.TryGetValue(grid, out var state) || state.Action == null) return;
+        state.Action.Invoke();
     }
 
     private static decimal ParseDecimal(string? text)
