@@ -28,14 +28,14 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
     private static readonly (string Code, string Name)[] ScEstadoOptions =
         { ("A", "Activo"), ("R", "Reserva equipada"), ("D", "Disponible") };
 
-    private static readonly (string Titulo, string Desde, string Hasta, Color Bg, Color Fg)[] ScGruposColumnas =
-    {
-        ("CIRCUITO",      "Numero",  "Largo",    Color.FromArgb(241, 239, 232), Color.FromArgb(95, 94, 90)),
-        ("CANALIZACIÓN",  "TubTipo", "TubM",     Color.FromArgb(238, 237, 254), Color.FromArgb(60, 52, 137)),
-        ("DERIVACIÓN",    "CondDer", "DerivM",   Color.FromArgb(225, 245, 238), Color.FromArgb(8, 80, 65)),
-        ("DISTRIBUCIÓN",  "CondDis", "DistribM", Color.FromArgb(230, 241, 251), Color.FromArgb(12, 68, 124)),
-        ("ARTEFACTOS",    "Artefactos", "Artefactos", Color.FromArgb(250, 238, 218), Color.FromArgb(133, 79, 11))
-    };
+    private static (string Titulo, string Desde, string Hasta, Color Bg, Color Fg)[] ScGruposColumnas =>
+    [
+        ("CIRCUITO",      "Numero",  "Largo",    ScGrayBg, ScFaint),
+        ("CANALIZACIÓN",  "TubTipo", "TubM",     ScPurpleBg, ScPurpleFg),
+        ("DERIVACIÓN",    "CondDer", "DerivM",   ScTealBg, ScTealFg),
+        ("DISTRIBUCIÓN",  "CondDis", "DistribM", ScPurpleBg, AppTheme.Blue),
+        ("ARTEFACTOS",    "Artefactos", "Artefactos", ScAmberBg, ScAmberFg)
+    ];
 
     // ── Paleta de colores ─────────────────────────────────────────────────────
     private static Color ScPurpleBg  => AppTheme.InfoSoft;
@@ -164,7 +164,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             Dock = DockStyle.Fill,
             ColumnCount = 3,
             RowCount = 3,
-            BackColor = Color.FromArgb(246, 248, 252),
+            BackColor = ScGrayBg,
             Padding = AppTheme.Pad(AppTheme.SpaceMD),
             Margin = AppTheme.Pad(0)
         };
@@ -204,18 +204,18 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             return s;
         }
 
-        Tool("+ Tablero",    AppTheme.Navy,  Color.White,  102, "Crear un cuadro de carga nuevo (Ctrl+T)",                                                                                  AddTableroSC);
-        Tool("Editar",       Color.White,    AppTheme.Navy,  78, "Editar nombre y espacios del tablero seleccionado",                                                                        EditTableroSC);
-        Tool("Quitar",       Color.White,    AppTheme.Red,   82, "Eliminar el tablero seleccionado y sus circuitos",                                                                         RemoveTableroSC);
+        Tool("+ Tablero",    AppTheme.Navy,  AppTheme.OnPrimary,  102, "Crear un cuadro de carga nuevo (Ctrl+T)",                                                                                  AddTableroSC);
+        Tool("Editar",       AppTheme.Panel,    AppTheme.Navy,  78, "Editar nombre y espacios del tablero seleccionado",                                                                        EditTableroSC);
+        Tool("Quitar",       AppTheme.Panel,    AppTheme.Red,   82, "Eliminar el tablero seleccionado y sus circuitos",                                                                         RemoveTableroSC);
         Sep();
-        Tool("+ Circuito",   Color.White,    AppTheme.Navy, 100, "Agregar un circuito al tablero actual",                                                                                   AddCircuitoSC);
-        Tool("Crear lote",   Color.White,    AppTheme.Navy, 104, "Crear varios circuitos de una vez por grupos de tipo",                                                                     ShowBatchCircuitosSCDialog);
-        Tool("Quitar circuito", Color.White, AppTheme.Red,  126, "Eliminar el circuito seleccionado",                                                                                       RemoveCircuitoSC);
+        Tool("+ Circuito",   AppTheme.Panel,    AppTheme.Navy, 100, "Agregar un circuito al tablero actual",                                                                                   AddCircuitoSC);
+        Tool("Crear lote",   AppTheme.Panel,    AppTheme.Navy, 104, "Crear varios circuitos de una vez por grupos de tipo",                                                                     ShowBatchCircuitosSCDialog);
+        Tool("Quitar circuito", AppTheme.Panel, AppTheme.Red,  126, "Eliminar el circuito seleccionado",                                                                                       RemoveCircuitoSC);
         Sep();
-        Tool("Parámetros",   Color.White,    AppTheme.Navy, 108, "Catálogos y reglas de cálculo C.SC: tuberías, conductores, cajas, sistemas (n° conductores y merma) y tubería flexible por diámetro", ShowCubicacionScParamsDialog);
-        btnEnviarSC = Tool("Enviar a presupuesto", AppTheme.Green, Color.White, 178, "Volcar el resumen de materiales a la partida C.SC del Itemizado",                                      SendCubicacionSCToBudget);
+        Tool("Parámetros",   AppTheme.Panel,    AppTheme.Navy, 108, "Catálogos y reglas de cálculo C.SC: tuberías, conductores, cajas, sistemas (n° conductores y merma) y tubería flexible por diámetro", ShowCubicacionScParamsDialog);
+        btnEnviarSC = Tool("Enviar a presupuesto", AppTheme.Green, AppTheme.OnPrimary, 178, "Volcar el resumen de materiales a la partida C.SC del Itemizado",                                      SendCubicacionSCToBudget);
         Sep();
-        Tool("Exportar Excel", Color.White,  AppTheme.Navy, 120, "Exportar el resumen de materiales C.SC a un archivo Excel",                                                               ExportarResumenSCExcel);
+        Tool("Exportar Excel", AppTheme.OnPrimary,  AppTheme.Navy, 120, "Exportar el resumen de materiales C.SC a un archivo Excel",                                                               ExportarResumenSCExcel);
 
         lblScSyncStatus = new Label
         {
@@ -233,11 +233,11 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         root.Controls.Add(bar, 0, 0);
 
         // ---- Panel izquierdo: cuadros de carga ----
-        var left = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = AppTheme.Pad(10), Margin = AppTheme.Pad(0, 0, 10, 0) };
+        var left = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(10), Margin = AppTheme.Pad(0, 0, 10, 0) };
         left.Paint += (s, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using var border = new Pen(Color.FromArgb(218, 227, 239));
+            using var border = new Pen(ScLine);
             using var path = RoundedRectSC(new Rectangle(0, 0, left.Width - 1, left.Height - 1), 8);
             e.Graphics.DrawPath(border, path);
         };
@@ -259,7 +259,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             Dock = DockStyle.Fill,
             Font = AppTheme.Fonts.Body(),
             BorderStyle = BorderStyle.None,
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             IntegralHeight = false,
             DrawMode = DrawMode.OwnerDrawFixed,
             ItemHeight = ScDpi(48)
@@ -295,11 +295,11 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         panelScBoardHeader = BuildTableroHeaderSC();
         center.Controls.Add(panelScBoardHeader, 0, 0);
 
-        var gridHost = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = AppTheme.Pad(0), Margin = AppTheme.Pad(0, 8, 0, 0) };
+        var gridHost = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(0), Margin = AppTheme.Pad(0, 8, 0, 0) };
         gridHost.Paint += (s, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using var border = new Pen(Color.FromArgb(218, 227, 239));
+            using var border = new Pen(ScLine);
             using var path = RoundedRectSC(new Rectangle(0, 0, gridHost.Width - 1, gridHost.Height - 1), 8);
             e.Graphics.DrawPath(border, path);
         };
@@ -334,7 +334,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             Text = "Tipo:  A alumbrado · E enchufe · C clima         Estado:  ● A activo (cubica todo) · ◌ D disponible (no cubica)         Sistema:  M monofásico · E emergencia · T trifásico",
             Font = AppTheme.Fonts.Caption(),
             ForeColor = AppTheme.Muted,
-            BackColor = Color.FromArgb(250, 250, 247),
+            BackColor = ScGrayBg,
             TextAlign = ContentAlignment.MiddleLeft,
             Padding = AppTheme.Pad(10, 0, 0, 0),
             Margin = AppTheme.Pad(0, 6, 0, 0)
@@ -347,11 +347,11 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         root.Controls.Add(legend, 1, 2);
 
         // ---- Panel derecho: resumen de materiales como tarjetas ----
-        var right = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = AppTheme.Pad(10), Margin = AppTheme.Pad(10, 0, 0, 0) };
+        var right = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(10), Margin = AppTheme.Pad(10, 0, 0, 0) };
         right.Paint += (s, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using var border = new Pen(Color.FromArgb(218, 227, 239));
+            using var border = new Pen(ScLine);
             using var path = RoundedRectSC(new Rectangle(0, 0, right.Width - 1, right.Height - 1), 8);
             e.Graphics.DrawPath(border, path);
         };
@@ -418,14 +418,14 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         var panel = new Panel
         {
             Dock = DockStyle.Fill,
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             Padding = AppTheme.Pad(12, 4, 12, 4),
             Margin = AppTheme.Pad(0)
         };
         panel.Paint += (s, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using var border = new Pen(Color.FromArgb(218, 227, 239));
+            using var border = new Pen(ScLine);
             using var path = RoundedRectSC(new Rectangle(0, 0, panel.Width - 1, panel.Height - 1), 8);
             e.Graphics.DrawPath(border, path);
             using var accent = new SolidBrush(AppTheme.Navy);
@@ -486,8 +486,8 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
     // ── BuildEmptyStateSC ─────────────────────────────────────────────────────
     private Panel BuildEmptyStateSC()
     {
-        var overlay = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Visible = false };
-        var inner = new Panel { Width = 440, Height = 196, BackColor = Color.White };
+        var overlay = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Panel, Visible = false };
+        var inner = new Panel { Width = 440, Height = 196, BackColor = AppTheme.Panel };
         inner.Controls.Add(new Label
         {
             Dock = DockStyle.Top,
@@ -515,9 +515,9 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             ForeColor = AppTheme.Muted,
             TextAlign = ContentAlignment.MiddleCenter
         });
-        var cta = ActionButton("+ Crear primer tablero", AppTheme.Navy, Color.White, 190);
+        var cta = ActionButton("+ Crear primer tablero", AppTheme.Navy, AppTheme.OnPrimary, 190);
         cta.Click += (_, _) => AddTableroSC();
-        var ctaHost = new Panel { Dock = DockStyle.Top, Height = 52, BackColor = Color.White };
+        var ctaHost = new Panel { Dock = DockStyle.Top, Height = 52, BackColor = AppTheme.Panel };
         ctaHost.Controls.Add(cta);
         ctaHost.Resize += (_, _) => cta.Location = new Point((ctaHost.Width - cta.Width) / 2, 10);
         inner.Controls.Add(ctaHost);
@@ -534,12 +534,12 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
     private Panel BuildArtefactosDetailSC()
     {
         artefactoEditorsSC.Clear();
-        var panel = new Panel { Height = 148, BackColor = Color.White, Padding = AppTheme.Pad(12, 4, 12, 4) };
+        var panel = new Panel { Height = 148, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(12, 4, 12, 4) };
         panel.Paint += (s, e) =>
         {
             using var pen = new Pen(ScLine);
             e.Graphics.DrawLine(pen, 0, 0, panel.Width, 0);
-            using var accent = new Pen(Color.FromArgb(239, 159, 39), 3);
+            using var accent = new Pen(AppTheme.Amber, 3);
             e.Graphics.DrawLine(accent, 0, 1, 0, panel.Height);
         };
 
@@ -580,7 +580,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);
 
-        var btnAddArt = ActionButton("+ Agregar", Color.White, AppTheme.Navy, 96);
+        var btnAddArt = ActionButton("+ Agregar", AppTheme.Panel, AppTheme.Navy, 96);
         btnAddArt.Height = 24;
         btnAddArt.Font = AppTheme.Fonts.Caption(FontStyle.Bold);
         btnAddArt.Margin = AppTheme.Pad(0, 2, 6, 0);
@@ -608,7 +608,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         };
         listHeader.Controls.Add(btnAddArt, 1, 0);
 
-        var btnDelArt = ActionButton("Quitar", Color.White, AppTheme.Muted, 70);
+        var btnDelArt = ActionButton("Quitar", AppTheme.Panel, AppTheme.Muted, 70);
         btnDelArt.Height = 24;
         btnDelArt.Font = AppTheme.Fonts.Caption();
         btnDelArt.Margin = AppTheme.Pad(0, 2, 0, 0);
@@ -630,7 +630,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         gridArtefactosSC.EditMode = DataGridViewEditMode.EditOnEnter;
         gridArtefactosSC.ColumnHeadersHeight = 26;
         gridArtefactosSC.RowTemplate.Height = 27;
-        gridArtefactosSC.BackgroundColor = Color.White;
+        gridArtefactosSC.BackgroundColor = AppTheme.Panel;
         gridArtefactosSC.DataError += (_, e) => e.ThrowException = false;
         var colArt = new DataGridViewComboBoxColumn
         {
@@ -859,7 +859,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             DefaultCellStyle =
             {
                 Alignment = right ? DataGridViewContentAlignment.MiddleRight : DataGridViewContentAlignment.MiddleLeft,
-                BackColor  = readOnly ? ScCalcBg : Color.White
+                BackColor  = readOnly ? ScCalcBg : AppTheme.Panel
             }
         };
 
@@ -893,13 +893,13 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         gridCircuitosSC.Columns["Artefactos"]!.MinimumWidth  = ScDpi(140);
         gridCircuitosSC.Columns["Artefactos"]!.DefaultCellStyle.ForeColor = AppTheme.Muted;
 
-        gridCircuitosSC.Columns["TubM"]!.DefaultCellStyle.BackColor     = Color.FromArgb(247, 246, 254);
+        gridCircuitosSC.Columns["TubM"]!.DefaultCellStyle.BackColor     = ScPurpleBg;
         gridCircuitosSC.Columns["TubM"]!.DefaultCellStyle.ForeColor     = ScPurpleFg;
-        gridCircuitosSC.Columns["DerivM"]!.DefaultCellStyle.BackColor   = Color.FromArgb(238, 248, 244);
+        gridCircuitosSC.Columns["DerivM"]!.DefaultCellStyle.BackColor   = ScTealBg;
         gridCircuitosSC.Columns["DerivM"]!.DefaultCellStyle.ForeColor   = ScTealFg;
-        gridCircuitosSC.Columns["DistribM"]!.DefaultCellStyle.BackColor = Color.FromArgb(240, 247, 253);
-        gridCircuitosSC.Columns["DistribM"]!.DefaultCellStyle.ForeColor = Color.FromArgb(12, 68, 124);
-        gridCircuitosSC.Columns["Artefactos"]!.DefaultCellStyle.BackColor = Color.FromArgb(253, 249, 241);
+        gridCircuitosSC.Columns["DistribM"]!.DefaultCellStyle.BackColor = ScPurpleBg;
+        gridCircuitosSC.Columns["DistribM"]!.DefaultCellStyle.ForeColor = AppTheme.Blue;
+        gridCircuitosSC.Columns["Artefactos"]!.DefaultCellStyle.BackColor = ScAmberBg;
 
         gridCircuitosSC.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
         gridCircuitosSC.ColumnHeadersHeight = ScDpi(40);
@@ -1108,7 +1108,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
                 Text = text,
                 Font = AppTheme.Fonts.Caption(FontStyle.Bold),
                 ForeColor = fg,
-                BackColor = Color.White,
+                BackColor = AppTheme.Panel,
                 TextAlign = ContentAlignment.MiddleCenter,
                 Margin = AppTheme.Pad(0, 0, 7, 0)
             };
@@ -1118,7 +1118,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
                 using var b    = new SolidBrush(bg);
                 using var path = RoundedRectSC(new Rectangle(0, 0, chip.Width - 1, chip.Height - 1), 8);
                 e.Graphics.FillPath(b, path);
-                using var border = new Pen(Color.FromArgb(218, 227, 239));
+                using var border = new Pen(ScLine);
                 e.Graphics.DrawPath(border, path);
                 TextRenderer.DrawText(e.Graphics, chip.Text, chip.Font, chip.ClientRectangle, fg,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
@@ -1140,8 +1140,8 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             bool excede    = cuadro.Circuitos.Count > cuadro.CircuitosProyectados;
             Chip($"{cuadro.Nombre}", ScGrayBg, AppTheme.TextDark);
             Chip($"{cuadro.Circuitos.Count}/{cuadro.CircuitosProyectados} espacios",
-                excede ? Color.FromArgb(252, 235, 235) : ScGrayBg,
-                excede ? Color.FromArgb(121, 31, 31) : AppTheme.Muted);
+                excede ? AppTheme.ErrorSoft : ScGrayBg,
+                excede ? AppTheme.ErrorFg : AppTheme.Muted);
             Chip($"● {activos} activos", ScTealBg, ScTealFg);
             if (reservas > 0) Chip($"◐ {reservas} reserva", ScAmberBg, ScAmberFg);
             Chip($"◌ {disponibles} disponibles", ScGrayBg, ScFaint);
@@ -1212,7 +1212,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         };
         dialog.MinimumSize = new Size(1020, 760);
 
-        var header = new Panel { Dock = DockStyle.Top, Height = 62, BackColor = Color.White };
+        var header = new Panel { Dock = DockStyle.Top, Height = 62, BackColor = AppTheme.Panel };
         header.Paint += (s, e) =>
         {
             using var pen = new Pen(ScLine);
@@ -1234,12 +1234,12 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         header.Controls.Add(lblSubtitle);
         header.Controls.Add(lnkDefaults);
 
-        var footer = new Panel { Dock = DockStyle.Bottom, Height = 60, BackColor = Color.White, Padding = AppTheme.Pad(14, 12, 14, 12) };
+        var footer = new Panel { Dock = DockStyle.Bottom, Height = 60, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(14, 12, 14, 12) };
         footer.Paint += (s, e) => { using var pen = new Pen(ScLine); e.Graphics.DrawLine(pen, 0, 0, footer.Width, 0); };
-        var btnGuardar  = ActionButton("Guardar parámetros", AppTheme.Navy, Color.White, 176); btnGuardar.Dock  = DockStyle.Right; btnGuardar.DialogResult  = DialogResult.OK;
-        var btnCancelar = ActionButton("Cancelar", Color.White, AppTheme.Muted, 110);          btnCancelar.Dock = DockStyle.Right; btnCancelar.DialogResult = DialogResult.Cancel;
+        var btnGuardar  = ActionButton("Guardar parámetros", AppTheme.Navy, AppTheme.OnPrimary, 176); btnGuardar.Dock  = DockStyle.Right; btnGuardar.DialogResult  = DialogResult.OK;
+        var btnCancelar = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Muted, 110);          btnCancelar.Dock = DockStyle.Right; btnCancelar.DialogResult = DialogResult.Cancel;
         footer.Controls.Add(btnGuardar);
-        footer.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 8, BackColor = Color.White });
+        footer.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 8, BackColor = AppTheme.Panel });
         footer.Controls.Add(btnCancelar);
 
         var body     = new Panel { Dock = DockStyle.Fill, BackColor = ScGrayBg, Padding = AppTheme.Pad(8) };
@@ -1254,12 +1254,12 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
 
         Panel NewCard()
         {
-            var c = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Margin = AppTheme.Pad(6), Padding = AppTheme.Pad(16, 12, 16, 12) };
+            var c = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Panel, Margin = AppTheme.Pad(6), Padding = AppTheme.Pad(16, 12, 16, 12) };
             c.Paint += (s, e) =>
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 using var path   = RoundedRectSC(new Rectangle(0, 0, c.Width - 1, c.Height - 1), 10);
-                using var border = new Pen(Color.FromArgb(218, 227, 239));
+                using var border = new Pen(ScLine);
                 e.Graphics.DrawPath(border, path);
             };
             return c;
@@ -1275,7 +1275,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 var r = new Rectangle(0, 0, chip.Width - 1, chip.Height - 1);
                 using var path = RoundedRectSC(r, 11);
-                if (dashed) { using var p = new Pen(Color.FromArgb(180, 188, 200)) { DashStyle = DashStyle.Dash }; e.Graphics.DrawPath(p, path); }
+                if (dashed) { using var p = new Pen(ScLine) { DashStyle = DashStyle.Dash }; e.Graphics.DrawPath(p, path); }
                 else        { using var b = new SolidBrush(bg); e.Graphics.FillPath(b, path); }
                 TextRenderer.DrawText(e.Graphics, text, font, r, fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             };
@@ -1289,11 +1289,11 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
                 Text = titulo, FormBorderStyle = FormBorderStyle.FixedDialog,
                 StartPosition = FormStartPosition.CenterParent,
                 MinimizeBox = false, MaximizeBox = false,
-                ClientSize = new Size(340, 116), Font = AppTheme.Fonts.Body(), BackColor = Color.White
+                ClientSize = new Size(340, 116), Font = AppTheme.Fonts.Body(), BackColor = AppTheme.Panel
             };
             var tb     = new TextBox { Left = 16, Top = 18, Width = 308, Font = AppTheme.Fonts.Body() };
-            var ok     = ActionButton("Agregar", AppTheme.Navy, Color.White, 100); ok.SetBounds(224, 62, 100, 34); ok.DialogResult = DialogResult.OK;
-            var cancel = ActionButton("Cancelar", Color.White, AppTheme.Muted, 96); cancel.SetBounds(120, 62, 96, 34); cancel.DialogResult = DialogResult.Cancel;
+            var ok     = ActionButton("Agregar", AppTheme.Navy, AppTheme.OnPrimary, 100); ok.SetBounds(224, 62, 100, 34); ok.DialogResult = DialogResult.OK;
+            var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Muted, 96); cancel.SetBounds(120, 62, 96, 34); cancel.DialogResult = DialogResult.Cancel;
             f.Controls.AddRange(new Control[] { tb, ok, cancel });
             f.AcceptButton = ok; f.CancelButton = cancel;
             return f.ShowDialog(dialog) == DialogResult.OK ? tb.Text.Trim() : "";
@@ -1312,7 +1312,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
                 chip.Click += (_, _) => { items.Remove(val); RenderChips(flow, items, bg, fg); };
                 flow.Controls.Add(chip);
             }
-            var add = MakeChip("  +  ", Color.White, ScFaint, true);
+            var add = MakeChip("  +  ", AppTheme.OnPrimary, ScFaint, true);
             add.Cursor = Cursors.Hand;
             toolTip.SetToolTip(add, "Agregar valor");
             add.Click += (_, _) =>
@@ -1358,7 +1358,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         var gridSis = MakeGrid();
         gridSis.Dock = DockStyle.Fill; gridSis.ReadOnly = false; gridSis.AllowUserToAddRows = true;
         gridSis.EditMode = DataGridViewEditMode.EditOnEnter; gridSis.BorderStyle = BorderStyle.None;
-        gridSis.BackgroundColor = Color.White; gridSis.RowHeadersVisible = false;
+        gridSis.BackgroundColor = AppTheme.Panel; gridSis.RowHeadersVisible = false;
         gridSis.DataError += (_, e) => e.ThrowException = false;
         gridSis.Columns.Add(new DataGridViewTextBoxColumn { Name = "Nombre",  HeaderText = "Sistema", Width = 200 });
         gridSis.Columns.Add(new DataGridViewTextBoxColumn { Name = "Cond",    HeaderText = "N° conductores", Width = 150, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleRight } });
@@ -1390,7 +1390,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         var gridFlex = MakeGrid();
         gridFlex.Dock = DockStyle.Fill; gridFlex.ReadOnly = false; gridFlex.AllowUserToAddRows = true;
         gridFlex.EditMode = DataGridViewEditMode.EditOnEnter; gridFlex.BorderStyle = BorderStyle.None;
-        gridFlex.BackgroundColor = Color.White; gridFlex.RowHeadersVisible = false;
+        gridFlex.BackgroundColor = AppTheme.Panel; gridFlex.RowHeadersVisible = false;
         gridFlex.DataError += (_, e) => e.ThrowException = false;
         gridFlex.Columns.Add(new DataGridViewTextBoxColumn { Name = "Diametro", HeaderText = "Diámetro",         Width = 96 });
         gridFlex.Columns.Add(new DataGridViewTextBoxColumn { Name = "Flex",     HeaderText = "Tubería flexible", Width = 220 });
@@ -1517,7 +1517,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         if (nombre.StartsWith("CONDUCTOR") || nombre.StartsWith("CINTA LED")) return ("CONDUCTORES", 1, ScTealBg, ScTealFg, "═");
         if (nombre.StartsWith("INT") || nombre.StartsWith("ENCH") || nombre.StartsWith("SENSOR") || nombre.StartsWith("SEÑAL") || nombre.StartsWith("MONTAJE"))
             return ("ARTEFACTOS", 2, ScAmberBg, ScAmberFg, "◉");
-        return ("CAJAS", 3, Color.FromArgb(230, 241, 251), Color.FromArgb(12, 68, 124), "▢");
+        return ("CAJAS", 3, ScPurpleBg, AppTheme.Blue, "▢");
     }
 
     private string BuildScResumenHash(IReadOnlyDictionary<string, CubicacionSCEngine.MaterialSC> totals)
@@ -1536,7 +1536,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         if (hasChanges || neverSent)
         {
             btnEnviarSC.Text = "⚠ Enviar a presupuesto";
-            btnEnviarSC.BackColor = Color.FromArgb(200, 80, 10);
+            btnEnviarSC.BackColor = AppTheme.Orange;
         }
         else
         {
@@ -1646,7 +1646,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         panelResumenKpiSC.Controls.Clear();
         panelResumenKpiSC.Controls.Add(BuildResumenKpiSC("Circ.", circuitos.ToString("N0", CultureInfo.CurrentCulture), ScGrayBg, AppTheme.TextDark, kpiWidth));
         panelResumenKpiSC.Controls.Add(BuildResumenKpiSC("Mat.", totals.Count.ToString("N0", CultureInfo.CurrentCulture), ScTealBg, ScTealFg, kpiWidth));
-        panelResumenKpiSC.Controls.Add(BuildResumenKpiSC("S/prec.", sinPrecio.ToString("N0", CultureInfo.CurrentCulture), sinPrecio > 0 ? Color.FromArgb(252, 235, 235) : ScGrayBg, sinPrecio > 0 ? Color.FromArgb(121, 31, 31) : ScFaint, kpiWidth));
+        panelResumenKpiSC.Controls.Add(BuildResumenKpiSC("S/prec.", sinPrecio.ToString("N0", CultureInfo.CurrentCulture), sinPrecio > 0 ? AppTheme.ErrorSoft : ScGrayBg, sinPrecio > 0 ? AppTheme.ErrorFg : ScFaint, kpiWidth));
         string costoLabel = costoTotalUf == 0m ? "—" : costoTotalUf.ToString("N1", CultureInfo.CurrentCulture) + " UF";
         panelResumenKpiSC.Controls.Add(BuildResumenKpiSC("Costo est.", costoLabel, ScPurpleBg, ScPurpleFg, kpiWidth));
         EndSmoothUpdate(panelResumenKpiSC);
@@ -1661,7 +1661,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             using var b      = new SolidBrush(bg);
             using var path   = RoundedRectSC(new Rectangle(0, 0, card.Width - 1, card.Height - 1), 7);
             e.Graphics.FillPath(b, path);
-            using var border = new Pen(Color.FromArgb(218, 227, 239));
+            using var border = new Pen(ScLine);
             e.Graphics.DrawPath(border, path);
             TextRenderer.DrawText(e.Graphics, value, AppTheme.Fonts.Body(FontStyle.Bold),
                 new Rectangle(6, 4, card.Width - 12, 20), fg,
@@ -1682,7 +1682,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             var body = new Rectangle(0, 0, card.Width - 1, card.Height - 1);
-            using (var bg   = new SolidBrush(Color.White))
+            using (var bg   = new SolidBrush(AppTheme.Panel))
             using (var path = RoundedRectSC(body, 6))
                 e.Graphics.FillPath(bg, path);
             using (var border = new Pen(ScLine))
@@ -1705,7 +1705,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             TextRenderer.DrawText(e.Graphics, nombre, AppTheme.Fonts.Caption(),
                 new Rectangle(9, 0, valX - 12, card.Height), AppTheme.Muted,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
-            Color dotColor = conPrecio ? ScTealMid : Color.FromArgb(239, 159, 39);
+            Color dotColor = conPrecio ? ScTealMid : AppTheme.Amber;
             var dot = new Rectangle(card.Width - 12, (card.Height - 8) / 2, 8, 8);
             if (conPrecio)
                 using (var b = new SolidBrush(dotColor)) e.Graphics.FillEllipse(b, dot);
@@ -1954,7 +1954,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             MaximizeBox = false,
             ClientSize = new Size(460, 264),
             Font = AppTheme.Fonts.Body(),
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             Padding = AppTheme.Pad(0)
         };
 
@@ -1996,10 +1996,10 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             ForeColor = ScFaint
         };
 
-        var cancel = ActionButton("Cancelar", Color.White, AppTheme.Muted, 100);
+        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Muted, 100);
         cancel.SetBounds(232, 208, 100, 36);
         cancel.DialogResult = DialogResult.Cancel;
-        var ok = ActionButton(esNuevo ? "Crear tablero" : "Guardar cambios", AppTheme.Navy, Color.White, 136);
+        var ok = ActionButton(esNuevo ? "Crear tablero" : "Guardar cambios", AppTheme.Navy, AppTheme.OnPrimary, 136);
         ok.SetBounds(340, 208, 136, 36);
         ok.Left = dialog.ClientSize.Width - ok.Width - 18;
         cancel.Left = ok.Left - cancel.Width - 8;
@@ -2088,7 +2088,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             MaximizeBox = false,
             ClientSize = new Size(960, 430),
             Font = AppTheme.Fonts.Body(),
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
 
         var header = new Label
@@ -2164,29 +2164,29 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             lblTotal.Text = excede
                 ? $"⚠  Total a crear: {total}  ·  existentes: {yaCreados}  ·  EXCEDE los {cuadro.CircuitosProyectados} espacios proyectados del tablero"
                 : $"✓  Total a crear: {total}  ·  existentes: {yaCreados}  ·  proyectados: {cuadro.CircuitosProyectados}";
-            lblTotal.BackColor = excede ? Color.FromArgb(252, 235, 235) : ScTealBg;
-            lblTotal.ForeColor = excede ? Color.FromArgb(121, 31, 31) : ScTealFg;
+            lblTotal.BackColor = excede ? AppTheme.ErrorSoft : ScTealBg;
+            lblTotal.ForeColor = excede ? AppTheme.ErrorFg : ScTealFg;
         }
         grid.CellValueChanged += (_, _) => UpdateTotal();
         UpdateTotal();
 
-        var btnGrupo = ActionButton("+ Agregar grupo", Color.White, AppTheme.Navy, 136);
+        var btnGrupo = ActionButton("+ Agregar grupo", AppTheme.Panel, AppTheme.Navy, 136);
         btnGrupo.SetBounds(16, 372, 136, 38);
         btnGrupo.Click += (_, _) => { grid.Rows.Add("1", "Alumbrado", sistemaDefault, "PVCLH", "20mm", "H07V-U", "1.5mm2", ""); UpdateTotal(); };
         dialog.Controls.Add(btnGrupo);
 
-        var btnQuitarGrupo = ActionButton("Quitar grupo", Color.White, AppTheme.Muted, 116);
+        var btnQuitarGrupo = ActionButton("Quitar grupo", AppTheme.Panel, AppTheme.Muted, 116);
         btnQuitarGrupo.SetBounds(160, 372, 116, 38);
         btnQuitarGrupo.Click += (_, _) => { if (grid.CurrentRow != null && grid.Rows.Count > 1) { grid.Rows.Remove(grid.CurrentRow); UpdateTotal(); } };
         dialog.Controls.Add(btnQuitarGrupo);
 
-        var btnCancelar = ActionButton("Cancelar", Color.White, AppTheme.Muted, 100);
+        var btnCancelar = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Muted, 100);
         btnCancelar.SetBounds(688, 372, 100, 38);
         btnCancelar.DialogResult = DialogResult.Cancel;
         dialog.Controls.Add(btnCancelar);
         dialog.CancelButton = btnCancelar;
 
-        var btnCrear = ActionButton("Crear circuitos", AppTheme.Green, Color.White, 148);
+        var btnCrear = ActionButton("Crear circuitos", AppTheme.Green, AppTheme.OnPrimary, 148);
         btnCrear.SetBounds(796, 372, 148, 38);
         btnCrear.DialogResult = DialogResult.OK;
         dialog.Controls.Add(btnCrear);

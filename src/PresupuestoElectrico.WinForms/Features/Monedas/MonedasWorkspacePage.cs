@@ -34,7 +34,7 @@ public sealed class MonedasWorkspacePage : WorkspacePageBase
             ColumnCount = 2,
             RowCount = 2,
             Padding = AppTheme.Pad(AppTheme.SpaceMD),
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
@@ -49,7 +49,7 @@ public sealed class MonedasWorkspacePage : WorkspacePageBase
         _totals = new Label
         {
             Dock = DockStyle.Fill,
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             ForeColor = AppTheme.TextDark,
             Font = AppTheme.Fonts.Subtitle(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
@@ -196,7 +196,7 @@ public sealed class MonedasWorkspacePage : WorkspacePageBase
             ColumnCount = 2,
             RowCount = 7,
             Padding = AppTheme.Pad(AppTheme.SpaceMD),
-            BackColor = Color.FromArgb(250, 252, 255),
+            BackColor = AppTheme.InfoSoft,
             Margin = AppTheme.Pad(0, 0, 12, 12)
         };
         settings.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AppTheme.FormLabelColumnWidth));
@@ -241,12 +241,12 @@ public sealed class MonedasWorkspacePage : WorkspacePageBase
         {
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.LeftToRight,
-            BackColor = Color.FromArgb(250, 252, 255),
+            BackColor = AppTheme.InfoSoft,
             WrapContents = false,
             Padding = AppTheme.Pad(0, AppTheme.SpaceXS, 0, 0)
         };
-        btnSave = MakeButton("Guardar moneda", AppTheme.Navy, Color.White, 145);
-        btnFetch = MakeButton("Actualizar del día", AppTheme.Orange, Color.White, 150);
+        btnSave = MakeButton("Guardar moneda", AppTheme.Navy, AppTheme.OnPrimary, 145);
+        btnFetch = MakeButton("Actualizar del día", AppTheme.Orange, AppTheme.OnPrimary, 150);
         buttons.Controls.Add(btnSave);
         buttons.Controls.Add(btnFetch);
         settings.Controls.Add(buttons, 0, 5);
@@ -276,7 +276,7 @@ public sealed class MonedasWorkspacePage : WorkspacePageBase
             AllowUserToDeleteRows = false,
             RowHeadersVisible = false,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-            BackgroundColor = Color.White,
+            BackgroundColor = AppTheme.Panel,
             BorderStyle = BorderStyle.None,
             GridColor = AppTheme.Border,
             ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
