@@ -57,6 +57,9 @@ public sealed class ProjectInfoRow
     public int PriceExpiryWarningDays { get; set; } = 150;
     public int PriceExpiryCriticalDays { get; set; } = 180;
 
+    /// <summary>Umbral de alza de precio de material que dispara alerta en el proyecto.</summary>
+    public decimal PriceIncreaseAlertThresholdPct { get; set; } = 8m;
+
     /// <summary>Si es true, el banco y el catálogo no actualizan precios del proyecto sin confirmación explícita.</summary>
     public bool PreciosCongelados { get; set; }
 

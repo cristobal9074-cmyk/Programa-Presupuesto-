@@ -138,12 +138,6 @@ public sealed class UserPreferences
     /// <summary>Filas por página en la grilla de materiales.</summary>
     public int MaterialsPageSize { get; set; } = 250;
 
-    /// <summary>Umbral de alerta cuando un material importado sube respecto al precio anterior.</summary>
-    public decimal PriceIncreaseAlertThresholdPct { get; set; } = 8m;
-    public decimal BudgetTotalAlertUf { get; set; } = 0m;
-    public decimal BudgetVarianceAlertThresholdPct { get; set; } = 8m;
-    public int PartidasSinApuAlertThreshold { get; set; } = 3;
-
     // ── Panel izquierdo de cubicación ─────────────────────────────────────
     /// <summary>Ancho del panel de partidas en la vista Cubicación.</summary>
     public int CubicacionPanelWidth { get; set; } = 485;

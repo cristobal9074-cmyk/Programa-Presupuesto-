@@ -1,6 +1,6 @@
 namespace PresupuestoElectrico;
 
-public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPreciosPageHost, IPlantillasPageHost, IConjuntosPageHost, IRevisionPageHost, IApuPageHost, IDashboardPageHost, IProyectoPageHost, ICubicacionPageHost, ICubicacionSCPageHost
+public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPreciosPageHost, IPlantillasPageHost, IConjuntosPageHost, IRevisionPageHost, IApuPageHost, IDashboardPageHost, IProyectoPageHost, ICubicacionPageHost, ICubicacionSCPageHost, IPreferenciasPageHost
 {
     private readonly WorkspacePageFactory workspacePageFactory = new();
     private PageNavigator pageNavigator = null!;
@@ -21,7 +21,7 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         workspacePageFactory.Register(NavigationPage.Cubicacion, () => cubicacionPage);
         workspacePageFactory.Register(NavigationPage.CubicacionSC, () => new CubicacionSCWorkspacePage(CreateCubicacionSCPageDeps()));
         workspacePageFactory.Register(NavigationPage.Inicio, () => new InicioWorkspacePage(host => projectHub.PopulateProjectCenter(host)));
-        workspacePageFactory.Register(NavigationPage.Preferencias, () => new PreferenciasWorkspacePage(host => userPreferences.ShowPreferences(host)));
+        workspacePageFactory.Register(NavigationPage.Preferencias, () => new PreferenciasWorkspacePage(CreatePreferenciasPageDeps()));
     }
 
     private MonedasPageDeps CreateMonedasPageDeps() => new(
@@ -85,6 +85,8 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
             workflowUi,
             finalReviewNavigation),
         this);
+
+    private PreferenciasPageDeps CreatePreferenciasPageDeps() => new(userPreferences, projectSession, this);
 
     private ProyectoPageDeps CreateProyectoPageDeps() => new(
         projectSession,
@@ -190,6 +192,30 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void ICubicacionSCPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
         => ShowToast(title, message, kind, durationMs);
     void ICubicacionSCPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
+
+    float IPreferenciasPageHost.CurrentFontSize => Font.Size;
+    int IPreferenciasPageHost.MaterialGridPageSize
+    {
+        get => ShellState.MaterialGridPageSize;
+        set => ShellState.MaterialGridPageSize = value;
+    }
+    bool IPreferenciasPageHost.SidebarCompactMode
+    {
+        get => ShellState.SidebarCompactMode;
+        set => ShellState.SidebarCompactMode = value;
+    }
+    Form IPreferenciasPageHost.OwnerForm => this;
+    void IPreferenciasPageHost.ZoomIn() => ZoomIn();
+    void IPreferenciasPageHost.ZoomOut() => ZoomOut();
+    void IPreferenciasPageHost.ZoomReset() => ZoomReset();
+    void IPreferenciasPageHost.ApplyThemeFromPreferences() => ApplyThemeFromPreferences();
+    void IPreferenciasPageHost.ApplySidebarCompactMode() => ApplySidebarCompactMode();
+    void IPreferenciasPageHost.RefreshChrome() => RefreshChrome();
+    void IPreferenciasPageHost.ShowCorporateThemeDialog() => ShowCorporateThemeDialog();
+    void IPreferenciasPageHost.ShowReportDesignerDialog() => ShowReportDesignerDialog();
+    void IPreferenciasPageHost.ShowProjectAlertRules() => ShowProactiveAlertsConfig();
+    void IPreferenciasPageHost.SetStatus(string text) => status.Text = text;
+    void IPreferenciasPageHost.Navigate(NavigationPage page) => Navigate(page);
 
     internal bool TryRenderWorkspacePage(NavigationPage page)
     {

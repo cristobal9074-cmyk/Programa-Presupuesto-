@@ -19,9 +19,9 @@ public sealed partial class MainForm
     internal void ZoomOut() => userPreferences.ZoomOut();
     internal void ZoomReset() => userPreferences.ZoomReset();
     internal IReadOnlyList<string> GetRecentFiles() => userPreferences.GetRecentFiles();
-    internal void ShowPreferencesDialog() => userPreferences.ShowPreferencesDialog();
-    internal void ShowPreferences() => userPreferences.ShowPreferences();
-    internal void ShowLetterheadDialog() => userPreferences.ShowLetterheadDialog();
+    internal void ShowPreferencesDialog() => Navigate(NavigationPage.Preferencias);
+    internal void ShowPreferences() => Navigate(NavigationPage.Preferencias);
+    internal void ShowLetterheadDialog() => Navigate(NavigationPage.Preferencias);
     internal void AddRecentFile(string path) => userPreferences.AddRecentFile(path);
     private void ApplyUserLetterheadTo(OfferPdfSettings settings) => userPreferences.ApplyUserLetterheadTo(settings);
     private string LetterheadCompanyName() => userPreferences.LetterheadCompanyName();

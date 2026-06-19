@@ -250,8 +250,11 @@ internal sealed class ShellCompositionService
 
     internal BudgetVarianceSummary AnalyzeVariance()
     {
-        decimal threshold = _shell._prefs.BudgetVarianceAlertThresholdPct <= 0m ? 8m : _shell._prefs.BudgetVarianceAlertThresholdPct;
         var session = _shell.ShellState.Session;
+        decimal threshold = ProactiveAlertDefaults.GetThreshold(
+            session.ProactiveAlertRules,
+            "VariacionPct",
+            ProactiveAlertDefaults.DefaultVariancePct);
         return _shell.ShellState.Services.BudgetVariance.Analyze(
             session.Itemizado,
             _shell.ShellState.Cubicacion,

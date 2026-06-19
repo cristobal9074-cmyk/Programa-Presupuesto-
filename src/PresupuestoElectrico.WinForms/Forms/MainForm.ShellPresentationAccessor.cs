@@ -25,7 +25,7 @@ public sealed partial class MainForm
         internal bool IsHardcodedLight(Color color) => MainForm.IsHardcodedLight(color);
         internal void ShowCorporateThemeDialog() => _form.ShowCorporateThemeDialog();
         internal void ShowReportDesignerDialog() => _form.ShowReportDesignerDialog();
-        internal void ShowPreferences() => _form.ShowPreferences();
+        internal void ShowPreferences() => _form.Navigate(NavigationPage.Preferencias);
         internal void ZoomIn() => _form.ZoomIn();
         internal void ZoomOut() => _form.ZoomOut();
         internal void ZoomReset() => _form.ZoomReset();

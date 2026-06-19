@@ -822,11 +822,9 @@ internal sealed class GlobalSearchService
 
     private void EnsureDefaultProactiveAlertRules()
     {
-        if (Session.ProactiveAlertRules.Count > 0) return;
-        Session.ProactiveAlertRules.Add(new ProactiveAlertRuleRow { Nombre = "Costo total supera umbral", Tipo = "CostoTotalUf", Umbral = _shell._prefs.BudgetTotalAlertUf, Severidad = "Crítica", Mensaje = "El presupuesto supera el monto máximo definido." });
-        Session.ProactiveAlertRules.Add(new ProactiveAlertRuleRow { Nombre = "Desviación sobre base", Tipo = "VariacionPct", Umbral = _shell._prefs.BudgetVarianceAlertThresholdPct <= 0m ? 8m : _shell._prefs.BudgetVarianceAlertThresholdPct, Severidad = "Advertencia", Mensaje = "La desviación contra el presupuesto base supera el umbral." });
-        Session.ProactiveAlertRules.Add(new ProactiveAlertRuleRow { Nombre = "Partidas sin APU", Tipo = "PartidasSinApu", Umbral = _shell._prefs.PartidasSinApuAlertThreshold <= 0 ? 3 : _shell._prefs.PartidasSinApuAlertThreshold, Severidad = "Advertencia", Mensaje = "Hay demasiadas partidas sin análisis de precio unitario." });
-        Session.ProactiveAlertRules.Add(new ProactiveAlertRuleRow { Nombre = "Precios vencidos", Tipo = "PrecioVencido", Umbral = Session.ProjectInfo.PriceExpiryCriticalDays <= 0 ? 180 : Session.ProjectInfo.PriceExpiryCriticalDays, Severidad = "Advertencia", Mensaje = "Hay materiales con precio vencido que deben actualizarse antes de ofertar." });
+        ProactiveAlertDefaults.EnsureDefaults(
+            Session.ProactiveAlertRules,
+            Session.ProjectInfo);
     }
 
     private void SaveProactiveRulesFromGrid(DataGridView grid)
@@ -848,12 +846,7 @@ internal sealed class GlobalSearchService
                 Mensaje = Convert.ToString(row.Cells["Mensaje"].Value) ?? ""
             });
         }
-        var costRule = Session.ProactiveAlertRules.FirstOrDefault(x => x.Tipo == "CostoTotalUf");
-        var varRule = Session.ProactiveAlertRules.FirstOrDefault(x => x.Tipo == "VariacionPct");
-        var apuRule = Session.ProactiveAlertRules.FirstOrDefault(x => x.Tipo == "PartidasSinApu");
-        if (costRule != null) _shell._prefs.BudgetTotalAlertUf = costRule.Umbral;
-        if (varRule != null) _shell._prefs.BudgetVarianceAlertThresholdPct = varRule.Umbral;
-        if (apuRule != null) _shell._prefs.PartidasSinApuAlertThreshold = (int)Math.Round(apuRule.Umbral);
+        _shell.ShellPersistence.MarkProjectDirty("proyecto");
     }
 
     private void ShowProactiveAlertResults()
