@@ -59,7 +59,7 @@ public sealed class LoadingForm : Form
         // Nombre de archivo
         _lblProject.Text      = TruncateName(projectFileName, 44);
         _lblProject.Font      = AppTheme.Fonts.Subtitle(FontStyle.Bold);
-        _lblProject.ForeColor = Color.White;
+        _lblProject.ForeColor = AppTheme.OnPrimary;
         _lblProject.AutoSize  = false;
         _lblProject.Size      = new Size(460, 22);
         _lblProject.TextAlign = ContentAlignment.MiddleCenter;
@@ -69,14 +69,14 @@ public sealed class LoadingForm : Form
         // Línea separadora sutil
         var sep = new Panel
         {
-            BackColor = Color.FromArgb(40, 255, 255, 255),
+            BackColor = AppTheme.WithAlpha(AppTheme.OnPrimary, 40),
             Size      = new Size(TrackW, 1),
             Location  = new Point(cx - TrackW / 2, 124),
         };
         Controls.Add(sep);
 
         // Track de la barra de progreso
-        _track.BackColor = Color.FromArgb(30, 255, 255, 255);
+        _track.BackColor = AppTheme.WithAlpha(AppTheme.OnPrimary, 30);
         _track.Size      = new Size(TrackW, TrackH);
         _track.Location  = new Point(cx - TrackW / 2, 134);
         Controls.Add(_track);
@@ -90,7 +90,7 @@ public sealed class LoadingForm : Form
         // Porcentaje
         _lblPct.Text      = "0 %";
         _lblPct.Font      = AppTheme.Fonts.Caption();
-        _lblPct.ForeColor = Color.FromArgb(120, 255, 255, 255);
+        _lblPct.ForeColor = AppTheme.WithAlpha(AppTheme.OnPrimary, 120);
         _lblPct.AutoSize  = false;
         _lblPct.Size      = new Size(60, 18);
         _lblPct.TextAlign = ContentAlignment.MiddleRight;
@@ -100,7 +100,7 @@ public sealed class LoadingForm : Form
         // Paso actual
         _lblStep.Text      = "Iniciando…";
         _lblStep.Font      = AppTheme.Fonts.Body();
-        _lblStep.ForeColor = Color.FromArgb(160, 210, 216, 230);
+        _lblStep.ForeColor = AppTheme.Surfaces.KpiOnPrimaryMuted;
         _lblStep.AutoSize  = false;
         _lblStep.Size      = new Size(460, 20);
         _lblStep.TextAlign = ContentAlignment.MiddleCenter;
@@ -112,7 +112,7 @@ public sealed class LoadingForm : Form
         {
             Text      = "PresupuestoElectricoPRO",
             Font      = AppTheme.Fonts.Micro(),
-            ForeColor = Color.FromArgb(60, 210, 216, 230),
+            ForeColor = AppTheme.WithAlpha(AppTheme.Surfaces.KpiOnPrimaryMuted, 60),
             AutoSize  = false,
             Size      = new Size(460, 16),
             TextAlign = ContentAlignment.MiddleCenter,

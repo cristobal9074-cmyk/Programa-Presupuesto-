@@ -458,7 +458,7 @@ public sealed class SidebarModuleGroup : SmoothPanel
             Dock = DockStyle.Top,
             Height = 0,
             Visible = false,
-            BackColor = Color.FromArgb(22, 22, 39),
+            BackColor = AppTheme.SidebarDark,
             Padding = AppTheme.Pad(0, 2, 0, 6)
         };
 
@@ -472,8 +472,8 @@ public sealed class SidebarModuleGroup : SmoothPanel
                 item.Icon,
                 item.Page,
                 body.BackColor,
-                Color.FromArgb(31, 31, 53),
-                Color.FromArgb(18, 54, 96),
+                AppTheme.SidebarHover,
+                AppTheme.SidebarActive,
                 normalText,
                 activeText,
                 accentColor,
@@ -1018,14 +1018,14 @@ public sealed class SearchBox : UserControl
     private void HandleClearMouseEnter(object? sender, EventArgs e)
     {
         hoveringClear = true;
-        clearButton.ForeColor = Color.FromArgb(190, 48, 48);
+        clearButton.ForeColor = AppTheme.Red;
         Invalidate();
     }
 
     private void HandleClearMouseLeave(object? sender, EventArgs e)
     {
         hoveringClear = false;
-        clearButton.ForeColor = Color.FromArgb(120, 132, 150);
+        clearButton.ForeColor = AppTheme.Muted;
         Invalidate();
     }
 
@@ -1143,7 +1143,7 @@ public sealed class SearchBox : UserControl
 
         Rectangle rect = new Rectangle(0, 0, Width - 1, Height - 1);
         bool active = input.Focused || input.TextLength > 0;
-        Color border = input.Focused ? Color.FromArgb(0, 120, 212) : Color.FromArgb(205, 215, 228);
+        Color border = input.Focused ? AppTheme.Blue : AppTheme.Border;
         Color fill = AppTheme.Panel;
 
         using (GraphicsPath path = RoundedRect(rect, 12))
@@ -1154,7 +1154,7 @@ public sealed class SearchBox : UserControl
             e.Graphics.DrawPath(pen, path);
         }
 
-        DrawSearchIcon(e.Graphics, input.Focused ? Color.FromArgb(0, 120, 212) : Color.FromArgb(120, 132, 150));
+        DrawSearchIcon(e.Graphics, input.Focused ? AppTheme.Blue : AppTheme.Muted);
 
         if (input.TextLength == 0)
         {
@@ -1162,7 +1162,7 @@ public sealed class SearchBox : UserControl
             int floatingY = 3;
             int y = (int)(normalY - ((normalY - floatingY) * placeholderProgress));
             float fontSize = 9.2F - (1.5F * placeholderProgress);
-            Color color = input.Focused ? Color.FromArgb(0, 120, 212) : Color.FromArgb(140, 150, 165);
+            Color color = input.Focused ? AppTheme.Blue : AppTheme.InkSecondary;
 
             using var font = AppTheme.Fonts.Segoe(fontSize, FontStyle.Regular);
             using var brush = new SolidBrush(color);
@@ -1172,7 +1172,7 @@ public sealed class SearchBox : UserControl
         if (clearButton.Visible && hoveringClear)
         {
             Rectangle clearRect = new Rectangle(Width - 31, 7, 22, 22);
-            using var brush = new SolidBrush(Color.FromArgb(255, 238, 238));
+            using var brush = new SolidBrush(AppTheme.ErrorSoft);
             e.Graphics.FillEllipse(brush, clearRect);
         }
     }
@@ -1353,9 +1353,9 @@ public sealed class StatusPill : Label
 public sealed class AnimatedStatusPill : Control
 {
     private readonly System.Windows.Forms.Timer pulseTimer;
-    private Color fill = Color.FromArgb(240, 244, 248);
-    private Color border = Color.FromArgb(160, 174, 192);
-    private Color textColor = Color.FromArgb(71, 85, 105);
+    private Color fill = AppTheme.PanelSoft;
+    private Color border = AppTheme.Border;
+    private Color textColor = AppTheme.Muted;
     private float pulse;
     private bool animate;
 

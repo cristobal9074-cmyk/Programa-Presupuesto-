@@ -142,7 +142,7 @@ public sealed class NewProjectWizardForm : Form
         {
             Dock = DockStyle.Fill,
             Text = "Nuevo proyecto",
-            ForeColor = Color.White,
+            ForeColor = AppTheme.OnPrimary,
             Font = AppTheme.Fonts.Body(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = AppTheme.Navy
@@ -156,7 +156,7 @@ public sealed class NewProjectWizardForm : Form
             Text = "X",
             FlatStyle = FlatStyle.Flat,
             BackColor = AppTheme.Navy,
-            ForeColor = Color.White,
+            ForeColor = AppTheme.OnPrimary,
             Font = AppTheme.Fonts.Body(FontStyle.Bold),
             Cursor = Cursors.Hand
         };
@@ -236,7 +236,7 @@ public sealed class NewProjectWizardForm : Form
             Padding = AppTheme.Pad(32, 14, 32, 14)
         };
 
-        var btnCreate = MakeButton("Crear proyecto", AppTheme.Navy, Color.White, 140);
+        var btnCreate = MakeButton("Crear proyecto", AppTheme.Navy, AppTheme.OnPrimary, 140);
         var btnSkip = MakeButton("Omitir", AppTheme.PanelSoft, AppTheme.TextDark, 92);
 
         btnCreate.Click += (_, _) => AcceptWizard();

@@ -6,9 +6,9 @@ namespace PresupuestoElectrico;
 
 internal static class ProfessionalUiStyles
 {
-    public static Color InputBack => AppTheme.IsDarkMode ? AppTheme.PanelSoft : Color.White;
-    public static Color InputBorder => AppTheme.IsDarkMode ? AppTheme.Border : Color.FromArgb(194, 205, 220);
-    public static Color ExcelSelection => AppTheme.IsDarkMode ? Color.FromArgb(38, 66, 105) : Color.FromArgb(209, 231, 255);
+    public static Color InputBack => AppTheme.IsDarkMode ? AppTheme.PanelSoft : AppTheme.Panel;
+    public static Color InputBorder => AppTheme.Border;
+    public static Color ExcelSelection => AppTheme.GridSelection;
 
     public static void ApplyTableGrid(DataGridView grid)
     {
@@ -31,7 +31,7 @@ internal static class ProfessionalUiStyles
 
         ApplyTableGrid(grid);
         grid.CellBorderStyle = DataGridViewCellBorderStyle.Single;
-        grid.GridColor = AppTheme.IsDarkMode ? AppTheme.Border : Color.FromArgb(218, 225, 235);
+        grid.GridColor = AppTheme.GridLine;
         grid.RowTemplate.Height = Math.Max(32, AppTheme.Metrics.GridRowHeight);
         grid.ColumnHeadersHeight = Math.Max(38, AppTheme.Metrics.GridHeaderHeight);
         grid.DefaultCellStyle.Font = AppTheme.Fonts.Table();

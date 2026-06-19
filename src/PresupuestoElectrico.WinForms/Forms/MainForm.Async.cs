@@ -108,7 +108,7 @@ public sealed partial class MainForm
                     MaximizeBox = false,
                     ShowInTaskbar = false,
                     Size = new Size(390, 132),
-                    BackColor = Color.White,
+                    BackColor = AppTheme.Panel,
                     TopMost = false
                 };
 

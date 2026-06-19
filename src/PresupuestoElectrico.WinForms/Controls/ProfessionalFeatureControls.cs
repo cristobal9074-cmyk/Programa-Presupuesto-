@@ -39,7 +39,7 @@ public sealed class GlobalCommandPalette : Form
         KeyPreview = true;
         Width = 560;
         Height = 520;
-        BackColor = AppTheme.IsDarkMode ? Color.FromArgb(20, 20, 32) : Color.White;
+        BackColor = AppTheme.Bg;
         Padding = AppTheme.Pad(AppTheme.SpaceMD);
 
         var root = new TableLayoutPanel
@@ -59,7 +59,7 @@ public sealed class GlobalCommandPalette : Form
         searchBox.BorderStyle = BorderStyle.FixedSingle;
         searchBox.Font = AppTheme.Fonts.Title(FontStyle.Regular);
         searchBox.PlaceholderText = "Buscar partidas, materiales, APU, configuración...";
-        searchBox.BackColor = AppTheme.IsDarkMode ? Color.FromArgb(37, 37, 53) : Color.White;
+        searchBox.BackColor = AppTheme.PanelSoft;
         searchBox.ForeColor = AppTheme.TextDark;
         searchBox.TextChanged += (_, _) => RefreshResults();
         root.Controls.Add(searchBox, 0, 0);
@@ -80,7 +80,7 @@ public sealed class GlobalCommandPalette : Form
         results.DrawMode = DrawMode.OwnerDrawFixed;
         results.ItemHeight = 58;
         results.Font = AppTheme.Fonts.Body();
-        results.BackColor = AppTheme.IsDarkMode ? Color.FromArgb(37, 37, 53) : Color.FromArgb(248, 250, 253);
+        results.BackColor = AppTheme.PanelSoft;
         results.ForeColor = AppTheme.TextDark;
         results.DrawItem += DrawResultItem;
         results.DoubleClick += (_, _) => ActivateCurrent();
@@ -118,7 +118,7 @@ public sealed class GlobalCommandPalette : Form
     {
         base.OnPaint(e);
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        using var pen = new Pen(AppTheme.IsDarkMode ? Color.FromArgb(80, 90, 118) : AppTheme.Border, 1);
+        using var pen = new Pen(AppTheme.Border, 1);
         e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
     }
 
@@ -222,9 +222,7 @@ public sealed class GlobalCommandPalette : Form
         if (e.Index < 0 || e.Index >= results.Items.Count) return;
         var item = (GlobalSearchItem)results.Items[e.Index];
         bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
-        Color back = selected
-            ? (AppTheme.IsDarkMode ? Color.FromArgb(48, 64, 112) : Color.FromArgb(229, 241, 255))
-            : results.BackColor;
+        Color back = selected ? AppTheme.InfoSoft : results.BackColor;
         using (var brush = new SolidBrush(back)) e.Graphics.FillRectangle(brush, e.Bounds);
 
         var titleRect = new Rectangle(e.Bounds.Left + 14, e.Bounds.Top + 8, e.Bounds.Width - 130, 22);
@@ -236,7 +234,7 @@ public sealed class GlobalCommandPalette : Form
         string shortcut = string.IsNullOrWhiteSpace(item.Shortcut) ? item.Page : item.Shortcut;
         var pillRect = new Rectangle(e.Bounds.Right - 108, e.Bounds.Top + 18, 92, 22);
         using var pillPath = RoundedRect(pillRect, 9);
-        using var pillBrush = new SolidBrush(selected ? Color.FromArgb(60, Color.White) : (AppTheme.IsDarkMode ? Color.FromArgb(46, 55, 76) : Color.FromArgb(235, 241, 250)));
+        using var pillBrush = new SolidBrush(selected ? AppTheme.WithAlpha(AppTheme.OnPrimary, 60) : AppTheme.DisabledSurface);
         using var pillPen = new Pen(AppTheme.BorderSoft);
         e.Graphics.FillPath(pillBrush, pillPath);
         e.Graphics.DrawPath(pillPen, pillPath);
@@ -307,7 +305,7 @@ public sealed class SidebarProjectCard : SmoothPanel
         {
             Text = "⚡",
             Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-            ForeColor = Color.White,
+            ForeColor = AppTheme.OnPrimary,
             BackColor = Color.Transparent,
             TextAlign = ContentAlignment.MiddleCenter
         };
@@ -315,7 +313,7 @@ public sealed class SidebarProjectCard : SmoothPanel
         projectLabel = new Label
         {
             Font = AppTheme.Fonts.Body(FontStyle.Bold),
-            ForeColor = Color.FromArgb(15, 23, 42),
+            ForeColor = AppTheme.TextDark,
             BackColor = Color.Transparent,
             AutoEllipsis = true,
             TextAlign = ContentAlignment.MiddleLeft
@@ -324,7 +322,7 @@ public sealed class SidebarProjectCard : SmoothPanel
         clientLabel = new Label
         {
             Font = AppTheme.Fonts.Table(),
-            ForeColor = Color.FromArgb(71, 85, 105),
+            ForeColor = AppTheme.Muted,
             BackColor = Color.Transparent,
             AutoEllipsis = true,
             TextAlign = ContentAlignment.MiddleLeft
@@ -333,7 +331,7 @@ public sealed class SidebarProjectCard : SmoothPanel
         metaLabel = new Label
         {
             Font = AppTheme.Fonts.Micro(FontStyle.Bold),
-            ForeColor = Color.FromArgb(15, 111, 214),
+            ForeColor = AppTheme.Blue,
             BackColor = Color.Transparent,
             AutoEllipsis = true,
             TextAlign = ContentAlignment.MiddleLeft
@@ -379,14 +377,14 @@ public sealed class SidebarProjectCard : SmoothPanel
 
         var card = new Rectangle(10, 6, Width - 20, Height - 14);
         using var path = AppTheme.RoundedRect(card, AppTheme.Radius.Md);
-        using var back = new SolidBrush(Color.FromArgb(248, 251, 255));
-        using var border = new Pen(Color.FromArgb(94, 148, 205), 1F);
+        using var back = new SolidBrush(AppTheme.PanelSoft);
+        using var border = new Pen(AppTheme.Blue, 1F);
         e.Graphics.FillPath(back, path);
         e.Graphics.DrawPath(border, path);
 
         var logoRect = new Rectangle(18, 17, 34, 34);
         using (var logoPath = AppTheme.RoundedRect(logoRect, 11))
-        using (var logoBrush = new LinearGradientBrush(logoRect, Color.FromArgb(15, 111, 214), Color.FromArgb(11, 36, 66), 135F))
+        using (var logoBrush = new LinearGradientBrush(logoRect, AppTheme.Blue, AppTheme.Navy, 135F))
         {
             e.Graphics.FillPath(logoBrush, logoPath);
         }
@@ -395,8 +393,8 @@ public sealed class SidebarProjectCard : SmoothPanel
         int barY = Height - 22;
         int barW = Math.Max(20, Width - barX - 18);
         var barRect = new Rectangle(barX, barY, barW, 5);
-        using var bg = new SolidBrush(Color.FromArgb(221, 231, 244));
-        using var fg = new SolidBrush(Color.FromArgb(15, 111, 214));
+        using var bg = new SolidBrush(AppTheme.InfoSoft);
+        using var fg = new SolidBrush(AppTheme.Blue);
         using var barPath = AppTheme.RoundedRect(barRect, 3);
         e.Graphics.FillPath(bg, barPath);
         int filledW = Math.Max(4, (int)Math.Round(barW * (double)workflowProgress / 100D));
@@ -455,7 +453,7 @@ public sealed class GanttSchedulePanel : Panel
             var r = rows[i];
             if (i % 2 == 0)
             {
-                using var alt = new SolidBrush(AppTheme.IsDarkMode ? Color.FromArgb(42, 42, 58) : Color.FromArgb(250, 252, 255));
+                using var alt = new SolidBrush(AppTheme.PanelSoft);
                 e.Graphics.FillRectangle(alt, 8, y - 4, Width - 20, rowH);
             }
 
@@ -525,7 +523,7 @@ public sealed class EmptyStatePanel : Panel
             Cursor = Cursors.Hand,
             Font = AppTheme.Fonts.Body(FontStyle.Bold),
             BackColor = AppTheme.Blue,
-            ForeColor = Color.White,
+            ForeColor = AppTheme.OnPrimary,
             TextAlign = ContentAlignment.MiddleCenter
         };
         ctaButton.FlatAppearance.BorderSize = 0;
@@ -567,8 +565,8 @@ public sealed class EmptyStatePanel : Panel
         int iconY = Math.Max(24, (Height - iconSize - 128) / 2);
         var iconRect = new Rectangle(iconX, iconY, iconSize, iconSize);
 
-        using var shadow = new SolidBrush(AppTheme.IsDarkMode ? Color.FromArgb(44, 52, 82) : Color.FromArgb(232, 241, 255));
-        using var fill = new SolidBrush(AppTheme.IsDarkMode ? Color.FromArgb(39, 45, 69) : Color.FromArgb(247, 250, 255));
+        using var shadow = new SolidBrush(AppTheme.InfoSoft);
+        using var fill = new SolidBrush(AppTheme.PanelSoft);
         using var pen = new Pen(AppTheme.Border, 1.4F);
         using var accentPen = new Pen(AppTheme.Blue, 2.0F);
         using var accentBrush = new SolidBrush(AppTheme.Blue);
@@ -589,7 +587,7 @@ public sealed class EmptyStatePanel : Panel
         }
 
         e.Graphics.FillEllipse(accentBrush, doc.Right - 13, doc.Bottom - 13, 20, 20);
-        TextRenderer.DrawText(e.Graphics, "+", AppTheme.Fonts.Body(FontStyle.Bold), new Rectangle(doc.Right - 13, doc.Bottom - 15, 20, 22), Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        TextRenderer.DrawText(e.Graphics, "+", AppTheme.Fonts.Body(FontStyle.Bold), new Rectangle(doc.Right - 13, doc.Bottom - 15, 20, 22), AppTheme.OnPrimary, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
     }
 
     private void LayoutChildren()
@@ -613,7 +611,7 @@ public sealed class EmptyStatePanel : Panel
         titleLabel.ForeColor = AppTheme.TextDark;
         messageLabel.ForeColor = AppTheme.Muted;
         ctaButton.BackColor = AppTheme.Blue;
-        ctaButton.ForeColor = Color.White;
+        ctaButton.ForeColor = AppTheme.OnPrimary;
     }
 
     private static GraphicsPath RoundedRect(Rectangle bounds, int radius)

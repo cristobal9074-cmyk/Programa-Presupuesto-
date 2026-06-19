@@ -157,7 +157,7 @@ public sealed partial class MainForm
     private static bool IsHardcodedLight(Color color)
     {
         if (color == Color.Transparent || color == Color.Empty) return false;
-        return color == Color.White
+        return color == AppTheme.Panel
             || color == Color.FromArgb(250, 252, 255)
             || color == Color.FromArgb(248, 250, 253)
             || color == Color.FromArgb(245, 247, 251)

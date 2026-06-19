@@ -106,6 +106,7 @@ public static class AppTheme
 
     public static Color OnPrimary => Color.White;
     public static Color GridLine => IsDarkMode ? Border : Color.FromArgb(218, 225, 235);
+    public static Color GridSelection => IsDarkMode ? Color.FromArgb(38, 66, 105) : Color.FromArgb(209, 231, 255);
     public static Color InkSecondary => IsDarkMode ? Color.FromArgb(148, 163, 184) : Color.FromArgb(110, 124, 145);
     public static Color InkSubtle => IsDarkMode ? Color.FromArgb(100, 116, 139) : Color.FromArgb(51, 65, 85);
 
@@ -670,7 +671,7 @@ public static class AppTheme
         grid.DefaultCellStyle.ForeColor = TextDark;
         // Hist. Fluent: selección sutil (no azul saturado con texto blanco) y
         // encabezado claro con texto oscuro, como Excel/Dynamics. Más legible y menos pesado.
-        grid.DefaultCellStyle.SelectionBackColor = IsDarkMode ? Color.FromArgb(38, 66, 105) : Color.FromArgb(209, 231, 255);
+        grid.DefaultCellStyle.SelectionBackColor = GridSelection;
         grid.DefaultCellStyle.SelectionForeColor = TextDark;
         grid.AlternatingRowsDefaultCellStyle.BackColor = GridAlt;
         grid.AlternatingRowsDefaultCellStyle.ForeColor = TextDark;

@@ -53,10 +53,10 @@ public sealed class ReportTemplateDesignerForm : Form
         root.Controls.Add(preview, 1, 0);
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
-        var ok = this.makeButton("Guardar", AppTheme.Navy, Color.White, 110);
-        var cancel = this.makeButton("Cancelar", Color.White, AppTheme.Navy, 110);
-        var up = this.makeButton("Subir", Color.White, AppTheme.Navy, 88);
-        var down = this.makeButton("Bajar", Color.White, AppTheme.Navy, 88);
+        var ok = this.makeButton("Guardar", AppTheme.Navy, AppTheme.OnPrimary, 110);
+        var cancel = this.makeButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
+        var up = this.makeButton("Subir", AppTheme.Panel, AppTheme.Navy, 88);
+        var down = this.makeButton("Bajar", AppTheme.Panel, AppTheme.Navy, 88);
         ok.Click += (_, _) => SaveAndClose();
         cancel.Click += (_, _) => DialogResult = DialogResult.Cancel;
         up.Click += (_, _) => MoveSelected(-1);
@@ -167,15 +167,15 @@ public sealed class ReportTemplateDesignerForm : Form
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         g.Clear(AppTheme.Bg);
         var page = new Rectangle(bounds.Left + 34, bounds.Top + 24, Math.Max(220, bounds.Width - 68), Math.Max(320, bounds.Height - 48));
-        AppTheme.DrawElevatedCard(g, page, AppTheme.Radius.Lg, AppTheme.Elevation.Modal, Color.White, AppTheme.Border);
+        AppTheme.DrawElevatedCard(g, page, AppTheme.Radius.Lg, AppTheme.Elevation.Modal, AppTheme.OnPrimary, AppTheme.Border);
 
         var header = new Rectangle(page.Left, page.Top, page.Width, 72);
         using var navy = new SolidBrush(AppTheme.Navy);
         using var accent = new SolidBrush(AppTheme.Blue);
         g.FillRectangle(navy, header);
         g.FillRectangle(accent, header.Left, header.Bottom - 5, header.Width, 5);
-        TextRenderer.DrawText(g, TemplateNamePreview(), AppTheme.Fonts.Title(FontStyle.Bold), new Rectangle(header.Left + 24, header.Top + 16, header.Width - 48, 28), Color.White, TextFormatFlags.EndEllipsis);
-        TextRenderer.DrawText(g, "Presupuesto Eléctrico PRO", AppTheme.Fonts.Table(), new Rectangle(header.Left + 24, header.Top + 44, header.Width - 48, 18), Color.FromArgb(220, Color.White), TextFormatFlags.EndEllipsis);
+        TextRenderer.DrawText(g, TemplateNamePreview(), AppTheme.Fonts.Title(FontStyle.Bold), new Rectangle(header.Left + 24, header.Top + 16, header.Width - 48, 28), AppTheme.OnPrimary, TextFormatFlags.EndEllipsis);
+        TextRenderer.DrawText(g, "Presupuesto Eléctrico PRO", AppTheme.Fonts.Table(), new Rectangle(header.Left + 24, header.Top + 44, header.Width - 48, 18), AppTheme.WithAlpha(AppTheme.OnPrimary, 220), TextFormatFlags.EndEllipsis);
 
         int y = header.Bottom + 22;
         foreach (string field in order.Items.Cast<object>().Select(x => Convert.ToString(x) ?? "").Take(8))

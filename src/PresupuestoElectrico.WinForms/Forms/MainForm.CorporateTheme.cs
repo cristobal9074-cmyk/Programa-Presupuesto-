@@ -57,7 +57,7 @@ public sealed partial class MainForm
         root.Controls.Add(L("Nombre tema"), 0, 1); root.Controls.Add(txtName, 1, 1); root.SetColumnSpan(txtName, 2);
         root.Controls.Add(L("Empresa"), 0, 2); root.Controls.Add(txtCompany, 1, 2); root.SetColumnSpan(txtCompany, 2);
         root.Controls.Add(L("Logo"), 0, 3); root.Controls.Add(txtLogo, 1, 3);
-        var btnLogo = ActionButton("Buscar", Color.White, AppTheme.Navy, 80);
+        var btnLogo = ActionButton("Buscar", AppTheme.Panel, AppTheme.Navy, 80);
         btnLogo.Click += (_, _) =>
         {
             using var ofd = new OpenFileDialog { Filter = "Imagen|*.png;*.jpg;*.jpeg;*.bmp|Todos|*.*", Title = "Seleccionar logo" };
@@ -76,8 +76,8 @@ public sealed partial class MainForm
         foreach (var txt in new[] { txtPrimary, txtAccent, txtBackground, txtCompany }) txt.TextChanged += (_, _) => preview.Invalidate();
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 46, FlowDirection = FlowDirection.RightToLeft, Padding = AppTheme.Pad(0, 6, AppTheme.SpaceMD, 6), BackColor = AppTheme.Panel };
-        var ok = ActionButton("Guardar", AppTheme.Navy, Color.White, 110);
-        var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
+        var ok = ActionButton("Guardar", AppTheme.Navy, AppTheme.OnPrimary, 110);
+        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
         buttons.Controls.Add(ok); buttons.Controls.Add(cancel);
         dlg.Controls.Add(buttons);
         buttons.BringToFront();
@@ -108,7 +108,7 @@ public sealed partial class MainForm
     {
         root.Controls.Add(new Label { Text = label, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = AppTheme.Fonts.Body(FontStyle.Bold), ForeColor = AppTheme.TextDark, BackColor = AppTheme.Panel }, 0, row);
         root.Controls.Add(textBox, 1, row);
-        var btn = ActionButton("Color", Color.White, AppTheme.Navy, 80);
+        var btn = ActionButton("Color", AppTheme.Panel, AppTheme.Navy, 80);
         btn.Click += (_, _) =>
         {
             using var cd = new ColorDialog { Color = AppTheme.ParseHexColor(textBox.Text, AppTheme.Blue), FullOpen = true };
@@ -132,7 +132,7 @@ public sealed partial class MainForm
         using var bgBrush = new SolidBrush(bg);
         using var primaryBrush = new SolidBrush(primary);
         using var accentBrush = new SolidBrush(accent);
-        using var white = new SolidBrush(Color.White);
+        using var white = new SolidBrush(AppTheme.Panel);
         g.FillRectangle(bgBrush, bounds);
         var side = new Rectangle(bounds.Left + 18, bounds.Top + 20, 150, bounds.Height - 40);
         using var sidePath = AppTheme.RoundedRect(side, AppTheme.Radius.Lg);
@@ -141,7 +141,7 @@ public sealed partial class MainForm
         g.DrawString("⚡", AppTheme.Fonts.Emoji(18), white, side.Left + 27, side.Top + 23);
         g.DrawString(company, AppTheme.Fonts.Body(FontStyle.Bold), white, new RectangleF(side.Left + 18, side.Top + 72, side.Width - 28, 46));
         var card = new Rectangle(bounds.Left + 190, bounds.Top + 28, bounds.Width - 220, Math.Max(90, bounds.Height - 56));
-        AppTheme.DrawElevatedCard(g, card, AppTheme.Radius.Lg, AppTheme.Elevation.Card, Color.White, AppTheme.Border);
+        AppTheme.DrawElevatedCard(g, card, AppTheme.Radius.Lg, AppTheme.Elevation.Card, AppTheme.OnPrimary, AppTheme.Border);
         g.FillRectangle(accentBrush, card.Left + 18, card.Top + 20, 5, card.Height - 40);
         TextRenderer.DrawText(g, "Vista previa presupuesto profesional", AppTheme.Fonts.Title(FontStyle.Bold), new Rectangle(card.Left + 34, card.Top + 18, card.Width - 52, 30), primary);
         TextRenderer.DrawText(g, "Paleta aplicada a sidebar, botones, grillas y exportaciones futuras.", AppTheme.Fonts.Body(), new Rectangle(card.Left + 34, card.Top + 54, card.Width - 52, 44), AppTheme.Muted, TextFormatFlags.WordBreak);
