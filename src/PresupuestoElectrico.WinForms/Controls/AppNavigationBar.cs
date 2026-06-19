@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -97,7 +97,7 @@ public sealed class AppNavigationBar : UserControl
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 92));
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 196));
-        root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 360));
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 520));
 
         root.Controls.Add(BuildBrand(), 0, 0);
         root.Controls.Add(BuildTabs(), 1, 0);
@@ -151,9 +151,9 @@ public sealed class AppNavigationBar : UserControl
         };
         AddTab(tabs, "Proyecto",   "", "Proyecto",      100);
         AddTab(tabs, "Itemizado",  "", "Itemizado",     108);
-        AddTab(tabs, "Cubicación", "", "Cubicacion",    120);
+        AddTab(tabs, "CubicaciÃ³n", "", "Cubicacion",    120);
         AddTab(tabs, "Precios",    "", "Buscador",      96);
-        AddTab(tabs, "Revisión",   "", "RevisionFinal", 100);
+        AddTab(tabs, "RevisiÃ³n",   "", "RevisionFinal", 100);
         AddTab(tabs, "Exportar",   "", "Exportar",      100);
         return tabs;
     }
@@ -170,8 +170,8 @@ public sealed class AppNavigationBar : UserControl
             Margin = AppTheme.Pad(0),
             Padding = AppTheme.Pad(0, 2, 0, 0)
         };
-        flow.Controls.Add(MakeChip("Total venta", "—", AppTheme.Blue, out _setTotal));
-        flow.Controls.Add(MakeStatusChip("Guardado", "—", AppTheme.Green, out _setSaveState));
+        flow.Controls.Add(MakeChip("Total venta", "â€”", AppTheme.Blue, out _setTotal));
+        flow.Controls.Add(MakeStatusChip("Guardado", "â€”", AppTheme.Green, out _setSaveState));
         return flow;
     }
 
@@ -182,14 +182,19 @@ public sealed class AppNavigationBar : UserControl
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
+            AutoScroll = false,
             BackColor = Color.Transparent,
             Padding = AppTheme.Pad(0, 1, 0, 0),
             Margin = AppTheme.Pad(0)
         };
         _alertBadge = new Label
         {
-            Width = AppTheme.Scale(36, this), Height = AppTheme.Metrics.RibbonButtonHeight, Text = "0", Visible = false,
-            BackColor = AppTheme.State.Error.Border, ForeColor = AppTheme.OnPrimary,
+            Width = AppTheme.Scale(36, this),
+            Height = AppTheme.Metrics.RibbonButtonHeight,
+            Text = "0",
+            Visible = false,
+            BackColor = AppTheme.State.Error.Border,
+            ForeColor = AppTheme.OnPrimary,
             Font = AppTheme.Fonts.Micro(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleCenter,
             Cursor = Cursors.Hand,
@@ -199,19 +204,89 @@ public sealed class AppNavigationBar : UserControl
         _tip.SetToolTip(_alertBadge, "Alertas activas del presupuesto. Haz clic para revisar.");
 
         actions.Controls.Add(_alertBadge);
-        actions.Controls.Add(MakeRibbonButton("Configuración y preferencias",    () => SettingsRequested?.Invoke(this, EventArgs.Empty)));
-        actions.Controls.Add(MakeRibbonButton("Buscar / ir a (Ctrl+K)",          () => SearchRequested?.Invoke(this, EventArgs.Empty)));
-        actions.Controls.Add(MakeRibbonSeparator());
-        actions.Controls.Add(MakeRibbonButton("Exportar (Excel / PDF / Word)",   () => ExportRequested?.Invoke(this, EventArgs.Empty)));
-        actions.Controls.Add(MakeRibbonButton("Recalcular presupuesto",          () => RecalculateRequested?.Invoke(this, EventArgs.Empty)));
-        actions.Controls.Add(MakeRibbonSeparator());
-        actions.Controls.Add(MakeRibbonButton("Proyectos recientes",             () => RecentProjectsRequested?.Invoke(this, EventArgs.Empty)));
-        actions.Controls.Add(MakeRibbonButton("Abrir proyecto",                  () => OpenProjectRequested?.Invoke(this, EventArgs.Empty)));
-        actions.Controls.Add(MakeRibbonButton("Nuevo proyecto",                  () => NewProjectRequested?.Invoke(this, EventArgs.Empty)));
-        actions.Controls.Add(MakeRibbonButton("Rehacer (Ctrl+Y)",                () => RedoRequested?.Invoke(this, EventArgs.Empty)));
-        actions.Controls.Add(MakeRibbonButton("Deshacer (Ctrl+Z)",               () => UndoRequested?.Invoke(this, EventArgs.Empty)));
-        actions.Controls.Add(MakeRibbonPrimary("Guardar",                        () => SaveRequested?.Invoke(this, EventArgs.Empty)));
+        actions.Controls.Add(CreateRibbonOverflowButton());
+        actions.Controls.Add(CreateRibbonAction("Exportar", "\uE74A", AppTheme.Panel, AppTheme.Navy, 92, () => ExportRequested?.Invoke(this, EventArgs.Empty), "Exportar (Excel / PDF / Word)"));
+        actions.Controls.Add(CreateRibbonAction("Buscar", "\uE721", AppTheme.Panel, AppTheme.Navy, 82, () => SearchRequested?.Invoke(this, EventArgs.Empty), "Buscar / ir a (Ctrl+K)"));
+        actions.Controls.Add(CreateRibbonAction("Rehacer", "\uE7A6", AppTheme.Panel, AppTheme.Navy, 88, () => RedoRequested?.Invoke(this, EventArgs.Empty), "Rehacer (Ctrl+Y)"));
+        actions.Controls.Add(CreateRibbonAction("Deshacer", "\uE7A7", AppTheme.Panel, AppTheme.Navy, 90, () => UndoRequested?.Invoke(this, EventArgs.Empty), "Deshacer (Ctrl+Z)"));
+        actions.Controls.Add(CreateRibbonAction("Guardar", "\uE74E", AppTheme.Navy, AppTheme.OnPrimary, 102, () => SaveRequested?.Invoke(this, EventArgs.Empty), "Guardar proyecto (Ctrl+S)", solid: true));
         return actions;
+    }
+
+    private ModernActionButton CreateRibbonAction(string text, string iconGlyph, Color back, Color fore, int width, Action onClick, string tooltip, bool solid = false)
+    {
+        var button = new ModernActionButton
+        {
+            Text = text,
+            IconGlyph = iconGlyph,
+            Width = width,
+            MinimumSize = new Size(width, AppTheme.Metrics.RibbonButtonHeight),
+            Height = AppTheme.Metrics.RibbonButtonHeight,
+            Margin = AppTheme.Pad(2, 2, 0, 0),
+            Cursor = Cursors.Hand
+        };
+
+        if (solid)
+        {
+            button.Configure(
+                back,
+                fore,
+                back,
+                AppTheme.Blue,
+                AppTheme.Blue,
+                AppTheme.Blue,
+                ghost: false);
+        }
+        else
+        {
+            button.Configure(
+                back,
+                fore,
+                AppTheme.Border,
+                AppTheme.InfoSoft,
+                AppTheme.Blue,
+                AppTheme.InfoSoft,
+                ghost: true);
+        }
+
+        button.Click += (_, _) => onClick();
+        _tip.SetToolTip(button, tooltip);
+        return button;
+    }
+
+    private ModernActionButton CreateRibbonOverflowButton()
+    {
+        var button = new ModernActionButton
+        {
+            Text = "Más",
+            IconGlyph = "\uE712",
+            Width = 60,
+            MinimumSize = new Size(60, AppTheme.Metrics.RibbonButtonHeight),
+            Height = AppTheme.Metrics.RibbonButtonHeight,
+            Margin = AppTheme.Pad(2, 2, 0, 0),
+            Cursor = Cursors.Hand
+        };
+
+        button.Configure(
+            AppTheme.Panel,
+            AppTheme.Navy,
+            AppTheme.Border,
+            AppTheme.InfoSoft,
+            AppTheme.Blue,
+            AppTheme.InfoSoft,
+            ghost: true);
+
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Nuevo proyecto", null, (_, _) => NewProjectRequested?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add("Abrir proyecto", null, (_, _) => OpenProjectRequested?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add("Proyectos recientes", null, (_, _) => RecentProjectsRequested?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Recalcular presupuesto", null, (_, _) => RecalculateRequested?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add("Configuración y preferencias", null, (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty));
+
+        button.Click += (_, _) => menu.Show(button, new Point(0, button.Height + 2));
+        _tip.SetToolTip(button, "Más acciones");
+        return button;
     }
 
     private void AddTab(FlowLayoutPanel host, string title, string icon, string page, int width)
@@ -375,87 +450,6 @@ public sealed class AppNavigationBar : UserControl
         return chip;
     }
 
-    private Control MakeRibbonButton(string tip, Action onClick)
-    {
-        bool hover = false;
-        string g = RibbonGlyph(tip);
-        int ribbonH = AppTheme.Metrics.RibbonButtonHeight;
-        var b = new SmoothPanel
-        {
-            Width = AppTheme.Scale(32, this), Height = ribbonH,
-            BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(2, 2, 0, 0),
-            Cursor = Cursors.Hand
-        };
-        b.Paint += (_, e) =>
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            var rect = new Rectangle(0, 0, b.Width - 1, b.Height - 1);
-            using var path = AppTheme.RoundedRect(rect, AppTheme.Radius.Md);
-            if (hover) { using var f = new SolidBrush(AppTheme.State.Info.Background); e.Graphics.FillPath(f, path); }
-            TextRenderer.DrawText(e.Graphics, g, AppTheme.Fonts.Icon(10F, FontStyle.Regular), rect, AppTheme.Surfaces.RibbonIcon, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-        };
-        b.Click += (_, _) => onClick();
-        b.MouseEnter += (_, _) => { hover = true;  b.Invalidate(); };
-        b.MouseLeave += (_, _) => { hover = false; b.Invalidate(); };
-        _tip.SetToolTip(b, tip);
-        return b;
-    }
-
-    private Control MakeRibbonPrimary(string text, Action onClick)
-    {
-        bool hover = false;
-        int ribbonH = AppTheme.Metrics.RibbonButtonHeight;
-        int width = AppTheme.Controls.PreferredButtonWidth(text, AppTheme.Fonts.Micro(FontStyle.Bold), minWidth: 80, maxWidth: 120, horizontalPadding: 12, iconGlyph: "x", dpiOwner: this);
-        var b = new SmoothPanel
-        {
-            Width = width, Height = ribbonH,
-            BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(2, 2, 2, 0),
-            Cursor = Cursors.Hand
-        };
-        b.Paint += (_, e) =>
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            var rect = new Rectangle(0, 0, b.Width - 1, b.Height - 1);
-            using var path = AppTheme.RoundedRect(rect, AppTheme.Radius.Md);
-            using var f = new SolidBrush(hover ? AppTheme.Blue : AppTheme.Navy);
-            e.Graphics.FillPath(f, path);
-            TextRenderer.DrawText(e.Graphics, RibbonGlyph("guardar"), AppTheme.Fonts.Icon(10F, FontStyle.Regular), new Rectangle(8, 0, 16, b.Height), AppTheme.OnPrimary, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            TextRenderer.DrawText(e.Graphics, text, AppTheme.Fonts.Micro(FontStyle.Bold), new Rectangle(24, 0, b.Width - 28, b.Height), AppTheme.OnPrimary, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
-        };
-        b.Click += (_, _) => onClick();
-        b.MouseEnter += (_, _) => { hover = true;  b.Invalidate(); };
-        b.MouseLeave += (_, _) => { hover = false; b.Invalidate(); };
-        _tip.SetToolTip(b, "Guardar proyecto (Ctrl+S)");
-        return b;
-    }
-
-    private static Control MakeRibbonSeparator()
-    {
-        var s = new Panel { Width = 7, Height = AppTheme.Metrics.RibbonButtonHeight, BackColor = Color.Transparent, Margin = AppTheme.Pad(2, 2, 0, 0) };
-        s.Paint += (_, e) =>
-        {
-            using var pen = new Pen(AppTheme.Surfaces.RibbonSeparator);
-            int x = s.Width / 2;
-            e.Graphics.DrawLine(pen, x, 6, x, s.Height - 6);
-        };
-        return s;
-    }
-
-    private static string RibbonGlyph(string tip)
-    {
-        string t = (tip ?? "").ToLowerInvariant();
-        if (t.StartsWith("config"))      return "";
-        if (t.StartsWith("buscar"))      return "";
-        if (t.StartsWith("exportar"))    return "";
-        if (t.StartsWith("recalcular"))  return "";
-        if (t.StartsWith("proyectos"))   return "";
-        if (t.StartsWith("abrir"))       return "";
-        if (t.StartsWith("nuevo"))       return "";
-        if (t.StartsWith("rehacer"))     return "";
-        if (t.StartsWith("deshacer"))    return "";
-        if (t.StartsWith("guardar"))     return "";
-        return "";
-    }
 }
+
+
