@@ -11,6 +11,7 @@ public sealed partial class MainForm
     /// </summary>
     private void ClearWorkspaceControls()
     {
+        pageNavigator?.ReleaseWorkspaceReference();
         WorkspaceControlLifecycle.ClearAndDispose(workspace);
     }
 

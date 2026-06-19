@@ -7,7 +7,6 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
 
     private void InitializeWorkspaceNavigation()
     {
-        pageNavigator = new PageNavigator(workspace, workspacePageFactory);
         workspacePageFactory.Register(NavigationPage.Monedas, () => new MonedasWorkspacePage(CreateMonedasPageDeps()));
         workspacePageFactory.Register(NavigationPage.Exportar, () => new ExportarWorkspacePage(CreateExportarPageDeps()));
         workspacePageFactory.Register(NavigationPage.Itemizado, () => new ItemizadoWorkspacePage(CreateItemizadoPageDeps()));
@@ -161,7 +160,14 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         if (!workspacePageFactory.IsRegistered(page))
             return false;
 
+        pageNavigator ??= new PageNavigator(() => workspace, workspacePageFactory);
         pageNavigator.Navigate(page);
         return true;
+    }
+
+    internal void RebindWorkspacePageNavigator()
+    {
+        pageNavigator?.ReleaseWorkspaceReference();
+        pageNavigator = new PageNavigator(() => workspace, workspacePageFactory);
     }
 }

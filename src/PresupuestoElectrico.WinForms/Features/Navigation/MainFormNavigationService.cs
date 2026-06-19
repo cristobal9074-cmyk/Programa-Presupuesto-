@@ -86,7 +86,6 @@ internal sealed class MainFormNavigationService
                     _shell.ShellLayout.Workspace.Refresh();
                 }
 
-                _shell.ShellNavigation.ClearWorkspaceControls();
                 _shell.ShellNavigation.RenderPage(targetPage);
                 ApplyNavigationVisualPass(targetPage);
                 _shell.ShellPresentation.UpdateAlertIndicators();

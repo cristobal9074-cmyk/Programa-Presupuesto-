@@ -5,7 +5,7 @@ namespace PresupuestoElectrico;
 
 public sealed class PageNavigator
 {
-    private readonly Panel _workspace;
+    private readonly Func<Panel> _workspaceProvider;
     private readonly IWorkspacePageFactory _pageFactory;
     private IWorkspacePage? _activePage;
 
@@ -13,16 +13,19 @@ public sealed class PageNavigator
 
     public IWorkspacePage? ActivePage => _activePage;
 
-    public PageNavigator(Panel workspace, IWorkspacePageFactory pageFactory)
+    public PageNavigator(Func<Panel> workspaceProvider, IWorkspacePageFactory pageFactory)
     {
-        _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
+        _workspaceProvider = workspaceProvider ?? throw new ArgumentNullException(nameof(workspaceProvider));
         _pageFactory = pageFactory ?? throw new ArgumentNullException(nameof(pageFactory));
     }
 
     public void Navigate(NavigationPage target)
     {
+        Panel workspace = GetWorkspace();
+
         if (_activePage?.Page == target)
         {
+            AttachView(workspace, _activePage.View);
             _activePage.OnNavigatedTo();
             return;
         }
@@ -31,12 +34,7 @@ public sealed class PageNavigator
         previous?.OnNavigatedFrom();
 
         var nextPage = _pageFactory.Create(target);
-
-        nextPage.View.Dock = DockStyle.Fill;
-        nextPage.View.Show();
-
-        _workspace.Controls.Clear();
-        _workspace.Controls.Add(nextPage.View);
+        AttachView(workspace, nextPage.View);
 
         previous?.Dispose();
         _activePage = nextPage;
@@ -56,9 +54,37 @@ public sealed class PageNavigator
         }
     }
 
+    public void ReleaseWorkspaceReference()
+    {
+        _activePage = null;
+    }
+
     public void Clear()
     {
         DisposeCurrentPage();
-        _workspace.Controls.Clear();
+        GetWorkspace().Controls.Clear();
+    }
+
+    private Panel GetWorkspace()
+    {
+        var workspace = _workspaceProvider();
+        if (workspace == null || workspace.IsDisposed)
+            throw new InvalidOperationException("El panel workspace no está disponible.");
+        return workspace;
+    }
+
+    private static void AttachView(Panel workspace, Control view)
+    {
+        view.Dock = DockStyle.Fill;
+        view.Visible = true;
+
+        if (view.Parent != workspace)
+        {
+            workspace.Controls.Clear();
+            workspace.Controls.Add(view);
+        }
+
+        view.BringToFront();
+        workspace.Visible = true;
     }
 }

@@ -136,11 +136,14 @@ internal sealed class ShellCompositionService
         // con partials antiguos, pero no se agrega al árbol visual.
         _shell.ShellLayout.AssignToolbar(shellBuilder.BuildHiddenToolbarCompatibilityPanel());
         _shell.ShellLayout.AssignWorkspace(shellBuilder.BuildWorkspace());
-        _shell.ShellLayout.AssignModernStatusBar(BuildModernStatusBar());
+        _shell.RebindWorkspacePageNavigator();
+        var statusBar = BuildModernStatusBar();
+        statusBar.Dock = DockStyle.Bottom;
+        _shell.ShellLayout.AssignModernStatusBar(statusBar);
 
-        main.Controls.Add(_shell.ShellLayout.Workspace);
-        main.Controls.Add(_shell.ShellLayout.ModernStatusBar!);
         main.Controls.Add(_shell.ShellLayout.Header);
+        main.Controls.Add(_shell.ShellLayout.ModernStatusBar!);
+        main.Controls.Add(_shell.ShellLayout.Workspace);
 
         // Registra AppToast para que cualquier capa de la app pueda disparar notificaciones
         // sin depender de WinForms. Info/Success/Warning van al toast; Error sigue como diálogo.
