@@ -18,12 +18,18 @@ public sealed class AppStatusBar : UserControl
     private Label _budgetLabel = null!;
     private Label _connectivityLabel = null!;
     private Label _versionLabel = null!;
+    private string _connectivityStatus = "Sin conexión";
+    private Button _alertsButton = null!;
 
     public event EventHandler? AlertsClicked;
     public event EventHandler? BudgetStatusClicked;
 
     public AppStatusBar()
     {
+        Dock = DockStyle.Bottom;
+        Height = AppTheme.Metrics.StatusBarHeight;
+        MinimumSize = new Size(0, AppTheme.Metrics.StatusBarHeight);
+
         _layout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -33,10 +39,10 @@ public sealed class AppStatusBar : UserControl
             Margin = AppTheme.Pad(0),
             Padding = AppTheme.Pad(6)
         };
-        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38F));
+        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
+        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16F));
+        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 14F));
 
         _statusCapsule = CreateStatusCapsule();
         _budgetCapsule = CreateBudgetCapsule();
@@ -67,23 +73,22 @@ public sealed class AppStatusBar : UserControl
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 2,
+            RowCount = 1,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0),
             Padding = AppTheme.Pad(0)
         };
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
         _statusLabel = new Label
         {
             Dock = DockStyle.Fill,
             BackColor = AppTheme.Panel,
             ForeColor = AppTheme.TextDark,
-            Font = AppTheme.Fonts.Table(FontStyle.Bold),
+            Font = AppTheme.Fonts.BodySmall(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true,
-            Text = "Listo · Proyecto · Moneda"
+            Text = "Listo"
         };
 
         layout.Controls.Add(_statusLabel, 0, 0);
@@ -178,7 +183,7 @@ public sealed class AppStatusBar : UserControl
             TextAlign = ContentAlignment.MiddleCenter
         };
 
-        var btnAlerts = new Button
+        _alertsButton = new Button
         {
             Dock = DockStyle.Fill,
             FlatStyle = FlatStyle.Flat,
@@ -190,12 +195,12 @@ public sealed class AppStatusBar : UserControl
             Margin = AppTheme.Pad(0, 0, 0, 0),
             TextAlign = ContentAlignment.MiddleLeft
         };
-        btnAlerts.FlatAppearance.BorderSize = 0;
-        btnAlerts.FlatAppearance.MouseOverBackColor = AppTheme.LightBlue;
-        btnAlerts.Click += (_, _) => AlertsClicked?.Invoke(this, EventArgs.Empty);
+        _alertsButton.FlatAppearance.BorderSize = 0;
+        _alertsButton.FlatAppearance.MouseOverBackColor = AppTheme.LightBlue;
+        _alertsButton.Click += (_, _) => AlertsClicked?.Invoke(this, EventArgs.Empty);
 
         layout.Controls.Add(bell, 0, 0);
-        layout.Controls.Add(btnAlerts, 1, 0);
+        layout.Controls.Add(_alertsButton, 1, 0);
         capsule.Controls.Add(layout);
 
         return capsule;
@@ -217,13 +222,12 @@ public sealed class AppStatusBar : UserControl
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 2,
+            RowCount = 1,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0),
             Padding = AppTheme.Pad(0)
         };
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
         _connectivityLabel = new Label
         {
@@ -231,38 +235,47 @@ public sealed class AppStatusBar : UserControl
             BackColor = AppTheme.Panel,
             ForeColor = AppTheme.Muted,
             Font = AppTheme.Fonts.Micro(FontStyle.Bold),
-            TextAlign = ContentAlignment.BottomRight,
+            TextAlign = ContentAlignment.MiddleRight,
             AutoEllipsis = true,
             Text = "Sin conexión"
         };
 
         _versionLabel = new Label
         {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Panel,
-            ForeColor = AppTheme.Muted,
-            Font = AppTheme.Fonts.Micro(),
-            TextAlign = ContentAlignment.TopRight,
-            AutoEllipsis = true,
-            Text = "v1.0.0"
+            Visible = false
         };
 
         layout.Controls.Add(_connectivityLabel, 0, 0);
-        layout.Controls.Add(_versionLabel, 0, 1);
         capsule.Controls.Add(layout);
 
         return capsule;
     }
 
-    public void UpdateStatus(string state, string detail = "", Color? dotColor = null)
+    public void UpdateConnectivity(string status, Color color)
     {
-        string project = "Proyecto"; // This would need to be passed from MainForm
-        _statusLabel.Text = string.IsNullOrWhiteSpace(detail)
-            ? $"{state} · {project}"
-            : $"{state} · {detail} · {project}";
+        _connectivityStatus = status;
+        _connectivityLabel.Text = string.IsNullOrWhiteSpace(_versionLabel.Text)
+            ? status
+            : $"{status} · {_versionLabel.Text}";
+        _connectivityLabel.ForeColor = color;
+    }
 
-        if (dotColor.HasValue)
-            _statusLabel.ForeColor = dotColor.Value;
+    public void UpdateVersion(string version)
+    {
+        _versionLabel.Text = version;
+        _connectivityLabel.Text = string.IsNullOrWhiteSpace(version)
+            ? _connectivityStatus
+            : $"{_connectivityStatus} · {version}";
+    }
+
+    public void UpdateAlerts(int count)
+    {
+        if (_alertsButton == null || _alertsButton.IsDisposed) return;
+
+        string text = count > 99 ? "99+" : count.ToString("N0");
+        _alertsButton.Text = count == 0 ? "Alertas 0" : $"Alertas {text}";
+        _alertsButton.ForeColor = count == 0 ? AppTheme.Blue : AppTheme.Red;
+        _alertsButton.BackColor = AppTheme.Panel;
     }
 
     public void UpdateStatusText(string text)
@@ -288,27 +301,6 @@ public sealed class AppStatusBar : UserControl
     public void UpdateBudgetLabel(string label)
     {
         _budgetLabel.Text = label;
-    }
-
-    public void UpdateConnectivity(string status, Color color)
-    {
-        _connectivityLabel.Text = status;
-        _connectivityLabel.ForeColor = color;
-    }
-
-    public void UpdateVersion(string version)
-    {
-        _versionLabel.Text = version;
-    }
-
-    public void UpdateAlerts(int count)
-    {
-        var btn = _notificationCapsule.Controls[1] as Button;
-        if (btn == null) return;
-
-        btn.Text = count == 0 ? "Alertas" : $"Alertas {count}";
-        btn.ForeColor = count == 0 ? AppTheme.Blue : Color.White;
-        btn.BackColor = count == 0 ? AppTheme.Panel : AppTheme.SidebarHover;
     }
 
     private static void DrawStatusCapsule(Control c, Graphics g, Color fill, Color border)

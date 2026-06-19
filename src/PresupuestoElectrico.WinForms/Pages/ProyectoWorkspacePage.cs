@@ -48,10 +48,10 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         int partidasConAvance = Math.Max(0, partidas - review.EmptyPartidas);
         string avance = partidas == 0 ? "0%" : ((decimal)partidasConAvance / partidas).ToString("P0", CultureInfo.CurrentCulture);
 
-        var page = BudgetUi.PageShell(3);
-        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 118));
+        var page = BudgetUi.PageShell(2);
+        page.Padding = AppTheme.Pad(16, 16, 16, 10);
+        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 108));
         page.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 140));
         Controls.Add(page);
 
         var kpis = new TableLayoutPanel
@@ -70,6 +70,19 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         kpis.Controls.Add(BudgetUi.Kpi("Alertas pendientes", review.TotalIssues.ToString("N0"), review.TotalIssues == 0 ? "Sin hallazgos activos" : "Revisar antes de exportar", review.TotalIssues == 0 ? AppTheme.Green : AppTheme.Red), 3, 0);
         page.Controls.Add(kpis, 0, 0);
 
+        var body = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = BudgetUi.Surface,
+            Margin = AppTheme.Pad(0),
+            Padding = Padding.Empty
+        };
+        page.Controls.Add(body, 0, 1);
+
+        var quickAccess = BuildQuickAccessPanel(partidas, materiales, review);
+        quickAccess.Dock = DockStyle.Bottom;
+        quickAccess.Height = 92;
+
         var content = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -80,12 +93,11 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         };
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66F));
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
-        page.Controls.Add(content, 0, 1);
+        body.Controls.Add(content);
+        body.Controls.Add(quickAccess);
 
         content.Controls.Add(BuildProjectDetailsCard(proyectoVm, cost), 0, 0);
         content.Controls.Add(BuildOperationalSummaryCard(partidas, materiales, review, cost, proyectoVm), 1, 0);
-
-        page.Controls.Add(BuildQuickAccessPanel(partidas, materiales, review), 0, 2);
 
         page.SizeChanged += (_, _) => ApplyResponsiveFonts(page);
         ApplyResponsiveFonts(page);
@@ -173,7 +185,8 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
             ColumnCount = 6,
             RowCount = 1,
             BackColor = BudgetUi.Surface,
-            Margin = AppTheme.Pad(0)
+            Margin = AppTheme.Pad(0),
+            Padding = AppTheme.Pad(0, 4, 0, 0)
         };
         for (int i = 0; i < 6; i++)
             panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6F));
@@ -189,9 +202,24 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
 
     private static Control QuickAccessCard(string title, string value, string subtitle, Action action)
     {
-        var card = BudgetUi.Panel("", "");
-        card.Padding = AppTheme.Pad(12);
-        card.Cursor = Cursors.Hand;
+        var card = new SmoothPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = BudgetUi.Card,
+            Padding = AppTheme.Pad(10, 8, 10, 8),
+            Margin = AppTheme.Pad(3, 0, 3, 0),
+            Cursor = Cursors.Hand
+        };
+        card.Paint += (_, e) =>
+        {
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var fill = new SolidBrush(card.BackColor);
+            using var border = new Pen(BudgetUi.Line);
+            var rect = new Rectangle(0, 0, card.Width - 1, card.Height - 1);
+            using var path = AppTheme.RoundedRect(rect, 10);
+            e.Graphics.FillPath(fill, path);
+            e.Graphics.DrawPath(border, path);
+        };
         void WireClick(Control control)
         {
             control.Click += (_, _) => action();
@@ -203,20 +231,20 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         card.Controls.Add(new Label
         {
             Dock = DockStyle.Top,
-            Height = 24,
+            Height = 18,
             Text = title,
-            ForeColor = BudgetUi.Ink,
-            Font = AppTheme.Fonts.Table(FontStyle.Bold),
+            ForeColor = BudgetUi.Muted,
+            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true
         });
         card.Controls.Add(new Label
         {
             Dock = DockStyle.Top,
-            Height = 32,
+            Height = 26,
             Text = value,
             ForeColor = BudgetUi.Blue,
-            Font = AppTheme.Fonts.TitleSmall(FontStyle.Bold),
+            Font = AppTheme.Fonts.Table(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true
         });
@@ -225,7 +253,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
             Dock = DockStyle.Fill,
             Text = subtitle,
             ForeColor = BudgetUi.Muted,
-            Font = AppTheme.Fonts.Caption(),
+            Font = AppTheme.Fonts.Micro(),
             TextAlign = ContentAlignment.TopLeft,
             AutoEllipsis = true
         });

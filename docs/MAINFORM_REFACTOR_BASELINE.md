@@ -1,80 +1,50 @@
 # MainForm Refactor — Línea Base
 
-> Fecha: 2026-06-18
-> Rama: `refactor/modularize-mainform`
-> Commit inicial: `9f862bd`
+> Fecha: 2026-06-18 (actualizado)
+> Rama: `master`
+> Último hito navegación: commits `48731cf`–`3e123fe`
 
 ## Métricas de MainForm
 
-| Métrica | Valor |
+| Métrica | Valor (aprox.) |
 |---|---|
-| Archivos `MainForm*.cs` | 73 |
-| Líneas totales | 26,615 |
-| Campos privados (aprox.) | 124 |
-| Métodos (aprox.) | 723 |
-
-## Métricas del proyecto WinForms
-
-| Métrica | Valor |
-|---|---|
-| Archivos C# totales | 151 |
-| Líneas totales | 48,540 |
-
-## Top 20 partials más grandes
-
-| Archivo | Líneas |
-|---|---|
-| MainForm.Shell.cs | 2,051 |
-| MainForm.Plantillas.cs | 1,104 |
-| MainForm.Dashboard.cs | 1,085 |
-| MainForm.Materiales.cs | 1,080 |
-| MainForm.Versiones.cs | 815 |
-| MainForm.RevisionFinal.cs | 804 |
-| MainForm.Comparador.cs | 784 |
-| MainForm.ChangeOrders.cs | 762 |
-| MainForm.OfferPdf.cs | 748 |
-| MainForm.ApuPro.cs | 746 |
-| MainForm.Preferences.cs | 726 |
-| MainForm.Project.cs | 588 |
-| MainForm.History.cs | 569 |
-| MainForm.TemplateImportExport.cs | 539 |
-| MainForm.Database.cs | 526 |
-| MainForm.LayoutFixes.cs | 520 |
-| MainForm.Itemizado.cs | 515 |
-| MainForm.Export.cs | 504 |
-| MainForm.UiFactory.cs | 483 |
-| MainForm.Clientes.cs | 444 |
+| Archivos `MainForm*.cs` | ~51 |
+| Partial más grande | `MainForm.Shell.cs` (reducido respecto a baseline) |
 
 ## Compilación y pruebas
 
 | Comando | Resultado |
 |---|---|
-| `dotnet restore` | OK |
-| `dotnet build -c Release --no-restore` | 0 errores, 71 warnings |
-| `dotnet test -c Release --no-build` | 530 aprobados, 0 fallidos |
+| `dotnet build PresupuestoElectrico.sln` | 0 errores |
+| `dotnet test PresupuestoElectrico.sln --no-build` | 570+ aprobados |
 
 ## Dependencias principales de MainForm
 
 - `BudgetProjectSession` — estado de sesión completo
 - `AppServices` — contenedor de servicios
-- `NavigationService` — enrutamiento
-- `PageRenderRegistry` — registro de páginas
-- `IShellHost` — interfaz que expone session, services, workspace
+- `NavigationService` / `NavigationPresenter` — estado de ruta e historial
+- `PageNavigator` + `WorkspacePageFactory` — render de páginas workspace
+- `MainFormNavigationService` — orquestador UI de navegación
+- `ShellCompositionService` — construcción del shell y registro de `AppToast`
 - `SQLiteProjectStore` — persistencia
-- `ClosedXML` — exportación Excel directa
-- `LiveChartsCore.SkiaSharpView.WinForms` — eliminado, era huérfano
 
-## Controles DataGridView en MainForm
+## Arquitectura de páginas (vigente)
 
-Según campos privados detectados:
-- `gridItemizado`
-- `gridPartidas`
-- `gridFixed`
-- `gridMateriales`
-- `gridPlantillas`
-- `gridPlantillaItems`
-- `gridRevisionFinal`
-- (potencialmente más declarados inline)
+Todas las rutas principales usan `*WorkspacePage` registradas en `InitializeWorkspaceNavigation()`:
+
+| Ruta | Clase |
+|---|---|
+| Inicio | `InicioWorkspacePage` |
+| Proyecto | `ProyectoWorkspacePage` |
+| Dashboard | `DashboardWorkspacePage` |
+| Itemizado | `ItemizadoWorkspacePage` |
+| Cubicación / C.SEC | `CubicacionWorkspacePage` / `CubicacionSCWorkspacePage` |
+| Buscador (catálogo, compra, auditoría) | `PreciosWorkspacePage` |
+| Plantillas, APU, Monedas, Revisión, Exportar, Preferencias | `*WorkspacePage` correspondiente |
+
+**Retirado del código:** `PageRenderRegistry`, `IAppPageRenderer`, `IShellHost`, `LegacyDelegatePage`, stubs sin consumidor (`INavigationRequestService`, `IStatusService`, `IProjectChangeTracker`, `ToastNotificationService`, `DialogService`, `WorkspaceHost`).
+
+Deps por página: interfaces `*PageHost` en `MainForm.WorkspaceNavigation.cs` (sustituyen el antiguo `IShellHost`).
 
 ## Funciones candidatas a eliminar (según epics anteriores)
 
@@ -89,17 +59,6 @@ Según campos privados detectados:
 - Reajuste polinómico (`MainForm.ReajustePrecios.cs`, 304 líneas)
 - Sensibilidad como pantalla independiente (`MainForm.Sensibilidad.cs`, 632 líneas)
 
-## Estado de páginas ya extraídas parcialmente
+## Nota histórica
 
-| Página | Archivo(s) | Estado |
-|---|---|---|
-| CubicacionPage | `Pages/CubicacionPage/` | Extraída pero usa `IShellHost` |
-| DashboardPage | `Pages/DashboardPage.cs` | Extraída pero duplicada con MainForm.Dashboard |
-| ExportarPage | `Pages/ExportarPage.cs` | Extraída, recibe `this` (MainForm) |
-| ProyectoPage | `Pages/ProyectoPage.cs` | Extraída, recibe MainForm |
-| MonedasPage | `Pages/MonedasPage.cs` | Extraída, recibe MainForm |
-| RevisionFinal (no extraída) | `MainForm.RevisionFinal.cs` | Aún en MainForm |
-| Precios (no extraída) | `MainForm.Materiales.cs` | Aún en MainForm |
-| APU (no extraída) | `MainForm.ApuPro.cs` | Aún en MainForm |
-| Plantillas (no extraída) | `MainForm.Plantillas.cs` | Aún en MainForm |
-| Itemizado (no extraída) | `MainForm.Itemizado.cs` | Aún en MainForm |
+La tabla de páginas “extraídas parcialmente” con `IShellHost` quedó obsoleta tras la migración a `*WorkspacePage`. Ver sección “Arquitectura de páginas (vigente)” arriba.

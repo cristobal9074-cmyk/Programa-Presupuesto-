@@ -99,7 +99,7 @@ internal sealed class MainFormNavigationService
                 TrackNavigationPerformance(targetPage, navigationWatch.ElapsedMilliseconds);
                 _shell.ShellPresentation.UpdateModernStatusBar(
                     "Listo",
-                    $"Módulo {_shell.ShellNavigation.PageTitle(page)} · Moneda {_shell.ShellOps.ProjectCurrencyLabel()}");
+                    $"{_shell.ShellNavigation.PageTitle(page)} · {_shell.ShellOps.ProjectCurrencyLabel()}");
             }
             finally
             {

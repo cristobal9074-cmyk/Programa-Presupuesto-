@@ -71,6 +71,10 @@ internal sealed class GlobalSearchService
                 btnStatusAlerts.ForeColor = count == 0 ? AppTheme.Green : AppTheme.Red;
             }
 
+            var modernStatusBar = _shell.ShellLayout.ModernStatusBar;
+            if (modernStatusBar != null && !modernStatusBar.IsDisposed)
+                modernStatusBar.UpdateAlerts(count);
+
             var appTitleBar = _shell.ShellLayout.AppTitleBar;
             if (appTitleBar != null && !appTitleBar.IsDisposed)
                 appTitleBar.UpdateAlertsBadge(count);

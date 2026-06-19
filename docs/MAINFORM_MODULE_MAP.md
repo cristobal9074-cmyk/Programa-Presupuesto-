@@ -1,7 +1,18 @@
 # MainForm Module Map — Clasificación de partials
 
-> Rama: `refactor/modularize-mainform`
-> Fecha: 2026-06-18
+> Rama: `master`
+> Fecha: 2026-06-18 (actualizado)
+
+## Estado vigente (navegación)
+
+Migración de shell **completada** para rutas comerciales:
+
+- **Render:** `PageNavigator` + `WorkspacePageFactory` + `*WorkspacePage` (`MainForm.WorkspaceNavigation.cs`).
+- **Orquestación:** `MainFormNavigationService` → `ShellNavigation.RenderPage`.
+- **Eliminado:** `PageRenderRegistry`, `IAppPageRenderer`, `IShellHost`, `MainForm.Pages.cs`, `MainForm.IShellHost.cs`, `LegacyDelegatePage`, stubs de servicios sin consumidor.
+- **Toasts:** `AppToast` / `AppToastHost` (no `ToastNotificationService`).
+
+El mapa de archivos inferior conserva la clasificación histórica del refactor; las filas marcadas como “Eliminar” en navegación ya no aplican o fueron retiradas.
 
 ## Leyenda
 
@@ -29,11 +40,10 @@
 |---|---|---|---|---|---|---|
 | MainForm.cs | 304 | SHELL | CompositionRoot, AppServices | Ninguno específico | MainForm.cs (reducido) | 0 |
 | MainForm.Shell.cs | 2,051 | SHELL | AppServices, NavigationService | ToolStrip, paneles, titlebar | AppShellControl, AppTitleBar, etc. | 10 |
-| MainForm.NavigationRedesign.cs | 236 | SHELL | NavigationService | Menú contextual | NavigationService + PageNavigator | 0 |
-| MainForm.Pages.cs | 44 | SHELL | PageRenderRegistry | Ninguno | WorkspacePageFactory | 0 |
-| MainForm.PageTransition.cs | 65 | SHELL | Workspace | Ninguno | PageNavigator | 0 |
-| MainForm.IShellHost.cs | 24 | SHELL | BudgetProjectSession, AppServices | Ninguno (interfaz) | Eliminar | 11 |
-| MainForm.Workflow.cs | 242 | SHELL | PageRenderRegistry | Ninguno | Eliminar / migrar | 11 |
+| MainForm.NavigationRedesign.cs | 236 | SHELL | NavigationService | Menú contextual | NavigationService + PageNavigator | ✅ |
+| MainForm.WorkspaceNavigation.cs | ~175 | SHELL | WorkspacePageFactory, PageNavigator | Ninguno | Mantener (registro páginas) | ✅ |
+| MainForm.PageTransition.cs | 65 | SHELL | Workspace | Ninguno | PageNavigator | ✅ |
+| MainForm.Workflow.cs | ~15 | SHELL | WorkflowUiService | Ninguno | Mantener | ✅ |
 | MainForm.UiFactory.cs | 483 | UTILIDAD | AppTheme | Botones, labels, paneles | Shared/ | — |
 | MainForm.UiState.cs | 266 | UTILIDAD | — | Ninguno (clases estado) | Mantener, luego distribuir | — |
 | MainForm.ThemeDpi.cs | 191 | UTILIDAD | AppTheme | Ninguno | Shared/ | — |
@@ -106,7 +116,7 @@
 
 | Prioridad | FASE | Módulo | Archivos | Líneas totales |
 |---|---|---|---|---|
-| 0 | Infraestructura | Crear contratos, PageNavigator, servicios | 10+ nuevos | ~400 nuevas |
+| 0 | Infraestructura | PageNavigator + WorkspacePageFactory | Completado | — |
 | 1 | Itemizado | Extraer de MainForm | 4 archivos → 6+ nuevos | ~1,228 → migrar |
 | 2 | Precios | Extraer de MainForm | 5 archivos → 5+ nuevos | ~1,740 → migrar |
 | 3 | APU | Extraer de MainForm | 2 archivos → 4+ nuevos | ~973 → migrar |

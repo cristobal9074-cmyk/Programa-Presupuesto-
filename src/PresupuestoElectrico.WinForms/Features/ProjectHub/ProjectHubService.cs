@@ -29,9 +29,9 @@ internal sealed class ProjectHubService
             BackColor = AppTheme.Bg,
             Padding = AppTheme.Pad(28, 24, 28, 22)
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 238));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 92));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 46F));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 54F));
         host.Controls.Add(root);
 
         root.Controls.Add(BuildProjectCenterHeader(), 0, 0);
@@ -386,8 +386,8 @@ internal sealed class ProjectHubService
         var card = new SmoothPanel
         {
             Dock = DockStyle.Fill,
-            Margin = AppTheme.Pad(0, 0, 12, 0),
-            Padding = AppTheme.Pad(16),
+            Margin = AppTheme.Pad(0, 0, 10, 0),
+            Padding = AppTheme.Pad(12),
             BackColor = AppTheme.Panel,
             Cursor = Cursors.Hand
         };
@@ -401,10 +401,10 @@ internal sealed class ProjectHubService
             RowCount = 4,
             BackColor = Color.Transparent
         };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
         card.Controls.Add(layout);
 
         layout.Controls.Add(new Label
@@ -424,7 +424,7 @@ internal sealed class ProjectHubService
             Dock = DockStyle.Fill,
             Text = title,
             ForeColor = AppTheme.TextDark,
-            Font = AppTheme.Fonts.Title(FontStyle.Bold),
+            Font = AppTheme.Fonts.Table(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true,
             BackColor = Color.Transparent,
@@ -436,14 +436,14 @@ internal sealed class ProjectHubService
             Dock = DockStyle.Fill,
             Text = detail,
             ForeColor = AppTheme.Muted,
-            Font = AppTheme.Fonts.BodySmall(),
+            Font = AppTheme.Fonts.Micro(),
             TextAlign = ContentAlignment.TopLeft,
             AutoEllipsis = true,
             BackColor = Color.Transparent,
             UseMnemonic = false
         }, 0, 2);
 
-        var button = _shell.ShellPresentation.ActionButton("Abrir", AppTheme.Panel, AppTheme.Navy, 92);
+        var button = _shell.ShellPresentation.ActionButton("Abrir", AppTheme.Panel, AppTheme.Navy, 84);
         button.Dock = DockStyle.Left;
         button.Click += (_, _) => action();
         layout.Controls.Add(button, 0, 3);

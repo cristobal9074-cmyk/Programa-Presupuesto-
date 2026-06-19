@@ -138,7 +138,6 @@ internal sealed class ShellCompositionService
         _shell.ShellLayout.AssignWorkspace(shellBuilder.BuildWorkspace());
         _shell.RebindWorkspacePageNavigator();
         var statusBar = BuildModernStatusBar();
-        statusBar.Dock = DockStyle.Bottom;
         _shell.ShellLayout.AssignModernStatusBar(statusBar);
 
         main.Controls.Add(_shell.ShellLayout.Header);

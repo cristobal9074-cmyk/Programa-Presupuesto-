@@ -51,10 +51,9 @@ public sealed partial class MainForm
         {
             if (modernStatusBar != null)
             {
-                string project = ProjectTitle();
                 modernStatusBar.UpdateStatusText(string.IsNullOrWhiteSpace(detail)
-                    ? $"{state} · {project}"
-                    : $"{state} · {detail} · {project}");
+                    ? state
+                    : $"{state} · {detail}");
 
                 modernStatusBar.UpdateStatusColor(dotColor ?? AppTheme.Green);
             }

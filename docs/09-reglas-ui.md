@@ -39,24 +39,27 @@ La interfaz debe sentirse como una aplicacion profesional de escritorio: rapida,
   - Config.
 - Cambiar de pestaña no debe provocar parpadeo visible.
 - Conservar seleccion cuando sea posible.
-- Las nuevas pantallas deben registrarse en la capa `WinForms/Pages`, no agregarse como otro `switch` dentro de `MainForm`.
-- `MainForm` debe actuar como shell: guardar estado visual, preparar workspace, actualizar header/status y delegar el render de pagina.
+- Las nuevas pantallas deben registrarse en `WorkspacePageFactory` (`MainForm.WorkspaceNavigation.cs`) como `*WorkspacePage`, no agregarse como otro `switch` dentro de `MainForm`.
+- `MainForm` debe actuar como shell: guardar estado visual, preparar workspace, actualizar header/status y delegar el render a `PageNavigator`.
 
-## Arquitectura UI gradual
+## Arquitectura UI
 
-Estructura objetivo:
+Estructura vigente:
 
-- `Shell`: contenedor, navegacion, status bar y layout global.
-- `Pages`: paginas o renderizadores por modulo.
+- `Shell`: contenedor, navegación, status bar y layout global (`ShellCompositionService`, `ShellLayoutBuilder`).
+- `Navigation`: `PageNavigator` + `WorkspacePageFactory` + `IWorkspacePage`.
+- `Pages`: `*WorkspacePage` por módulo, con deps inyectadas vía `*PageHost` en `MainForm`.
 - `Presenters`: preparan estado y casos de uso para la UI.
 - `ViewModels`: datos listos para mostrar.
-- `Controls`: componentes reutilizables.
+- `Controls`: componentes reutilizables (`AppStatusBar`, `AppToastHost`, etc.).
 
-Transicion actual:
+Flujo de navegación:
 
-- `PageRenderRegistry` concentra el mapeo `NavigationPage -> render`.
-- Algunas paginas aun llaman metodos `Show...` existentes de `MainForm` mediante delegados.
-- El siguiente paso es reemplazar cada delegado por una clase de pagina real, por ejemplo `ProjectPage`, `CubicacionPage` o `MaterialesPage`.
+1. `AppNavigationBar` / atajos → `MainFormNavigationService.Navigate`.
+2. `ShellNavigation.RenderPage` → `TryRenderWorkspacePage`.
+3. `PageNavigator` crea la página desde `WorkspacePageFactory`, monta `View` en `workspace` y ejecuta `OnNavigatedTo` / `OnNavigatedFrom`.
+
+Notificaciones: `AppToast` / `AppToastHost` (registrado en `ShellCompositionService`). No usar stubs paralelos.
 
 ## Acciones
 
