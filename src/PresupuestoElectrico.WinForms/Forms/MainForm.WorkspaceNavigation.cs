@@ -103,6 +103,8 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void IMonedasPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
     void IMonedasPageHost.RefreshChrome() => RefreshChrome();
     void IMonedasPageHost.SetStatus(string text) => status.Text = text;
+    void IMonedasPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
+        => ShowToast(title, message, kind, durationMs);
 
     Form IItemizadoPageHost.OwnerForm => this;
     void IItemizadoPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
@@ -161,6 +163,8 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void IRevisionPageHost.SetStatus(string text) => status.Text = text;
     void IRevisionPageHost.Navigate(NavigationPage page) => Navigate(page);
     void IRevisionPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
+    void IRevisionPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
+        => ShowToast(title, message, kind, durationMs);
 
     void IApuPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
     void IApuPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)

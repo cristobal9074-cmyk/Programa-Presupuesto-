@@ -475,11 +475,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
 
         if (rows.Count == 0)
         {
-            MessageBox.Show(
-                "Esta partida todavia no tiene cubicacion valorizada. Primero agrega materiales/cantidades y luego crea el APU.",
-                "Crear APU",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            _deps.Host.ShowToast("Crear APU", "Esta partida todavia no tiene cubicacion valorizada. Primero agrega materiales/cantidades y luego crea el APU.", ToastKind.Warning);
             _deps.NavigateToCubicacionIssue(issue.ItemId, "");
             return;
         }
@@ -526,11 +522,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
 
         if (apu.Recursos.Count == 0)
         {
-            MessageBox.Show(
-                "La cubicacion existe, pero todavia no tiene precios MAT/M.O. Primero corrige los materiales sin precio.",
-                "Crear APU",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
+            _deps.Host.ShowToast("Crear APU", "La cubicacion existe, pero todavia no tiene precios MAT/M.O. Primero corrige los materiales sin precio.", ToastKind.Warning);
             _deps.NavigateToMaterialPriceIssue(new FinalReviewIssue(
                 "PRICE|" + issue.ItemId,
                 FinalReviewSeverity.Critical,

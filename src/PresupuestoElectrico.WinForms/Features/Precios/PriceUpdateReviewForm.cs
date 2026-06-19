@@ -11,6 +11,7 @@ internal sealed class PriceUpdateReviewForm : Form
 {
     private readonly DataGridView _grid;
     private readonly bool _frozenProject;
+    private Label? _errorLabel;
 
     public IReadOnlyList<PriceBankPriceUpdate> SelectedUpdates { get; private set; } = Array.Empty<PriceBankPriceUpdate>();
 
@@ -72,8 +73,18 @@ internal sealed class PriceUpdateReviewForm : Form
             Height = AppTheme.Metrics.ButtonHeight,
             DialogResult = DialogResult.Cancel
         };
+        _errorLabel = new Label
+        {
+            AutoSize = true,
+            ForeColor = AppTheme.Red,
+            Font = AppTheme.Fonts.BodySmall(),
+            TextAlign = System.Drawing.ContentAlignment.MiddleLeft,
+            Text = "",
+            Margin = new Padding(4, 0, 0, 0)
+        };
         footer.Controls.Add(btnApply);
         footer.Controls.Add(btnCancel);
+        footer.Controls.Add(_errorLabel);
         CancelButton = btnCancel;
 
         _grid = new DataGridView
@@ -144,7 +155,7 @@ internal sealed class PriceUpdateReviewForm : Form
 
         if (selected.Count == 0)
         {
-            MessageBox.Show(this, "Selecciona al menos un material para actualizar.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (_errorLabel != null) _errorLabel.Text = "Selecciona al menos un material para actualizar.";
             return;
         }
 

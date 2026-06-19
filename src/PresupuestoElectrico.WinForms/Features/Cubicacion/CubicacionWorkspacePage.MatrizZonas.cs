@@ -19,8 +19,7 @@ partial class CubicacionWorkspacePage
         var zonas = ZonasProyecto.Where(z => z.Activa).OrderBy(z => z.Orden).ToList();
         if (zonas.Count == 0)
         {
-            MessageBox.Show("No hay zonas activas en el proyecto.", "Matriz de zonas",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            _deps.Host.ShowToast("Matriz de zonas", "No hay zonas activas en el proyecto.", ToastKind.Warning);
             return;
         }
 
@@ -382,13 +381,11 @@ partial class CubicacionWorkspacePage
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Error al exportar: {ex.Message}", "Exportar CSV",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            _deps.Host.ShowToast("Exportar CSV", ex.Message, ToastKind.Error);
             return;
         }
 
-        MessageBox.Show("Exportación completada.", "Exportar CSV",
-            MessageBoxButtons.OK, MessageBoxIcon.Information);
+        _deps.Host.ShowToast("Exportar CSV", "Exportación completada.", ToastKind.Success);
     }
 
     private static string EscCsv(string v) =>

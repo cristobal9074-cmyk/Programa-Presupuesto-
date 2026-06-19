@@ -97,7 +97,7 @@ public sealed partial class MainForm
         decimal value = PromptDecimal("Dólar observado", "Ingresa el valor de 1 USD en CLP para convertir precios USD a UF:", "");
         if (value <= 0)
         {
-            MessageBox.Show("Para convertir USD a UF debes ingresar un dólar observado válido.", "USD → UF", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            ShowToast("USD → UF", "Para convertir USD a UF debes ingresar un dólar observado válido.", ToastKind.Warning);
             return false;
         }
 
@@ -137,26 +137,14 @@ public sealed partial class MainForm
             MarkProjectDirty();
 
             if (showUser)
-            {
-                MessageBox.Show(
-                    $"Indicadores actualizados correctamente.\n\nUF: {valorUfClp:N2} CLP\nDólar: {tipoCambioUsdClp:N2} CLP",
-                    "Monedas",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-            }
+                ShowToast("Monedas", $"Indicadores actualizados · UF {valorUfClp:N2} CLP · USD {tipoCambioUsdClp:N2} CLP", ToastKind.Success);
 
             status.Text = $"Indicadores actualizados · UF {valorUfClp:N2} CLP · USD {tipoCambioUsdClp:N2} CLP";
         }
         catch (Exception ex)
         {
             if (showUser)
-            {
-                MessageBox.Show(
-                    "No pude actualizar los indicadores automáticamente. Puedes ingresar UF y dólar manualmente.\n\n" + ex.Message,
-                    "Monedas",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
-            }
+                ShowToast("Monedas", "No pude actualizar los indicadores. Ingresa UF y dólar manualmente.", ToastKind.Warning);
             ReportHandledException(ex, "Actualizar UF y dólar observado", showUser: false);
         }
     }

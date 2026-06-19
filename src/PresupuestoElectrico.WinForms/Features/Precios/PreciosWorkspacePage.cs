@@ -1457,7 +1457,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         catch (InvalidOperationException ex)
         {
             _deps.Host.SetStatus(ex.Message);
-            MessageBox.Show(ex.Message, "Importar materiales", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _deps.Host.ShowToast("Importar materiales", ex.Message, ToastKind.Warning);
         }
         catch (Exception ex)
         {

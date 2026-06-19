@@ -391,11 +391,7 @@ partial class CubicacionWorkspacePage
 
             if (errors.Count > 0)
             {
-                MessageBox.Show(
-                    "Corrige las variables antes de guardar:\n\n" + string.Join("\n", errors.Take(12)),
-                    "Variables de cantidad",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                ShowToast("Variables de cantidad", errors[0] + (errors.Count > 1 ? $" (+{errors.Count - 1} más)" : ""), ToastKind.Warning);
                 return;
             }
 

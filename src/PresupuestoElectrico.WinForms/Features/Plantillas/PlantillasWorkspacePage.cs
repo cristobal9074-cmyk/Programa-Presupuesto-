@@ -404,8 +404,8 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
 
         if (usedBy.Count > 0)
         {
-            MessageBox.Show($"No se puede eliminar esta plantilla porque está usada como sub-plantilla en:\n\n{string.Join("\n", usedBy.Take(10))}",
-                "Plantillas jerárquicas", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _deps.Host.ShowToast("Plantillas jerárquicas",
+                $"No se puede eliminar: usada como sub-plantilla en {usedBy.Count} plantilla(s).", ToastKind.Warning);
             return;
         }
 
@@ -522,8 +522,7 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
 
         if (options.Count == 0)
         {
-            MessageBox.Show("No hay sub-plantillas disponibles.\n\nCrea otra plantilla primero o revisa que no se forme un ciclo.",
-                "Plantillas jerárquicas", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            _deps.Host.ShowToast("Plantillas jerárquicas", "No hay sub-plantillas disponibles. Crea otra plantilla primero.", ToastKind.Warning);
             return false;
         }
 
@@ -583,8 +582,7 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
 
         if (WouldCreateTemplateCycle(parent, childName))
         {
-            MessageBox.Show("No se puede agregar esa sub-plantilla porque produciría un ciclo.\n\nEjemplo inválido: A contiene B y B contiene A.",
-                "Plantillas jerárquicas", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _deps.Host.ShowToast("Plantillas jerárquicas", "No se puede agregar: produciría un ciclo (A contiene B, B contiene A).", ToastKind.Warning);
             return false;
         }
 

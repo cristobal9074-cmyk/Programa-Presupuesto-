@@ -142,12 +142,12 @@ public sealed class MonedasWorkspacePage : WorkspacePageBase
 
         if (newCurrency == "CLP" && newUf <= 0)
         {
-            MessageBox.Show("Para usar CLP debes indicar el valor UF en CLP.", "Moneda", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _deps.Host.ShowToast("Moneda", "Para usar CLP debes indicar el valor UF en CLP.", ToastKind.Warning);
             return;
         }
         if (newCurrency == "USD" && (newUf <= 0 || newUsd <= 0))
         {
-            MessageBox.Show("Para usar USD debes indicar UF en CLP y dólar observado CLP.", "Moneda", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _deps.Host.ShowToast("Moneda", "Para usar USD debes indicar UF en CLP y dólar observado CLP.", ToastKind.Warning);
             return;
         }
 

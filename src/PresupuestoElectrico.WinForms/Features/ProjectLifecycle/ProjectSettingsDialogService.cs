@@ -192,12 +192,6 @@ internal sealed class ProjectSettingsDialogService
             {
                 if (showMessage)
                 {
-                    MessageBox.Show(
-                         "Corrige estos datos antes de guardar:\n\n" + string.Join("\n", errors),
-                         "Validación de datos",
-                         MessageBoxButtons.OK,
-                         MessageBoxIcon.Warning);
-
                     var firstInvalid = validations.FirstOrDefault(v => !v.Result.IsValid).Box;
                     if (firstInvalid != null)
                     {

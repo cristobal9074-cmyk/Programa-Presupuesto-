@@ -39,11 +39,7 @@ partial class CubicacionWorkspacePage
 
             if (partidas.Count < 2)
             {
-                MessageBox.Show(
-                    "Necesitas al menos dos partidas reales para copiar una cubicación.",
-                    "Copiar cubicación",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
+                ShowToast("Copiar cubicación", "Necesitas al menos dos partidas para copiar una cubicación.", ToastKind.Warning);
                 return;
             }
 
@@ -228,7 +224,7 @@ partial class CubicacionWorkspacePage
                 if (src == null || dst == null) return;
                 if (string.Equals(src.Id, dst.Id, StringComparison.OrdinalIgnoreCase))
                 {
-                    MessageBox.Show("El origen y destino deben ser partidas distintas.", "Copiar cubicación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    ShowToast("Copiar cubicación", "El origen y destino deben ser partidas distintas.", ToastKind.Warning);
                     return;
                 }
 

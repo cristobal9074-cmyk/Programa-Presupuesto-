@@ -10,4 +10,5 @@ public interface IRevisionPageHost
     void SetStatus(string text);
     void Navigate(NavigationPage page);
     void ReportError(Exception ex, string context, bool showUser = true);
+    void ShowToast(string title, string message, ToastKind kind, int durationMs = 4200);
 }

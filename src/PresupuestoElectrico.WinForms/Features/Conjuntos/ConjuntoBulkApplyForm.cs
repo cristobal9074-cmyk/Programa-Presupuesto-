@@ -13,6 +13,7 @@ internal sealed class ConjuntoBulkApplyForm : Form
     private readonly RadioButton _soloCubicacion;
     private readonly RadioButton _cubicacionApu;
     private readonly CheckBox _reemplazar;
+    private readonly Label _errorLabel;
 
     public ConjuntoElectricoRow? SelectedConjunto { get; private set; }
     public ConjuntoApplyMode ApplyMode => _cubicacionApu.Checked ? ConjuntoApplyMode.CubicacionYApu : ConjuntoApplyMode.CubicacionOnly;
@@ -93,6 +94,16 @@ internal sealed class ConjuntoBulkApplyForm : Form
         options.Controls.Add(_reemplazar);
         layout.Controls.Add(options, 0, 3);
 
+        _errorLabel = new Label
+        {
+            AutoSize = true,
+            ForeColor = AppTheme.Red,
+            Font = AppTheme.Fonts.BodySmall(),
+            TextAlign = System.Drawing.ContentAlignment.MiddleLeft,
+            Text = "",
+            Margin = new System.Windows.Forms.Padding(4, 0, 0, 0)
+        };
+
         var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
         var ok = new Button { Text = "Aplicar", Width = 110, Height = AppTheme.Metrics.ButtonHeight, BackColor = AppTheme.Navy, ForeColor = AppTheme.OnPrimary, FlatStyle = FlatStyle.Flat };
         ok.FlatAppearance.BorderSize = 0;
@@ -100,12 +111,12 @@ internal sealed class ConjuntoBulkApplyForm : Form
         {
             if (_conjuntos.SelectedItem is not ConjuntoElectricoRow conjunto)
             {
-                MessageBox.Show(this, "Selecciona un conjunto.", "Aplicar conjunto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errorLabel.Text = "Selecciona un conjunto.";
                 return;
             }
             if (SelectedPartidas.Count == 0)
             {
-                MessageBox.Show(this, "Marca al menos una partida.", "Aplicar conjunto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errorLabel.Text = "Marca al menos una partida.";
                 return;
             }
             SelectedConjunto = conjunto;
@@ -115,6 +126,7 @@ internal sealed class ConjuntoBulkApplyForm : Form
         var cancel = new Button { Text = "Cancelar", Width = 100, DialogResult = DialogResult.Cancel };
         footer.Controls.Add(ok);
         footer.Controls.Add(cancel);
+        footer.Controls.Add(_errorLabel);
         layout.Controls.Add(footer, 0, 4);
         AcceptButton = ok;
         CancelButton = cancel;

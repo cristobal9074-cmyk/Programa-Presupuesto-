@@ -171,11 +171,9 @@ internal sealed class FinalReviewNavigationService
         var summary = BuildCurrentFinalReviewSummary();
         if (summary.BlockingCount > 0)
         {
-            MessageBox.Show(
-                $"La oferta final está BLOQUEADA. Existen {summary.BlockingCount:N0} hallazgo(s) bloqueante(s).\n\nCorrige los bloqueantes en Revisión final antes de exportar PDF/Excel cliente.",
-                "Revisión final bloqueante",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Stop);
+            _shell.ShellPresentation.ShowToast("Revisión final bloqueante",
+                $"La oferta está BLOQUEADA: {summary.BlockingCount:N0} hallazgo(s) bloqueante(s). Corrige antes de exportar.",
+                ToastKind.Error);
             return;
         }
 

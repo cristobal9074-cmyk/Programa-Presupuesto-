@@ -224,8 +224,9 @@ internal sealed class ProjectHistoryService
                     int errors = runtimeIssues.Count(x => string.Equals(x.Severity, "Error", StringComparison.OrdinalIgnoreCase));
                     int warnings = runtimeIssues.Count(x => string.Equals(x.Severity, "Warning", StringComparison.OrdinalIgnoreCase));
                     _shell.ShellLayout.Status.Text = $"Auditoría de tema generada: {errors:N0} errores WCAG, {warnings:N0} advertencias. {path}";
-                    MessageBox.Show($"Auditoría de tema generada.\n\nErrores WCAG: {errors:N0}\nAdvertencias: {warnings:N0}\n\nArchivo:\n{path}",
-                        "Auditoría de diseño", MessageBoxButtons.OK, errors > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+                    _shell.ShellPresentation.ShowToast("Auditoría de diseño",
+                        $"WCAG: {errors:N0} errores · {warnings:N0} advertencias",
+                        errors > 0 ? ToastKind.Warning : ToastKind.Success);
                 }
                 catch (Exception ex) { _shell.ShellPresentation.ReportHandledException(ex, "Auditoría de tema", showUser: true); }
                 e.SuppressKeyPress = true;

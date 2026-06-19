@@ -966,10 +966,7 @@ internal sealed class ExportOrchestrator
             var result = Fiebdc3ProjectExchange.Import(dialog.FileName);
             if (result.Itemizado.Count == 0)
             {
-                MessageBox.Show(_deps.OwnerForm,
-                    "El archivo no contiene partidas importables." +
-                    (result.Warnings.Count > 0 ? "\n\n" + string.Join("\n", result.Warnings.Take(8)) : ""),
-                    "Importación BC3", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _deps.ShowToast("Importación BC3", "El archivo no contiene partidas importables.", ToastKind.Warning);
                 return;
             }
 
@@ -1050,7 +1047,7 @@ internal sealed class ExportOrchestrator
             var parseResult = _importarItemizadoUseCase.Execute(rows);
             if (!string.IsNullOrEmpty(parseResult.Error))
             {
-                MessageBox.Show(parseResult.Error, "Importar itemizado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _deps.ShowToast("Importar itemizado", parseResult.Error, ToastKind.Warning);
                 return;
             }
 

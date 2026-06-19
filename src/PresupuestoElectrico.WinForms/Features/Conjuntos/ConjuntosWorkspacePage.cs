@@ -302,7 +302,7 @@ public sealed class ConjuntosWorkspacePage : WorkspacePageBase
             $"{result.PartidasProcesadas:N0} partidas · {result.FilasCubicacion:N0} filas · {result.ApusActualizados:N0} APU{warn}",
             ToastKind.Success);
         if (result.Warnings.Count > 0)
-            MessageBox.Show(_deps.Host.OwnerForm, string.Join(Environment.NewLine, result.Warnings.Take(12)), "Advertencias al aplicar conjunto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _deps.Host.ShowToast("Advertencias", result.Warnings[0] + (result.Warnings.Count > 1 ? $" (+{result.Warnings.Count - 1} más)" : ""), ToastKind.Warning);
     }
 
     private void ImportJson()

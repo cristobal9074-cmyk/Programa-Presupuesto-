@@ -17,6 +17,7 @@ internal sealed class CompanySetupForm : Form
     private TextBox txtEmail = null!;
     private TextBox txtWebsite = null!;
     private Button btnSave = null!;
+    private Label lblError = null!;
 
     public new string CompanyName => txtCompanyName.Text.Trim();
     public string Rut            => txtRut.Text.Trim();
@@ -87,6 +88,16 @@ internal sealed class CompanySetupForm : Form
         btnSave.Click += OnSave;
         Controls.Add(btnSave);
 
+        lblError = new Label
+        {
+            Location  = new Point(240, y + 16),
+            Size      = new Size(216, 22),
+            ForeColor = AppTheme.Red,
+            Font      = new Font("Segoe UI", 8.5f),
+            Text      = ""
+        };
+        Controls.Add(lblError);
+
         AcceptButton = btnSave;
     }
 
@@ -117,14 +128,11 @@ internal sealed class CompanySetupForm : Form
     {
         if (string.IsNullOrWhiteSpace(txtCompanyName.Text))
         {
-            MessageBox.Show(
-                "La razón social es obligatoria para continuar.",
-                "Datos de empresa",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
+            lblError.Text = "La razón social es obligatoria.";
             txtCompanyName.Focus();
             return;
         }
+        lblError.Text = "";
 
         DialogResult = DialogResult.OK;
         Close();

@@ -177,7 +177,7 @@ internal sealed class ProjectLifecycleService
         if (!transition.Ok)
         {
             if (!_shell.ShellLayout.Status.IsDisposed) _shell.ShellLayout.Status.Text = transition.Message;
-            MessageBox.Show(transition.Message, "Estado del presupuesto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _shell.ShellPresentation.ShowToast("Estado del presupuesto", transition.Message, ToastKind.Warning);
             return;
         }
 
