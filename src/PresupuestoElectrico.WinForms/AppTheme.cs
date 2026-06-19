@@ -148,12 +148,11 @@ public static class AppTheme
 
     public static class Metrics
     {
-        public const int TitleBarHeight = 34;
-        // Hist.: header único más alto y toolbar separado oculto.
-        // Libera 28px verticales respecto al header+toolbar anterior de 80px.
-        public const int PageHeaderHeight = 88;
+        public const int TitleBarHeight = 28;
+        public const int NavigationBarHeight = 56;
+        public const int PageHeaderHeight = 0;
         public const int ToolbarHeight = 0;
-        public const int StatusBarHeight = 42;
+        public const int StatusBarHeight = 34;
         public const int ButtonHeight = 36;
         public const int InputHeight = 36;
         public const int MultilineInputHeight = 78;

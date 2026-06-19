@@ -10,16 +10,13 @@ public sealed class AppStatusBar : UserControl
     private readonly TableLayoutPanel _layout;
     private readonly SmoothPanel _statusCapsule;
     private readonly SmoothPanel _budgetCapsule;
-    private readonly SmoothPanel _notificationCapsule;
     private readonly SmoothPanel _systemCapsule;
 
     private Label _statusLabel = null!;
     private StatusPill _budgetStatusPill = null!;
-    private Label _budgetLabel = null!;
     private Label _connectivityLabel = null!;
     private Label _versionLabel = null!;
     private string _connectivityStatus = "Sin conexión";
-    private Button _alertsButton = null!;
 
     public event EventHandler? AlertsClicked;
     public event EventHandler? BudgetStatusClicked;
@@ -33,26 +30,23 @@ public sealed class AppStatusBar : UserControl
         _layout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 4,
+            ColumnCount = 3,
             RowCount = 1,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(6)
+            Padding = AppTheme.Pad(4, 2, 4, 2)
         };
-        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38F));
-        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));
-        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16F));
-        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 14F));
+        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52F));
+        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 24F));
+        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 24F));
 
         _statusCapsule = CreateStatusCapsule();
         _budgetCapsule = CreateBudgetCapsule();
-        _notificationCapsule = CreateNotificationCapsule();
         _systemCapsule = CreateSystemCapsule();
 
         _layout.Controls.Add(_statusCapsule, 0, 0);
         _layout.Controls.Add(_budgetCapsule, 1, 0);
-        _layout.Controls.Add(_notificationCapsule, 2, 0);
-        _layout.Controls.Add(_systemCapsule, 3, 0);
+        _layout.Controls.Add(_systemCapsule, 2, 0);
 
         Controls.Add(_layout);
         BackColor = AppTheme.Panel;
@@ -85,7 +79,7 @@ public sealed class AppStatusBar : UserControl
             Dock = DockStyle.Fill,
             BackColor = AppTheme.Panel,
             ForeColor = AppTheme.TextDark,
-            Font = AppTheme.Fonts.BodySmall(FontStyle.Bold),
+            Font = AppTheme.Fonts.Micro(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true,
             Text = "Listo"
@@ -104,104 +98,21 @@ public sealed class AppStatusBar : UserControl
             Dock = DockStyle.Fill,
             BackColor = AppTheme.Panel,
             MinimumSize = new Size(96, 0),
-            Margin = AppTheme.Pad(0, 1, 6, 1)
+            Margin = AppTheme.Pad(0, 0, 4, 0),
+            Padding = AppTheme.Pad(4, 0, 4, 0)
         };
         capsule.Paint += (_, e) => DrawStatusCapsule(capsule, e.Graphics, AppTheme.Panel, AppTheme.Border);
-
-        var layout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0)
-        };
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
         _budgetStatusPill = new StatusPill
         {
             Dock = DockStyle.Fill,
             MinimumSize = new Size(96, 0),
-            Margin = AppTheme.Pad(0, 1, 6, 1),
+            Margin = AppTheme.Pad(0),
             BackColor = AppTheme.Panel
         };
         _budgetStatusPill.SetStatus("Borrador");
         _budgetStatusPill.Click += (_, _) => BudgetStatusClicked?.Invoke(this, EventArgs.Empty);
-
-        _budgetLabel = new Label
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Panel,
-            ForeColor = AppTheme.Muted,
-            Font = AppTheme.Fonts.Table(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleLeft,
-            AutoEllipsis = true,
-            Text = "Total 0,000 UF · guardado"
-        };
-
-        layout.Controls.Add(_budgetStatusPill, 0, 0);
-        layout.Controls.Add(_budgetLabel, 1, 0);
-        capsule.Controls.Add(layout);
-
-        return capsule;
-    }
-
-    private SmoothPanel CreateNotificationCapsule()
-    {
-        var capsule = new SmoothPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(3, 0, 6, 0),
-            Padding = AppTheme.Pad(6, 0, 6, 0)
-        };
-        capsule.Paint += (_, e) => DrawStatusCapsule(capsule, e.Graphics, AppTheme.Panel, AppTheme.Blue);
-
-        var layout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0)
-        };
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-
-        var bell = new Label
-        {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            MinimumSize = new Size(24, 0),
-            Text = "",
-            Font = AppTheme.Fonts.Table(FontStyle.Bold),
-            ForeColor = AppTheme.Blue,
-            BackColor = AppTheme.Panel,
-            TextAlign = ContentAlignment.MiddleCenter
-        };
-
-        _alertsButton = new Button
-        {
-            Dock = DockStyle.Fill,
-            FlatStyle = FlatStyle.Flat,
-            Text = "Alertas 0",
-            BackColor = AppTheme.Panel,
-            ForeColor = AppTheme.Blue,
-            Font = AppTheme.Fonts.Table(FontStyle.Bold),
-            Cursor = Cursors.Hand,
-            Margin = AppTheme.Pad(0, 0, 0, 0),
-            TextAlign = ContentAlignment.MiddleLeft
-        };
-        _alertsButton.FlatAppearance.BorderSize = 0;
-        _alertsButton.FlatAppearance.MouseOverBackColor = AppTheme.LightBlue;
-        _alertsButton.Click += (_, _) => AlertsClicked?.Invoke(this, EventArgs.Empty);
-
-        layout.Controls.Add(bell, 0, 0);
-        layout.Controls.Add(_alertsButton, 1, 0);
-        capsule.Controls.Add(layout);
+        capsule.Controls.Add(_budgetStatusPill);
 
         return capsule;
     }
@@ -270,12 +181,6 @@ public sealed class AppStatusBar : UserControl
 
     public void UpdateAlerts(int count)
     {
-        if (_alertsButton == null || _alertsButton.IsDisposed) return;
-
-        string text = count > 99 ? "99+" : count.ToString("N0");
-        _alertsButton.Text = count == 0 ? "Alertas 0" : $"Alertas {text}";
-        _alertsButton.ForeColor = count == 0 ? AppTheme.Blue : AppTheme.Red;
-        _alertsButton.BackColor = AppTheme.Panel;
     }
 
     public void UpdateStatusText(string text)
@@ -300,7 +205,6 @@ public sealed class AppStatusBar : UserControl
 
     public void UpdateBudgetLabel(string label)
     {
-        _budgetLabel.Text = label;
     }
 
     private static void DrawStatusCapsule(Control c, Graphics g, Color fill, Color border)
@@ -309,7 +213,7 @@ public sealed class AppStatusBar : UserControl
 
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var rect = new Rectangle(0, 0, c.Width - 1, c.Height - 1);
-        using var path = AppTheme.RoundedRect(rect, 15);
+        using var path = AppTheme.RoundedRect(rect, 10);
         using var brush = new SolidBrush(fill);
         using var pen = new Pen(Color.FromArgb(170, border), 1F);
         g.FillPath(brush, path);

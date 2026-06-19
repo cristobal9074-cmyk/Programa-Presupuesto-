@@ -30,7 +30,6 @@ public sealed partial class MainForm
     private void SetBudgetWorkflowStatus(string status, bool markDirty, bool addHistory, string note)
         => projectLifecycle.SetBudgetWorkflowStatus(status, markDirty, addHistory, note);
     private void UpdateBudgetStatusBar() => projectLifecycle.UpdateBudgetStatusBar();
-    private void HandleNavBarKpiEdit(object? sender, AppNavKpiEditArgs args) => projectLifecycle.HandleNavBarKpiEdit(sender, args);
     private void UpdateNavBarData() => projectLifecycle.UpdateNavBarData();
     private void RecalculateBudgetNow() => projectLifecycle.RecalculateBudgetNow();
     private void ShowBudgetStatusMenu(Control anchor) => projectLifecycle.ShowBudgetStatusMenu(anchor);

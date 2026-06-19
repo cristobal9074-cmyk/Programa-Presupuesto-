@@ -77,7 +77,7 @@ internal sealed class ShellCompositionService
             string client = string.IsNullOrWhiteSpace(_shell.ShellState.CurrentClientName)
                 ? "Cliente sin nombre"
                 : _shell.ShellState.CurrentClientName.Trim();
-            titleBar.ProjectText = $"{_shell.ShellOps.ProjectTitle()}  |  {client}  |  Moneda {_shell.ShellOps.ProjectCurrencyLabel()}";
+            titleBar.ProjectText = $"{_shell.ShellOps.ProjectTitle()}  ·  {client}";
         }
     }
 
@@ -103,7 +103,7 @@ internal sealed class ShellCompositionService
     {
         var sidebar = _shell.ShellLayout.Sidebar;
         sidebar.BackColor = AppTheme.Panel;
-        sidebar.Height = 126;
+        sidebar.Height = AppTheme.Metrics.NavigationBarHeight;
 
         var navBar = new AppNavigationBar();
         navBar.NavigationRequested += (_, page) => _shell.ShellNavigation.Navigate(page);
@@ -118,8 +118,6 @@ internal sealed class ShellCompositionService
         navBar.UndoRequested += (_, _) => _shell.ShellOps.UndoLastAction();
         navBar.RedoRequested += (_, _) => _shell.ShellOps.RedoLastAction();
         navBar.AlertsClicked += (_, _) => _shell.ShellPresentation.ShowAlertsPanel();
-        navBar.KpiEditRequested += _shell.ShellOps.HandleNavBarKpiEdit;
-
         _shell.ShellPresentation.UpdateNavBarData();
         _shell.ShellLayout.AssignAppNavigationBar(navBar);
         sidebar.Controls.Add(navBar);
@@ -140,7 +138,6 @@ internal sealed class ShellCompositionService
         var statusBar = BuildModernStatusBar();
         _shell.ShellLayout.AssignModernStatusBar(statusBar);
 
-        main.Controls.Add(_shell.ShellLayout.Header);
         main.Controls.Add(_shell.ShellLayout.ModernStatusBar!);
         main.Controls.Add(_shell.ShellLayout.Workspace);
 

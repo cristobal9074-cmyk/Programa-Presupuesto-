@@ -16,22 +16,12 @@ internal sealed class PageHeaderService
     internal void BuildPageHeader()
     {
         var header = _shell.ShellLayout.Header;
+        if (header == null || header.IsDisposed) return;
         header.Controls.Clear();
         header.Height = 0;
         header.Visible = false;
-
-        _pageHeader = new AppPageHeader();
-        _pageHeader.NavigationRequested += (_, page) => _shell.ShellNavigation.Navigate(page);
-        _pageHeader.EditProjectRequested += (_, _) => _shell.ShellOps.EditProjectSettings();
-        _pageHeader.SearchRequested += (_, _) => _shell.ShellNavigation.ShowGlobalCommandPalette();
-        _pageHeader.BuildContextualActionsRequested += (_, flow) => AddContextualPageActions(flow, _shell.ShellState.CurrentPage);
-
-        _pageHeader.Update(
-            PageTitle(_shell.ShellState.CurrentPage),
-            BuildBreadcrumbSegments(),
-            BuildHeaderProjectContextText());
-
-        header.Controls.Add(_pageHeader);
+        header.Dock = DockStyle.None;
+        _pageHeader = null;
     }
 
     internal string PageTitle(NavigationPage page) => NavigationService.Title(page);

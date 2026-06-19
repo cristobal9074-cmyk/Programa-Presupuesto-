@@ -25,7 +25,6 @@ public sealed partial class MainForm
         internal void PushUndoPoint(string description) => _form.PushUndoPoint(description);
         internal void PushUndoPoint(string description, bool captureUiState, bool markDirty)
             => _form.PushUndoPoint(description, captureUiState, markDirty);
-        internal void HandleNavBarKpiEdit(object? sender, AppNavKpiEditArgs args) => _form.HandleNavBarKpiEdit(sender, args);
         internal void ShowBudgetStatusMenu(Control anchor) => _form.ShowBudgetStatusMenu(anchor);
         internal void ChangeBudgetStatusWithDialog(string status) => _form.ChangeBudgetStatusWithDialog(status);
         internal void ShowBudgetStatusHistoryDialog() => _form.ShowBudgetStatusHistoryDialog();

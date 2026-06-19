@@ -190,7 +190,7 @@ internal sealed class MainFormNavigationService
         }
         catch
         {
-            location = new Point(_shell.Width / 2, AppTheme.Metrics.TitleBarHeight + AppTheme.Metrics.PageHeaderHeight);
+            location = new Point(_shell.Width / 2, AppTheme.Metrics.TitleBarHeight + AppTheme.Metrics.NavigationBarHeight);
         }
 
         menu.Show(_shell, location);

@@ -655,34 +655,13 @@ internal sealed class ProjectLifecycleService
             if (modernStatusBar != null)
             {
                 modernStatusBar.UpdateBudgetStatus(_shell.ShellState.CurrentBudgetStatus);
-                string savedState = _shell.ShellPersistence.HasUnsavedChanges ? "sin guardar" : "guardado";
-                var totals = _shell.ShellOps.GetProjectTotals();
-                modernStatusBar.UpdateBudgetLabel($"Total {totals.Total:N3} UF · {savedState}");
             }
 
             UpdateAutoSaveStatusBar();
+            UpdateNavBarData();
         }
         catch
         {
-        }
-    }
-
-    internal void HandleNavBarKpiEdit(object? sender, AppNavKpiEditArgs args)
-    {
-        switch (args.Field)
-        {
-            case "Estado":
-                ShowBudgetStatusMenu(args.Anchor);
-                break;
-            case "ValorUf":
-                InlineEditDecimal(args.Anchor, args.Title, _shell.ShellState.ValorUfClp, v => _shell.ShellState.ValorUfClp = v);
-                break;
-            case "GG":
-                InlineEditDecimal(args.Anchor, args.Title, _shell.ShellState.GastosGeneralesPct, v => _shell.ShellState.GastosGeneralesPct = v);
-                break;
-            case "Utilidad":
-                InlineEditDecimal(args.Anchor, args.Title, _shell.ShellState.UtilidadPct, v => _shell.ShellState.UtilidadPct = v);
-                break;
         }
     }
 
@@ -693,27 +672,23 @@ internal sealed class ProjectLifecycleService
         try
         {
             var cost = _shell.ShellOps.GetCachedBudgetCostBreakdown();
-            appNavigationBar.UpdateKpis(cost.TotalVentaUf, cost.CostoDirectoUf, cost.MargenRealPct);
+            appNavigationBar.UpdateTotal(cost.TotalVentaUf);
         }
-        catch { appNavigationBar.UpdateKpis(0, 0, 0); }
-        appNavigationBar.UpdateProjectParams(
-            _shell.ShellState.CurrentBudgetStatus,
-            _shell.ShellState.ValorUfClp,
-            _shell.ShellState.GastosGeneralesPct,
-            _shell.ShellState.UtilidadPct,
-            ActiveVersionLabel());
-    }
+        catch { appNavigationBar.UpdateTotal(0); }
 
-    private string ActiveVersionLabel()
-    {
-        try
+        if (_shell.ShellPersistence.HasUnsavedChanges)
         {
-            var v = _shell.ShellState.BudgetVersions.FirstOrDefault(x =>
-                string.Equals(x.Id, _shell.ShellState.ActiveBudgetVersionId, StringComparison.OrdinalIgnoreCase));
-            if (v != null) return string.IsNullOrWhiteSpace(v.Codigo) ? v.Nombre : v.Codigo;
-            return _shell.ShellState.BudgetVersions.Count > 0 ? "Base" : "Única";
+            appNavigationBar.UpdateSaveState(unsaved: true);
+            return;
         }
-        catch { return "Única"; }
+
+        DateTime bestSaved = _shell.ShellPersistence.LastSQLiteSaveAt > _shell.ShellPersistence.LastAutoSaveAt
+            ? _shell.ShellPersistence.LastSQLiteSaveAt
+            : _shell.ShellPersistence.LastAutoSaveAt;
+        string detail = bestSaved == DateTime.MinValue
+            ? "Guardado"
+            : $"Guardado hace {FormatSavedAgo(bestSaved)}";
+        appNavigationBar.UpdateSaveState(unsaved: false, detail);
     }
 
     internal void ShowBudgetStatusMenu(Control anchor)
@@ -734,41 +709,6 @@ internal sealed class ProjectLifecycleService
         menu.Items.Add(history);
 
         menu.Show(anchor, new Point(0, anchor.Height));
-    }
-
-    private void InlineEditDecimal(Control anchor, string title, decimal current, Action<decimal> apply)
-    {
-        using var pop = new Form
-        {
-            Text = title,
-            FormBorderStyle = FormBorderStyle.FixedToolWindow,
-            StartPosition = FormStartPosition.Manual,
-            MinimizeBox = false,
-            MaximizeBox = false,
-            ShowInTaskbar = false,
-            ClientSize = new Size(224, 86),
-            BackColor = Color.White,
-            Font = AppTheme.Fonts.Body()
-        };
-        var lbl = new Label { Left = 12, Top = 8, Width = 200, Height = 16, Text = title, Font = AppTheme.Fonts.Caption(FontStyle.Bold), ForeColor = AppTheme.Muted };
-        var tb = new TextBox { Left = 12, Top = 28, Width = 142, Font = AppTheme.Fonts.Body(), Text = current.ToString("0.######", CultureInfo.CurrentCulture) };
-        var ok = _shell.ShellPresentation.ActionButton("OK", AppTheme.Navy, Color.White, 56);
-        ok.SetBounds(158, 27, 54, 26);
-        ok.DialogResult = DialogResult.OK;
-        pop.Controls.AddRange(new Control[] { lbl, tb, ok });
-        pop.AcceptButton = ok;
-        try { pop.Location = anchor.PointToScreen(new Point(0, anchor.Height + 2)); } catch { }
-        tb.SelectAll();
-        if (pop.ShowDialog(_shell) != DialogResult.OK) return;
-
-        decimal v = _shell.ShellOps.ParseDecimal(tb.Text);
-        if (v < 0) v = 0;
-        apply(v);
-        _shell.ShellState.ProjectModifiedAt = DateTime.Now;
-        _shell.ShellPersistence.MarkProjectDirty();
-        _shell.ShellOps.InvalidateBudgetCalculationCache("parámetros barra superior");
-        RefreshChrome();
-        _shell.ShellPresentation.UpdateModernStatusBar("Parámetro actualizado", title);
     }
 
     internal void RecalculateBudgetNow()

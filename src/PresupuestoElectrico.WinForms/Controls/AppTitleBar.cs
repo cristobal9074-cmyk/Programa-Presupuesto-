@@ -23,7 +23,6 @@ public sealed class AppTitleBar : UserControl
 
     private Label? lblMaximize;
     private Label? lblProjectLabel;
-    private Label? lblAlerts;
 
     public Control? LogoControl { get; set; }
 
@@ -50,13 +49,9 @@ public sealed class AppTitleBar : UserControl
         var controls = new Panel
         {
             Dock = DockStyle.Right,
-            Width = 226,
+            Width = 120,
             BackColor = AppTheme.SidebarDark
         };
-
-        lblAlerts = TitleBarButton("Alertas", "Centro de notificaciones");
-        lblAlerts.Width = 76;
-        lblAlerts.Click += (_, _) => NotificationsClicked?.Invoke(this, EventArgs.Empty);
 
         var btnClose = TitleBarButton("\uE8BB", "Cerrar");
         btnClose.MouseEnter += (_, _) => btnClose.BackColor = Color.FromArgb(232, 17, 35);
@@ -72,22 +67,10 @@ public sealed class AppTitleBar : UserControl
         controls.Controls.Add(btnClose);
         controls.Controls.Add(lblMaximize);
         controls.Controls.Add(btnMinimize);
-        controls.Controls.Add(lblAlerts);
 
         var titleArea = new Panel
         {
             Dock = DockStyle.Fill,
-            BackColor = AppTheme.SidebarDark
-        };
-
-        var appName = new Label
-        {
-            Dock = DockStyle.Left,
-            Width = 232,
-            Text = "Presupuesto El\u00E9ctrico PRO",
-            ForeColor = Color.White,
-            Font = AppTheme.Fonts.Subtitle(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleLeft,
             BackColor = AppTheme.SidebarDark
         };
 
@@ -96,17 +79,17 @@ public sealed class AppTitleBar : UserControl
             Dock = DockStyle.Fill,
             Text = "",
             ForeColor = AppTheme.SidebarText,
-            Font = AppTheme.Fonts.BodySmall(FontStyle.Regular),
+            Font = AppTheme.Fonts.Micro(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = AppTheme.SidebarDark,
-            Padding = AppTheme.Pad(10, 0, 0, 0)
+            Padding = AppTheme.Pad(12, 0, 0, 0),
+            AutoEllipsis = true
         };
 
         titleArea.Controls.Add(lblProjectLabel);
-        titleArea.Controls.Add(appName);
 
         AttachDrag(titleArea);
-        AttachDrag(appName);
+        AttachDrag(lblProjectLabel);
 
         Controls.Add(titleArea);
         Controls.Add(controls);
@@ -134,12 +117,6 @@ public sealed class AppTitleBar : UserControl
 
     public void UpdateAlertsBadge(int count)
     {
-        if (lblAlerts != null && !lblAlerts.IsDisposed)
-        {
-            lblAlerts.Text = count == 0 ? "Alertas" : $"Alertas {count}";
-            lblAlerts.ForeColor = count == 0 ? AppTheme.SidebarText : Color.White;
-            lblAlerts.BackColor = count == 0 ? AppTheme.SidebarDark : AppTheme.SidebarHover;
-        }
     }
 
     private Label TitleBarButton(string glyph, string accessibleName)
@@ -147,10 +124,10 @@ public sealed class AppTitleBar : UserControl
         var btn = new Label
         {
             Dock = DockStyle.Right,
-            Width = 48,
+            Width = 40,
             Text = glyph,
             ForeColor = Color.White,
-            Font = glyph.Length > 2 ? AppTheme.Fonts.Table(FontStyle.Bold) : AppTheme.Fonts.Icon(10.5F, FontStyle.Regular),
+            Font = AppTheme.Fonts.Icon(10F, FontStyle.Regular),
             TextAlign = ContentAlignment.MiddleCenter,
             BackColor = AppTheme.SidebarDark,
             Cursor = Cursors.Hand,

@@ -71,14 +71,6 @@ internal sealed class GlobalSearchService
                 btnStatusAlerts.ForeColor = count == 0 ? AppTheme.Green : AppTheme.Red;
             }
 
-            var modernStatusBar = _shell.ShellLayout.ModernStatusBar;
-            if (modernStatusBar != null && !modernStatusBar.IsDisposed)
-                modernStatusBar.UpdateAlerts(count);
-
-            var appTitleBar = _shell.ShellLayout.AppTitleBar;
-            if (appTitleBar != null && !appTitleBar.IsDisposed)
-                appTitleBar.UpdateAlertsBadge(count);
-
             UpdateNavTabSyncBadges();
         }
         catch
@@ -103,7 +95,8 @@ internal sealed class GlobalSearchService
 
             int width = Math.Min(460, Math.Max(360, _shell.ShellLayout.ClientSize.Width / 3));
             var appTitleBar = _shell.ShellLayout.AppTitleBar;
-            int top = appTitleBar != null && !appTitleBar.IsDisposed ? appTitleBar.Height : 0;
+            int top = (appTitleBar != null && !appTitleBar.IsDisposed ? appTitleBar.Height : 0)
+                + AppTheme.Metrics.NavigationBarHeight;
             var panel = new SmoothPanel
             {
                 Width = width,

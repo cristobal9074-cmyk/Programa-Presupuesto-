@@ -39,7 +39,7 @@ internal sealed class ShellLayoutBuilder
         var sidebar = new SmoothPanel
         {
             Dock = DockStyle.Top,
-            Height = 126,
+            Height = AppTheme.Metrics.NavigationBarHeight,
             BackColor = Color.White,
             Name = "sidebar"
         };
