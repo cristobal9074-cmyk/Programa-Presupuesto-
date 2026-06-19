@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using ClosedXML.Excel;
 using PresupuestoElectrico;
 using Xunit;
 
@@ -111,5 +112,58 @@ public sealed class ExcelExportTests : IDisposable
 
         var info = new FileInfo(_outputPath);
         Assert.True(info.Length > 5000, $"Archivo demasiado pequeño ({info.Length} bytes): posiblemente vacío.");
+    }
+
+    [Fact]
+    public void Export_HojaCosto_MatchesBudgetEngineTotals()
+    {
+        var ctx = MinimalContext();
+        var expected = new BudgetCalculationService().CalculateBudget(
+            ctx.Data.Cubicacion,
+            BudgetSettings.FromProject(ctx.Data.Proyecto),
+            ctx.Data.Apus,
+            ctx.Data.Itemizado,
+            ctx.Data.OrdenesCambio);
+
+        var exporter = new ExcelExportInfrastructure();
+        exporter.Export(ctx, _outputPath);
+
+        using var wb = new XLWorkbook(_outputPath);
+        var ws = wb.Worksheet("06_HOJA_COSTO");
+
+        Assert.Equal(expected.MaterialesUf, ReadDecimal(ws.Cell(4, 2)), 4);
+        Assert.Equal(expected.ManoObraUf, ReadDecimal(ws.Cell(5, 2)), 4);
+        Assert.Equal(expected.CostoDirectoUf, ReadDecimal(ws.Cell(11, 2)), 4);
+        Assert.Equal(expected.TotalVentaUf, ReadDecimal(ws.Cell(19, 2)), 4);
+    }
+
+    [Fact]
+    public void Export_OfertaCliente_MatchesBudgetEngineNetAmount()
+    {
+        var ctx = MinimalContext();
+        var expected = new BudgetCalculationService().CalculateBudget(
+            ctx.Data.Cubicacion,
+            BudgetSettings.FromProject(ctx.Data.Proyecto),
+            ctx.Data.Apus,
+            ctx.Data.Itemizado,
+            ctx.Data.OrdenesCambio);
+
+        var exporter = new ExcelExportInfrastructure();
+        exporter.Export(ctx, _outputPath);
+
+        using var wb = new XLWorkbook(_outputPath);
+        var ws = wb.Worksheet("09_OFERTA_CLIENTE");
+
+        decimal netAmount = ReadDecimal(ws.Cell(8, 2));
+        Assert.Equal(expected.TotalVentaUf, netAmount, 4);
+    }
+
+    private static decimal ReadDecimal(IXLCell cell)
+    {
+        if (cell.TryGetValue(out decimal value))
+            return value;
+        if (cell.TryGetValue(out double d))
+            return (decimal)d;
+        return 0m;
     }
 }
