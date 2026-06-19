@@ -76,7 +76,7 @@ public sealed partial class ItemizadoWorkspacePage
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
         form.Controls.Add(root);
 
-        var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Panel };
         header.Paint += (_, e) => AppTheme.DrawElevatedCard(e.Graphics,
             new Rectangle(0, 0, header.Width - 1, header.Height - 1),
             AppTheme.Radius.Md, AppTheme.Elevation.Card, AppTheme.Panel, AppTheme.Border);
@@ -131,7 +131,7 @@ public sealed partial class ItemizadoWorkspacePage
         var grid = new DataGridView
         {
             Dock = DockStyle.Fill,
-            BackgroundColor = Color.White,
+            BackgroundColor = AppTheme.Panel,
             BorderStyle = BorderStyle.None,
             AllowUserToAddRows = false,
             ReadOnly = true,
@@ -196,7 +196,7 @@ public sealed partial class ItemizadoWorkspacePage
             DialogResult = DialogResult.OK,
             FlatStyle = FlatStyle.Flat,
             BackColor = AppTheme.Blue,
-            ForeColor = Color.White,
+            ForeColor = AppTheme.OnPrimary,
             Font = AppTheme.Fonts.Table(FontStyle.Bold),
             Margin = AppTheme.Pad(6, 0, 0, 0)
         };
@@ -277,7 +277,7 @@ public sealed partial class ItemizadoWorkspacePage
                     BackColor = AppTheme.Bg
                 };
                 var btnCell = new Button { Text = "Pegar en celdas", Width = 130, Height = 34, DialogResult = DialogResult.No, FlatStyle = FlatStyle.Flat, BackColor = AppTheme.Panel, ForeColor = AppTheme.Navy };
-                var btnTable = new Button { Text = "Importar tabla", Width = 130, Height = 34, DialogResult = DialogResult.Yes, FlatStyle = FlatStyle.Flat, BackColor = AppTheme.Blue, ForeColor = Color.White };
+                var btnTable = new Button { Text = "Importar tabla", Width = 130, Height = 34, DialogResult = DialogResult.Yes, FlatStyle = FlatStyle.Flat, BackColor = AppTheme.Blue, ForeColor = AppTheme.OnPrimary };
                 btnCell.FlatAppearance.BorderColor = AppTheme.Border;
                 btnTable.FlatAppearance.BorderColor = AppTheme.Blue;
                 flow.Controls.Add(btnCell);

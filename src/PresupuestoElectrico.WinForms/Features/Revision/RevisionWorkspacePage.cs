@@ -111,7 +111,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
             Dock = DockStyle.Fill,
             ColumnCount = 6,
             RowCount = 1,
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             Margin = Pad(0, 0, 0, 8)
         };
         for (int i = 0; i < 6; i++)
@@ -134,7 +134,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
             Dock = DockStyle.Fill,
             Margin = Pad(5),
             Padding = Pad(AppTheme.SpaceSM),
-            BackColor = Color.FromArgb(250, 252, 255)
+            BackColor = AppTheme.InfoSoft
         };
         p.Paint += (_, e) =>
         {
@@ -181,7 +181,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
             Dock = DockStyle.Fill,
             ColumnCount = 2,
             RowCount = 1,
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             Margin = Pad(0, 0, 0, 8)
         };
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -192,13 +192,13 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
             Dock = DockStyle.Fill,
             WrapContents = false,
             AutoScroll = true,
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             Padding = Pad(0, 8, 0, 8)
         };
 
         void AddFilter(string label, string filter)
         {
-            var btn = ActionButton(label, string.Equals(finalReviewFilter, filter, StringComparison.OrdinalIgnoreCase) ? AppTheme.Navy : Color.White, string.Equals(finalReviewFilter, filter, StringComparison.OrdinalIgnoreCase) ? Color.White : AppTheme.Navy, Math.Max(90, Math.Min(160, label.Length * 8 + 34)));
+            var btn = ActionButton(label, string.Equals(finalReviewFilter, filter, StringComparison.OrdinalIgnoreCase) ? AppTheme.Navy : AppTheme.Panel, string.Equals(finalReviewFilter, filter, StringComparison.OrdinalIgnoreCase) ? AppTheme.OnPrimary : AppTheme.Navy, Math.Max(90, Math.Min(160, label.Length * 8 + 34)));
             btn.Click += (_, _) =>
             {
                 finalReviewFilter = filter;
@@ -221,13 +221,13 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
             AutoScroll = true,
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             Padding = Pad(0, 8, 0, 8)
         };
-        var pdf = ActionButton("Exportar PDF", summary.ReadyToExport ? AppTheme.Navy : Color.White, summary.ReadyToExport ? Color.White : AppTheme.Navy, 130);
-        var excel = ActionButton("Exportar Excel", summary.ReadyToExport ? AppTheme.Navy : Color.White, summary.ReadyToExport ? Color.White : AppTheme.Navy, 140);
-        var refresh = ActionButton("Actualizar", Color.White, AppTheme.Navy, 110);
-        var exportPage = ActionButton("Ir a Exportar", Color.White, AppTheme.Navy, 120);
+        var pdf = ActionButton("Exportar PDF", summary.ReadyToExport ? AppTheme.Navy : AppTheme.Panel, summary.ReadyToExport ? AppTheme.OnPrimary : AppTheme.Navy, 130);
+        var excel = ActionButton("Exportar Excel", summary.ReadyToExport ? AppTheme.Navy : AppTheme.Panel, summary.ReadyToExport ? AppTheme.OnPrimary : AppTheme.Navy, 140);
+        var refresh = ActionButton("Actualizar", AppTheme.Panel, AppTheme.Navy, 110);
+        var exportPage = ActionButton("Ir a Exportar", AppTheme.Panel, AppTheme.Navy, 120);
 
         pdf.Click += (_, _) => _deps.DoExport("PDF");
         excel.Click += (_, _) => _deps.DoExport("Excel");
@@ -256,7 +256,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
         return new Label
         {
             Dock = DockStyle.Fill,
-            BackColor = Color.FromArgb(250, 252, 255),
+            BackColor = AppTheme.InfoSoft,
             ForeColor = summary.CriticalCount == 0 ? AppTheme.Navy : AppTheme.Red,
             Font = AppTheme.Fonts.Body(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
@@ -376,9 +376,9 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
         row.Cells["Nivel"].Style.Font = AppTheme.Fonts.BodySmall(FontStyle.Bold);
 
         if (issue.Severity == FinalReviewSeverity.Blocker || issue.Severity == FinalReviewSeverity.Critical)
-            row.DefaultCellStyle.BackColor = Color.FromArgb(255, 247, 247);
+            row.DefaultCellStyle.BackColor = AppTheme.ErrorSoft;
         else if (issue.Severity == FinalReviewSeverity.Warning)
-            row.DefaultCellStyle.BackColor = Color.FromArgb(255, 251, 242);
+            row.DefaultCellStyle.BackColor = AppTheme.WarningSoft;
     }
 
     private void HandleFinalReviewGridClick(DataGridViewCellEventArgs e)
@@ -563,7 +563,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MinimizeBox = false,
             MaximizeBox = false,
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
 
         var label = new Label
@@ -589,10 +589,10 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
             Height = 50,
             FlowDirection = FlowDirection.RightToLeft,
             Padding = Pad(AppTheme.SpaceMD),
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
-        var ok = ActionButton("Aceptar", AppTheme.Navy, Color.White, 100);
-        var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 100);
+        var ok = ActionButton("Aceptar", AppTheme.Navy, AppTheme.OnPrimary, 100);
+        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 100);
         ok.DialogResult = DialogResult.OK;
         cancel.DialogResult = DialogResult.Cancel;
         buttons.Controls.Add(ok);
@@ -664,7 +664,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
             Font = AppTheme.Fonts.Subtitle(FontStyle.Bold),
             ForeColor = AppTheme.Navy,
             Padding = Pad(16, 8, 16, 0),
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
         panel.Controls.Add(titleLabel);
 
@@ -699,7 +699,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
             MultiSelect = false,
             ReadOnly = false,
             BorderStyle = BorderStyle.None,
-            BackgroundColor = Color.White,
+            BackgroundColor = AppTheme.Panel,
             GridColor = AppTheme.BorderSoft,
             AutoGenerateColumns = false,
             ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
@@ -724,7 +724,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
         {
             if (e.RowIndex % 2 == 1)
             {
-                using var b = new SolidBrush(Color.FromArgb(248, 250, 252));
+                using var b = new SolidBrush(AppTheme.PanelSoft);
                 e.Graphics.FillRectangle(b, e.RowBounds.Left + 1, e.RowBounds.Top + 1, e.RowBounds.Width - 2, e.RowBounds.Height - 2);
             }
         };

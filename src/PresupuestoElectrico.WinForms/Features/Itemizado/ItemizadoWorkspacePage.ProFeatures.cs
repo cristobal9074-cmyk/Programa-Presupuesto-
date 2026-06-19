@@ -102,8 +102,8 @@ public sealed partial class ItemizadoWorkspacePage
         };
 
         var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
-        var ok = ActionButton("Crear partida", AppTheme.Navy, Color.White, 130);
-        var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 100);
+        var ok = ActionButton("Crear partida", AppTheme.Navy, AppTheme.OnPrimary, 130);
+        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 100);
         cancel.Click += (_, _) => dlg.DialogResult = DialogResult.Cancel;
         ok.Click += (_, _) =>
         {

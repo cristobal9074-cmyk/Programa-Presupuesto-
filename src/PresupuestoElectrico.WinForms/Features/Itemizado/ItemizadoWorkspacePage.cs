@@ -169,17 +169,17 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
             Margin = AppTheme.Pad(0)
         };
 
-        var importar = ActionButtonWithIcon("Importar", "", AppTheme.Green, Color.White, 114);
-        var pegar = ActionButtonWithIcon("Pegar", "", AppTheme.Blue, Color.White, 90);
-        var add = ActionButtonWithIcon("Partida", "", AppTheme.Navy, Color.White, 104);
-        var titulo = ActionButtonWithIcon("Título", "", Color.White, AppTheme.Navy, 92);
-        var otros = ActionButtonWithIcon("Otros", "", Color.White, AppTheme.Navy, 88);
+        var importar = ActionButtonWithIcon("Importar", "", AppTheme.Green, AppTheme.OnPrimary, 114);
+        var pegar = ActionButtonWithIcon("Pegar", "", AppTheme.Blue, AppTheme.OnPrimary, 90);
+        var add = ActionButtonWithIcon("Partida", "", AppTheme.Navy, AppTheme.OnPrimary, 104);
+        var titulo = ActionButtonWithIcon("Título", "", AppTheme.Panel, AppTheme.Navy, 92);
+        var otros = ActionButtonWithIcon("Otros", "", AppTheme.Panel, AppTheme.Navy, 88);
         var sep1 = ToolbarSeparator();
-        var up = ActionButtonWithIcon("Subir", "", Color.White, AppTheme.Navy, 80);
-        var down = ActionButtonWithIcon("Bajar", "", Color.White, AppTheme.Navy, 80);
+        var up = ActionButtonWithIcon("Subir", "", AppTheme.Panel, AppTheme.Navy, 80);
+        var down = ActionButtonWithIcon("Bajar", "", AppTheme.Panel, AppTheme.Navy, 80);
         var sep2 = ToolbarSeparator();
-        var del = ActionButtonWithIcon("Eliminar", "", AppTheme.Red, Color.White, 100);
-        var clear = ActionButtonWithIcon("Vaciar", "", Color.White, AppTheme.Red, 86);
+        var del = ActionButtonWithIcon("Eliminar", "", AppTheme.Red, AppTheme.OnPrimary, 100);
+        var clear = ActionButtonWithIcon("Vaciar", "", AppTheme.Panel, AppTheme.Red, 86);
 
         SetContextualToolTip(importar, "Importar partidas desde Excel (Ctrl+O)");
         SetContextualToolTip(pegar, "Pegar itemizado desde portapapeles (Ctrl+V) — detecta columnas automáticamente");
@@ -644,7 +644,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
 
     private static void MarkTitleRow(DataGridViewRow row)
     {
-        row.DefaultCellStyle.BackColor = Color.FromArgb(232, 241, 255);
+        row.DefaultCellStyle.BackColor = AppTheme.InfoSoft;
         row.DefaultCellStyle.Font = AppTheme.Fonts.BodySmall(FontStyle.Bold);
     }
 
@@ -737,11 +737,11 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
 
     private static ModernActionButton ActionButtonWithIcon(string text, string iconGlyph, Color bg, Color fg, int width)
     {
-        bool isGhost = bg.R > 245 && bg.G > 245 && bg.B > 245;
+        bool isGhost = bg == AppTheme.Panel;
         Color hover = isGhost
-            ? (fg.ToArgb() == AppTheme.Red.ToArgb() ? Color.FromArgb(255, 245, 245) : Color.FromArgb(239, 246, 255))
+            ? (fg.ToArgb() == AppTheme.Red.ToArgb() ? AppTheme.ErrorSoft : AppTheme.InfoSoft)
             : Color.FromArgb(Math.Max(0, bg.R - 20), Math.Max(0, bg.G - 20), Math.Max(0, bg.B - 20));
-        Color pressed = isGhost ? Color.FromArgb(225, 232, 240)
+        Color pressed = isGhost ? AppTheme.DisabledSurface
             : Color.FromArgb(Math.Max(0, bg.R - 40), Math.Max(0, bg.G - 40), Math.Max(0, bg.B - 40));
         Color border = isGhost ? AppTheme.Border : bg;
         Color hoverBorder = isGhost ? (fg.ToArgb() == AppTheme.Red.ToArgb() ? AppTheme.Red : AppTheme.Blue) : hover;
@@ -783,7 +783,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
     {
         var g = new DataGridView
         {
-            BackgroundColor = Color.White,
+            BackgroundColor = AppTheme.Panel,
             BorderStyle = BorderStyle.None,
             AllowUserToAddRows = true,
             AllowUserToDeleteRows = false,
@@ -833,7 +833,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
         var panel = new Panel
         {
             Dock = DockStyle.Fill,
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             Tag = $"EmptyState_{key}"
         };
         panel.Paint += (_, e) =>
@@ -862,7 +862,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
                 Height = 34,
                 FlatStyle = FlatStyle.Flat,
                 BackColor = AppTheme.Blue,
-                ForeColor = Color.White,
+                ForeColor = AppTheme.OnPrimary,
                 Font = AppTheme.Fonts.Table(FontStyle.Bold)
             };
             panel.Layout += (_, _) =>
