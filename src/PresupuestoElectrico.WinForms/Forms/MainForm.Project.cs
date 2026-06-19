@@ -23,9 +23,9 @@ public sealed partial class MainForm
     private ProjectFileData CreateProjectSnapshot() => projectLifecycle.CreateProjectSnapshot();
     private void ApplyProjectSnapshot(ProjectFileData data) => projectLifecycle.ApplyProjectSnapshot(data);
     private JsonSerializerOptions ProjectJsonOptions() => projectLifecycle.ProjectJsonOptions();
-    private void SaveProjectWithDialog(bool saveAs) => projectCoordinator.SaveProjectWithDialog(saveAs);
+    private async void SaveProjectWithDialog(bool saveAs) => await projectCoordinator.SaveProjectWithDialog(saveAs);
     private async Task ExportToJsonAsync() => await projectCoordinator.ExportToJsonAsync();
-    private void LoadProjectWithDialog() => projectCoordinator.LoadProjectWithDialog();
+    private async void LoadProjectWithDialog() => await projectCoordinator.LoadProjectWithDialog();
     private string SafeFileName(string text) => projectLifecycle.SafeFileName(text);
     private void EditProjectSettings() => projectLifecycle.EditProjectSettings();
     private void UpdateAutoSaveStatusBar() => projectLifecycle.UpdateAutoSaveStatusBar();

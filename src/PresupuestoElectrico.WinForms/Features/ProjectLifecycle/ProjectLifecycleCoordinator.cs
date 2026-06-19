@@ -24,7 +24,7 @@ internal sealed class ProjectLifecycleCoordinator
     internal ProjectFileDialogService Dialogs => _dialogs;
     internal ProjectOpenService Open => _open;
 
-    internal async void LoadProjectWithDialog()
+    internal async Task LoadProjectWithDialog()
     {
         try
         {
@@ -47,7 +47,7 @@ internal sealed class ProjectLifecycleCoordinator
         }
     }
 
-    internal async void SaveProjectWithDialog(bool saveAs)
+    internal async Task SaveProjectWithDialog(bool saveAs)
     {
         try
         {
