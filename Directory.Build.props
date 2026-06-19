@@ -1,11 +1,11 @@
 <Project>
   <PropertyGroup>
-    <VersionPrefix>3.141.0</VersionPrefix>
+    <VersionPrefix>3.142.0</VersionPrefix>
     <VersionSuffix></VersionSuffix>
     <AssemblyVersion>$(VersionPrefix).0</AssemblyVersion>
     <FileVersion>$(VersionPrefix).0</FileVersion>
     <InformationalVersion>$(VersionPrefix)</InformationalVersion>
-    <DatabaseSchemaVersion>19</DatabaseSchemaVersion>
+    <DatabaseSchemaVersion>20</DatabaseSchemaVersion>
     <ProjectFormatVersion>6</ProjectFormatVersion>
     <CalculationEngineVersion>2</CalculationEngineVersion>
   </PropertyGroup>

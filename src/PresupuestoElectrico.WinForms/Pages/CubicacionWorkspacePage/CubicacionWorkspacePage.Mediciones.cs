@@ -337,33 +337,10 @@ partial class CubicacionWorkspacePage
             Mediciones.Add(line);
         }
 
-        // Agrupar por zona → actualizar QtyExpressions en todas las CubicacionRow de esta partida
-        var totalsByZona = newLines
-            .Where(l => l.ZonaOffset >= 0)
-            .GroupBy(l => l.ZonaOffset)
-            .ToDictionary(g => g.Key, g => g.Sum(l => MeasurementLineService.ComputeParcial(l)));
+        // Agrupar por zona → actualizar capas normalizadas y proyección legacy
+        _composition.ApplyMedicionesToPartida(projectSession.Data, medicionItemId, newLines);
 
-        var cubRows = Cubicacion
-            .Where(c => string.Equals(c.ItemId, medicionItemId, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-
-        foreach (var (zoneOffset, total) in totalsByZona)
-        {
-            foreach (var cubRow in cubRows)
-            {
-                var exprs = cubRow.QtyExpressions;
-                if (exprs == null || exprs.Length <= zoneOffset)
-                {
-                    var arr = new string[zoneOffset + 1];
-                    if (exprs != null) exprs.CopyTo(arr, 0);
-                    cubRow.QtyExpressions = arr;
-                    exprs = arr;
-                }
-                exprs[zoneOffset] = total == 0 ? "" : total.ToString("G", CultureInfo.InvariantCulture);
-            }
-        }
-
-        MarkProjectDirty("cubicacion");
+        MarkProjectDirty("cubicacion", "mediciones");
         gridFixed?.Invalidate();
         LoadCubicacionGrids();
     }

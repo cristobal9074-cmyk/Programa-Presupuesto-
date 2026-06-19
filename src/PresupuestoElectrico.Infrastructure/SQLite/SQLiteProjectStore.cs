@@ -61,6 +61,8 @@ public static class SQLiteProjectStore
             InsertConjuntosElectricos(connection, transaction, conjuntos, now);
             DeleteMissingKeys(connection, transaction, "conjuntos_electricos", "id", conjuntos.Select(x => x.Id));
 
+            InsertCubicacionComposition(connection, transaction, data, now);
+
             var qtyHeaders = data.QtyHeadersByItem ?? new Dictionary<string, string[]>();
             InsertQtyHeaders(connection, transaction, qtyHeaders, now);
             DeleteMissingKeys(connection, transaction, "qty_headers", "item_id", qtyHeaders.Keys);
@@ -161,8 +163,21 @@ public static class SQLiteProjectStore
                 InsertCubicacion(connection, transaction, rows, now);
                 DeleteMissingKeys(connection, transaction, "cubicacion", "id", rows.Select(x => x.Id));
 
+                InsertCubicacionComposition(connection, transaction, data, now);
+
                 InsertQtyHeaders(connection, transaction, data.QtyHeadersByItem ?? new Dictionary<string, string[]>(), now);
                 DeleteMissingKeys(connection, transaction, "qty_headers", "item_id", (data.QtyHeadersByItem ?? new Dictionary<string, string[]>()).Keys);
+            }
+
+            if (scopes.Contains("apu"))
+            {
+                var rows = data.Apus ?? new List<ApuRow>();
+                InsertApus(connection, transaction, rows, now);
+                DeleteMissingKeys(connection, transaction, "apu", "id", rows.Select(x => x.Id));
+
+                var links = data.PartidaApuVinculos ?? new List<PartidaApuVinculoRow>();
+                InsertPartidaApuVinculos(connection, transaction, links, now);
+                DeleteMissingKeys(connection, transaction, "partida_apu_vinculos", "item_id", links.Select(x => x.ItemId));
             }
 
             if (scopes.Contains("qty_headers"))
@@ -198,13 +213,6 @@ public static class SQLiteProjectStore
                 var rows = data.Versiones ?? new List<BudgetVersionRow>();
                 InsertVersiones(connection, transaction, rows, now);
                 DeleteMissingKeys(connection, transaction, "versiones", "id", rows.Select(x => x.Id));
-            }
-
-            if (scopes.Contains("apu"))
-            {
-                var rows = data.Apus ?? new List<ApuRow>();
-                InsertApus(connection, transaction, rows, now);
-                DeleteMissingKeys(connection, transaction, "apu", "id", rows.Select(x => x.Id));
             }
 
             if (scopes.Contains("ordenes_cambio"))
@@ -266,6 +274,10 @@ public static class SQLiteProjectStore
             Cubicacion = ReadJsonRows<CubicacionRow>(connection, "SELECT json FROM cubicacion ORDER BY sort_order, id;"),
             Plantillas = ReadJsonRows<TemplateRow>(connection, "SELECT json FROM plantillas ORDER BY sort_order, nombre;"),
             ConjuntosElectricos = ReadJsonRows<ConjuntoElectricoRow>(connection, "SELECT json FROM conjuntos_electricos ORDER BY sort_order, codigo;"),
+            CubicacionRecursos = ReadJsonRows<CubicacionRecursoRow>(connection, "SELECT json FROM cubicacion_recursos ORDER BY sort_order, id;"),
+            CubicacionZonaCantidades = ReadJsonRows<CubicacionZonaCantidadRow>(connection, "SELECT json FROM cubicacion_zona_cantidades ORDER BY sort_order, id;"),
+            CubicacionValorizaciones = ReadJsonRows<CubicacionValorizacionRow>(connection, "SELECT json FROM cubicacion_valorizaciones ORDER BY recurso_id, id;"),
+            PartidaApuVinculos = ReadJsonRows<PartidaApuVinculoRow>(connection, "SELECT json FROM partida_apu_vinculos ORDER BY item_id;"),
             Calculadora = ReadCalcCells(connection),
             Versiones = ReadJsonRows<BudgetVersionRow>(connection, "SELECT json FROM versiones ORDER BY sort_order, id;"),
             Apus = ReadJsonRows<ApuRow>(connection, "SELECT json FROM apu ORDER BY sort_order, id;"),
@@ -691,6 +703,155 @@ public static class SQLiteProjectStore
             cmd.Parameters["$codigo"].Value = row.Codigo ?? "";
             cmd.Parameters["$nombre"].Value = row.Nombre ?? "";
             cmd.Parameters["$tipo"].Value = row.TipoConjunto ?? "";
+            cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, JsonOptions);
+            cmd.Parameters["$updated_at"].Value = now;
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private static void InsertCubicacionComposition(SqliteConnection connection, SqliteTransaction transaction, ProjectFileData data, string now)
+    {
+        var recursos = data.CubicacionRecursos ?? new List<CubicacionRecursoRow>();
+        InsertCubicacionRecursos(connection, transaction, recursos, now);
+        DeleteMissingKeys(connection, transaction, "cubicacion_recursos", "id", recursos.Select(x => x.Id));
+
+        var zonas = data.CubicacionZonaCantidades ?? new List<CubicacionZonaCantidadRow>();
+        InsertCubicacionZonaCantidades(connection, transaction, zonas, now);
+        DeleteMissingKeys(connection, transaction, "cubicacion_zona_cantidades", "id", zonas.Select(x => x.Id));
+
+        var valorizaciones = data.CubicacionValorizaciones ?? new List<CubicacionValorizacionRow>();
+        InsertCubicacionValorizaciones(connection, transaction, valorizaciones, now);
+        DeleteMissingKeys(connection, transaction, "cubicacion_valorizaciones", "id", valorizaciones.Select(x => x.Id));
+
+        var links = data.PartidaApuVinculos ?? new List<PartidaApuVinculoRow>();
+        InsertPartidaApuVinculos(connection, transaction, links, now);
+        DeleteMissingKeys(connection, transaction, "partida_apu_vinculos", "item_id", links.Select(x => x.ItemId));
+    }
+
+    private static void InsertCubicacionRecursos(SqliteConnection connection, SqliteTransaction transaction, List<CubicacionRecursoRow> rows, string now)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = """
+            INSERT INTO cubicacion_recursos (id, item_id, sort_order, json, updated_at)
+            VALUES ($id, $item_id, $sort_order, $json, $updated_at)
+            ON CONFLICT(id) DO UPDATE SET
+                item_id = excluded.item_id,
+                sort_order = excluded.sort_order,
+                json = excluded.json,
+                updated_at = excluded.updated_at;
+            """;
+        cmd.Parameters.Add("$id", SqliteType.Text);
+        cmd.Parameters.Add("$item_id", SqliteType.Text);
+        cmd.Parameters.Add("$sort_order", SqliteType.Integer);
+        cmd.Parameters.Add("$json", SqliteType.Text);
+        cmd.Parameters.Add("$updated_at", SqliteType.Text);
+        cmd.Prepare();
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            if (string.IsNullOrWhiteSpace(row.Id)) row.Id = Guid.NewGuid().ToString("N");
+            cmd.Parameters["$id"].Value = row.Id;
+            cmd.Parameters["$item_id"].Value = row.ItemId ?? "";
+            cmd.Parameters["$sort_order"].Value = i;
+            cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, JsonOptions);
+            cmd.Parameters["$updated_at"].Value = now;
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private static void InsertCubicacionZonaCantidades(SqliteConnection connection, SqliteTransaction transaction, List<CubicacionZonaCantidadRow> rows, string now)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = """
+            INSERT INTO cubicacion_zona_cantidades (id, recurso_id, item_id, sort_order, json, updated_at)
+            VALUES ($id, $recurso_id, $item_id, $sort_order, $json, $updated_at)
+            ON CONFLICT(id) DO UPDATE SET
+                recurso_id = excluded.recurso_id,
+                item_id = excluded.item_id,
+                sort_order = excluded.sort_order,
+                json = excluded.json,
+                updated_at = excluded.updated_at;
+            """;
+        cmd.Parameters.Add("$id", SqliteType.Text);
+        cmd.Parameters.Add("$recurso_id", SqliteType.Text);
+        cmd.Parameters.Add("$item_id", SqliteType.Text);
+        cmd.Parameters.Add("$sort_order", SqliteType.Integer);
+        cmd.Parameters.Add("$json", SqliteType.Text);
+        cmd.Parameters.Add("$updated_at", SqliteType.Text);
+        cmd.Prepare();
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            if (string.IsNullOrWhiteSpace(row.Id)) row.Id = Guid.NewGuid().ToString("N");
+            cmd.Parameters["$id"].Value = row.Id;
+            cmd.Parameters["$recurso_id"].Value = row.RecursoId ?? "";
+            cmd.Parameters["$item_id"].Value = row.ItemId ?? "";
+            cmd.Parameters["$sort_order"].Value = i;
+            cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, JsonOptions);
+            cmd.Parameters["$updated_at"].Value = now;
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private static void InsertCubicacionValorizaciones(SqliteConnection connection, SqliteTransaction transaction, List<CubicacionValorizacionRow> rows, string now)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = """
+            INSERT INTO cubicacion_valorizaciones (id, recurso_id, item_id, json, updated_at)
+            VALUES ($id, $recurso_id, $item_id, $json, $updated_at)
+            ON CONFLICT(id) DO UPDATE SET
+                recurso_id = excluded.recurso_id,
+                item_id = excluded.item_id,
+                json = excluded.json,
+                updated_at = excluded.updated_at;
+            """;
+        cmd.Parameters.Add("$id", SqliteType.Text);
+        cmd.Parameters.Add("$recurso_id", SqliteType.Text);
+        cmd.Parameters.Add("$item_id", SqliteType.Text);
+        cmd.Parameters.Add("$json", SqliteType.Text);
+        cmd.Parameters.Add("$updated_at", SqliteType.Text);
+        cmd.Prepare();
+
+        foreach (var row in rows)
+        {
+            if (string.IsNullOrWhiteSpace(row.Id)) row.Id = Guid.NewGuid().ToString("N");
+            cmd.Parameters["$id"].Value = row.Id;
+            cmd.Parameters["$recurso_id"].Value = row.RecursoId ?? "";
+            cmd.Parameters["$item_id"].Value = row.ItemId ?? "";
+            cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, JsonOptions);
+            cmd.Parameters["$updated_at"].Value = now;
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private static void InsertPartidaApuVinculos(SqliteConnection connection, SqliteTransaction transaction, List<PartidaApuVinculoRow> rows, string now)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = """
+            INSERT INTO partida_apu_vinculos (item_id, apu_id, json, updated_at)
+            VALUES ($item_id, $apu_id, $json, $updated_at)
+            ON CONFLICT(item_id) DO UPDATE SET
+                apu_id = excluded.apu_id,
+                json = excluded.json,
+                updated_at = excluded.updated_at;
+            """;
+        cmd.Parameters.Add("$item_id", SqliteType.Text);
+        cmd.Parameters.Add("$apu_id", SqliteType.Text);
+        cmd.Parameters.Add("$json", SqliteType.Text);
+        cmd.Parameters.Add("$updated_at", SqliteType.Text);
+        cmd.Prepare();
+
+        foreach (var row in rows)
+        {
+            if (string.IsNullOrWhiteSpace(row.ItemId)) continue;
+            cmd.Parameters["$item_id"].Value = row.ItemId;
+            cmd.Parameters["$apu_id"].Value = row.ApuId ?? "";
             cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, JsonOptions);
             cmd.Parameters["$updated_at"].Value = now;
             cmd.ExecuteNonQuery();

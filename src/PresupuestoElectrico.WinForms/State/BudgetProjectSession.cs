@@ -145,6 +145,10 @@ public sealed class BudgetProjectSession
     public List<PartidaChangeTimelineRow> PartidaTimeline => ProjectInfo.PartidaTimeline;
     public List<ProactiveAlertRuleRow> ProactiveAlertRules => ProjectInfo.ProactiveAlertRules;
     public List<ConjuntoElectricoRow> ConjuntosElectricos => Data.ConjuntosElectricos;
+    public List<CubicacionRecursoRow> CubicacionRecursos => Data.CubicacionRecursos;
+    public List<CubicacionZonaCantidadRow> CubicacionZonaCantidades => Data.CubicacionZonaCantidades;
+    public List<CubicacionValorizacionRow> CubicacionValorizaciones => Data.CubicacionValorizaciones;
+    public List<PartidaApuVinculoRow> PartidaApuVinculos => Data.PartidaApuVinculos;
     public List<AntecedenteTecnicoRow> AntecedentesTecnicos => ProjectInfo.AntecedentesTecnicos;
     public LaborDaySettingsRow LaborDaySettings => ProjectInfo.LaborDaySettings;
     public Dictionary<string, decimal> ProjectVariables => ProjectInfo.Variables;
@@ -205,6 +209,18 @@ public sealed class BudgetProjectSession
         var args = new ProjectSessionChangedEventArgs(ProjectSessionChangeKind.Saved, "saved", "Proyecto guardado", IsDirty);
         Saved?.Invoke(this, args);
         Changed?.Invoke(this, args);
+    }
+
+    internal void ClearCubicacionCompositionLayers()
+    {
+        data.CubicacionRecursos ??= new List<CubicacionRecursoRow>();
+        data.CubicacionZonaCantidades ??= new List<CubicacionZonaCantidadRow>();
+        data.CubicacionValorizaciones ??= new List<CubicacionValorizacionRow>();
+        data.PartidaApuVinculos ??= new List<PartidaApuVinculoRow>();
+        data.CubicacionRecursos.Clear();
+        data.CubicacionZonaCantidades.Clear();
+        data.CubicacionValorizaciones.Clear();
+        data.PartidaApuVinculos.Clear();
     }
 
     public void NewProject(string userName, string userRole = "Usuario")
@@ -361,6 +377,10 @@ public sealed class BudgetProjectSession
         value.Cubicacion ??= new List<CubicacionRow>();
         value.Plantillas ??= new List<TemplateRow>();
         value.ConjuntosElectricos ??= new List<ConjuntoElectricoRow>();
+        value.CubicacionRecursos ??= new List<CubicacionRecursoRow>();
+        value.CubicacionZonaCantidades ??= new List<CubicacionZonaCantidadRow>();
+        value.CubicacionValorizaciones ??= new List<CubicacionValorizacionRow>();
+        value.PartidaApuVinculos ??= new List<PartidaApuVinculoRow>();
         value.QtyHeadersByItem ??= new Dictionary<string, string[]>();
         value.Zonas ??= new List<ZonaProyecto>();
         value.Mediciones ??= new List<MeasurementLineRow>();
@@ -372,6 +392,7 @@ public sealed class BudgetProjectSession
         value.CubicacionSC ??= new List<CuadroCargaSCRow>();
         value.CubicacionScConfig ??= CubicacionScConfig.Default();
         EnsureProjectInfoIntegrity(value.Proyecto);
+        new CubicacionCompositionService().EnsureProject(value);
     }
 
     private static void EnsureProjectInfoIntegrity(ProjectInfoRow project)

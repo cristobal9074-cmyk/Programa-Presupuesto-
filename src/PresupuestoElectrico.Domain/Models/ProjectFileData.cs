@@ -8,6 +8,10 @@ public sealed class BudgetVersionData
     public List<CubicacionRow> Cubicacion { get; set; } = new();
     public List<TemplateRow> Plantillas { get; set; } = new();
     public List<ConjuntoElectricoRow> ConjuntosElectricos { get; set; } = new();
+    public List<CubicacionRecursoRow> CubicacionRecursos { get; set; } = new();
+    public List<CubicacionZonaCantidadRow> CubicacionZonaCantidades { get; set; } = new();
+    public List<CubicacionValorizacionRow> CubicacionValorizaciones { get; set; } = new();
+    public List<PartidaApuVinculoRow> PartidaApuVinculos { get; set; } = new();
     public Dictionary<string, string[]> QtyHeadersByItem { get; set; } = new();
     public List<ZonaProyecto> Zonas { get; set; } = new();
     public List<MeasurementLineRow> Mediciones { get; set; } = new();
@@ -45,6 +49,10 @@ public sealed class ProjectFileData
     public List<CubicacionRow> Cubicacion { get; set; } = new();
     public List<TemplateRow> Plantillas { get; set; } = new();
     public List<ConjuntoElectricoRow> ConjuntosElectricos { get; set; } = new();
+    public List<CubicacionRecursoRow> CubicacionRecursos { get; set; } = new();
+    public List<CubicacionZonaCantidadRow> CubicacionZonaCantidades { get; set; } = new();
+    public List<CubicacionValorizacionRow> CubicacionValorizaciones { get; set; } = new();
+    public List<PartidaApuVinculoRow> PartidaApuVinculos { get; set; } = new();
     public Dictionary<string, string[]> QtyHeadersByItem { get; set; } = new();
     public List<ZonaProyecto> Zonas { get; set; } = new();
     public List<MeasurementLineRow> Mediciones { get; set; } = new();

@@ -38,8 +38,11 @@ public sealed class MeasurementLineRow
     /// <summary>Etiqueta de zona/área para agrupar y filtrar mediciones.</summary>
     public string Area { get; set; } = "General";
 
-    /// <summary>Id de la CubicacionRow a la que pertenece este desglose.</summary>
+    /// <summary>Id de la CubicacionRow legacy (compatibilidad).</summary>
     public string CubicacionRowId { get; set; } = "";
+
+    /// <summary>Id del recurso normalizado al que pertenece este desglose.</summary>
+    public string RecursoId { get; set; } = "";
 
     /// <summary>
     /// Índice de zona (0-based) dentro de QtyExpressions de la CubicacionRow.

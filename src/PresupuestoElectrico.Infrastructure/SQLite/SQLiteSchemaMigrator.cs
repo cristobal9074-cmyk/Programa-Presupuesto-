@@ -33,6 +33,7 @@ public static class SQLiteSchemaMigrator
         new(17, "Cubicación de Servicios Comunes: cuadros de carga SC y configuración", Migration017_CubicacionSC),
         new(18, "Registro central de antecedentes técnicos del presupuesto", Migration018_AntecedentesTecnicos),
         new(19, "Conjuntos eléctricos reutilizables con APU integrado", Migration019_ConjuntosElectricos),
+        new(20, "Capas de cubicación: recurso, zona y valorización", Migration020_CubicacionComposicion),
     };
 
     public static void MigrateToLatest(SqliteConnection connection)
@@ -598,6 +599,48 @@ public static class SQLiteSchemaMigrator
             );
             CREATE INDEX IF NOT EXISTS idx_conjuntos_codigo ON conjuntos_electricos(codigo);
             CREATE INDEX IF NOT EXISTS idx_conjuntos_tipo ON conjuntos_electricos(tipo);
+            """);
+    }
+
+    private static void Migration020_CubicacionComposicion(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        Execute(connection, transaction, """
+            CREATE TABLE IF NOT EXISTS cubicacion_recursos (
+                id          TEXT NOT NULL PRIMARY KEY,
+                item_id     TEXT NOT NULL DEFAULT '',
+                sort_order  INTEGER NOT NULL DEFAULT 0,
+                json        TEXT NOT NULL,
+                updated_at  TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_cubicacion_recursos_item ON cubicacion_recursos(item_id);
+
+            CREATE TABLE IF NOT EXISTS cubicacion_zona_cantidades (
+                id          TEXT NOT NULL PRIMARY KEY,
+                recurso_id  TEXT NOT NULL DEFAULT '',
+                item_id     TEXT NOT NULL DEFAULT '',
+                sort_order  INTEGER NOT NULL DEFAULT 0,
+                json        TEXT NOT NULL,
+                updated_at  TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_cubicacion_zona_recurso ON cubicacion_zona_cantidades(recurso_id);
+            CREATE INDEX IF NOT EXISTS idx_cubicacion_zona_item ON cubicacion_zona_cantidades(item_id);
+
+            CREATE TABLE IF NOT EXISTS cubicacion_valorizaciones (
+                id          TEXT NOT NULL PRIMARY KEY,
+                recurso_id  TEXT NOT NULL DEFAULT '',
+                item_id     TEXT NOT NULL DEFAULT '',
+                json        TEXT NOT NULL,
+                updated_at  TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_cubicacion_valorizacion_recurso ON cubicacion_valorizaciones(recurso_id);
+
+            CREATE TABLE IF NOT EXISTS partida_apu_vinculos (
+                item_id     TEXT NOT NULL PRIMARY KEY,
+                apu_id      TEXT NOT NULL DEFAULT '',
+                json        TEXT NOT NULL,
+                updated_at  TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_partida_apu_apu ON partida_apu_vinculos(apu_id);
             """);
     }
 

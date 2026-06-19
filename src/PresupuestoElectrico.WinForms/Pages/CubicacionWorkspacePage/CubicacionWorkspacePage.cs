@@ -12,6 +12,7 @@ namespace PresupuestoElectrico;
 public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32Window
 {
     private readonly CubicacionPageDeps _deps;
+    private readonly CubicacionCompositionService _composition = new();
     private bool _isActive;
     private readonly ToolTip workspaceTip = new ToolTip { AutomaticDelay = 500, AutoPopDelay = 8000, InitialDelay = 500 };
     private const int QtyColumnCount = 50;

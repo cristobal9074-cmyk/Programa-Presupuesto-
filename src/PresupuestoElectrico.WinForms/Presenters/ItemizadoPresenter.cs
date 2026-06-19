@@ -84,6 +84,7 @@ public sealed class ItemizadoPresenter
             _session.Cubicacion,
             _session.QtyHeadersByItem,
             rows);
+        _session.ClearCubicacionCompositionLayers();
     }
 
     public string BuildReplaceConfirmationMessage(int currentRowCount, string actionLabel)
@@ -123,7 +124,10 @@ public sealed class ItemizadoPresenter
             selectedIndex);
 
     public void ClearAll()
-        => _services.Itemizado.Clear(_session.Itemizado, _session.Cubicacion, _session.QtyHeadersByItem);
+    {
+        _services.Itemizado.Clear(_session.Itemizado, _session.Cubicacion, _session.QtyHeadersByItem);
+        _session.ClearCubicacionCompositionLayers();
+    }
 
     public void ApplyAssistedPartida(int rowIndex, string code, string description, string unit)
         => _services.Itemizado.ApplyAssistedPartidaDetails(_session.Itemizado, rowIndex, code, description, unit);

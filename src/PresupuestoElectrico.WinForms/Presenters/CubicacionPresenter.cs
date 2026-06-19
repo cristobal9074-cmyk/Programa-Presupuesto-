@@ -20,6 +20,7 @@ public sealed class CubicacionPresenter
 {
     private readonly AppServices services;
     private readonly BudgetProjectSession? session;
+    private readonly CubicacionCompositionService _composition = new();
 
     public CubicacionPresenter(AppServices services) : this(services, null)
     {
@@ -72,6 +73,8 @@ public sealed class CubicacionPresenter
         };
 
         session.Cubicacion.Add(row);
+        _composition.SyncNormalizedFromLegacyRow(session.Data, row);
+        _composition.SyncLegacyFromNormalized(session.Data);
         session.MarkDirty("cubicacion");
         return row;
     }
@@ -81,13 +84,14 @@ public sealed class CubicacionPresenter
         if (row == null) throw new ArgumentNullException(nameof(row));
         if (material == null) throw new ArgumentNullException(nameof(material));
 
-        row.Codigo = material.Codigo;
-        row.Descripcion = material.Descripcion;
-        row.Unidad = material.Unidad;
-        row.MatUf = material.MatUf;
-        row.MoUf = material.MoUf;
-        row.Area = string.IsNullOrWhiteSpace(material.Categoria) ? row.Area : material.Categoria;
-        session?.MarkDirty("cubicacion");
+        if (session != null)
+        {
+            _composition.ApplyMaterial(session.Data, row, material);
+            session.MarkDirty("cubicacion");
+            return;
+        }
+
+        services.Cubicacion.ApplyMaterial(row, material);
     }
 
     public void UpdateQuantityExpression(CubicacionRow row, int columnIndex, string expression, decimal calculatedValue)
@@ -102,6 +106,13 @@ public sealed class CubicacionPresenter
         expressions[columnIndex] = expression ?? string.Empty;
         row.QtyExpressions = expressions;
         row.Cantidad = calculatedValue;
-        session?.MarkDirty("cubicacion", "qty_headers");
+
+        if (session != null)
+        {
+            _composition.SyncNormalizedFromLegacyRow(session.Data, row);
+            _composition.SyncLegacyFromNormalized(session.Data);
+            session.MarkDirty("cubicacion", "qty_headers");
+            return;
+        }
     }
 }

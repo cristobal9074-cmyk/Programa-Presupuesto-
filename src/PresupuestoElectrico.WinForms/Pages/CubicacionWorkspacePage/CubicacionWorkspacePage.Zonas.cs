@@ -202,9 +202,9 @@ partial class CubicacionWorkspacePage
         {
             string nombre = txtNombre.Text.Trim();
             if (string.IsNullOrWhiteSpace(nombre)) return;
-            if (ZonasProyecto.Count(z => z.Activa) >= QtyColumnCount)
+            if (ZonasProyecto.Count(z => z.Activa) >= CubicacionZoneLimits.RecommendedMaxZones)
             {
-                ShowToast("Límite alcanzado", $"El máximo es {QtyColumnCount} zonas activas.", ToastKind.Warning);
+                ShowToast("Límite alcanzado", $"El máximo recomendado es {CubicacionZoneLimits.RecommendedMaxZones} zonas activas.", ToastKind.Warning);
                 return;
             }
             PushUndoPoint("Agregar zona al proyecto", captureUiState: false);
@@ -379,9 +379,9 @@ partial class CubicacionWorkspacePage
                 }
             }
 
-            if (nuevasZonas.Count > QtyColumnCount)
+            if (nuevasZonas.Count > CubicacionZoneLimits.RecommendedMaxZones)
             {
-                ShowToast("Demasiadas zonas", $"La combinación genera {nuevasZonas.Count} zonas. El máximo es {QtyColumnCount}.", ToastKind.Warning);
+                ShowToast("Demasiadas zonas", $"La combinación genera {nuevasZonas.Count} zonas. El máximo recomendado es {CubicacionZoneLimits.RecommendedMaxZones}.", ToastKind.Warning);
                 return;
             }
 
