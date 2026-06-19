@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using PresupuestoElectrico;
+using PresupuestoElectrico.Tests.Fixtures;
 using Xunit;
 
 namespace PresupuestoElectrico.Tests.Application;
@@ -128,7 +129,7 @@ public sealed class BudgetProjectSessionTests
         var session = new BudgetProjectSession();
         session.NewProject("test", "Tester");
 
-        var data = BuildFullProject();
+        var data = ProjectFileDataFixtures.BuildFullProject();
         session.ApplySnapshot(data, markDirty: false);
 
         Assert.Equal(2, session.Itemizado.Count);
@@ -224,69 +225,12 @@ public sealed class BudgetProjectSessionTests
         var session = new BudgetProjectSession();
         session.NewProject("test", "Tester");
 
-        var original = BuildFullProject();
+        var original = ProjectFileDataFixtures.BuildFullProject();
         session.ApplySnapshot(original, markDirty: false);
 
         var snapshot = session.CreateSnapshot();
 
-        Assert.Equal(original.Proyecto.Nombre, snapshot.Proyecto.Nombre);
-        Assert.Equal(original.Proyecto.Cliente, snapshot.Proyecto.Cliente);
-        Assert.Equal(original.Proyecto.Ubicacion, snapshot.Proyecto.Ubicacion);
-        Assert.Equal(original.Proyecto.UsuarioNombre, snapshot.Proyecto.UsuarioNombre);
-        Assert.Equal(original.Proyecto.UsuarioRol, snapshot.Proyecto.UsuarioRol);
-        Assert.Equal(original.Proyecto.TipoProyecto, snapshot.Proyecto.TipoProyecto);
-        Assert.Equal(original.Proyecto.MonedaPresupuesto, snapshot.Proyecto.MonedaPresupuesto);
-        Assert.Equal(original.Proyecto.EstadoPresupuesto, snapshot.Proyecto.EstadoPresupuesto);
-        Assert.Equal(original.Proyecto.GastosGeneralesPct, snapshot.Proyecto.GastosGeneralesPct);
-        Assert.Equal(original.Proyecto.UtilidadPct, snapshot.Proyecto.UtilidadPct);
-        Assert.Equal(original.Proyecto.IvaPct, snapshot.Proyecto.IvaPct);
-        Assert.Equal(original.Proyecto.HerramientasPct, snapshot.Proyecto.HerramientasPct);
-        Assert.Equal(original.Proyecto.MermasPct, snapshot.Proyecto.MermasPct);
-        Assert.Equal(original.Proyecto.RiesgoPct, snapshot.Proyecto.RiesgoPct);
-        Assert.Equal(original.Proyecto.DescuentoPct, snapshot.Proyecto.DescuentoPct);
-        Assert.Equal(original.Proyecto.IncluirIvaEnTotal, snapshot.Proyecto.IncluirIvaEnTotal);
-        Assert.Equal(original.Proyecto.MetrosCuadrados, snapshot.Proyecto.MetrosCuadrados);
-        Assert.Equal(original.Proyecto.ValorUfClp, snapshot.Proyecto.ValorUfClp);
-        Assert.Equal(original.Proyecto.TipoCambioUsdClp, snapshot.Proyecto.TipoCambioUsdClp);
-        Assert.Equal(original.Proyecto.AutoActualizarIndicadores, snapshot.Proyecto.AutoActualizarIndicadores);
-        Assert.Equal(original.Proyecto.ApuCostingMode, snapshot.Proyecto.ApuCostingMode);
-        Assert.Equal(original.Proyecto.RetencionPctDefault, snapshot.Proyecto.RetencionPctDefault);
-        Assert.Equal(original.Proyecto.PriceExpiryWarningDays, snapshot.Proyecto.PriceExpiryWarningDays);
-        Assert.Equal(original.Proyecto.PriceExpiryCriticalDays, snapshot.Proyecto.PriceExpiryCriticalDays);
-
-        Assert.Equal(original.Itemizado.Count, snapshot.Itemizado.Count);
-        Assert.Equal(original.Materiales.Count, snapshot.Materiales.Count);
-        Assert.Equal(original.Cubicacion.Count, snapshot.Cubicacion.Count);
-        Assert.Equal(original.Plantillas.Count, snapshot.Plantillas.Count);
-        Assert.Equal(original.ConjuntosElectricos.Count, snapshot.ConjuntosElectricos.Count);
-        Assert.Equal(original.Versiones.Count, snapshot.Versiones.Count);
-        Assert.Equal(original.Apus.Count, snapshot.Apus.Count);
-        Assert.Equal(original.OrdenesCambio.Count, snapshot.OrdenesCambio.Count);
-        Assert.Equal(original.Zonas.Count, snapshot.Zonas.Count);
-        Assert.Equal(original.Mediciones.Count, snapshot.Mediciones.Count);
-        Assert.Equal(original.ActiveVersionId, snapshot.ActiveVersionId);
-        Assert.Equal(original.CubicacionSC.Count, snapshot.CubicacionSC.Count);
-
-        Assert.Equal(original.Proyecto.EstadosPago.Count, snapshot.Proyecto.EstadosPago.Count);
-        Assert.Equal(original.Proyecto.HistorialEstados.Count, snapshot.Proyecto.HistorialEstados.Count);
-        Assert.Equal(original.Proyecto.Variables.Count, snapshot.Proyecto.Variables.Count);
-        Assert.Equal(original.Proyecto.CubicacionCellComments.Count, snapshot.Proyecto.CubicacionCellComments.Count);
-        Assert.Equal(original.Proyecto.TechnicalValidationRules.Count, snapshot.Proyecto.TechnicalValidationRules.Count);
-        Assert.Equal(original.Proyecto.RealCosts.Count, snapshot.Proyecto.RealCosts.Count);
-        Assert.Equal(original.Proyecto.PartidaWorkflow.Count, snapshot.Proyecto.PartidaWorkflow.Count);
-        Assert.Equal(original.Proyecto.PartidaTimeline.Count, snapshot.Proyecto.PartidaTimeline.Count);
-        Assert.Equal(original.Proyecto.ProactiveAlertRules.Count, snapshot.Proyecto.ProactiveAlertRules.Count);
-        Assert.Equal(original.Proyecto.AntecedentesTecnicos.Count, snapshot.Proyecto.AntecedentesTecnicos.Count);
-        Assert.Equal(original.Proyecto.AntecedentesTecnicos[0].Codigo, snapshot.Proyecto.AntecedentesTecnicos[0].Codigo);
-        Assert.Equal(original.Proyecto.LaborDaySettings.HorasPorJornada, snapshot.Proyecto.LaborDaySettings.HorasPorJornada);
-        Assert.Equal(original.Apus[0].CondicionesLaborales.FactorAlturaPct, snapshot.Apus[0].CondicionesLaborales.FactorAlturaPct);
-        Assert.Equal(original.Apus[0].CondicionesLaborales.EdificioEnOperacion, snapshot.Apus[0].CondicionesLaborales.EdificioEnOperacion);
-        Assert.Equal(original.ConjuntosElectricos[0].Codigo, snapshot.ConjuntosElectricos[0].Codigo);
-        Assert.Single(snapshot.ConjuntosElectricos[0].Recursos);
-
-        Assert.Equal(original.QtyHeadersByItem.Count, snapshot.QtyHeadersByItem.Count);
-        foreach (var kv in original.QtyHeadersByItem)
-            Assert.Equal(kv.Value, snapshot.QtyHeadersByItem[kv.Key]);
+        ProjectFileDataAssertions.AssertEquivalent(original, snapshot);
     }
 
     [Fact]
@@ -401,177 +345,4 @@ public sealed class BudgetProjectSessionTests
         Assert.Empty(session.GetDirtyScopes());
     }
 
-    private static ProjectFileData BuildFullProject()
-    {
-        return new ProjectFileData
-        {
-            Proyecto = new ProjectInfoRow
-            {
-                Nombre = "Proyecto completo test",
-                Cliente = "Cliente test",
-                Ubicacion = "Santiago",
-                UsuarioNombre = "Test User",
-                UsuarioRol = "Ingeniero",
-                TipoProyecto = "Edificio comercial",
-                MonedaPresupuesto = "UF",
-                EstadoPresupuesto = "Revisado",
-                FechaCreacion = new DateTime(2026, 1, 15),
-                FechaModificacion = new DateTime(2026, 6, 18),
-                ValorUfClp = 38000m,
-                TipoCambioUsdClp = 950m,
-                FechaTipoCambio = new DateTime(2026, 6, 18),
-                AutoActualizarIndicadores = true,
-                GastosGeneralesPct = 12.5m,
-                UtilidadPct = 15.0m,
-                HerramientasPct = 1.5m,
-                MermasPct = 2.0m,
-                ApuCostingMode = "CubicacionManda",
-                RiesgoPct = 3.0m,
-                DescuentoPct = 0m,
-                IvaPct = 19m,
-                IncluirIvaEnTotal = true,
-                MetrosCuadrados = 2500m,
-                RetencionPctDefault = 5m,
-                PriceExpiryWarningDays = 90,
-                PriceExpiryCriticalDays = 120,
-                Variables = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ["factor_altura"] = 1.15m,
-                    ["factor_dificultad"] = 1.05m
-                },
-                EstadosPago = new List<EstadoPagoRow>
-                {
-                    new() { Id = "EP1", Glosa = "Avance 30%" }
-                },
-                HistorialEstados = new List<BudgetStatusHistoryRow>
-                {
-                    new() { Id = "H1", EstadoAnterior = "Borrador", EstadoNuevo = "Revisado" }
-                },
-                CubicacionCellComments = new List<CubicacionCellCommentRow>
-                {
-                    new() { Id = "CC1", ItemId = "P1", Comment = "Verificar precio" }
-                },
-                TechnicalValidationRules = new List<TechnicalValidationRuleRow>
-                {
-                    new() { Id = "TV1", Nombre = "Cantidad > 0" }
-                },
-                RealCosts = new List<RealCostRow>
-                {
-                    new() { Id = "RC1", ItemId = "P1", CostoRealUf = 100m }
-                },
-                PartidaWorkflow = new List<PartidaWorkflowRow>
-                {
-                    new() { ItemId = "P1", Estado = "Completo" }
-                },
-                PartidaTimeline = new List<PartidaChangeTimelineRow>
-                {
-                    new() { Id = "PT1", ItemId = "P1", Campo = "Cantidad", ValorAnterior = "10", ValorNuevo = "20" }
-                },
-                ProactiveAlertRules = new List<ProactiveAlertRuleRow>
-                {
-                    new() { Id = "AR1", Nombre = "Alerta costo", Tipo = "CostoTotalUf", Umbral = 10m }
-                },
-                AntecedentesTecnicos = new List<AntecedenteTecnicoRow>
-                {
-                    new()
-                    {
-                        Id = "AT1",
-                        Tipo = AntecedenteTecnicoTipo.Plano,
-                        Codigo = "EL-001",
-                        Revision = "A",
-                        Descripcion = "Plano eléctrico general",
-                        EsVigente = true,
-                        IncluidoEnAlcance = true
-                    }
-                },
-                LaborDaySettings = new LaborDaySettingsRow
-                {
-                    HorasPorJornada = 8m,
-                    DiasPorSemana = 5m,
-                    FactorProductividad = 1m,
-                    ValorJornadaUf = 0.5m,
-                    CuadrillaDefault = "1 maestro + 1 ayudante"
-                },
-                OfertaPdf = new OfferPdfSettings()
-            },
-            Itemizado = new List<ItemizadoRow>
-            {
-                new() { Id = "P1", Item = "1.1", Descripcion = "Canalización", Unidad = "ML", Cantidad = 100m },
-                new() { Id = "P2", Item = "1.2", Descripcion = "Tablero", Unidad = "UN", Cantidad = 3m }
-            },
-            Materiales = new List<MaterialRow>
-            {
-                new() { Codigo = "MAT001", Descripcion = "Cable 2.5mm²", Unidad = "ML", Categoria = "Cables", MatUf = 0.35m }
-            },
-            Cubicacion = new List<CubicacionRow>
-            {
-                new() { Id = "C1", ItemId = "P1", Tipo = "MAT", Codigo = "MAT001", Descripcion = "Cable 2.5mm²", Unidad = "ML", Cantidad = 100m, MatUf = 0.35m }
-            },
-            Plantillas = new List<TemplateRow>
-            {
-                new() { Nombre = "Plantilla base" }
-            },
-            ConjuntosElectricos = new List<ConjuntoElectricoRow>
-            {
-                new()
-                {
-                    Id = "CE1",
-                    Codigo = "PE-01",
-                    Nombre = "Punto enchufe estándar",
-                    TipoConjunto = ConjuntoTipo.PuntoEnchufe,
-                    Recursos = new List<ConjuntoRecursoRow>
-                    {
-                        new() { Id = "CR1", Codigo = "MAT001", Descripcion = "Cable 2.5mm²", Unidad = "ML", Rendimiento = 3m }
-                    }
-                }
-            },
-            Versiones = new List<BudgetVersionRow>
-            {
-                new() { Id = "V1", Codigo = "V1", Nombre = "Preliminar" }
-            },
-            Apus = new List<ApuRow>
-            {
-                new()
-                {
-                    Id = "A1",
-                    ItemId = "P1",
-                    Descripcion = "APU Canalización",
-                    CondicionesLaborales = new ApuCondicionesLaboralesRow
-                    {
-                        FactorAlturaPct = 15m,
-                        EdificioEnOperacion = true,
-                        RecargoOperacionPct = 20m,
-                        NivelDificultad = ApuNivelDificultad.Alta,
-                        Ubicacion = ApuUbicacionLabor.Altura
-                    }
-                }
-            },
-            OrdenesCambio = new List<ChangeOrderRow>
-            {
-                new() { Id = "OC1", Titulo = "Cambio tablero", DeltaVentaUf = 15m }
-            },
-            Zonas = new List<ZonaProyecto>
-            {
-                new() { Id = "Z1", Nombre = "Piso 1", Orden = 1, Activa = true }
-            },
-            Mediciones = new List<MeasurementLineRow>
-            {
-                new() { Id = "M1", ItemId = "P1", Comentario = "Medición piso 1", Unidades = 100m }
-            },
-            Calculadora = new List<CalcCellRow>
-            {
-                new() { Row = 1, Col = 1, Value = "200" }
-            },
-            CubicacionSC = new List<CuadroCargaSCRow>
-            {
-                new() { Id = "SC1", Nombre = "TDA SC", CircuitosProyectados = 40 }
-            },
-            CubicacionScConfig = CubicacionScConfig.Default(),
-            QtyHeadersByItem = new Dictionary<string, string[]>
-            {
-                ["P1"] = new[] { "Piso 1", "Piso 2" }
-            },
-            ActiveVersionId = "V1"
-        };
-    }
 }
