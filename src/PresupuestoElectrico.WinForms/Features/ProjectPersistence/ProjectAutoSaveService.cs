@@ -92,6 +92,7 @@ internal sealed class ProjectAutoSaveService
         catch (Exception ex)
         {
             _shell.ShellPresentation.ReportHandledException(ex, "Autoguardado temporal", showUser: false);
+            _shell.ShellPresentation.UpdateModernStatusBar("Autoguardado fallido", OperationFailureMessages.ToUserMessage(ex), AppTheme.Red);
         }
         finally
         {
@@ -174,7 +175,7 @@ internal sealed class ProjectAutoSaveService
         }
         catch (Exception ex)
         {
-            _shell.ShellPresentation.ReportHandledException(ex, "Recuperar autoguardado del proyecto", showUser: false);
+            _shell.ShellPresentation.ReportHandledException(ex, "Recuperar autoguardado del proyecto", showUser: true);
             return false;
         }
     }

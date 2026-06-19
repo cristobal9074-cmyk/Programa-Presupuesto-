@@ -43,29 +43,51 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
     {
         ctx = context ?? throw new ArgumentNullException(nameof(context));
         if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Ruta de exportación vacía.", nameof(path));
-        Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
-        if (File.Exists(path)) File.Delete(path);
 
-        using var wb = new XLWorkbook();
-        wb.Style.Font.FontName = "Segoe UI";
-        wb.Style.Font.FontSize = 9;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
+            if (File.Exists(path)) File.Delete(path);
 
-        ExportControl(wb);
-        ExportDatosProyecto(wb);
-        ExportItemizadoCliente(wb);
-        ExportCubicacion(wb);
-        ExportApu(wb);
-        ExportMateriales(wb);
-        ExportHojaCosto(wb);
-        ExportRevisionFinal(wb);
-        ExportOfertaCliente(wb);
-        ExportAuditoriaPrecios(wb);
-        ExportFormatoCompra(wb);
+            using var wb = new XLWorkbook();
+            wb.Style.Font.FontName = "Segoe UI";
+            wb.Style.Font.FontSize = 9;
 
-        foreach (var ws in wb.Worksheets)
-            ClosedXmlExportStyler.FinalizeClosedXmlWorksheet(ws);
+            ExportControl(wb);
+            ExportDatosProyecto(wb);
+            ExportItemizadoCliente(wb);
+            ExportCubicacion(wb);
+            ExportApu(wb);
+            ExportMateriales(wb);
+            ExportHojaCosto(wb);
+            ExportRevisionFinal(wb);
+            ExportOfertaCliente(wb);
+            ExportAuditoriaPrecios(wb);
+            ExportFormatoCompra(wb);
 
-        wb.SaveAs(path);
+            foreach (var ws in wb.Worksheets)
+                ClosedXmlExportStyler.FinalizeClosedXmlWorksheet(ws);
+
+            wb.SaveAs(path);
+        }
+        catch (ProjectOperationException)
+        {
+            throw;
+        }
+        catch (IOException ex)
+        {
+            throw new ProjectOperationException(
+                ProjectOperationKind.ExcelExport,
+                OperationFailureMessages.ToUserMessage(ex),
+                ex);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            throw new ProjectOperationException(
+                ProjectOperationKind.ExcelExport,
+                OperationFailureMessages.ToUserMessage(ex),
+                ex);
+        }
     }
 
     private BudgetSettings Settings => ctx.BudgetSettings;

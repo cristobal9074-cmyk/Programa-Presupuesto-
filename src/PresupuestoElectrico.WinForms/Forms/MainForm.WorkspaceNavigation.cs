@@ -110,7 +110,7 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void IItemizadoPageHost.SetStatus(string text) => status.Text = text;
     void IItemizadoPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
         => ShowToast(title, message, kind, durationMs);
-    void IItemizadoPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
+    void IItemizadoPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
     void IItemizadoPageHost.Navigate(NavigationPage page) => Navigate(page);
     bool IItemizadoPageHost.Confirm(string title, string message, bool warning)
         => MessageBox.Show(
@@ -136,7 +136,7 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void IPreciosPageHost.SetStatus(string text) => status.Text = text;
     void IPreciosPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
         => ShowToast(title, message, kind, durationMs);
-    void IPreciosPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
+    void IPreciosPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
     void IPreciosPageHost.Navigate(NavigationPage page) => Navigate(page);
 
     Form IPlantillasPageHost.OwnerForm => this;
@@ -144,7 +144,7 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void IPlantillasPageHost.SetStatus(string text) => status.Text = text;
     void IPlantillasPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
         => ShowToast(title, message, kind, durationMs);
-    void IPlantillasPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
+    void IPlantillasPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
     void IPlantillasPageHost.RefreshChrome() => RefreshChrome();
 
     Form IConjuntosPageHost.OwnerForm => this;
@@ -152,7 +152,7 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void IConjuntosPageHost.SetStatus(string text) => status.Text = text;
     void IConjuntosPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
         => ShowToast(title, message, kind, durationMs);
-    void IConjuntosPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
+    void IConjuntosPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
     void IConjuntosPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
     void IConjuntosPageHost.Navigate(NavigationPage page) => Navigate(page);
 
@@ -160,16 +160,16 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void IRevisionPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
     void IRevisionPageHost.SetStatus(string text) => status.Text = text;
     void IRevisionPageHost.Navigate(NavigationPage page) => Navigate(page);
-    void IRevisionPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
+    void IRevisionPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
 
     void IApuPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
     void IApuPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
         => ShowToast(title, message, kind, durationMs);
     void IApuPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
     void IApuPageHost.SetStatus(string text) => status.Text = text;
-    void IApuPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
+    void IApuPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
 
-    void IDashboardPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
+    void IDashboardPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
 
     void IProyectoPageHost.Navigate(NavigationPage page) => Navigate(page);
     Form IProyectoPageHost.OwnerForm => this;

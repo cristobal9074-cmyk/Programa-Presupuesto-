@@ -133,7 +133,7 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         }
         catch (Exception ex)
         {
-            _deps.Host.ReportError(ex, "Carga diferida del Dashboard");
+            _deps.Host.ReportError(ex, "Carga diferida del Dashboard", showUser: false);
         }
     }
 
@@ -187,7 +187,7 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         }
         catch (Exception ex)
         {
-            _deps.Host.ReportError(ex, "Pintado del Dashboard");
+            _deps.Host.ReportError(ex, "Pintado del Dashboard", showUser: false);
         }
         finally
         {

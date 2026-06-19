@@ -177,8 +177,46 @@ public static class Fiebdc3ProjectExchange
 
     public static Bc3ImportResult Import(string path)
     {
-        if (!File.Exists(path)) throw new FileNotFoundException("No existe el archivo BC3.", path);
+        if (!File.Exists(path))
+        {
+            throw new ProjectOperationException(
+                ProjectOperationKind.Bc3Import,
+                "No existe el archivo BC3 seleccionado.");
+        }
 
+        try
+        {
+            return ImportCore(path);
+        }
+        catch (ProjectOperationException)
+        {
+            throw;
+        }
+        catch (DecoderFallbackException ex)
+        {
+            throw new ProjectOperationException(
+                ProjectOperationKind.Bc3Import,
+                "El archivo BC3 usa una codificación no compatible. Exporta de nuevo desde Presto o Arquímedes en formato FIEBDC-3 estándar.",
+                ex);
+        }
+        catch (IOException ex)
+        {
+            throw new ProjectOperationException(
+                ProjectOperationKind.Bc3Import,
+                "No se pudo leer el archivo BC3. Verifica que no esté abierto en otra aplicación y que tengas permiso de lectura.",
+                ex);
+        }
+        catch (Exception ex)
+        {
+            throw new ProjectOperationException(
+                ProjectOperationKind.Bc3Import,
+                "El archivo BC3 no se pudo interpretar. Verifica que sea un FIEBDC-3 válido y no esté corrupto.",
+                ex);
+        }
+    }
+
+    private static Bc3ImportResult ImportCore(string path)
+    {
         var result = new Bc3ImportResult();
         var concepts = new Dictionary<string, Bc3Concept>(StringComparer.OrdinalIgnoreCase);
         var decomposition = new Dictionary<string, List<(string Child, decimal Yield)>>(StringComparer.OrdinalIgnoreCase);

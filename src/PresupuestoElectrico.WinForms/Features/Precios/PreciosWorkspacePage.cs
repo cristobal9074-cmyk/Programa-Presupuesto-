@@ -107,7 +107,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
 
     private void ReportHandledException(Exception ex, string context, bool showUser = true)
     {
-        _deps.Host.ReportError(ex, context);
+        _deps.Host.ReportError(ex, context, showUser);
     }
 
     private void Navigate(NavigationPage page) => _deps.Host.Navigate(page);

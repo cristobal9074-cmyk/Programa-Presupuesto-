@@ -371,26 +371,7 @@ public sealed class BudgetProjectSession
 
     private static void EnsureIntegrity(ProjectFileData value)
     {
-        value.Proyecto ??= new ProjectInfoRow();
-        value.Itemizado ??= new List<ItemizadoRow>();
-        value.Materiales ??= new List<MaterialRow>();
-        value.Cubicacion ??= new List<CubicacionRow>();
-        value.Plantillas ??= new List<TemplateRow>();
-        value.ConjuntosElectricos ??= new List<ConjuntoElectricoRow>();
-        value.CubicacionRecursos ??= new List<CubicacionRecursoRow>();
-        value.CubicacionZonaCantidades ??= new List<CubicacionZonaCantidadRow>();
-        value.CubicacionValorizaciones ??= new List<CubicacionValorizacionRow>();
-        value.PartidaApuVinculos ??= new List<PartidaApuVinculoRow>();
-        value.QtyHeadersByItem ??= new Dictionary<string, string[]>();
-        value.Zonas ??= new List<ZonaProyecto>();
-        value.Mediciones ??= new List<MeasurementLineRow>();
-        value.Calculadora ??= new List<CalcCellRow>();
-        value.Versiones ??= new List<BudgetVersionRow>();
-        value.Apus ??= new List<ApuRow>();
-        value.OrdenesCambio ??= new List<ChangeOrderRow>();
-        value.ActiveVersionId ??= "";
-        value.CubicacionSC ??= new List<CuadroCargaSCRow>();
-        value.CubicacionScConfig ??= CubicacionScConfig.Default();
+        ProjectSnapshotIntegrity.Ensure(value);
         EnsureProjectInfoIntegrity(value.Proyecto);
         new CubicacionCompositionService().EnsureProject(value);
     }
@@ -424,6 +405,5 @@ public sealed class BudgetProjectSession
         project.RetencionPctDefault = project.RetencionPctDefault < 0 ? 0m : project.RetencionPctDefault;
         project.PriceExpiryWarningDays = project.PriceExpiryWarningDays < 0 ? 150 : project.PriceExpiryWarningDays;
         project.PriceExpiryCriticalDays = project.PriceExpiryCriticalDays < 0 ? 180 : project.PriceExpiryCriticalDays;
-        project.AntecedentesTecnicos ??= new List<AntecedenteTecnicoRow>();
     }
 }

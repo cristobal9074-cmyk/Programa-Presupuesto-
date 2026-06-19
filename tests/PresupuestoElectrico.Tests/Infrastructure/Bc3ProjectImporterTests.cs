@@ -163,7 +163,7 @@ public sealed class Bc3ProjectImporterTests
     [Fact]
     public void Import_MissingFile_Throws()
     {
-        Assert.Throws<FileNotFoundException>(() => Fiebdc3ProjectExchange.Import("no_existe.bc3"));
+        Assert.Throws<ProjectOperationException>(() => Fiebdc3ProjectExchange.Import("no_existe.bc3"));
     }
 
     [Fact]

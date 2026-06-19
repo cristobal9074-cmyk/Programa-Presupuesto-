@@ -24,6 +24,31 @@ internal sealed class ProjectBackupService
         }
         catch (Exception ex)
         {
+            if (SqliteStorageMessages.IsSchemaNewerThanApp(ex))
+            {
+                MessageBox.Show(
+                    SqliteStorageMessages.ToUserMessage(ex),
+                    "Base de datos más nueva que esta versión",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                throw;
+            }
+
+            if (SqliteStorageMessages.IsMigrationFailure(ex))
+            {
+                string schemaBackupHint = TryGetSchemaBackupDirectory(databasePath);
+                string hint = string.IsNullOrWhiteSpace(schemaBackupHint)
+                    ? ""
+                    : $"\n\nRevisa respaldos previos a la migración en:\n{schemaBackupHint}";
+
+                MessageBox.Show(
+                    SqliteStorageMessages.ToUserMessage(ex) + hint,
+                    "Error al actualizar base de datos",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                throw;
+            }
+
             string backupPath = _shell.ShellState.Shell.Project.Repository.GetLatestUsableSQLiteBackup(databasePath);
             if (string.IsNullOrWhiteSpace(backupPath))
                 throw;
@@ -105,5 +130,17 @@ internal sealed class ProjectBackupService
             _shell.ShellPresentation.ReportHandledException(ex, "Rotación de backups SQLite", showUser: false);
             return " · backup pendiente";
         }
+    }
+
+    private static string TryGetSchemaBackupDirectory(string databasePath)
+    {
+        if (string.IsNullOrWhiteSpace(databasePath))
+            return "";
+
+        string directory = Path.Combine(
+            Path.GetDirectoryName(databasePath) ?? AppContext.BaseDirectory,
+            Path.GetFileName(databasePath) + ".schema_backups");
+
+        return Directory.Exists(directory) ? directory : "";
     }
 }

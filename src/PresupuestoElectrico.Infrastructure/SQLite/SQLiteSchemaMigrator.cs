@@ -79,7 +79,11 @@ public static class SQLiteSchemaMigrator
             {
                 AppLog.Critical("SQLiteMigración", $"Falló la migración a v{step.Version} ('{step.Name}'); se revierte la transacción", ex);
                 transaction.Rollback();
-                throw;
+                throw new InvalidOperationException(
+                    $"No se pudo actualizar la base de datos del proyecto a la versión {step.Version} ({step.Name}). "
+                    + "Se intentó crear un respaldo previo en la carpeta .schema_backups junto al archivo .db. "
+                    + "Si el problema persiste, restaura ese respaldo o contacta soporte con el log de la aplicación.",
+                    ex);
             }
         }
     }

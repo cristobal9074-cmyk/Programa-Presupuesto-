@@ -42,7 +42,7 @@ internal sealed class ProjectHistoryService
         }
         catch (Exception ex)
         {
-            _shell.ShellPresentation.ReportHandledException(ex, $"Crear punto de deshacer: {reason}", showUser: false);
+            _shell.ShellPresentation.ReportHandledException(ex, $"Crear punto de deshacer: {reason}", showUser: true);
         }
         finally
         {

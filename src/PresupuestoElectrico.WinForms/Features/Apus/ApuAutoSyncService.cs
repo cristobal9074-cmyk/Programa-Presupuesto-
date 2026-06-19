@@ -214,7 +214,7 @@ internal sealed class ApuAutoSyncService
         }
         catch (Exception ex)
         {
-            _shell.ShellPresentation.ReportHandledException(ex, "Sincronización automática de APU", showUser: false);
+            _shell.ShellPresentation.ReportHandledException(ex, "Sincronización automática de APU", showUser: true);
         }
         finally
         {

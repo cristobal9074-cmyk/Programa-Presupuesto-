@@ -9,5 +9,5 @@ public interface IRevisionPageHost
     void PushUndoPoint(string description);
     void SetStatus(string text);
     void Navigate(NavigationPage page);
-    void ReportError(Exception ex, string context);
+    void ReportError(Exception ex, string context, bool showUser = true);
 }

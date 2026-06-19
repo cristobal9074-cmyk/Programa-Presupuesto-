@@ -19,6 +19,13 @@ public sealed class MaterialSpreadsheetImporter : IMaterialSpreadsheetImporter
 
     public IReadOnlyList<MaterialSpreadsheetRow> ReadRows(string filePath)
     {
+        return SpreadsheetOperationGuards.Execute(
+            ProjectOperationKind.ExcelImport,
+            () => ReadRowsCore(filePath));
+    }
+
+    private IReadOnlyList<MaterialSpreadsheetRow> ReadRowsCore(string filePath)
+    {
         var sheet = _reader.ReadFirstWorksheet(filePath);
         if (sheet.Count == 0)
             return Array.Empty<MaterialSpreadsheetRow>();
@@ -31,7 +38,9 @@ public sealed class MaterialSpreadsheetImporter : IMaterialSpreadsheetImporter
         int colMo = ItemizadoImportParser.FindColumn(headers, "M/O", "MO", "MANO", "MONTO");
 
         if (colCodigo < 0 || colDesc < 0)
-            throw new InvalidOperationException("Formato no reconocido: no se encontraron columnas CÓDIGO y DESCRIPCIÓN.");
+            throw new ProjectOperationException(
+                ProjectOperationKind.ExcelImport,
+                "Formato no reconocido: el Excel debe tener columnas CÓDIGO y DESCRIPCIÓN.");
 
         var rows = new List<MaterialSpreadsheetRow>();
         for (int i = 1; i < sheet.Count; i++)

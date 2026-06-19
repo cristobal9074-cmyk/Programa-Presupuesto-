@@ -11,6 +11,7 @@ internal static class Program
         ApplicationConfiguration.Initialize();
 
         ErrorReporter.Initialize();
+        QuestPdfBootstrap.EnsureCommunityLicense();
         ErrorReporter.Info("Aplicación", "Inicio de aplicación");
 
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);

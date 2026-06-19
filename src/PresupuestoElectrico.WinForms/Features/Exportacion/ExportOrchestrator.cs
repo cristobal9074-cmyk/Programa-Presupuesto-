@@ -50,8 +50,7 @@ internal sealed class ExportOrchestrator
         }
         catch (Exception ex)
         {
-            _deps.ReportError(ex, "Exportar Excel");
-            AppToast.ShowError($"Error al exportar Excel: {ex.Message}");
+            ReportExportFailure(ex, "Exportar Excel", "No se pudo exportar Excel");
         }
     }
 
@@ -87,8 +86,7 @@ internal sealed class ExportOrchestrator
         }
         catch (Exception ex)
         {
-            _deps.ReportError(ex, "Exportar PDF");
-            AppToast.ShowError($"Error al exportar PDF: {ex.Message}");
+            ReportExportFailure(ex, "Exportar PDF", "No se pudo exportar PDF");
         }
     }
 
@@ -117,8 +115,7 @@ internal sealed class ExportOrchestrator
         }
         catch (Exception ex)
         {
-            _deps.ReportError(ex, "Memoria cubicación Excel");
-            AppToast.ShowError($"Error al exportar memoria: {ex.Message}");
+            ReportExportFailure(ex, "Memoria cubicación Excel", "No se pudo exportar memoria Excel");
         }
     }
 
@@ -145,8 +142,7 @@ internal sealed class ExportOrchestrator
         }
         catch (Exception ex)
         {
-            _deps.ReportError(ex, "Memoria cubicación PDF");
-            AppToast.ShowError($"Error al exportar memoria: {ex.Message}");
+            ReportExportFailure(ex, "Memoria cubicación PDF", "No se pudo exportar memoria PDF");
         }
     }
 
@@ -293,8 +289,7 @@ internal sealed class ExportOrchestrator
         }
         catch (Exception ex)
         {
-            _deps.ReportError(ex, "Reporte ejecutivo automático");
-            AppToast.ShowError($"Error al exportar reporte ejecutivo: {ex.Message}");
+            ReportExportFailure(ex, "Reporte ejecutivo automático", "No se pudo exportar reporte ejecutivo");
         }
     }
 
@@ -757,8 +752,7 @@ internal sealed class ExportOrchestrator
                 }
                 catch (Exception ex)
                 {
-                    _deps.ReportError(ex, "Vista previa PDF oferta");
-                    AppToast.ShowError($"Error en vista previa: {ex.Message}");
+                    ReportExportFailure(ex, "Vista previa PDF oferta", "No se pudo generar vista previa");
                 }
             };
             footer.Controls.Add(ok);
@@ -852,8 +846,7 @@ internal sealed class ExportOrchestrator
         }
         catch (Exception ex)
         {
-            _deps.ReportError(ex, "Editar oferta PDF");
-            AppToast.ShowError($"Error al editar oferta PDF: {ex.Message}");
+            ReportExportFailure(ex, "Editar oferta PDF", "No se pudo editar oferta PDF");
             return false;
         }
     }
@@ -968,8 +961,7 @@ internal sealed class ExportOrchestrator
         }
         catch (Exception ex)
         {
-            _deps.ReportError(ex, "Carta de presentación");
-            AppToast.ShowError($"Error al editar carta de presentación: {ex.Message}");
+            ReportExportFailure(ex, "Carta de presentación", "No se pudo editar carta de presentación");
         }
     }
 
@@ -995,8 +987,7 @@ internal sealed class ExportOrchestrator
         }
         catch (Exception ex)
         {
-            _deps.ReportError(ex, "Exportar BC3");
-            AppToast.ShowError($"Error al exportar BC3: {ex.Message}");
+            ReportExportFailure(ex, "Exportar BC3", "No se pudo exportar BC3");
         }
     }
 
@@ -1060,8 +1051,7 @@ internal sealed class ExportOrchestrator
         }
         catch (Exception ex)
         {
-            _deps.ReportError(ex, "Importar BC3");
-            AppToast.ShowError($"Error al importar BC3: {ex.Message}");
+            ReportExportFailure(ex, "Importar BC3", "No se pudo importar BC3");
         }
     }
 
@@ -1133,8 +1123,7 @@ internal sealed class ExportOrchestrator
         }
         catch (Exception ex)
         {
-            _deps.ReportError(ex, "Importar itemizado");
-            AppToast.ShowError($"Error al importar itemizado: {ex.Message}");
+            ReportExportFailure(ex, "Importar itemizado", "No se pudo importar itemizado");
         }
     }
 
@@ -1184,8 +1173,7 @@ internal sealed class ExportOrchestrator
         }
         catch (Exception ex)
         {
-            _deps.ReportError(ex, "Importación Excel inteligente");
-            AppToast.ShowError($"Error en importación inteligente: {ex.Message}");
+            ReportExportFailure(ex, "Importación Excel inteligente", "No se pudo importar desde Excel");
         }
     }
 
@@ -1813,5 +1801,11 @@ internal sealed class ExportOrchestrator
         if (line.Length > 0) result.Add(line.ToString());
         if (result.Count == 0) result.Add("");
         return result;
+    }
+
+    private void ReportExportFailure(Exception ex, string context, string toastTitle)
+    {
+        _deps.ReportError(ex, context);
+        _deps.ShowToast(toastTitle, OperationFailureMessages.ToUserMessage(ex), ToastKind.Warning);
     }
 }

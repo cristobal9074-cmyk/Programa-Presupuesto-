@@ -9,10 +9,11 @@ public sealed partial class MainForm
         try
         {
             string log = ErrorReporter.Write(ex, context);
+            string detail = OperationFailureMessages.ToUserMessage(ex);
             status.Text = $"Aviso: {context}. Log: {log}";
 
-            if (showUser)
-                ShowToast("No se pudo completar la acción", $"{context}: {ex.Message}", ToastKind.Warning);
+            if (UiErrorPolicy.ShouldNotifyUser(ex, context, showUser))
+                ShowToast("No se pudo completar la acción", $"{context}: {detail}", ToastKind.Warning);
         }
         catch (Exception logEx)
         {

@@ -135,6 +135,10 @@ public sealed class BudgetProjectSessionTests
         Assert.Equal(1, session.Materiales.Count);
         Assert.Equal(1, session.Cubicacion.Count);
         Assert.Single(session.Plantillas);
+        Assert.Single(session.ConjuntosElectricos);
+        Assert.Single(session.ProjectInfo.AntecedentesTecnicos);
+        Assert.NotNull(session.Apus[0].CondicionesLaborales);
+        Assert.Equal(15m, session.Apus[0].CondicionesLaborales.FactorAlturaPct);
         Assert.Single(session.Versiones);
         Assert.Single(session.Apus);
         Assert.Single(session.OrdenesCambio);
@@ -254,6 +258,7 @@ public sealed class BudgetProjectSessionTests
         Assert.Equal(original.Materiales.Count, snapshot.Materiales.Count);
         Assert.Equal(original.Cubicacion.Count, snapshot.Cubicacion.Count);
         Assert.Equal(original.Plantillas.Count, snapshot.Plantillas.Count);
+        Assert.Equal(original.ConjuntosElectricos.Count, snapshot.ConjuntosElectricos.Count);
         Assert.Equal(original.Versiones.Count, snapshot.Versiones.Count);
         Assert.Equal(original.Apus.Count, snapshot.Apus.Count);
         Assert.Equal(original.OrdenesCambio.Count, snapshot.OrdenesCambio.Count);
@@ -271,6 +276,13 @@ public sealed class BudgetProjectSessionTests
         Assert.Equal(original.Proyecto.PartidaWorkflow.Count, snapshot.Proyecto.PartidaWorkflow.Count);
         Assert.Equal(original.Proyecto.PartidaTimeline.Count, snapshot.Proyecto.PartidaTimeline.Count);
         Assert.Equal(original.Proyecto.ProactiveAlertRules.Count, snapshot.Proyecto.ProactiveAlertRules.Count);
+        Assert.Equal(original.Proyecto.AntecedentesTecnicos.Count, snapshot.Proyecto.AntecedentesTecnicos.Count);
+        Assert.Equal(original.Proyecto.AntecedentesTecnicos[0].Codigo, snapshot.Proyecto.AntecedentesTecnicos[0].Codigo);
+        Assert.Equal(original.Proyecto.LaborDaySettings.HorasPorJornada, snapshot.Proyecto.LaborDaySettings.HorasPorJornada);
+        Assert.Equal(original.Apus[0].CondicionesLaborales.FactorAlturaPct, snapshot.Apus[0].CondicionesLaborales.FactorAlturaPct);
+        Assert.Equal(original.Apus[0].CondicionesLaborales.EdificioEnOperacion, snapshot.Apus[0].CondicionesLaborales.EdificioEnOperacion);
+        Assert.Equal(original.ConjuntosElectricos[0].Codigo, snapshot.ConjuntosElectricos[0].Codigo);
+        Assert.Single(snapshot.ConjuntosElectricos[0].Recursos);
 
         Assert.Equal(original.QtyHeadersByItem.Count, snapshot.QtyHeadersByItem.Count);
         foreach (var kv in original.QtyHeadersByItem)
@@ -459,6 +471,19 @@ public sealed class BudgetProjectSessionTests
                 {
                     new() { Id = "AR1", Nombre = "Alerta costo", Tipo = "CostoTotalUf", Umbral = 10m }
                 },
+                AntecedentesTecnicos = new List<AntecedenteTecnicoRow>
+                {
+                    new()
+                    {
+                        Id = "AT1",
+                        Tipo = AntecedenteTecnicoTipo.Plano,
+                        Codigo = "EL-001",
+                        Revision = "A",
+                        Descripcion = "Plano eléctrico general",
+                        EsVigente = true,
+                        IncluidoEnAlcance = true
+                    }
+                },
                 LaborDaySettings = new LaborDaySettingsRow
                 {
                     HorasPorJornada = 8m,
@@ -486,13 +511,40 @@ public sealed class BudgetProjectSessionTests
             {
                 new() { Nombre = "Plantilla base" }
             },
+            ConjuntosElectricos = new List<ConjuntoElectricoRow>
+            {
+                new()
+                {
+                    Id = "CE1",
+                    Codigo = "PE-01",
+                    Nombre = "Punto enchufe estándar",
+                    TipoConjunto = ConjuntoTipo.PuntoEnchufe,
+                    Recursos = new List<ConjuntoRecursoRow>
+                    {
+                        new() { Id = "CR1", Codigo = "MAT001", Descripcion = "Cable 2.5mm²", Unidad = "ML", Rendimiento = 3m }
+                    }
+                }
+            },
             Versiones = new List<BudgetVersionRow>
             {
                 new() { Id = "V1", Codigo = "V1", Nombre = "Preliminar" }
             },
             Apus = new List<ApuRow>
             {
-                new() { Id = "A1", ItemId = "P1", Descripcion = "APU Canalización" }
+                new()
+                {
+                    Id = "A1",
+                    ItemId = "P1",
+                    Descripcion = "APU Canalización",
+                    CondicionesLaborales = new ApuCondicionesLaboralesRow
+                    {
+                        FactorAlturaPct = 15m,
+                        EdificioEnOperacion = true,
+                        RecargoOperacionPct = 20m,
+                        NivelDificultad = ApuNivelDificultad.Alta,
+                        Ubicacion = ApuUbicacionLabor.Altura
+                    }
+                }
             },
             OrdenesCambio = new List<ChangeOrderRow>
             {

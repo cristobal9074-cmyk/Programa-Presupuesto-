@@ -41,7 +41,7 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
         if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Ruta vacía.", nameof(path));
 
         Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfBootstrap.EnsureCommunityLicense();
 
         var cost = budgetCalculation.CalculateBudget(
             ctx.Cubicacion, ctx.BudgetSettings, ctx.Apus, ctx.Itemizado, ctx.OrdenesCambio);

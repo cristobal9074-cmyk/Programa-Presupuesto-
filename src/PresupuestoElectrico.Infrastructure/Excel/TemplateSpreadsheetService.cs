@@ -16,7 +16,9 @@ public sealed class TemplateSpreadsheetService : ITemplateSpreadsheetService
         if (templates == null)
             throw new ArgumentNullException(nameof(templates));
 
-        using var wb = new XLWorkbook();
+        SpreadsheetOperationGuards.Execute(ProjectOperationKind.ExcelExport, () =>
+        {
+            using var wb = new XLWorkbook();
 
         var wsTpl = wb.Worksheets.Add("Plantillas");
         string[] tplHeaders = { "Nombre", "Descripcion", "UnidadBase", "Area", "Keywords", "Componentes" };
@@ -73,7 +75,8 @@ public sealed class TemplateSpreadsheetService : ITemplateSpreadsheetService
         wsInfo.Cell(5, 2).Value = DateTime.Now;
         FormatTemplateWorksheet(wsInfo, 2);
 
-        wb.SaveAs(path);
+            wb.SaveAs(path);
+        });
     }
 
     public List<TemplateRow> Import(string path)
@@ -81,6 +84,14 @@ public sealed class TemplateSpreadsheetService : ITemplateSpreadsheetService
         if (string.IsNullOrWhiteSpace(path))
             throw new ArgumentException("Ruta de archivo requerida.", nameof(path));
 
+        return SpreadsheetOperationGuards.Execute(
+            ProjectOperationKind.ExcelImport,
+            () => ImportCore(path),
+            "No se pudo importar plantillas desde Excel.");
+    }
+
+    private static List<TemplateRow> ImportCore(string path)
+    {
         using var wb = new XLWorkbook(path);
         var wsTpl = wb.Worksheets.FirstOrDefault(w => string.Equals(w.Name.Trim(), "Plantillas", StringComparison.OrdinalIgnoreCase))
                     ?? wb.Worksheets.FirstOrDefault();

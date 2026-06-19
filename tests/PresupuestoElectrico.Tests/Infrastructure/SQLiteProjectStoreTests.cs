@@ -588,6 +588,120 @@ public sealed class SQLiteProjectStoreTests : IDisposable
         Assert.Contains(loaded.Calculadora, c => c.Row == 1 && c.Col == 2 && c.Value == "200");
     }
 
+    [Fact]
+    public void SaveSnapshot_ThenLoad_PreservesConjuntosAntecedentesAndApuCondiciones()
+    {
+        var original = BuildExtendedSnapshotData();
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Single(loaded.ConjuntosElectricos);
+        Assert.Equal("PE-01", loaded.ConjuntosElectricos[0].Codigo);
+        Assert.Single(loaded.ConjuntosElectricos[0].Recursos);
+        Assert.Equal("MAT001", loaded.ConjuntosElectricos[0].Recursos[0].Codigo);
+
+        Assert.Single(loaded.Proyecto!.AntecedentesTecnicos);
+        Assert.Equal("EL-001", loaded.Proyecto.AntecedentesTecnicos[0].Codigo);
+        Assert.Equal(8m, loaded.Proyecto.LaborDaySettings.HorasPorJornada);
+
+        Assert.Single(loaded.Apus);
+        Assert.Equal(15m, loaded.Apus[0].CondicionesLaborales.FactorAlturaPct);
+        Assert.True(loaded.Apus[0].CondicionesLaborales.EdificioEnOperacion);
+    }
+
+    [Fact]
+    public void SaveIncremental_ConjuntosScope_UpdatesWithoutFullSave()
+    {
+        var original = BuildTestData();
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        original.ConjuntosElectricos =
+        [
+            new ConjuntoElectricoRow
+            {
+                Id = "CE1",
+                Codigo = "PE-01",
+                Nombre = "Punto enchufe",
+                Recursos = [new ConjuntoRecursoRow { Id = "R1", Codigo = "MAT001", Rendimiento = 2m }]
+            }
+        ];
+
+        SQLiteProjectStore.SaveIncremental(_dbPath, original, new[] { "conjuntos_electricos" });
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Single(loaded.ConjuntosElectricos);
+        Assert.Equal("PE-01", loaded.ConjuntosElectricos[0].Codigo);
+        Assert.Equal(2m, loaded.ConjuntosElectricos[0].Recursos[0].Rendimiento);
+    }
+
+    [Fact]
+    public void SaveIncremental_ProjectInfoScope_PreservesAntecedentesTecnicos()
+    {
+        var original = BuildTestData();
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        original.Proyecto!.AntecedentesTecnicos =
+        [
+            new AntecedenteTecnicoRow
+            {
+                Id = "AT1",
+                Codigo = "EL-002",
+                Tipo = AntecedenteTecnicoTipo.Especificacion,
+                Descripcion = "Especificación tableros"
+            }
+        ];
+        original.Proyecto.LaborDaySettings = new LaborDaySettingsRow { HorasPorJornada = 9m };
+
+        SQLiteProjectStore.SaveIncremental(_dbPath, original, new[] { "project_info" });
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Single(loaded.Proyecto!.AntecedentesTecnicos);
+        Assert.Equal("EL-002", loaded.Proyecto.AntecedentesTecnicos[0].Codigo);
+        Assert.Equal(9m, loaded.Proyecto.LaborDaySettings.HorasPorJornada);
+    }
+
+    private static ProjectFileData BuildExtendedSnapshotData()
+    {
+        var data = BuildTestData();
+        data.Proyecto!.AntecedentesTecnicos =
+        [
+            new AntecedenteTecnicoRow
+            {
+                Id = "AT1",
+                Codigo = "EL-001",
+                Tipo = AntecedenteTecnicoTipo.Plano,
+                Descripcion = "Plano eléctrico"
+            }
+        ];
+        data.Proyecto.LaborDaySettings = new LaborDaySettingsRow { HorasPorJornada = 8m, DiasPorSemana = 5m };
+        data.ConjuntosElectricos =
+        [
+            new ConjuntoElectricoRow
+            {
+                Id = "CE1",
+                Codigo = "PE-01",
+                Nombre = "Punto enchufe",
+                Recursos = [new ConjuntoRecursoRow { Id = "R1", Codigo = "MAT001", Rendimiento = 3m }]
+            }
+        ];
+        data.Apus =
+        [
+            new ApuRow
+            {
+                Id = "APU1",
+                ItemId = "P001",
+                Descripcion = "APU test",
+                CondicionesLaborales = new ApuCondicionesLaboralesRow
+                {
+                    FactorAlturaPct = 15m,
+                    EdificioEnOperacion = true
+                }
+            }
+        ];
+        return data;
+    }
+
     private static ProjectFileData BuildLegacyProjectData()
     {
         var data = BuildTestData();

@@ -10,6 +10,6 @@ public interface IPreciosPageHost
     void MarkProjectDirty(params string[] scopes);
     void SetStatus(string text);
     void ShowToast(string title, string message, ToastKind kind, int durationMs = 4200);
-    void ReportError(Exception ex, string context);
+    void ReportError(Exception ex, string context, bool showUser = true);
     void Navigate(NavigationPage page);
 }

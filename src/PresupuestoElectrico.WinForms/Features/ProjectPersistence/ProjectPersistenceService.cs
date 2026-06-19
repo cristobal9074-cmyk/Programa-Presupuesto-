@@ -133,6 +133,9 @@ internal sealed class ProjectPersistenceService
         sqliteDirtyScopes.Add("versiones");
         sqliteDirtyScopes.Add("apu");
         sqliteDirtyScopes.Add("ordenes_cambio");
+        sqliteDirtyScopes.Add("cubicacion_sc");
+        sqliteDirtyScopes.Add("zonas");
+        sqliteDirtyScopes.Add("mediciones");
         sqliteDirtyScopes.Add("meta");
     }
 
@@ -146,6 +149,7 @@ internal sealed class ProjectPersistenceService
         if (!force && !_shell.ShellOps.HasUsefulProjectContent()) return;
         if (!force && sqliteDirtyScopes.Count == 0) return;
 
+        string[]? scopesAttempted = null;
         try
         {
             sqliteSaveInProgress = true;
@@ -153,8 +157,6 @@ internal sealed class ProjectPersistenceService
 
             string dbPath = GetCurrentSQLiteDatabasePath();
             bool firstDatabaseSync = !File.Exists(dbPath);
-            var savedAt = DateTime.Now;
-            SetSQLiteSavedAt(savedAt);
             var snapshot = snapshotOverride ?? _shell.ShellOps.CreateProjectSnapshot();
             string savedScopes;
 
@@ -174,16 +176,16 @@ internal sealed class ProjectPersistenceService
                     if (force && sqliteDirtyScopes.Count == 0 && hasUnsavedChanges)
                         QueueSQLiteDirtyScope(ResolveSQLiteScopeFromCurrentPage());
 
-                    string[] scopesToSave = sqliteDirtyScopes.OrderBy(x => x).ToArray();
-                    sqliteDirtyScopes.Clear();
+                    scopesAttempted = sqliteDirtyScopes.OrderBy(x => x).ToArray();
 
-                    if (scopesToSave.Length > 0)
+                    if (scopesAttempted.Length > 0)
                     {
-                        await _shell.ShellState.Shell.Project.Repository.SaveSQLiteIncrementalAsync(dbPath, snapshot, scopesToSave);
-                        _shell.ShellState.Session.ClearDirtyScopes(scopesToSave);
+                        await _shell.ShellState.Shell.Project.Repository.SaveSQLiteIncrementalAsync(dbPath, snapshot, scopesAttempted);
+                        sqliteDirtyScopes.Clear();
+                        _shell.ShellState.Session.ClearDirtyScopes(scopesAttempted);
                     }
 
-                    savedScopes = scopesToSave.Length == 0 ? "sin cambios pendientes" : string.Join(", ", scopesToSave);
+                    savedScopes = scopesAttempted.Length == 0 ? "sin cambios pendientes" : string.Join(", ", scopesAttempted);
                 }
             }
             finally
@@ -191,6 +193,7 @@ internal sealed class ProjectPersistenceService
                 busyScope?.Dispose();
             }
 
+            SetSQLiteSavedAt(DateTime.Now);
             string backupInfo = await backup.RotateIfNeededAsync(dbPath, reason, force || firstDatabaseSync);
             UpdateSQLiteStatusBar($"{reason}: {savedScopes}{backupInfo}", dbPath);
             ErrorReporter.Info("SQLite", $"{reason}: {savedScopes}{backupInfo}");
@@ -198,7 +201,18 @@ internal sealed class ProjectPersistenceService
         }
         catch (Exception ex)
         {
-            _shell.ShellPresentation.ReportHandledException(ex, "SQLite incremental por cambios", showUser: false);
+            hasUnsavedChanges = true;
+            if (scopesAttempted is { Length: > 0 })
+            {
+                foreach (string scope in scopesAttempted)
+                    sqliteDirtyScopes.Add(scope);
+            }
+
+            string context = SqliteStorageMessages.IsDatabaseLocked(ex)
+                ? "Guardado SQLite bloqueado"
+                : "Guardado SQLite";
+            _shell.ShellPresentation.ReportHandledException(ex, context, showUser: true);
+            _shell.ShellPresentation.UpdateAutoSaveStatusBar();
         }
         finally
         {
@@ -290,7 +304,7 @@ internal sealed class ProjectPersistenceService
         }
         catch (Exception ex)
         {
-            _shell.ShellPresentation.ReportHandledException(ex, "Buscar recuperación SQLite al iniciar", showUser: false);
+            _shell.ShellPresentation.ReportHandledException(ex, "Buscar recuperación SQLite al iniciar", showUser: true);
         }
     }
 
@@ -330,7 +344,7 @@ internal sealed class ProjectPersistenceService
         }
         catch (Exception ex)
         {
-            _shell.ShellPresentation.ReportHandledException(ex, "Recuperar SQLite del proyecto", showUser: false);
+            _shell.ShellPresentation.ReportHandledException(ex, "Recuperar SQLite del proyecto", showUser: true);
             return false;
         }
     }
@@ -465,6 +479,7 @@ internal sealed class ProjectPersistenceService
         if (!force && !_shell.ShellOps.HasUsefulProjectContent()) return;
         if (!force && sqliteDirtyScopes.Count == 0) return;
 
+        string[]? scopesAttempted = null;
         try
         {
             sqliteSaveInProgress = true;
@@ -472,8 +487,6 @@ internal sealed class ProjectPersistenceService
 
             string dbPath = GetCurrentSQLiteDatabasePath();
             bool firstDatabaseSync = !File.Exists(dbPath);
-            var savedAt = DateTime.Now;
-            SetSQLiteSavedAt(savedAt);
             var snapshot = _shell.ShellOps.CreateProjectSnapshot();
 
             string savedScopes;
@@ -489,25 +502,37 @@ internal sealed class ProjectPersistenceService
                 if (force && sqliteDirtyScopes.Count == 0 && hasUnsavedChanges)
                     QueueSQLiteDirtyScope(ResolveSQLiteScopeFromCurrentPage());
 
-                string[] scopesToSave = sqliteDirtyScopes.OrderBy(x => x).ToArray();
-                sqliteDirtyScopes.Clear();
+                scopesAttempted = sqliteDirtyScopes.OrderBy(x => x).ToArray();
 
-                if (scopesToSave.Length > 0)
+                if (scopesAttempted.Length > 0)
                 {
-                    _shell.ShellState.Shell.Project.Repository.SaveSQLiteIncremental(dbPath, snapshot, scopesToSave);
-                    _shell.ShellState.Session.ClearDirtyScopes(scopesToSave);
+                    _shell.ShellState.Shell.Project.Repository.SaveSQLiteIncremental(dbPath, snapshot, scopesAttempted);
+                    sqliteDirtyScopes.Clear();
+                    _shell.ShellState.Session.ClearDirtyScopes(scopesAttempted);
                 }
 
-                savedScopes = scopesToSave.Length == 0 ? "sin cambios pendientes" : string.Join(", ", scopesToSave);
+                savedScopes = scopesAttempted.Length == 0 ? "sin cambios pendientes" : string.Join(", ", scopesAttempted);
             }
 
+            SetSQLiteSavedAt(DateTime.Now);
             string backupInfo = backup.RotateIfNeeded(dbPath, reason, force || firstDatabaseSync);
             UpdateSQLiteStatusBar($"{reason}: {savedScopes}{backupInfo}", dbPath);
             MarkProjectSaved();
         }
         catch (Exception ex)
         {
-            _shell.ShellPresentation.ReportHandledException(ex, "SQLite incremental por cambios", showUser: false);
+            hasUnsavedChanges = true;
+            if (scopesAttempted is { Length: > 0 })
+            {
+                foreach (string scope in scopesAttempted)
+                    sqliteDirtyScopes.Add(scope);
+            }
+
+            string context = SqliteStorageMessages.IsDatabaseLocked(ex)
+                ? "Guardado SQLite bloqueado"
+                : "Guardado SQLite";
+            _shell.ShellPresentation.ReportHandledException(ex, context, showUser: true);
+            _shell.ShellPresentation.UpdateAutoSaveStatusBar();
         }
         finally
         {

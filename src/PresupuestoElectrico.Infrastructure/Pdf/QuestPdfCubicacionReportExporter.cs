@@ -30,7 +30,7 @@ public sealed class QuestPdfCubicacionReportExporter : ICubicacionReportPdfExpor
         if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Ruta vacía.", nameof(path));
 
         Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfBootstrap.EnsureCommunityLicense();
 
         var cultureES = CultureInfo.GetCultureInfo("es-CL");
         string UF(decimal v)  => v.ToString("#,##0.000", cultureES);

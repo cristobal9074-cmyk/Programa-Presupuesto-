@@ -18,6 +18,35 @@ public sealed class BudgetVersionData
     public List<CalcCellRow> Calculadora { get; set; } = new();
     public List<ApuRow> Apus { get; set; } = new();
     public List<ChangeOrderRow> OrdenesCambio { get; set; } = new();
+    public List<CuadroCargaSCRow> CubicacionSC { get; set; } = new();
+    public CubicacionScConfig CubicacionScConfig { get; set; } = CubicacionScConfig.Default();
+
+    public static BudgetVersionData FromProjectFileData(ProjectFileData source)
+    {
+        source ??= new ProjectFileData();
+        ProjectSnapshotIntegrity.Ensure(source);
+        return new BudgetVersionData
+        {
+            Proyecto = source.Proyecto,
+            Itemizado = source.Itemizado,
+            Materiales = source.Materiales,
+            Cubicacion = source.Cubicacion,
+            Plantillas = source.Plantillas,
+            ConjuntosElectricos = source.ConjuntosElectricos,
+            CubicacionRecursos = source.CubicacionRecursos,
+            CubicacionZonaCantidades = source.CubicacionZonaCantidades,
+            CubicacionValorizaciones = source.CubicacionValorizaciones,
+            PartidaApuVinculos = source.PartidaApuVinculos,
+            QtyHeadersByItem = source.QtyHeadersByItem,
+            Zonas = source.Zonas,
+            Mediciones = source.Mediciones,
+            Calculadora = source.Calculadora,
+            Apus = source.Apus,
+            OrdenesCambio = source.OrdenesCambio,
+            CubicacionSC = source.CubicacionSC,
+            CubicacionScConfig = source.CubicacionScConfig
+        };
+    }
 }
 
 public sealed class BudgetVersionRow

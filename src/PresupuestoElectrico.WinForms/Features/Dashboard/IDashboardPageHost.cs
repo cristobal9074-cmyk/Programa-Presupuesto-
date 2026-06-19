@@ -4,5 +4,5 @@ namespace PresupuestoElectrico;
 
 public interface IDashboardPageHost
 {
-    void ReportError(Exception ex, string context);
+    void ReportError(Exception ex, string context, bool showUser = true);
 }
