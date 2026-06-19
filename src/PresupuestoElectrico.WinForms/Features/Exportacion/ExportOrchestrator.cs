@@ -163,51 +163,11 @@ internal sealed class ExportOrchestrator
     public List<(string Item, string Descripcion, string Unidad, decimal Cantidad, decimal TotalUf)> BuildOfferItemizadoClienteRows()
     {
         var cost = _deps.GetCostBreakdown();
-        decimal ventaNeta = _deps.GetOfferNetAmount() > 0m ? _deps.GetOfferNetAmount() : (cost.TotalVentaNetoUf > 0m ? cost.TotalVentaNetoUf : cost.TotalVentaUf);
-
         var data = _deps.GetProjectData();
-        var cubicacionByItem = data.Cubicacion
-            .Where(x => !string.IsNullOrWhiteSpace(x.ItemId) && !string.IsNullOrWhiteSpace(x.Codigo))
-            .GroupBy(x => x.ItemId)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.UfTotal), StringComparer.OrdinalIgnoreCase);
-
-        var apuByItem = data.Apus
-            .Where(x => !string.IsNullOrWhiteSpace(x.ItemId))
-            .GroupBy(x => x.ItemId)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalPartidaUf), StringComparer.OrdinalIgnoreCase);
-
-        decimal baseTotal = 0m;
-        foreach (var item in data.Itemizado.Where(x => !x.EsTitulo))
-        {
-            cubicacionByItem.TryGetValue(item.Id, out decimal cub);
-            apuByItem.TryGetValue(item.Id, out decimal apu);
-            baseTotal += cub > 0m ? cub : apu;
-        }
-
-        if (baseTotal <= 0m)
-            baseTotal = Math.Max(1m, data.Cubicacion.Sum(x => x.UfTotal) + data.Apus.Sum(x => x.TotalPartidaUf));
-
-        decimal factorVenta = ventaNeta > 0m ? ventaNeta / baseTotal : 1m;
-        var rows = new List<(string Item, string Descripcion, string Unidad, decimal Cantidad, decimal TotalUf)>();
-
-        foreach (var item in data.Itemizado)
-        {
-            if (item.EsTitulo)
-            {
-                rows.Add((item.Item, item.Descripcion, item.Unidad, item.Cantidad, 0m));
-                continue;
-            }
-
-            cubicacionByItem.TryGetValue(item.Id, out decimal cubUf);
-            apuByItem.TryGetValue(item.Id, out decimal apuUf);
-            decimal baseUf = cubUf > 0m ? cubUf : apuUf;
-            rows.Add((item.Item, item.Descripcion, item.Unidad, item.Cantidad, baseUf * factorVenta));
-        }
-
-        if (rows.Count == 0)
-            rows.Add(("1", _deps.GetProjectTitle(), "GL", 1m, ventaNeta));
-
-        return rows;
+        return OfferClienteRowBuilder
+            .Build(data.Itemizado, cost, _deps.GetOfferNetAmount(), _deps.GetProjectTitle())
+            .Select(r => (r.Item, r.Descripcion, r.Unidad, r.Cantidad, r.TotalUf))
+            .ToList();
     }
 
     // ── Reporte ejecutivo ───────────────────────────────────────────────────

@@ -66,7 +66,11 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
         ShowCubicacion();
     }
 
-    public override void OnNavigatedFrom() => _isActive = false;
+    public override void OnNavigatedFrom()
+    {
+        _isActive = false;
+        FlushCubicacionEdits();
+    }
 
     protected override void Dispose(bool disposing)
     {

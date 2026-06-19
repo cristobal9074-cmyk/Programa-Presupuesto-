@@ -117,6 +117,14 @@ partial class CubicacionWorkspacePage
     }
 
 
+    internal void FlushCubicacionEdits()
+    {
+        if (string.IsNullOrWhiteSpace(currentItemId)) return;
+        EndCubicacionGridEdits();
+        SaveCubicacionFromGrids();
+        SaveQtyHeaderValues();
+    }
+
     private void SaveCubicacionFromGrids()
     {
         if (loadingCubicacion) return;

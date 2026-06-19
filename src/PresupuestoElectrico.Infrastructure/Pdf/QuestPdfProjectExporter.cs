@@ -628,51 +628,18 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
 
     private List<OfferRow> BuildOfferRows(ExportProjectContext ctx, CostBreakdown cost, decimal netUf)
     {
-        var cubByItem = ctx.Cubicacion
-            .Where(x => !string.IsNullOrWhiteSpace(x.ItemId) && !string.IsNullOrWhiteSpace(x.Codigo))
-            .GroupBy(x => x.ItemId)
-            .ToDictionary(g => g.Key, g => g.Sum(r => r.UfTotal), StringComparer.OrdinalIgnoreCase);
-        var apuByItem = ctx.Apus
-            .Where(x => !string.IsNullOrWhiteSpace(x.ItemId))
-            .GroupBy(x => x.ItemId)
-            .ToDictionary(g => g.Key, g => g.Sum(r => r.TotalPartidaUf), StringComparer.OrdinalIgnoreCase);
-
-        decimal baseTotal = 0m;
-        foreach (var item in ctx.Itemizado.Where(x => !x.EsTitulo))
-        {
-            cubByItem.TryGetValue(item.Id, out decimal cub);
-            apuByItem.TryGetValue(item.Id, out decimal apu);
-            baseTotal += cub > 0m ? cub : apu;
-        }
-        if (baseTotal <= 0m)
-            baseTotal = Math.Max(1m, ctx.Cubicacion.Sum(x => x.UfTotal) + ctx.Apus.Sum(x => x.TotalPartidaUf));
-
-        decimal factor = netUf > 0m ? netUf / baseTotal : 1m;
-
-        var rows = new List<OfferRow>();
-        foreach (var item in ctx.Itemizado)
-        {
-            cubByItem.TryGetValue(item.Id, out decimal cubUf);
-            apuByItem.TryGetValue(item.Id, out decimal apuUf);
-            rows.Add(new OfferRow
+        return OfferClienteRowBuilder
+            .Build(ctx.Itemizado, cost, netUf, ctx.ProjectTitle)
+            .Select(r => new OfferRow
             {
-                Item        = item.Item,
-                Descripcion = item.Descripcion,
-                Unidad      = item.Unidad,
-                Cantidad    = item.Cantidad,
-                TotalUf     = item.EsTitulo ? 0m : (cubUf > 0m ? cubUf : apuUf) * factor,
-                EsTitulo    = item.EsTitulo
-            });
-        }
-
-        if (rows.Count == 0)
-            rows.Add(new OfferRow
-            {
-                Item = "1", Descripcion = ctx.ProjectTitle,
-                Unidad = "GL", Cantidad = 1m, TotalUf = netUf
-            });
-
-        return rows;
+                Item = r.Item,
+                Descripcion = r.Descripcion,
+                Unidad = r.Unidad,
+                Cantidad = r.Cantidad,
+                TotalUf = r.TotalUf,
+                EsTitulo = r.EsTitulo
+            })
+            .ToList();
     }
 
     private static string BuildFolio(ExportProjectContext ctx, DateTime date)

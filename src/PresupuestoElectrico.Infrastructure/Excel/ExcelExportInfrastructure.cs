@@ -593,37 +593,17 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
     private List<OfferItemizadoClienteRow> BuildOfferRows()
     {
         var cost = Cost();
-        decimal ventaNeta = ctx.OfferNetAmountUf > 0m ? ctx.OfferNetAmountUf : (cost.TotalVentaNetoUf > 0m ? cost.TotalVentaNetoUf : cost.TotalVentaUf);
-        var cubicacionByItem = ctx.Cubicacion.Where(x => !string.IsNullOrWhiteSpace(x.ItemId) && !string.IsNullOrWhiteSpace(x.Codigo))
-            .GroupBy(x => x.ItemId).ToDictionary(g => g.Key, g => g.Sum(x => x.UfTotal), StringComparer.OrdinalIgnoreCase);
-        var apuByItem = ctx.Apus.Where(x => !string.IsNullOrWhiteSpace(x.ItemId))
-            .GroupBy(x => x.ItemId).ToDictionary(g => g.Key, g => g.Sum(x => x.TotalPartidaUf), StringComparer.OrdinalIgnoreCase);
-
-        decimal baseTotal = 0m;
-        foreach (var item in ctx.Itemizado.Where(x => !x.EsTitulo))
-        {
-            cubicacionByItem.TryGetValue(item.Id, out decimal cub);
-            apuByItem.TryGetValue(item.Id, out decimal apu);
-            baseTotal += cub > 0m ? cub : apu;
-        }
-        if (baseTotal <= 0m) baseTotal = Math.Max(1m, ctx.Cubicacion.Sum(x => x.UfTotal) + ctx.Apus.Sum(x => x.TotalPartidaUf));
-        decimal factorVenta = ventaNeta > 0m ? ventaNeta / baseTotal : 1m;
-        var rows = new List<OfferItemizadoClienteRow>();
-        foreach (var item in ctx.Itemizado)
-        {
-            if (item.EsTitulo)
+        return OfferClienteRowBuilder
+            .Build(ctx.Itemizado, cost, ctx.OfferNetAmountUf, ctx.ProjectTitle)
+            .Select(r => new OfferItemizadoClienteRow
             {
-                rows.Add(new OfferItemizadoClienteRow { Item = item.Item, Descripcion = item.Descripcion, Unidad = item.Unidad, Cantidad = item.Cantidad, TotalUf = 0m });
-                continue;
-            }
-            cubicacionByItem.TryGetValue(item.Id, out decimal cubUf);
-            apuByItem.TryGetValue(item.Id, out decimal apuUf);
-            decimal baseUf = cubUf > 0m ? cubUf : apuUf;
-            rows.Add(new OfferItemizadoClienteRow { Item = item.Item, Descripcion = item.Descripcion, Unidad = item.Unidad, Cantidad = item.Cantidad, TotalUf = baseUf * factorVenta });
-        }
-        if (rows.Count == 0)
-            rows.Add(new OfferItemizadoClienteRow { Item = "1", Descripcion = ctx.ProjectTitle, Unidad = "GL", Cantidad = 1m, TotalUf = ventaNeta });
-        return rows;
+                Item = r.Item,
+                Descripcion = r.Descripcion,
+                Unidad = r.Unidad,
+                Cantidad = r.Cantidad,
+                TotalUf = r.TotalUf
+            })
+            .ToList();
     }
 
     private string LastStatusChangeText()

@@ -317,6 +317,8 @@ partial class CubicacionWorkspacePage
     {
         if (internalNavigation) return;
 
+        FlushCubicacionEdits();
+
         if (gridPartidas.CurrentRow == null) return;
         if (gridFixed == null || gridFixed.IsDisposed) return;
 

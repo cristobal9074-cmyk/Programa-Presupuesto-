@@ -200,6 +200,32 @@ public sealed class BudgetEngineTests
     }
 
     [Fact]
+    public void Calculate_ApuManda_IgnoresValuedCubicacion_UsesApuOnly()
+    {
+        var engine = new BudgetEngine();
+        var rows = new[]
+        {
+            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 10m, MatUf = 5m }
+        };
+        var apus = new[]
+        {
+            new ApuRow { ItemId = "P1", Descripcion = "APU P1", Recursos = new List<ApuRecursoRow>
+            {
+                new() { CodigoMaterial = "PVC20", Descripcion = "PVC 20", PrecioUf = 2m, Rendimiento = 1m, Tipo = ApuTipoRecurso.MAT }
+            }}
+        };
+        var items = new[] { new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Canalización", Cantidad = 1m } };
+        var settings = BudgetSettings.FromValues(0m, 0m, 0m);
+        settings.ApuMode = BudgetApuMode.ApuManda;
+
+        var result = engine.Calculate(rows, settings, apus, items, null);
+
+        Assert.DoesNotContain(result.Origenes, x => x.Origen == BudgetCostOrigin.Cubicacion && x.ItemId == "P1");
+        Assert.Contains(result.Origenes, x => x.Origen == BudgetCostOrigin.Apu && x.ItemId == "P1");
+        Assert.True(result.CostoDirectoUf > 0m && result.CostoDirectoUf < 50m);
+    }
+
+    [Fact]
     public void Calculate_ComplementaryApu_NetZeroCubicacionStillPreventsApuMaterialsDoubleCount()
     {
         var engine = new BudgetEngine();
