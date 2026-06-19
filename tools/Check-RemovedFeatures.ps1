@@ -31,6 +31,28 @@ foreach ($rel in $deletedFiles) {
     else { Pass "Eliminado: $rel" }
 }
 
+# 1b. Paginas legacy IAppPageRenderer sustituidas por WorkspacePage
+Section "Paginas legacy eliminadas"
+$legacyPages = @(
+    "src\PresupuestoElectrico.WinForms\Forms\MainForm.Pages.cs"
+    "src\PresupuestoElectrico.WinForms\Forms\MainForm.ProjectLoader.cs"
+    "src\PresupuestoElectrico.WinForms\Pages\AppPageRenderer.cs"
+    "src\PresupuestoElectrico.WinForms\Pages\PageRenderRegistry.cs"
+    "src\PresupuestoElectrico.WinForms\Pages\ViewModels.cs"
+    "src\PresupuestoElectrico.WinForms\Features\Apus\ApuPage.cs"
+    "src\PresupuestoElectrico.WinForms\Features\Precios\PreciosPage.cs"
+    "src\PresupuestoElectrico.WinForms\Composition\PageServiceFactory.cs"
+    "src\PresupuestoElectrico.WinForms\Hybrid\HybridUiContracts.cs"
+)
+foreach ($rel in $legacyPages) {
+    if (Test-Path (Join-Path $root $rel)) { Fail "Existe pagina/servicio legacy: $rel" }
+    else { Pass "Eliminado: $rel" }
+}
+
+$navigator = Get-Content (Join-Path $src "PresupuestoElectrico.WinForms\Navigation\PageNavigator.cs") -Raw
+if ($navigator -match 'IAppPageRenderer|PageRenderRegistry') { Fail "PageNavigator referencia renderer legacy" }
+else { Pass "PageNavigator solo usa WorkspacePageFactory" }
+
 # 2. Claves de navegacion eliminadas no registradas
 Section "Claves de navegacion eliminadas"
 $navFile    = Join-Path $src "PresupuestoElectrico.WinForms\Navigation\NavigationService.cs"
