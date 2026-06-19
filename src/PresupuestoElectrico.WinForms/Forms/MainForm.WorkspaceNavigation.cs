@@ -20,6 +20,8 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         cubicacionPage = new CubicacionWorkspacePage(CreateCubicacionPageDeps());
         workspacePageFactory.Register(NavigationPage.Cubicacion, () => cubicacionPage);
         workspacePageFactory.Register(NavigationPage.CubicacionSC, () => new CubicacionSCWorkspacePage(CreateCubicacionSCPageDeps()));
+        workspacePageFactory.Register(NavigationPage.Inicio, () => new InicioWorkspacePage(host => projectHub.PopulateProjectCenter(host)));
+        workspacePageFactory.Register(NavigationPage.Preferencias, () => new PreferenciasWorkspacePage(host => userPreferences.ShowPreferences(host)));
     }
 
     private MonedasPageDeps CreateMonedasPageDeps() => new(
@@ -103,8 +105,8 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void IItemizadoPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
     void IItemizadoPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
     void IItemizadoPageHost.SetStatus(string text) => status.Text = text;
-    void IItemizadoPageHost.ShowToast(string title, string message, global::PresupuestoElectrico.ToastKind kind, int durationMs)
-        => ShowToast(title, message, (ToastKind)(int)kind, durationMs);
+    void IItemizadoPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
+        => ShowToast(title, message, kind, durationMs);
     void IItemizadoPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
     void IItemizadoPageHost.Navigate(NavigationPage page) => Navigate(page);
 
@@ -112,16 +114,16 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void IPreciosPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
     void IPreciosPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
     void IPreciosPageHost.SetStatus(string text) => status.Text = text;
-    void IPreciosPageHost.ShowToast(string title, string message, global::PresupuestoElectrico.ToastKind kind, int durationMs)
-        => ShowToast(title, message, (ToastKind)(int)kind, durationMs);
+    void IPreciosPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
+        => ShowToast(title, message, kind, durationMs);
     void IPreciosPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
     void IPreciosPageHost.Navigate(NavigationPage page) => Navigate(page);
 
     Form IPlantillasPageHost.OwnerForm => this;
     void IPlantillasPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
     void IPlantillasPageHost.SetStatus(string text) => status.Text = text;
-    void IPlantillasPageHost.ShowToast(string title, string message, global::PresupuestoElectrico.ToastKind kind, int durationMs)
-        => ShowToast(title, message, (ToastKind)(int)kind, durationMs);
+    void IPlantillasPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
+        => ShowToast(title, message, kind, durationMs);
     void IPlantillasPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
     void IPlantillasPageHost.RefreshChrome() => RefreshChrome();
 
@@ -132,8 +134,8 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void IRevisionPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
 
     void IApuPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
-    void IApuPageHost.ShowToast(string title, string message, global::PresupuestoElectrico.ToastKind kind, int durationMs)
-        => ShowToast(title, message, (ToastKind)(int)kind, durationMs);
+    void IApuPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
+        => ShowToast(title, message, kind, durationMs);
     void IApuPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
     void IApuPageHost.SetStatus(string text) => status.Text = text;
     void IApuPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
@@ -145,13 +147,13 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void ICubicacionPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
     void ICubicacionPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
     void ICubicacionPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
-    void ICubicacionPageHost.ShowToast(string title, string message, global::PresupuestoElectrico.ToastKind kind, int durationMs)
-        => ShowToast(title, message, (ToastKind)(int)kind, durationMs);
+    void ICubicacionPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
+        => ShowToast(title, message, kind, durationMs);
     void ICubicacionPageHost.Navigate(NavigationPage page) => Navigate(page);
     void ICubicacionPageHost.NotifyCubicacionGridCreated(DataGridView grid) => gridFixed = grid;
 
-    void ICubicacionSCPageHost.ShowToast(string title, string message, global::PresupuestoElectrico.ToastKind kind, int durationMs)
-        => ShowToast(title, message, (ToastKind)(int)kind, durationMs);
+    void ICubicacionSCPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
+        => ShowToast(title, message, kind, durationMs);
     void ICubicacionSCPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
 
     internal bool TryRenderWorkspacePage(NavigationPage page)

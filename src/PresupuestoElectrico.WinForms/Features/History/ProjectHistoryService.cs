@@ -120,7 +120,7 @@ internal sealed class ProjectHistoryService
 
             if (string.Equals(current, "Preferencias", StringComparison.OrdinalIgnoreCase))
             {
-                _shell.ShellPresentation.ShowPreferences();
+                _shell.ShellNavigation.RenderPage(NavigationPage.Preferencias);
             }
             else if (string.Equals(current, "ListaCompra", StringComparison.OrdinalIgnoreCase))
             {

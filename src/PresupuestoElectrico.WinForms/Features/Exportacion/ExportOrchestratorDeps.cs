@@ -7,7 +7,17 @@ using System.Windows.Forms;
 namespace PresupuestoElectrico;
 
 internal sealed record ExportOrchestratorDeps(
-    IShellHost Host,
+    AppServices Services,
+    BudgetProjectSession ProjectSession,
+    Func<ProjectFileData> GetProjectData,
+    Panel Workspace,
+    Action<string> SetStatus,
+    Action<string, string, ToastKind> ShowToast,
+    Action<Exception, string> ReportError,
+    Action ClearWorkspace,
+    Action<NavigationPage> Navigate,
+    Action<string> PushUndoPoint,
+    Action MarkProjectDirty,
     Form OwnerForm,
     Func<ExportProjectContext> BuildExportContext,
     Func<decimal> GetOfferNetAmount,

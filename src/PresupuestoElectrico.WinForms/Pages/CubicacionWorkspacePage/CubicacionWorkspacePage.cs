@@ -84,8 +84,8 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
         _deps.Host.PushUndoPoint(reason);
     }
 
-    private void ShowToast(string title, string message = "", int kind = 0, int visibleMilliseconds = 4200)
-        => _deps.Host.ShowToast(title, message, (global::PresupuestoElectrico.ToastKind)kind, visibleMilliseconds);
+    private void ShowToast(string title, string message = "", ToastKind kind = ToastKind.Info, int visibleMilliseconds = 4200)
+        => _deps.Host.ShowToast(title, message, kind, visibleMilliseconds);
 
     private void MarkProjectDirty(params string[] scopes)
         => _deps.Host.MarkProjectDirty(scopes);
@@ -238,14 +238,6 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
 
     [DllImport("user32.dll")]
     private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-
-    private static class ToastKind
-    {
-        public const int Info = 0;
-        public const int Success = 1;
-        public const int Warning = 2;
-        public const int Error = 3;
-    }
 
     // ── UI fields referenced from partials ──
     private Control workspace => this;

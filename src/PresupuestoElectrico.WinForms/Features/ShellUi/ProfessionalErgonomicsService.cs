@@ -58,7 +58,7 @@ internal sealed class ProfessionalErgonomicsService
             if (!string.IsNullOrWhiteSpace(page))
             {
                 _shell.ShellNavigation.Navigate(page);
-                _shell.ShellPresentation.ShowToast("Navegación rápida", $"Módulo abierto: {_shell.PageTitle(page)}", global::PresupuestoElectrico.ToastKind.Info, 1800);
+                _shell.ShellPresentation.ShowToast("Navegación rápida", $"Módulo abierto: {_shell.PageTitle(page)}", ToastKind.Info, 1800);
                 e.SuppressKeyPress = true;
                 e.Handled = true;
                 return true;
@@ -125,7 +125,7 @@ internal sealed class ProfessionalErgonomicsService
         target.Focus();
         if (target.CurrentCell == null)
             target.CurrentCell = target.Rows[0].Cells[0];
-        _shell.ShellPresentation.ShowToast("Foco de grilla", $"Ahora estás en: {target.Name}", global::PresupuestoElectrico.ToastKind.Info, 1400);
+        _shell.ShellPresentation.ShowToast("Foco de grilla", $"Ahora estás en: {target.Name}", ToastKind.Info, 1400);
     }
 
     internal void ToggleActiveGridFullScreen()
@@ -142,7 +142,7 @@ internal sealed class ProfessionalErgonomicsService
 
         if (activeGrid == null || activeGrid.IsDisposed)
         {
-            _shell.ShellPresentation.ShowToast("Modo pantalla completa", "Selecciona primero una grilla y presiona F11.", global::PresupuestoElectrico.ToastKind.Warning);
+            _shell.ShellPresentation.ShowToast("Modo pantalla completa", "Selecciona primero una grilla y presiona F11.", ToastKind.Warning);
             return;
         }
 
@@ -194,7 +194,7 @@ internal sealed class ProfessionalErgonomicsService
         _shell.ShellLayout.Workspace.Controls.Add(fullGridOverlay);
         fullGridOverlay.BringToFront();
         activeGrid.Focus();
-        _shell.ShellPresentation.ShowToast("Grilla completa", "Más espacio para trabajar. Presiona F11 para volver.", global::PresupuestoElectrico.ToastKind.Success, 2200);
+        _shell.ShellPresentation.ShowToast("Grilla completa", "Más espacio para trabajar. Presiona F11 para volver.", ToastKind.Success, 2200);
     }
 
     private void RestoreFullScreenGrid()

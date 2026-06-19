@@ -344,10 +344,11 @@ internal sealed class UserPreferencesController
     /// </summary>
     internal void ShowPreferencesDialog() => ShowPreferences();
 
-    internal void ShowPreferences()
+    internal void ShowPreferences(Control? host = null)
     {
+        var target = host ?? _shell.ShellLayout.Workspace;
         var card = (Control)_shell.ShellPresentation.CleanCard("PREFERENCIAS", "Apariencia, zoom, tema y comportamiento de la aplicación");
-        _shell.ShellLayout.Workspace.Controls.Add(card);
+        target.Controls.Add(card);
 
         // ── Zoom ──────────────────────────────────────────────────────────
         var zoomPanel = new FlowLayoutPanel

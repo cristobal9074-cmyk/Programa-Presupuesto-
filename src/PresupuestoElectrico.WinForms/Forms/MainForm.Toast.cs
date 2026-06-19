@@ -4,14 +4,6 @@ namespace PresupuestoElectrico;
 
 public sealed partial class MainForm
 {
-    private enum ToastKind
-    {
-        Info,
-        Success,
-        Warning,
-        Error
-    }
-
     private void ShowToast(string title, string message = "", ToastKind kind = ToastKind.Info, int visibleMilliseconds = 4200)
     {
         if (toastHost == null) return;

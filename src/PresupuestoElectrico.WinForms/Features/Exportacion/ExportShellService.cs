@@ -25,7 +25,17 @@ internal sealed class ExportShellService
     internal void Initialize()
     {
         var deps = new ExportOrchestratorDeps(
-            Host: _shell,
+            Services: _shell.ShellState.Services,
+            ProjectSession: _shell.ShellState.Session,
+            GetProjectData: () => _shell.ShellState.Session.Data,
+            Workspace: _shell.ShellLayout.Workspace,
+            SetStatus: text => _shell.ShellLayout.Status.Text = text,
+            ShowToast: (title, message, kind) => _shell.ShellPresentation.ShowToast(title, message, kind),
+            ReportError: (ex, context) => _shell.ShellPresentation.ReportHandledException(ex, context, showUser: false),
+            ClearWorkspace: _shell.ShellNavigation.ClearWorkspaceControls,
+            Navigate: page => _shell.ShellNavigation.Navigate(NavigationService.ToKey(page)),
+            PushUndoPoint: _shell.ShellOps.PushUndoPoint,
+            MarkProjectDirty: _shell.ShellPersistence.MarkProjectDirty,
             OwnerForm: _shell,
             BuildExportContext: BuildExportContext,
             GetOfferNetAmount: OfferNetAmountUf,

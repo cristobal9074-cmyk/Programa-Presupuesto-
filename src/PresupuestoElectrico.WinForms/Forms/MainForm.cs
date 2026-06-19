@@ -113,7 +113,7 @@ public sealed partial class MainForm : Form
         exportPresenter = new ExportPresenter(this.services, projectSession);
         navigationPresenter = new NavigationPresenter(navigationService);
         InitializeFinalReviewNavigation();
-        InitializePageRenderers();
+        InitializeWorkspaceNavigation();
         InitializePageHeader();
         InitializeWindowChrome();
         InitializeNavigation();

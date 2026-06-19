@@ -16,10 +16,10 @@ internal sealed class ProjectHubService
 
     internal ProjectHubService(MainForm shell) => _shell = shell;
 
-    internal void ShowProjectCenter()
+    internal void PopulateProjectCenter(Control host)
     {
-        _shell.ShellNavigation.ClearWorkspaceControls();
         _shell.ShellPresentation.CloseAllToasts();
+        host.Controls.Clear();
 
         var root = new TableLayoutPanel
         {
@@ -32,7 +32,7 @@ internal sealed class ProjectHubService
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 238));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        _shell.ShellLayout.Workspace.Controls.Add(root);
+        host.Controls.Add(root);
 
         root.Controls.Add(BuildProjectCenterHeader(), 0, 0);
         root.Controls.Add(BuildProjectCenterActions(), 0, 1);

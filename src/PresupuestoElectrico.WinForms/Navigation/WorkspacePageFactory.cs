@@ -12,11 +12,6 @@ public sealed class WorkspacePageFactory : IWorkspacePageFactory
         _factories[page] = factory ?? throw new ArgumentNullException(nameof(factory));
     }
 
-    public void RegisterLegacy(NavigationPage page, Action showMethod)
-    {
-        _factories[page] = () => new LegacyDelegatePage(page, showMethod);
-    }
-
     public bool IsRegistered(NavigationPage page) => _factories.ContainsKey(page);
 
     public IWorkspacePage Create(NavigationPage page)

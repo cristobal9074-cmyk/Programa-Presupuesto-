@@ -8,8 +8,6 @@ public sealed partial class MainForm
 
     private void InitializeProjectHub() => projectHub = new ProjectHubService(this);
 
-    private void ShowProjectCenter() => projectHub.ShowProjectCenter();
-
     internal void ShowProjectSwitcherFlyout() => projectHub.ShowProjectSwitcherFlyout();
 
     private void EnsureProjectWorkspaceShell() => projectHub.EnsureProjectWorkspaceShell();

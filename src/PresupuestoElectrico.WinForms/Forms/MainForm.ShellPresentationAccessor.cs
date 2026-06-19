@@ -53,8 +53,8 @@ public sealed partial class MainForm
         internal void UpdateAlertIndicators() => _form.UpdateAlertIndicators();
         internal void UpdateAutoSaveStatusBar() => _form.UpdateAutoSaveStatusBar();
         internal void UpdateNavBarData() => _form.UpdateNavBarData();
-        internal void ShowToast(string title, string message, global::PresupuestoElectrico.ToastKind kind, int visibleMilliseconds = 4200)
-            => _form.ShowToast(title, message, (ToastKind)(int)kind, visibleMilliseconds);
+        internal void ShowToast(string title, string message, ToastKind kind, int visibleMilliseconds = 4200)
+            => _form.ShowToast(title, message, kind, visibleMilliseconds);
         internal void ReportHandledException(Exception ex, string context, bool showUser)
             => _form.ReportHandledException(ex, context, showUser);
     }

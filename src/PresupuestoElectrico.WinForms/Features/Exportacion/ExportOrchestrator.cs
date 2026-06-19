@@ -14,13 +14,8 @@ namespace PresupuestoElectrico;
 internal sealed class ExportOrchestrator
 {
     private readonly ExportOrchestratorDeps _deps;
-    private readonly IShellHost _host;
 
-    public ExportOrchestrator(ExportOrchestratorDeps deps)
-    {
-        _deps = deps;
-        _host = deps.Host;
-    }
+    public ExportOrchestrator(ExportOrchestratorDeps deps) => _deps = deps;
 
     public ExportOrchestratorDeps Deps => _deps;
 
@@ -48,14 +43,14 @@ internal sealed class ExportOrchestrator
             var exportContext = _deps.BuildExportContext();
             using (_deps.BeginBusyOperation("Exportando Excel interno sin bloquear la interfaz..."))
             {
-                await _deps.RunBackgroundAsync("Exportar Excel", () => { _host.Services.ExcelExporter.Export(exportContext, dialog.FileName); return true; }, true);
+                await _deps.RunBackgroundAsync("Exportar Excel", () => { _deps.Services.ExcelExporter.Export(exportContext, dialog.FileName); return true; }, true);
             }
-            _host.SetStatus($"Excel exportado: {Path.GetFileName(dialog.FileName)}");
-            _host.ShowToast("Excel exportado", Path.GetFileName(dialog.FileName), ToastKind.Success);
+            _deps.SetStatus($"Excel exportado: {Path.GetFileName(dialog.FileName)}");
+            _deps.ShowToast("Excel exportado", Path.GetFileName(dialog.FileName), ToastKind.Success);
         }
         catch (Exception ex)
         {
-            _host.ReportError(ex, "Exportar Excel");
+            _deps.ReportError(ex, "Exportar Excel");
             AppToast.ShowError($"Error al exportar Excel: {ex.Message}");
         }
     }
@@ -85,14 +80,14 @@ internal sealed class ExportOrchestrator
             var exportContext = _deps.BuildExportContext();
             using (_deps.BeginBusyOperation("Exportando PDF de oferta sin bloquear la interfaz..."))
             {
-                await _deps.RunBackgroundAsync("Exportar PDF", () => { _host.Services.PdfExporter.Export(exportContext, dialog.FileName); return true; }, true);
+                await _deps.RunBackgroundAsync("Exportar PDF", () => { _deps.Services.PdfExporter.Export(exportContext, dialog.FileName); return true; }, true);
             }
-            _host.SetStatus($"PDF exportado: {Path.GetFileName(dialog.FileName)}");
-            _host.ShowToast("PDF exportado", Path.GetFileName(dialog.FileName), ToastKind.Success);
+            _deps.SetStatus($"PDF exportado: {Path.GetFileName(dialog.FileName)}");
+            _deps.ShowToast("PDF exportado", Path.GetFileName(dialog.FileName), ToastKind.Success);
         }
         catch (Exception ex)
         {
-            _host.ReportError(ex, "Exportar PDF");
+            _deps.ReportError(ex, "Exportar PDF");
             AppToast.ShowError($"Error al exportar PDF: {ex.Message}");
         }
     }
@@ -115,14 +110,14 @@ internal sealed class ExportOrchestrator
             var exportContext = _deps.BuildExportContext();
             using (_deps.BeginBusyOperation("Exportando memoria de cubicación Excel..."))
             {
-                await _deps.RunBackgroundAsync("Exportar memoria cubicación Excel", () => { _host.Services.CubicacionReportExcelExporter.Export(exportContext, dialog.FileName); return true; }, true);
+                await _deps.RunBackgroundAsync("Exportar memoria cubicación Excel", () => { _deps.Services.CubicacionReportExcelExporter.Export(exportContext, dialog.FileName); return true; }, true);
             }
-            _host.SetStatus($"Memoria de cubicación Excel exportada: {Path.GetFileName(dialog.FileName)}");
-            _host.ShowToast("Memoria Excel exportada", Path.GetFileName(dialog.FileName), ToastKind.Success);
+            _deps.SetStatus($"Memoria de cubicación Excel exportada: {Path.GetFileName(dialog.FileName)}");
+            _deps.ShowToast("Memoria Excel exportada", Path.GetFileName(dialog.FileName), ToastKind.Success);
         }
         catch (Exception ex)
         {
-            _host.ReportError(ex, "Memoria cubicación Excel");
+            _deps.ReportError(ex, "Memoria cubicación Excel");
             AppToast.ShowError($"Error al exportar memoria: {ex.Message}");
         }
     }
@@ -143,14 +138,14 @@ internal sealed class ExportOrchestrator
             var exportContext = _deps.BuildExportContext();
             using (_deps.BeginBusyOperation("Exportando memoria de cubicación PDF..."))
             {
-                await _deps.RunBackgroundAsync("Exportar memoria cubicación PDF", () => { _host.Services.CubicacionReportPdfExporter.Export(exportContext, dialog.FileName); return true; }, true);
+                await _deps.RunBackgroundAsync("Exportar memoria cubicación PDF", () => { _deps.Services.CubicacionReportPdfExporter.Export(exportContext, dialog.FileName); return true; }, true);
             }
-            _host.SetStatus($"Memoria de cubicación PDF exportada: {Path.GetFileName(dialog.FileName)}");
-            _host.ShowToast("Memoria PDF exportada", Path.GetFileName(dialog.FileName), ToastKind.Success);
+            _deps.SetStatus($"Memoria de cubicación PDF exportada: {Path.GetFileName(dialog.FileName)}");
+            _deps.ShowToast("Memoria PDF exportada", Path.GetFileName(dialog.FileName), ToastKind.Success);
         }
         catch (Exception ex)
         {
-            _host.ReportError(ex, "Memoria cubicación PDF");
+            _deps.ReportError(ex, "Memoria cubicación PDF");
             AppToast.ShowError($"Error al exportar memoria: {ex.Message}");
         }
     }
@@ -159,12 +154,12 @@ internal sealed class ExportOrchestrator
 
     public void ExportProjectToXlsx(string path)
     {
-        _host.Services.ExcelExporter.Export(_deps.BuildExportContext(), path);
+        _deps.Services.ExcelExporter.Export(_deps.BuildExportContext(), path);
     }
 
     public void ExportProjectToPdf(string path)
     {
-        _host.Services.PdfExporter.Export(_deps.BuildExportContext(), path);
+        _deps.Services.PdfExporter.Export(_deps.BuildExportContext(), path);
     }
 
     // ── Offer rows for client ───────────────────────────────────────────────
@@ -174,7 +169,7 @@ internal sealed class ExportOrchestrator
         var cost = _deps.GetCostBreakdown();
         decimal ventaNeta = _deps.GetOfferNetAmount() > 0m ? _deps.GetOfferNetAmount() : (cost.TotalVentaNetoUf > 0m ? cost.TotalVentaNetoUf : cost.TotalVentaUf);
 
-        var data = _host.ProjectData;
+        var data = _deps.GetProjectData();
         var cubicacionByItem = data.Cubicacion
             .Where(x => !string.IsNullOrWhiteSpace(x.ItemId) && !string.IsNullOrWhiteSpace(x.Codigo))
             .GroupBy(x => x.ItemId)
@@ -223,9 +218,9 @@ internal sealed class ExportOrchestrator
 
     public void ShowExecutiveReportPage()
     {
-        _host.ClearWorkspace();
+        _deps.ClearWorkspace();
         var card = _deps.CreateCleanCard("REPORTE EJECUTIVO AUTOMÁTICO", "PDF de una página con KPIs, workflow, varianza y firma digital");
-        _host.Workspace.Controls.Add(card);
+        _deps.Workspace.Controls.Add(card);
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 80));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -294,11 +289,11 @@ internal sealed class ExportOrchestrator
             AppendTextPdf(sb, 48, 86, "Firma digital/hash: " + hash, 8, false, AppTheme.Muted, 500);
             AppendTextPdf(sb, 48, 66, "Generado por Presupuesto Eléctrico PRO · " + _deps.GetUserDisplayName(), 8, false, AppTheme.Muted, 500);
             WritePdf(dialog.FileName, new List<string> { sb.ToString() }, logo: null);
-            _host.SetStatus("Reporte ejecutivo PDF exportado.");
+            _deps.SetStatus("Reporte ejecutivo PDF exportado.");
         }
         catch (Exception ex)
         {
-            _host.ReportError(ex, "Reporte ejecutivo automático");
+            _deps.ReportError(ex, "Reporte ejecutivo automático");
             AppToast.ShowError($"Error al exportar reporte ejecutivo: {ex.Message}");
         }
     }
@@ -319,7 +314,7 @@ internal sealed class ExportOrchestrator
         decimal value = PromptDecimal("Valor UF", "Ingresa el valor de 1 UF en CLP para convertir precios en pesos a UF:", "");
         if (value <= 0)
         {
-            _host.ShowToast("CLP → UF", "Ingresa un valor UF válido para convertir.", ToastKind.Warning);
+            _deps.ShowToast("CLP → UF", "Ingresa un valor UF válido para convertir.", ToastKind.Warning);
             return false;
         }
 
@@ -699,7 +694,7 @@ internal sealed class ExportOrchestrator
                 }
                 catch (Exception ex)
                 {
-                    _host.ReportError(ex, "Vista previa PDF oferta");
+                    _deps.ReportError(ex, "Vista previa PDF oferta");
                     AppToast.ShowError($"Error en vista previa: {ex.Message}");
                 }
             };
@@ -783,18 +778,18 @@ internal sealed class ExportOrchestrator
                 {
                     _deps.SetOfferPdfSettings(_deps.CloneOfferPdfSettings(working));
                     _deps.EnsureDefaultOfferPdfData();
-                    _host.MarkProjectDirty();
+                    _deps.MarkProjectDirty();
                 }
             }
 
             bool accepted = form.ShowDialog(_deps.OwnerForm) == DialogResult.OK;
             if (accepted)
-                _host.SetStatus("Datos de oferta PDF actualizados.");
+                _deps.SetStatus("Datos de oferta PDF actualizados.");
             return accepted;
         }
         catch (Exception ex)
         {
-            _host.ReportError(ex, "Editar oferta PDF");
+            _deps.ReportError(ex, "Editar oferta PDF");
             AppToast.ShowError($"Error al editar oferta PDF: {ex.Message}");
             return false;
         }
@@ -895,7 +890,7 @@ internal sealed class ExportOrchestrator
                 working.PresentationLetterTitle = "CARTA DE PRESENTACIÓN";
                 _deps.SetOfferPdfSettings(_deps.CloneOfferPdfSettings(working));
                 _deps.EnsureDefaultOfferPdfData();
-                _host.MarkProjectDirty();
+                _deps.MarkProjectDirty();
                 form.DialogResult = DialogResult.OK;
                 form.Close();
             };
@@ -910,7 +905,7 @@ internal sealed class ExportOrchestrator
         }
         catch (Exception ex)
         {
-            _host.ReportError(ex, "Carta de presentación");
+            _deps.ReportError(ex, "Carta de presentación");
             AppToast.ShowError($"Error al editar carta de presentación: {ex.Message}");
         }
     }
@@ -947,13 +942,13 @@ internal sealed class ExportOrchestrator
             };
             if (dialog.ShowDialog(_deps.OwnerForm) != DialogResult.OK) return;
 
-            Fiebdc3ProjectExchange.Export(_host.ProjectData, dialog.FileName);
-            _host.SetStatus($"BC3 exportado: {Path.GetFileName(dialog.FileName)}");
-            _host.ShowToast("BC3 exportado", Path.GetFileName(dialog.FileName), ToastKind.Success);
+            Fiebdc3ProjectExchange.Export(_deps.GetProjectData(), dialog.FileName);
+            _deps.SetStatus($"BC3 exportado: {Path.GetFileName(dialog.FileName)}");
+            _deps.ShowToast("BC3 exportado", Path.GetFileName(dialog.FileName), ToastKind.Success);
         }
         catch (Exception ex)
         {
-            _host.ReportError(ex, "Exportar BC3");
+            _deps.ReportError(ex, "Exportar BC3");
             AppToast.ShowError($"Error al exportar BC3: {ex.Message}");
         }
     }
@@ -988,7 +983,7 @@ internal sealed class ExportOrchestrator
                 "Importación BC3", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (choice == DialogResult.Cancel) return;
 
-            var data = _host.ProjectData;
+            var data = _deps.GetProjectData();
             if (choice == DialogResult.Yes)
             {
                 data.Itemizado.Clear();
@@ -1009,16 +1004,16 @@ internal sealed class ExportOrchestrator
                 newMaterials++;
             }
 
-            _host.MarkProjectDirty();
-            _host.Navigate(NavigationPage.Cubicacion);
+            _deps.MarkProjectDirty();
+            _deps.Navigate(NavigationPage.Cubicacion);
             string warningSuffix = result.Warnings.Count > 0 ? $" · {result.Warnings.Count} advertencias" : "";
-            _host.ShowToast("Importación BC3",
+            _deps.ShowToast("Importación BC3",
                 $"{result.Itemizado.Count} partidas · {newMaterials} materiales nuevos · {result.Cubicacion.Count} líneas{warningSuffix}",
                 ToastKind.Success);
         }
         catch (Exception ex)
         {
-            _host.ReportError(ex, "Importar BC3");
+            _deps.ReportError(ex, "Importar BC3");
             AppToast.ShowError($"Error al importar BC3: {ex.Message}");
         }
     }
@@ -1051,7 +1046,7 @@ internal sealed class ExportOrchestrator
             var rows = ReadFirstXlsxSheet(dialog.FileName);
             if (rows.Count == 0)
             {
-                _host.ShowToast("Importar itemizado", "El Excel no tiene datos.", ToastKind.Warning);
+                _deps.ShowToast("Importar itemizado", "El Excel no tiene datos.", ToastKind.Warning);
                 return;
             }
 
@@ -1062,7 +1057,7 @@ internal sealed class ExportOrchestrator
                 return;
             }
 
-            var data = _host.ProjectData;
+            var data = _deps.GetProjectData();
             if (data.Itemizado.Count > 0)
             {
                 var resp = MessageBox.Show(
@@ -1073,25 +1068,25 @@ internal sealed class ExportOrchestrator
                 if (resp != DialogResult.Yes) return;
             }
 
-            _host.PushUndoPoint("Importar itemizado desde Excel");
+            _deps.PushUndoPoint("Importar itemizado desde Excel");
             data.Itemizado.Clear();
             data.Cubicacion.Clear();
-            _host.ProjectSession.QtyHeadersByItem.Clear();
+            _deps.ProjectSession.QtyHeadersByItem.Clear();
             data.Itemizado.AddRange(parseResult.Rows);
-            _host.MarkProjectDirty();
+            _deps.MarkProjectDirty();
 
-            _host.SetStatus($"Itemizado importado: {parseResult.Rows.Count:N0} filas.");
-            _host.ShowToast("Itemizado importado", $"Filas cargadas: {parseResult.Rows.Count:N0}", ToastKind.Success);
+            _deps.SetStatus($"Itemizado importado: {parseResult.Rows.Count:N0} filas.");
+            _deps.ShowToast("Itemizado importado", $"Filas cargadas: {parseResult.Rows.Count:N0}", ToastKind.Success);
 
-            _host.Navigate(NavigationPage.Cubicacion);
+            _deps.Navigate(NavigationPage.Cubicacion);
         }
         catch (OperationCanceledException)
         {
-            _host.SetStatus("Importación de itemizado cancelada.");
+            _deps.SetStatus("Importación de itemizado cancelada.");
         }
         catch (Exception ex)
         {
-            _host.ReportError(ex, "Importar itemizado");
+            _deps.ReportError(ex, "Importar itemizado");
             AppToast.ShowError($"Error al importar itemizado: {ex.Message}");
         }
     }
@@ -1135,7 +1130,7 @@ internal sealed class ExportOrchestrator
         }
         catch (Exception ex)
         {
-            _host.ReportError(ex, "Importación Excel inteligente");
+            _deps.ReportError(ex, "Importación Excel inteligente");
             AppToast.ShowError($"Error en importación inteligente: {ex.Message}");
         }
     }
@@ -1159,7 +1154,7 @@ internal sealed class ExportOrchestrator
     private void ImportPreviewAsItemizado(List<ClosedXML.Excel.IXLRangeRow> rows, List<string> headers, Dictionary<string, int> map)
     {
         int imported = 0;
-        var data = _host.ProjectData;
+        var data = _deps.GetProjectData();
         var existing = new HashSet<string>(data.Itemizado.Select(x => (x.Item + "|" + x.Descripcion).ToLowerInvariant()));
         foreach (var r in rows.Skip(1))
         {
@@ -1179,15 +1174,15 @@ internal sealed class ExportOrchestrator
             });
             imported++;
         }
-        _host.MarkProjectDirty();
-        _host.SetStatus($"Importación inteligente: {imported:N0} partidas agregadas.");
+        _deps.MarkProjectDirty();
+        _deps.SetStatus($"Importación inteligente: {imported:N0} partidas agregadas.");
         AppToast.ShowSuccess($"Se importaron {imported:N0} partidas nuevas. Duplicados omitidos.");
     }
 
     private void ImportPreviewAsMaterials(List<ClosedXML.Excel.IXLRangeRow> rows, List<string> headers, Dictionary<string, int> map)
     {
         int added = 0, merged = 0;
-        var data = _host.ProjectData;
+        var data = _deps.GetProjectData();
         foreach (var r in rows.Skip(1))
         {
             string code = CellString(r, map, "codigo");
@@ -1217,7 +1212,7 @@ internal sealed class ExportOrchestrator
             }
         }
         _deps.InvalidateMaterialSearchIndex();
-        _host.MarkProjectDirty();
+        _deps.MarkProjectDirty();
         AppToast.ShowSuccess($"Materiales: {added:N0} nuevos, {merged:N0} actualizados.");
     }
 
@@ -1296,7 +1291,7 @@ internal sealed class ExportOrchestrator
             output.Add(line);
         }
 
-        _host.SetStatus($"Excel leído · hoja: {selectedSheet.Name}");
+        _deps.SetStatus($"Excel leído · hoja: {selectedSheet.Name}");
         return output;
     }
 

@@ -19,10 +19,8 @@ public sealed partial class MainForm
         internal void ClearWorkspaceControls() => _form.ClearWorkspaceControls();
         internal void RenderPage(NavigationPage page)
         {
-            if (_form.TryRenderWorkspacePage(page))
-                return;
-
-            _form.pageRenderers.RenderOrDefault(page);
+            if (!_form.TryRenderWorkspacePage(page))
+                throw new InvalidOperationException($"No hay página workspace registrada para {page}.");
         }
         internal void BuildPageHeader() => _form.BuildPageHeader();
         internal void BuildSidebar() => _form.BuildSidebar();
