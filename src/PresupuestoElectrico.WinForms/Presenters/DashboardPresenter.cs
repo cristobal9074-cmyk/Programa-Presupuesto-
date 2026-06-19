@@ -9,6 +9,7 @@ public sealed record DashboardPageState(
     FinalReviewSummary Alerts,
     PartidaCompletionSummary Completion,
     IReadOnlyList<DashboardKpiViewModel> Kpis,
+    DashboardExecutiveViewModel Executive,
     bool IsDirty,
     int StateVersion,
     DateTime BuiltAt);
@@ -45,12 +46,17 @@ public sealed class DashboardPresenter
             cost.UfM2,
             hasM2);
 
+        var project = data.Proyecto ?? new ProjectInfoRow();
+        string currencyLabel = string.IsNullOrWhiteSpace(project.MonedaPresupuesto) ? "UF" : project.MonedaPresupuesto.Trim();
+        var executive = services.Executive.BuildViewModel(cost, alerts, data.Itemizado, project, currencyLabel);
+
         return new DashboardPageState(
-            data.Proyecto ?? new ProjectInfoRow(),
+            project,
             cost,
             alerts,
             completion,
             kpis,
+            executive,
             isDirty,
             stateVersion,
             DateTime.Now);

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -146,12 +145,13 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         {
             var cost = dashboardState.Cost;
             var review = dashboardState.Alerts;
+            var executive = dashboardState.Executive;
 
             page.SuspendLayout();
             ClearControls(page);
 
             page.Controls.Add(DashboardServices.BuildAlertPanel(review, cost.Inconsistencias), 0, 0);
-            page.Controls.Add(BuildExecutiveKpiCards(cost, review), 0, 1);
+            page.Controls.Add(BuildExecutiveKpiCards(executive), 0, 1);
 
             var top = new TableLayoutPanel
             {
@@ -165,8 +165,8 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
             top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45F));
             page.Controls.Add(top, 0, 2);
 
-            top.Controls.Add(BuildTopPartidasEjecutivoCard(cost), 0, 0);
-            top.Controls.Add(BuildTopMaterialesCriticosCard(cost), 1, 0);
+            top.Controls.Add(BuildTopPartidasEjecutivoCard(executive.TopPartidas), 0, 0);
+            top.Controls.Add(BuildTopMaterialesCriticosCard(executive.TopMateriales), 1, 0);
 
             var bottom = new TableLayoutPanel
             {
@@ -183,7 +183,7 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
 
             bottom.Controls.Add(BuildAreaDistributionEjecutivoCard(cost), 0, 0);
             bottom.Controls.Add(BuildAlertasCriticasEjecutivoCard(review), 1, 0);
-            bottom.Controls.Add(BuildSensitivityExecutiveCard(cost), 2, 0);
+            bottom.Controls.Add(BuildSensitivityExecutiveCard(cost, executive), 2, 0);
         }
         catch (Exception ex)
         {
@@ -195,226 +195,16 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         }
     }
 
-    private Panel BuildExecutiveKpiCards(CostBreakdown cost, FinalReviewSummary review)
+    private Panel BuildExecutiveKpiCards(DashboardExecutiveViewModel executive)
+        => DashboardKpiCardFactory.BuildRow(
+            executive.Kpis,
+            pageToolTip,
+            kpi => DashboardKpiCardFactory.FormatKpiValue(kpi, FormatMoneyFromUf));
+
+    private Panel BuildTopPartidasEjecutivoCard(IReadOnlyList<DashboardExecutivePartidaRow> rows)
     {
-        var itemizado = Project.Itemizado;
-        int totalPartidas = itemizado.Count(x => !x.EsTitulo);
-        int listas = CountPartidasListasEjecutivo(review, totalPartidas);
-        decimal subida10 = CalculateExecutiveSensitivityTotal(cost, 10m);
-        decimal impacto10 = cost.TotalVentaUf > 0m ? (subida10 - cost.TotalVentaUf) / cost.TotalVentaUf * 100m : 0m;
-        string riesgo = ExecutiveRiskLabel(review, impacto10);
-
-        var wrap = new SmoothPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Bg,
-            Padding = AppTheme.Pad(0, 0, 0, 4),
-            Margin = AppTheme.Pad(0)
-        };
-
-        var row = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 4,
-            RowCount = 1,
-            BackColor = AppTheme.Bg,
-            Margin = AppTheme.Pad(0)
-        };
-        for (int i = 0; i < 4; i++)
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-        row.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-
-        var cards = new List<(string Title, string Value, string Caption, Color Accent, bool Primary, string Help)>
-        {
-            ("TOTAL VENTA", FormatMoneyFromUf(cost.TotalVentaUf), "Valor comercial oficial", AppTheme.Blue, true,
-                "Total venta calculado por BudgetEngine: costo directo + riesgo + gastos generales + utilidad - descuento + IVA si corresponde."),
-            ("PARTIDAS LISTAS", totalPartidas > 0 ? $"{listas:N0}/{totalPartidas:N0}" : "0/0", $"Confianza {review.ConfidencePct:N0}%", AppTheme.Blue, false,
-                "Partidas listas según revisión final: sin vacíos críticos y con APU cuando corresponde. Corrige pendientes en Revisión final."),
-            ($"{ProjectCurrencyLabel()} / m²", cost.UfM2 > 0m ? FormatMoneyFromUf(cost.UfM2) : "Configurar m²", "Costo comercial por superficie", AppTheme.Orange, false,
-                "UF/m² = total venta / metros cuadrados. Configura m² en Datos del proyecto si falta."),
-            ("RIESGO OFERTA", riesgo, $"+10% materiales: {impacto10:N1}%", RiskColor(riesgo), false,
-                "Riesgo de oferta combina críticos del checklist, advertencias y sensibilidad ante alza de materiales."),
-        };
-
-        for (int i = 0; i < cards.Count; i++)
-        {
-            var k = cards[i];
-            row.Controls.Add(ExecutiveKpiCard(k.Title, k.Value, k.Caption, k.Accent, k.Primary, k.Help), i, 0);
-        }
-
-        wrap.Controls.Add(row);
-        return wrap;
-    }
-
-    private Panel ExecutiveKpiCard(string title, string value, string caption, Color accent, bool primary, string help)
-    {
-        Color bg = primary ? AppTheme.Navy : AppTheme.Panel;
-        Color main = primary ? AppTheme.OnPrimary : AppTheme.TextDark;
-        Color muted = primary ? AppTheme.Surfaces.KpiOnPrimaryMuted : AppTheme.Muted;
-
-        var card = new SmoothPanel
-        {
-            Dock = DockStyle.Fill,
-            Margin = AppTheme.Pad(AppTheme.SpaceSM),
-            Padding = AppTheme.Pad(14, 12, 14, 10),
-            BackColor = bg
-        };
-
-        card.Paint += (_, e) =>
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            e.Graphics.Clear(AppTheme.Bg);
-
-            if (card.Width < 8 || card.Height < 8)
-                return;
-
-            var shadowRect = new Rectangle(4, 6, Math.Max(1, card.Width - 10), Math.Max(1, card.Height - 12));
-            var rect = new Rectangle(1, 1, Math.Max(1, card.Width - 7), Math.Max(1, card.Height - 9));
-            int glassRadius = Math.Max(2, Math.Min(18, Math.Min(rect.Width, rect.Height) / 2));
-
-            using var shadowPath = RoundedRect(shadowRect, glassRadius);
-            using var shadow = new SolidBrush(AppTheme.Surfaces.KpiShadow(primary));
-            e.Graphics.FillPath(shadow, shadowPath);
-
-            using var path = RoundedRect(rect, glassRadius);
-            Color top = primary ? AppTheme.Surfaces.KpiPrimaryGradientTop : AppTheme.Surfaces.KpiNeutralTop;
-            Color bottom = primary ? AppTheme.Navy : AppTheme.Panel;
-            using var fill = new LinearGradientBrush(rect, top, bottom, LinearGradientMode.Vertical);
-            using var border = new Pen(primary ? AppTheme.Surfaces.KpiPrimaryBorder : AppTheme.Surfaces.KpiNeutralBorder, 1.15F);
-            e.Graphics.FillPath(fill, path);
-            e.Graphics.DrawPath(border, path);
-
-            using var sheenPath = RoundedRect(new Rectangle(rect.X + 1, rect.Y + 1, Math.Max(1, rect.Width - 2), Math.Max(10, rect.Height / 2)), glassRadius);
-            using var sheen = new SolidBrush(AppTheme.Surfaces.KpiSheen(primary));
-            e.Graphics.FillPath(sheen, sheenPath);
-
-            using var accentBrush = new LinearGradientBrush(
-                new Rectangle(rect.X, rect.Y, 5, Math.Max(1, rect.Height)),
-                AppTheme.WithAlpha(accent, 235),
-                AppTheme.WithAlpha(accent, 125),
-                LinearGradientMode.Vertical);
-            e.Graphics.FillRectangle(accentBrush, rect.X, rect.Y + 10, 5, Math.Max(1, rect.Height - 20));
-        };
-
-        var titleLbl = new Label
-        {
-            Text = title,
-            Dock = DockStyle.Top,
-            Height = 24,
-            ForeColor = muted,
-            BackColor = Color.Transparent,
-            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-            TextAlign = ContentAlignment.BottomLeft,
-            AutoEllipsis = true
-        };
-        bool isConfigValue = IsKpiConfigurationMessage(value);
-        var valueLbl = new Label
-        {
-            Text = value,
-            Tag = value,
-            Dock = DockStyle.Top,
-            Height = isConfigValue ? 52 : 44,
-            ForeColor = main,
-            BackColor = Color.Transparent,
-            Font = isConfigValue ? AppTheme.Fonts.Body(FontStyle.Bold) : AppTheme.Fonts.DisplaySmall(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleLeft,
-            AutoEllipsis = !isConfigValue,
-            UseMnemonic = false
-        };
-        valueLbl.SizeChanged += (_, _) => ApplyResponsiveKpiValueLabel(valueLbl, centerText: false);
-        var capLbl = new Label
-        {
-            Text = caption,
-            Dock = DockStyle.Fill,
-            ForeColor = muted,
-            BackColor = Color.Transparent,
-            Font = AppTheme.Fonts.Caption(FontStyle.Regular),
-            TextAlign = ContentAlignment.TopLeft,
-            AutoEllipsis = true
-        };
-
-        card.Controls.Add(capLbl);
-        card.Controls.Add(valueLbl);
-        card.Controls.Add(titleLbl);
-        pageToolTip.SetToolTip(card, help);
-        return card;
-    }
-
-    private static bool IsKpiConfigurationMessage(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return false;
-        return value.Contains("Configurar", StringComparison.OrdinalIgnoreCase)
-            || value.Contains("Sin m²", StringComparison.OrdinalIgnoreCase)
-            || value.Contains("Sin m2", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static void ApplyResponsiveKpiValueLabel(Label label, bool centerText)
-    {
-        if (label == null || label.IsDisposed) return;
-
-        string raw = label.Tag as string ?? label.Text ?? string.Empty;
-        bool isConfigMessage = IsKpiConfigurationMessage(raw);
-        int availableWidth = Math.Max(1, label.ClientSize.Width - label.Padding.Horizontal - 2);
-
-        label.TextAlign = centerText ? ContentAlignment.MiddleCenter : ContentAlignment.MiddleLeft;
-        label.AutoEllipsis = !isConfigMessage;
-
-        if (isConfigMessage && raw.Contains(' '))
-        {
-            Size bodySize = TextRenderer.MeasureText(
-                raw,
-                AppTheme.Fonts.Body(FontStyle.Bold),
-                new Size(int.MaxValue, int.MaxValue),
-                TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
-
-            if (bodySize.Width > availableWidth)
-            {
-                label.Text = raw.Replace(" ", Environment.NewLine);
-                label.Font = AppTheme.Fonts.MutedText(FontStyle.Bold);
-                label.AutoEllipsis = false;
-                return;
-            }
-        }
-
-        label.Text = raw;
-
-        Font[] candidates = isConfigMessage
-            ? new[]
-            {
-                AppTheme.Fonts.Body(FontStyle.Bold),
-                AppTheme.Fonts.MutedText(FontStyle.Bold),
-                AppTheme.Fonts.Table(FontStyle.Bold),
-                AppTheme.Fonts.Micro(FontStyle.Bold)
-            }
-            : new[]
-            {
-                AppTheme.Fonts.DisplaySmall(FontStyle.Bold),
-                AppTheme.Fonts.Body(FontStyle.Bold),
-                AppTheme.Fonts.MutedText(FontStyle.Bold),
-                AppTheme.Fonts.Table(FontStyle.Bold)
-            };
-
-        label.Font = candidates[^1];
-        foreach (Font font in candidates)
-        {
-            Size textSize = TextRenderer.MeasureText(
-                raw,
-                font,
-                new Size(int.MaxValue, int.MaxValue),
-                TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
-
-            if (textSize.Width <= availableWidth)
-            {
-                label.Font = font;
-                break;
-            }
-        }
-    }
-
-    private Panel BuildTopPartidasEjecutivoCard(CostBreakdown cost)
-    {
-        var card = Card("TOP 10 PARTIDAS MÁS CARAS", "Pareto ejecutivo: identifica dónde se concentra el costo");
-        var grid = MakeGrid();
+        var card = DashboardSectionCardFactory.Create("TOP 10 PARTIDAS MÁS CARAS", "Pareto ejecutivo: identifica dónde se concentra el costo");
+        var grid = DashboardSectionCardFactory.CreateGrid();
         grid.Dock = DockStyle.Fill;
         grid.ReadOnly = true;
         grid.Columns.Add("Item", "ÍTEM");
@@ -430,10 +220,10 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         card.Controls.Add(grid);
         grid.BringToFront();
 
-        var rows = GetExecutivePartidaCosts(cost).Take(10).ToList();
-        decimal total = Math.Max(0m, rows.Sum(x => x.TotalUf));
+        var topRows = rows.Take(10).ToList();
+        decimal total = Math.Max(0m, topRows.Sum(x => x.TotalUf));
         decimal acumulado = 0m;
-        foreach (var row in rows)
+        foreach (var row in topRows)
         {
             acumulado += row.TotalUf;
             decimal pct = total > 0m ? row.TotalUf / total : 0m;
@@ -449,10 +239,10 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         return card;
     }
 
-    private Panel BuildTopMaterialesCriticosCard(CostBreakdown cost)
+    private Panel BuildTopMaterialesCriticosCard(IReadOnlyList<DashboardExecutiveMaterialRow> rows)
     {
-        var card = Card("TOP 10 MATERIALES CRÍTICOS", "Materiales que más mueven el precio y deben confirmarse con proveedor");
-        var grid = MakeGrid();
+        var card = DashboardSectionCardFactory.Create("TOP 10 MATERIALES CRÍTICOS", "Materiales que más mueven el precio y deben confirmarse con proveedor");
+        var grid = DashboardSectionCardFactory.CreateGrid();
         grid.Dock = DockStyle.Fill;
         grid.ReadOnly = true;
         grid.Columns.Add("Codigo", "CÓDIGO");
@@ -468,7 +258,7 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         card.Controls.Add(grid);
         grid.BringToFront();
 
-        foreach (var m in GetExecutiveMaterialCosts(cost).Take(10))
+        foreach (var m in rows.Take(10))
             grid.Rows.Add(m.Codigo, m.Descripcion, m.Unidad, FormatQty(m.Cantidad), FormatMoneyFromUf(m.TotalUf));
 
         if (grid.Rows.Count == 0)
@@ -479,8 +269,8 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
 
     private Panel BuildAreaDistributionEjecutivoCard(CostBreakdown cost)
     {
-        var card = Card("DISTRIBUCIÓN POR ÁREA", "Costo directo agrupado por área / sector del proyecto");
-        var grid = MakeGrid();
+        var card = DashboardSectionCardFactory.Create("DISTRIBUCIÓN POR ÁREA", "Costo directo agrupado por área / sector del proyecto");
+        var grid = DashboardSectionCardFactory.CreateGrid();
         grid.Dock = DockStyle.Fill;
         grid.ReadOnly = true;
         grid.Columns.Add("Area", "ÁREA");
@@ -511,8 +301,8 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
 
     private Panel BuildAlertasCriticasEjecutivoCard(FinalReviewSummary review)
     {
-        var card = Card("ALERTAS CRÍTICAS PARA OFERTAR", "Qué falta corregir antes de enviar al cliente");
-        var grid = MakeGrid();
+        var card = DashboardSectionCardFactory.Create("ALERTAS CRÍTICAS PARA OFERTAR", "Qué falta corregir antes de enviar al cliente");
+        var grid = DashboardSectionCardFactory.CreateGrid();
         grid.Dock = DockStyle.Fill;
         grid.ReadOnly = true;
         grid.Columns.Add("Nivel", "NIVEL");
@@ -546,24 +336,24 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         return card;
     }
 
-    private Panel BuildSensitivityExecutiveCard(CostBreakdown cost)
+    private Panel BuildSensitivityExecutiveCard(CostBreakdown cost, DashboardExecutiveViewModel executive)
     {
-        var card = Card("CURVA DE SENSIBILIDAD", "Impacto en total venta si los materiales suben o bajan");
+        var card = DashboardSectionCardFactory.Create("CURVA DE SENSIBILIDAD", "Impacto en total venta si los materiales suben o bajan");
         var panel = new SmoothPanel { Dock = DockStyle.Fill, BackColor = AppTheme.Panel };
         var capturedCost = cost;
-        panel.Paint += (_, e) => DrawExecutiveSensitivityCurve(panel, capturedCost, e);
+        var capturedExecutive = executive;
+        panel.Paint += (_, e) => DrawExecutiveSensitivityCurve(panel, capturedCost, capturedExecutive, e);
         card.Controls.Add(panel);
         panel.BringToFront();
         return card;
     }
 
-    private void DrawExecutiveSensitivityCurve(Control c, CostBreakdown cost, PaintEventArgs e)
+    private void DrawExecutiveSensitivityCurve(Control c, CostBreakdown cost, DashboardExecutiveViewModel executive, PaintEventArgs e)
     {
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(AppTheme.Panel);
-        decimal[] pcts = { -10m, -5m, 0m, 5m, 10m, 15m, 20m };
-        var values = pcts.Select(p => new { Pct = p, Total = CalculateExecutiveSensitivityTotal(cost, p) }).ToList();
+        var values = executive.SensitivityCurve;
         if (values.Count == 0 || cost.TotalVentaUf <= 0m)
         {
             var f = AppTheme.Fonts.Caption();
@@ -583,14 +373,14 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         g.DrawLine(axisPen, chart.Left, chart.Bottom, chart.Right, chart.Bottom);
         g.DrawLine(axisPen, chart.Left, chart.Top, chart.Left, chart.Bottom);
 
-        decimal min = values.Min(x => x.Total);
-        decimal max = values.Max(x => x.Total);
+        decimal min = values.Min(x => x.TotalVentaUf);
+        decimal max = values.Max(x => x.TotalVentaUf);
         if (max == min) max = min + 1m;
 
         PointF[] points = values.Select((v, i) =>
         {
             float x = chart.Left + chart.Width * i / Math.Max(1, values.Count - 1);
-            float y = chart.Bottom - (float)((v.Total - min) / (max - min)) * chart.Height;
+            float y = chart.Bottom - (float)((v.TotalVentaUf - min) / (max - min)) * chart.Height;
             return new PointF(x, y);
         }).ToArray();
 
@@ -600,196 +390,14 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         for (int i = 0; i < points.Length; i++)
         {
             g.FillEllipse(dot, points[i].X - 3.5F, points[i].Y - 3.5F, 7, 7);
-            g.DrawString(pcts[i].ToString("+0;-0;0") + "%", smallFont, mutedBrush, points[i].X - 14, chart.Bottom + 8);
+            g.DrawString(values[i].MaterialVariationPct.ToString("+0;-0;0") + "%", smallFont, mutedBrush, points[i].X - 14, chart.Bottom + 8);
         }
 
-        decimal total10 = CalculateExecutiveSensitivityTotal(cost, 10m);
+        var point10 = values.FirstOrDefault(v => v.MaterialVariationPct == 10m);
+        decimal total10 = point10?.TotalVentaUf ?? cost.TotalVentaUf;
         decimal delta10 = total10 - cost.TotalVentaUf;
         string text = $"+10% materiales = {FormatMoneyFromUf(total10)}  ({(cost.TotalVentaUf > 0m ? delta10 / cost.TotalVentaUf : 0m):P1})";
         g.DrawString(text, smallFont, textBrush, 16, c.Height - 32);
-    }
-
-    private decimal CalculateExecutiveSensitivityTotal(CostBreakdown cost, decimal materialVariationPct)
-    {
-        var project = Project.ProjectInfo;
-        decimal riesgoPct = project.RiesgoPct;
-        decimal gastosGeneralesPct = project.GastosGeneralesPct;
-        decimal utilidadPct = project.UtilidadPct;
-        decimal descuentoPct = project.DescuentoPct;
-        decimal ivaPct = project.IvaPct;
-        bool incluirIvaEnTotal = project.IncluirIvaEnTotal;
-
-        decimal materialAjustado = cost.MaterialesUf * (1m + materialVariationPct / 100m);
-        decimal directo = Math.Max(0m, cost.CostoDirectoUf - cost.MaterialesUf + materialAjustado);
-        decimal riesgo = directo * Math.Max(0m, riesgoPct) / 100m;
-        decimal baseCosto = directo + riesgo;
-        decimal gg = baseCosto * Math.Max(0m, gastosGeneralesPct) / 100m;
-        decimal subtotal = baseCosto + gg;
-        decimal utilidad = subtotal * Math.Max(0m, utilidadPct) / 100m;
-        decimal bruto = subtotal + utilidad;
-        decimal descuento = bruto * Math.Max(0m, descuentoPct) / 100m;
-        decimal neto = Math.Max(0m, bruto - descuento);
-        decimal iva = neto * (ivaPct <= 0m ? 19m : ivaPct) / 100m;
-        return incluirIvaEnTotal ? neto + iva : neto;
-    }
-
-    private int CountPartidasListasEjecutivo(FinalReviewSummary review, int totalPartidas)
-    {
-        if (totalPartidas <= 0) return 0;
-        int pendientes = review.EmptyPartidas + review.MissingApus;
-        return Math.Max(0, totalPartidas - pendientes);
-    }
-
-    private string ExecutiveRiskLabel(FinalReviewSummary review, decimal impactoMaterial10Pct)
-    {
-        if (review.CriticalCount > 0 || impactoMaterial10Pct >= 5m) return "ALTO";
-        if (review.WarningCount > 0 || impactoMaterial10Pct >= 2.5m) return "MEDIO";
-        return "BAJO";
-    }
-
-    private Color RiskColor(string risk) => risk switch
-    {
-        "ALTO" => AppTheme.Red,
-        "MEDIO" => AppTheme.Orange,
-        _ => AppTheme.Green
-    };
-
-    private sealed class ExecutivePartidaCost
-    {
-        public string Item { get; set; } = "";
-        public string Partida { get; set; } = "";
-        public decimal TotalUf { get; set; }
-    }
-
-    private sealed class ExecutiveMaterialCost
-    {
-        public string Codigo { get; set; } = "";
-        public string Descripcion { get; set; } = "";
-        public string Unidad { get; set; } = "";
-        public decimal Cantidad { get; set; }
-        public decimal TotalUf { get; set; }
-    }
-
-    private List<ExecutivePartidaCost> GetExecutivePartidaCosts(CostBreakdown cost)
-    {
-        var itemizado = Project.Itemizado;
-        var items = itemizado
-            .Where(i => !i.EsTitulo)
-            .ToDictionary(i => i.Id, i => i, StringComparer.OrdinalIgnoreCase);
-
-        return cost.Origenes
-            .Where(x => x.TotalUf > 0m)
-            .GroupBy(x => string.IsNullOrWhiteSpace(x.ItemId) ? (x.Codigo + "|" + x.Descripcion) : x.ItemId, StringComparer.OrdinalIgnoreCase)
-            .Select(g =>
-            {
-                string item = "-";
-                string partida = ShortLabel(g.First().Descripcion, 80);
-                if (!string.IsNullOrWhiteSpace(g.First().ItemId) && items.TryGetValue(g.First().ItemId, out var it))
-                {
-                    item = string.IsNullOrWhiteSpace(it.Item) ? "-" : it.Item;
-                    partida = string.IsNullOrWhiteSpace(it.Descripcion) ? partida : it.Descripcion;
-                }
-                return new ExecutivePartidaCost
-                {
-                    Item = item,
-                    Partida = partida,
-                    TotalUf = g.Sum(x => x.TotalUf)
-                };
-            })
-            .OrderByDescending(x => x.TotalUf)
-            .ToList();
-    }
-
-    private List<ExecutiveMaterialCost> GetExecutiveMaterialCosts(CostBreakdown cost)
-    {
-        return (cost.MaterialesCriticos ?? new List<MaterialCostTotal>())
-            .Where(x => x.TotalUf > 0m)
-            .Select(x => new ExecutiveMaterialCost
-            {
-                Codigo = string.IsNullOrWhiteSpace(x.Codigo) ? "APU" : x.Codigo,
-                Descripcion = string.IsNullOrWhiteSpace(x.Descripcion) ? "Material sin descripción" : x.Descripcion,
-                Unidad = x.Unidad ?? "",
-                Cantidad = x.Cantidad,
-                TotalUf = x.TotalUf
-            })
-            .OrderByDescending(x => x.TotalUf)
-            .ToList();
-    }
-
-    private Panel Card(string title, string subtitle = "")
-    {
-        var p = new SmoothPanel
-        {
-            Dock = DockStyle.Fill,
-            Margin = AppTheme.Pad(AppTheme.SpaceSM),
-            Padding = AppTheme.Pad(14, 56, 14, 14),
-            BackColor = AppTheme.Panel
-        };
-        p.Paint += (_, e) =>
-        {
-            var rect = new Rectangle(0, 0, p.Width - 1, p.Height - 1);
-            AppTheme.DrawElevatedCard(e.Graphics, rect, AppTheme.Radius.Lg, AppTheme.Elevation.Card, AppTheme.Panel, AppTheme.Border);
-            using var pen = new Pen(AppTheme.BorderSoft);
-            e.Graphics.DrawLine(pen, 14, 48, Math.Max(14, p.Width - 14), 48);
-        };
-
-        var lbl = new Label
-        {
-            Text = title,
-            Location = new Point(18, 14),
-            AutoSize = false,
-            Size = new Size(320, 22),
-            Font = AppTheme.Fonts.Subtitle(FontStyle.Bold),
-            ForeColor = AppTheme.TextDark,
-            AutoEllipsis = true
-        };
-        p.Controls.Add(lbl);
-
-        if (!string.IsNullOrWhiteSpace(subtitle))
-        {
-            var sub = new Label
-            {
-                Text = subtitle,
-                Location = new Point(18, 36),
-                AutoSize = false,
-                Size = new Size(320, 18),
-                Font = AppTheme.Fonts.BodySmall(),
-                ForeColor = AppTheme.Muted,
-                AutoEllipsis = true
-            };
-            p.Controls.Add(sub);
-            p.Resize += (_, _) =>
-            {
-                lbl.Width = Math.Max(80, p.ClientSize.Width - 36);
-                sub.Width = Math.Max(80, p.ClientSize.Width - 36);
-            };
-        }
-        else
-        {
-            p.Resize += (_, _) => lbl.Width = Math.Max(80, p.ClientSize.Width - 36);
-        }
-        return p;
-    }
-
-    private static DataGridView MakeGrid()
-    {
-        var g = new DataGridView
-        {
-            BackgroundColor = AppTheme.Panel,
-            BorderStyle = BorderStyle.None,
-            GridColor = AppTheme.BorderSoft,
-            RowHeadersVisible = false,
-            AllowUserToAddRows = false,
-            AllowUserToDeleteRows = false,
-            AllowUserToResizeRows = false,
-            SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-            MultiSelect = false,
-            RowTemplate = { Height = 26 },
-            ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
-            ColumnHeadersHeight = 32
-        };
-        AppTheme.ApplyProfessionalGridTheme(g);
-        return g;
     }
 
     private static void ClearControls(Control? parent)
@@ -805,9 +413,6 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         parent.ResumeLayout(false);
     }
 
-    private static GraphicsPath RoundedRect(Rectangle b, int radius)
-        => AppTheme.RoundedRect(b, radius);
-
     private string FormatMoneyFromUf(decimal uf)
     {
         var project = Project.ProjectInfo;
@@ -821,11 +426,4 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
     }
 
     private static string FormatQty(decimal v) => v == Math.Truncate(v) ? v.ToString("0") : v.ToString("0.##");
-
-    private static string ShortLabel(string text, int max)
-    {
-        if (string.IsNullOrWhiteSpace(text)) return "General";
-        text = text.Trim();
-        return text.Length <= max ? text : text.Substring(0, Math.Max(0, max - 1)) + "…";
-    }
 }

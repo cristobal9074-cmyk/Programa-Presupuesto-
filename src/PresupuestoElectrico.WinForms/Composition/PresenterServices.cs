@@ -13,13 +13,15 @@ public sealed record DashboardPresenterServices(
     IBudgetCalculationService BudgetCalculation,
     IBudgetKpiService BudgetKpi,
     IPartidaCompletionService PartidaCompletion,
-    IFinalReviewService FinalReview)
+    IFinalReviewService FinalReview,
+    DashboardExecutiveService Executive)
 {
     public static DashboardPresenterServices From(AppServices services) => new(
         services.BudgetCalculation,
         services.BudgetKpi,
         services.PartidaCompletion,
-        services.FinalReview);
+        services.FinalReview,
+        new DashboardExecutiveService());
 }
 
 public sealed record ApuPresenterServices(
