@@ -203,7 +203,7 @@ partial class CubicacionWorkspacePage
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 using var bg = new SolidBrush(AppTheme.Panel);
-                using var border = new Pen(Color.FromArgb(70, AppTheme.Blue), 1f);
+                using var border = new Pen(AppTheme.WithAlpha(AppTheme.Blue, 70), 1f);
                 using var path = AppTheme.RoundedRect(new Rectangle(0, 0, inlineMaterialPanel.Width - 1, inlineMaterialPanel.Height - 1), AppTheme.Radius.Md);
                 e.Graphics.FillPath(bg, path);
                 e.Graphics.DrawPath(border, path);
@@ -379,14 +379,14 @@ partial class CubicacionWorkspacePage
             Tag = tooltip,
             FlatStyle = FlatStyle.Flat,
             BackColor = active ? AppTheme.Blue : AppTheme.BgAlt,
-            ForeColor = active ? Color.White : AppTheme.Navy,
+            ForeColor = active ? AppTheme.OnPrimary : AppTheme.Navy,
             Font = AppTheme.Fonts.Caption(FontStyle.Bold),
             Margin = AppTheme.Pad(0, 0, 6, 0),
             Cursor = Cursors.Hand
         };
         btn.FlatAppearance.BorderColor = active ? AppTheme.Blue : AppTheme.Border;
         btn.FlatAppearance.BorderSize = 1;
-        btn.FlatAppearance.MouseOverBackColor = active ? AppTheme.Blue : Color.FromArgb(230, 238, 250);
+        btn.FlatAppearance.MouseOverBackColor = active ? AppTheme.Blue : AppTheme.InfoSoft;
         if (!string.IsNullOrWhiteSpace(tooltip))
             SetContextualToolTip(btn, tooltip);
         return btn;
@@ -414,14 +414,14 @@ partial class CubicacionWorkspacePage
         var descRect = new Rectangle(bounds.Left + 110, bounds.Top + 6, Math.Max(80, bounds.Width - 245), 22);
         var hierarchyRect = new Rectangle(bounds.Left + 110, bounds.Top + 30, Math.Max(80, bounds.Width - 124), 20);
 
-        using var codeBack = new SolidBrush(selected ? AppTheme.Blue : Color.FromArgb(238, 243, 251));
-        using var codePen = new Pen(Color.FromArgb(70, AppTheme.Blue));
+        using var codeBack = new SolidBrush(selected ? AppTheme.Blue : AppTheme.GridAlt);
+        using var codePen = new Pen(AppTheme.WithAlpha(AppTheme.Blue, 70));
         using var codePath = AppTheme.RoundedRect(codeRect, 8);
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         e.Graphics.FillPath(codeBack, codePath);
         e.Graphics.DrawPath(codePen, codePath);
 
-        TextRenderer.DrawText(e.Graphics, m.Codigo, AppTheme.Fonts.Caption(FontStyle.Bold), codeRect, selected ? Color.White : AppTheme.Blue, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+        TextRenderer.DrawText(e.Graphics, m.Codigo, AppTheme.Fonts.Caption(FontStyle.Bold), codeRect, selected ? AppTheme.OnPrimary : AppTheme.Blue, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         string priceText = ConvertUfToProjectCurrency(m.MatUf + m.MoUf).ToString(ProjectCurrencyNumberFormat()) + " / " + (string.IsNullOrWhiteSpace(m.Unidad) ? "UD" : m.Unidad);
         TextRenderer.DrawText(e.Graphics, priceText, AppTheme.Fonts.Caption(FontStyle.Bold), priceRect, AppTheme.Green, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         TextRenderer.DrawText(e.Graphics, m.Descripcion, AppTheme.Fonts.BodySmall(FontStyle.Bold), descRect, titleColor, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);

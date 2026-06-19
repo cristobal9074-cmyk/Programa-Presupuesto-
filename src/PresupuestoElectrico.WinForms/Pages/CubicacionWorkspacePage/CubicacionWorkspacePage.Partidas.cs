@@ -284,10 +284,10 @@ partial class CubicacionWorkspacePage
             bool noneDone = detail.TotalPartidas == 0 || detail.CompletedPartidas == 0;
 
             (Color bg, Color fg, Color selBg) = allDone
-                ? (AppTheme.SuccessSoft, AppTheme.Green,  Color.FromArgb(180, AppTheme.SuccessSoft.R, AppTheme.SuccessSoft.G, AppTheme.SuccessSoft.B))
+                ? (AppTheme.SuccessSoft, AppTheme.Green,  AppTheme.WithAlpha(AppTheme.SuccessSoft, 180))
                 : noneDone
-                    ? (AppTheme.ErrorSoft,   AppTheme.Red,    Color.FromArgb(180, AppTheme.ErrorSoft.R,   AppTheme.ErrorSoft.G,   AppTheme.ErrorSoft.B))
-                    : (AppTheme.WarningSoft, AppTheme.Amber,  Color.FromArgb(180, AppTheme.WarningSoft.R, AppTheme.WarningSoft.G, AppTheme.WarningSoft.B));
+                    ? (AppTheme.ErrorSoft,   AppTheme.Red,    AppTheme.WithAlpha(AppTheme.ErrorSoft, 180))
+                    : (AppTheme.WarningSoft, AppTheme.Amber,  AppTheme.WithAlpha(AppTheme.WarningSoft, 180));
 
             row.DefaultCellStyle.BackColor = bg;
             row.DefaultCellStyle.ForeColor = fg;

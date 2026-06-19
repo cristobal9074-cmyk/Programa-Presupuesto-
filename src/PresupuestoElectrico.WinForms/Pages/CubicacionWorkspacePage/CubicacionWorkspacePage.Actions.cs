@@ -604,9 +604,9 @@ partial class CubicacionWorkspacePage
             BackColor = AppTheme.Panel,
             WrapContents = false
         };
-        var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 92);
-        var append = ActionButton("Agregar abajo", AppTheme.Blue, Color.White, 132);
-        var replace = ActionButton("Reemplazar", AppTheme.Navy, Color.White, 122);
+        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 92);
+        var append = ActionButton("Agregar abajo", AppTheme.Blue, AppTheme.OnPrimary, 132);
+        var replace = ActionButton("Reemplazar", AppTheme.Navy, AppTheme.OnPrimary, 122);
 
         TemplateRow? Selected() =>
             list.SelectedIndex >= 0 && list.SelectedIndex < Plantillas.Count ? Plantillas[list.SelectedIndex] : null;

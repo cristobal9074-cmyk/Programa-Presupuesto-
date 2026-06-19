@@ -753,8 +753,8 @@ public sealed class ModernActionButton : Button
         UseVisualStyleBackColor = false;
         Cursor = Cursors.Hand;
         Font = AppTheme.Fonts.Body(FontStyle.Bold);
-        Height = 38;
-        MinimumSize = new Size(0, 38);
+        Height = AppTheme.Metrics.ButtonHeight;
+        MinimumSize = new Size(0, AppTheme.Metrics.ButtonHeight);
     }
 
     public void Configure(Color back, Color fore, Color border, Color hover, Color hoverBorderColor, Color pressed, bool ghost)

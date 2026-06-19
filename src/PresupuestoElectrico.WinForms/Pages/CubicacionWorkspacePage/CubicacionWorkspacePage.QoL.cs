@@ -72,7 +72,7 @@ partial class CubicacionWorkspacePage
             MinimumSize = new Size(0, 26),
             FlatStyle = FlatStyle.Flat,
             BackColor = active ? AppTheme.Navy : AppTheme.PanelSoft,
-            ForeColor = active ? Color.White : AppTheme.Navy,
+            ForeColor = active ? AppTheme.OnPrimary : AppTheme.Navy,
             Font = AppTheme.Fonts.Micro(FontStyle.Bold),
             Margin = AppTheme.Pad(0, 0, 3, 0),
             Padding = AppTheme.Pad(5, 0, 5, 0),
@@ -96,7 +96,7 @@ partial class CubicacionWorkspacePage
             string filter = Convert.ToString(btn.Tag) ?? btn.Text;
             bool active = string.Equals(cubicacionQuickFilter, filter, StringComparison.OrdinalIgnoreCase);
             btn.BackColor = active ? AppTheme.Navy : AppTheme.PanelSoft;
-            btn.ForeColor = active ? Color.White : AppTheme.Navy;
+            btn.ForeColor = active ? AppTheme.OnPrimary : AppTheme.Navy;
             btn.FlatAppearance.BorderColor = active ? AppTheme.Navy : AppTheme.Border;
         }
     }
@@ -657,8 +657,8 @@ partial class CubicacionWorkspacePage
         root.Controls.Add(txt, 0, 1);
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
-        var go = ActionButton("Ir", AppTheme.Navy, Color.White, 86);
-        var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 100);
+        var go = ActionButton("Ir", AppTheme.Navy, AppTheme.OnPrimary, 86);
+        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 100);
         buttons.Controls.Add(go);
         buttons.Controls.Add(cancel);
         root.Controls.Add(buttons, 0, 2);
@@ -899,8 +899,8 @@ partial class CubicacionWorkspacePage
         root.Controls.Add(chkSkipZero, 3, 2);
 
         var presets = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, BackColor = AppTheme.Panel };
-        var btnZones = ActionButton("Zona A-D", Color.White, AppTheme.Navy, 92);
-        var btnDeptos = ActionButton("Depto Tipo A-C", Color.White, AppTheme.Navy, 128);
+        var btnZones = ActionButton("Zona A-D", AppTheme.Panel, AppTheme.Navy, 92);
+        var btnDeptos = ActionButton("Depto Tipo A-C", AppTheme.Panel, AppTheme.Navy, 128);
         btnZones.Click += (_, _) => ApplyBulkZoneNames(new[] { "Zona A", "Zona B", "Zona C", "Zona D" });
         btnDeptos.Click += (_, _) => ApplyBulkZoneNames(new[] { "Depto Tipo A", "Depto Tipo B", "Depto Tipo C" });
         presets.Controls.Add(btnZones);
@@ -909,8 +909,8 @@ partial class CubicacionWorkspacePage
         root.SetColumnSpan(presets, 4);
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
-        var ok = ActionButton("Crear", AppTheme.Navy, Color.White, 96);
-        var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 100);
+        var ok = ActionButton("Crear", AppTheme.Navy, AppTheme.OnPrimary, 96);
+        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 100);
         buttons.Controls.Add(ok);
         buttons.Controls.Add(cancel);
         root.Controls.Add(buttons, 0, 4);

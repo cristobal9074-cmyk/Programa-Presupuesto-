@@ -205,7 +205,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         var card = new SmoothPanel
         {
             Dock = DockStyle.Fill,
-            BackColor = BudgetUi.Card,
+            BackColor = AppTheme.Surfaces.Card,
             Padding = AppTheme.Pad(10, 8, 10, 8),
             Margin = AppTheme.Pad(3, 0, 3, 0),
             Cursor = Cursors.Hand
@@ -214,7 +214,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         {
             e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             using var fill = new SolidBrush(card.BackColor);
-            using var border = new Pen(BudgetUi.Line);
+            using var border = new Pen(AppTheme.Surfaces.Line);
             var rect = new Rectangle(0, 0, card.Width - 1, card.Height - 1);
             using var path = AppTheme.RoundedRect(rect, 10);
             e.Graphics.FillPath(fill, path);
@@ -233,7 +233,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
             Dock = DockStyle.Top,
             Height = 18,
             Text = title,
-            ForeColor = BudgetUi.Muted,
+            ForeColor = AppTheme.Surfaces.InkMuted,
             Font = AppTheme.Fonts.Caption(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true
@@ -243,7 +243,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
             Dock = DockStyle.Top,
             Height = 26,
             Text = value,
-            ForeColor = BudgetUi.Blue,
+            ForeColor = AppTheme.Blue,
             Font = AppTheme.Fonts.Table(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true
@@ -252,7 +252,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         {
             Dock = DockStyle.Fill,
             Text = subtitle,
-            ForeColor = BudgetUi.Muted,
+            ForeColor = AppTheme.Surfaces.InkMuted,
             Font = AppTheme.Fonts.Micro(),
             TextAlign = ContentAlignment.TopLeft,
             AutoEllipsis = true
@@ -276,7 +276,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         {
             Dock = DockStyle.Fill,
             Text = label,
-            ForeColor = BudgetUi.Muted,
+            ForeColor = AppTheme.Surfaces.InkMuted,
             Font = AppTheme.Fonts.BodySmall(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true

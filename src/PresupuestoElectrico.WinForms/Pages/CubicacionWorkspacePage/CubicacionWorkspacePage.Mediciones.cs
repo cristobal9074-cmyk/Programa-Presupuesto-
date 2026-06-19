@@ -21,7 +21,7 @@ partial class CubicacionWorkspacePage
         cubicacionMedicionPanel = new Panel
         {
             Dock = DockStyle.Fill,
-            BackColor = Color.FromArgb(245, 248, 255),
+            BackColor = AppTheme.InfoSoft,
             Padding = new Padding(6, 4, 6, 4),
             Visible = false
         };
@@ -80,8 +80,8 @@ partial class CubicacionWorkspacePage
             ColumnHeadersHeight = 22,
             RowHeadersVisible = false,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-            BackgroundColor = Color.White,
-            GridColor = Color.FromArgb(220, 225, 235),
+            BackgroundColor = AppTheme.Panel,
+            GridColor = AppTheme.GridLine,
             BorderStyle = BorderStyle.None,
             Font = new Font("Segoe UI", 8.5f)
         };
@@ -152,7 +152,7 @@ partial class CubicacionWorkspacePage
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
             Font = new Font("Segoe UI", 8.5f),
-            ForeColor = Color.FromArgb(60, 60, 80),
+            ForeColor = AppTheme.InkSubtle,
             Text = "Total medido: —"
         };
         var btnAplicar = new Button
@@ -162,8 +162,8 @@ partial class CubicacionWorkspacePage
             Width = 80,
             FlatStyle = FlatStyle.Flat,
             BackColor = AppTheme.Blue,
-            ForeColor = Color.White,
-            Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
+            ForeColor = AppTheme.OnPrimary,
+            Font = AppTheme.Fonts.Table(FontStyle.Bold),
             Cursor = Cursors.Hand
         };
         btnAplicar.FlatAppearance.BorderSize = 0;

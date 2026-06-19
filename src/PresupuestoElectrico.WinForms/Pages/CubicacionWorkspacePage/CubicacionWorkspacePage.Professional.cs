@@ -114,8 +114,8 @@ partial class CubicacionWorkspacePage
         layout.Controls.Add(preview, 0, 4);
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
-        var ok = ActionButton("Copiar zona", AppTheme.Navy, Color.White, 130);
-        var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
+        var ok = ActionButton("Copiar zona", AppTheme.Navy, AppTheme.OnPrimary, 130);
+        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
         buttons.Controls.Add(ok);
         buttons.Controls.Add(cancel);
         layout.SetColumnSpan(buttons, 2);
@@ -270,8 +270,8 @@ partial class CubicacionWorkspacePage
         layout.Controls.Add(hint, 0, 6);
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
-        var ok = ActionButton("Guardar reglas", AppTheme.Navy, Color.White, 130);
-        var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
+        var ok = ActionButton("Guardar reglas", AppTheme.Navy, AppTheme.OnPrimary, 130);
+        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
         buttons.Controls.Add(ok);
         buttons.Controls.Add(cancel);
         layout.SetColumnSpan(buttons, 2);

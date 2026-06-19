@@ -420,20 +420,20 @@ partial class CubicacionWorkspacePage
             Padding = AppTheme.Pad(0, 6, 0, 6)
         };
 
-        var add = ActionButton("+ Material", AppTheme.Navy, Color.White, 110);
-        var apply = ActionButton("Plantilla", AppTheme.Blue, Color.White, 96);
-        var dup = ActionButton("Duplicar", Color.White, AppTheme.Navy, 92);
-        var dupOnly = ActionButton("Solo material", Color.White, AppTheme.Navy, 108);
-        var repeat = ActionButton("Repetir", Color.White, AppTheme.Navy, 82);
-        var del = ActionButton("Eliminar", AppTheme.Red, Color.White, 90);
-        var undoBtn = ActionButton("Deshacer", Color.White, AppTheme.Navy, 82);
-        var redoBtn = ActionButton("Rehacer", Color.White, AppTheme.Navy, 78);
-        var variables = ActionButton("Variables", Color.White, AppTheme.Navy, 92);
-        btnCubicacionFocusMode = ActionButton("Foco", Color.White, AppTheme.Navy, 72);
-        btnCubicacionZonesMode = ActionButton("Vista zonas", Color.White, AppTheme.Navy, 104);
-        var goZone = ActionButton("Ir zona", Color.White, AppTheme.Navy, 78);
-        var btnZonasProyecto = ActionButton("⊞ Zonas", AppTheme.Blue, Color.White, 88);
-        var btnMatrizZonas = ActionButton("Matriz", Color.White, AppTheme.Navy, 74);
+        var add = ActionButton("+ Material", AppTheme.Navy, AppTheme.OnPrimary, 110);
+        var apply = ActionButton("Plantilla", AppTheme.Blue, AppTheme.OnPrimary, 96);
+        var dup = ActionButton("Duplicar", AppTheme.Panel, AppTheme.Navy, 92);
+        var dupOnly = ActionButton("Solo material", AppTheme.Panel, AppTheme.Navy, 108);
+        var repeat = ActionButton("Repetir", AppTheme.Panel, AppTheme.Navy, 82);
+        var del = ActionButton("Eliminar", AppTheme.Red, AppTheme.OnPrimary, 90);
+        var undoBtn = ActionButton("Deshacer", AppTheme.Panel, AppTheme.Navy, 82);
+        var redoBtn = ActionButton("Rehacer", AppTheme.Panel, AppTheme.Navy, 78);
+        var variables = ActionButton("Variables", AppTheme.Panel, AppTheme.Navy, 92);
+        btnCubicacionFocusMode = ActionButton("Foco", AppTheme.Panel, AppTheme.Navy, 72);
+        btnCubicacionZonesMode = ActionButton("Vista zonas", AppTheme.Panel, AppTheme.Navy, 104);
+        var goZone = ActionButton("Ir zona", AppTheme.Panel, AppTheme.Navy, 78);
+        var btnZonasProyecto = ActionButton("⊞ Zonas", AppTheme.Blue, AppTheme.OnPrimary, 88);
+        var btnMatrizZonas = ActionButton("Matriz", AppTheme.Panel, AppTheme.Navy, 74);
 
         add.Click += (_, _) => { PushUndoPoint("Agregar material a cubicación"); AddEmptyMaterialToCurrent(); };
         apply.Click += (_, _) => ShowApplyTemplateDialog();
@@ -493,7 +493,7 @@ partial class CubicacionWorkspacePage
         actions.Controls.Add(txtCubicacionObservacion, 1, 0);
 
         // Menu overflow: acciones secundarias que antes saturaban la barra.
-        var overflow = ActionButton("Más ▾", Color.White, AppTheme.Navy, 72);
+        var overflow = ActionButton("Más ▾", AppTheme.Panel, AppTheme.Navy, 72);
         SetContextualToolTip(overflow, "Repetir, Modo foco, Copiar zona, Crear zonas por pisos…");
         var overflowMenu = new ContextMenuStrip { Font = AppTheme.Fonts.Body() };
         overflowMenu.Items.Add("Circuitos", null, (_, _) => _deps.Host.Navigate(NavigationPage.CubicacionSC));
@@ -647,7 +647,7 @@ partial class CubicacionWorkspacePage
             Dock = DockStyle.Fill,
             Margin = AppTheme.Pad(4, 6, 4, 6),
             BackColor = emphasized ? AppTheme.Navy : AppTheme.PanelSoft,
-            ForeColor = emphasized ? Color.White : AppTheme.Navy,
+            ForeColor = emphasized ? AppTheme.OnPrimary : AppTheme.Navy,
             Font = AppTheme.Fonts.Caption(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleCenter,
             Text = $"{title} {FormatMoneyFromUf(0)}",
@@ -662,7 +662,7 @@ partial class CubicacionWorkspacePage
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 using var path = AppTheme.RoundedRect(new Rectangle(0, 0, Math.Max(0, label.Width - 1), Math.Max(0, label.Height - 1)), AppTheme.Radius.Sm);
-                using var pen = new Pen(Color.FromArgb(72, AppTheme.SidebarAccent));
+                using var pen = new Pen(AppTheme.WithAlpha(AppTheme.SidebarAccent, 72));
                 e.Graphics.DrawPath(pen, path);
             };
         }
@@ -833,8 +833,8 @@ partial class CubicacionWorkspacePage
         root.Controls.Add(txt, 0, 1);
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
-        var ok = ActionButton("Guardar", AppTheme.Navy, Color.White, 110);
-        var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
+        var ok = ActionButton("Guardar", AppTheme.Navy, AppTheme.OnPrimary, 110);
+        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
         buttons.Controls.Add(ok);
         buttons.Controls.Add(cancel);
         root.Controls.Add(buttons, 0, 2);

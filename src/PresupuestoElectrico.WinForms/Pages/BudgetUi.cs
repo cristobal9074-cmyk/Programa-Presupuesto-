@@ -7,14 +7,14 @@ namespace PresupuestoElectrico;
 
 internal static class BudgetUi
 {
-    internal static readonly Color Surface = Color.FromArgb(244, 247, 251);
-    internal static readonly Color Card = Color.White;
-    internal static readonly Color CardSoft = Color.FromArgb(248, 251, 255);
-    internal static readonly Color Line = Color.FromArgb(216, 226, 239);
-    internal static readonly Color Ink = Color.FromArgb(15, 23, 42);
-    internal static readonly Color Muted = Color.FromArgb(100, 116, 139);
-    internal static readonly Color Blue = Color.FromArgb(15, 111, 214);
-    internal static readonly Color SoftBorder = Color.FromArgb(228, 236, 247);
+    internal static Color Surface => AppTheme.Surfaces.Page;
+    internal static Color Card => AppTheme.Surfaces.Card;
+    internal static Color CardSoft => AppTheme.Surfaces.CardSoft;
+    internal static Color Line => AppTheme.Surfaces.Line;
+    internal static Color Ink => AppTheme.Surfaces.Ink;
+    internal static Color Muted => AppTheme.Surfaces.InkMuted;
+    internal static Color Blue => AppTheme.Blue;
+    internal static Color SoftBorder => AppTheme.Surfaces.SoftBorder;
 
     internal static TableLayoutPanel PageShell(int rows, Padding? padding = null)
     {
@@ -148,21 +148,26 @@ internal static class BudgetUi
         return host;
     }
 
-    internal static Button QuickButton(string text, Action action, bool primary = false, int width = 128)
+    internal static Button QuickButton(string text, Action action, bool primary = false, int width = 0)
     {
+        int resolvedWidth = width > 0
+            ? width
+            : AppTheme.Controls.PreferredButtonWidth(text, minWidth: 96, maxWidth: 240);
         var button = new Button
         {
             Text = text,
-            Width = width,
-            Height = 38,
-            BackColor = primary ? Blue : Color.White,
-            ForeColor = primary ? Color.White : AppTheme.Navy,
+            Width = resolvedWidth,
+            Height = AppTheme.Metrics.ButtonHeight,
+            MinimumSize = new Size(0, AppTheme.Metrics.ButtonHeight),
+            BackColor = primary ? Blue : Card,
+            ForeColor = primary ? AppTheme.OnPrimary : AppTheme.Navy,
             FlatStyle = FlatStyle.Flat,
             FlatAppearance = { BorderSize = 0 },
             Font = AppTheme.Fonts.Body(FontStyle.Bold),
             Cursor = Cursors.Hand,
             TextAlign = ContentAlignment.MiddleCenter,
-            Margin = AppTheme.Pad(0, 0, 0, 4)
+            Margin = AppTheme.Pad(0, 0, 0, 4),
+            AutoEllipsis = true
         };
         button.Click += (_, _) => action();
         return button;
@@ -174,7 +179,7 @@ internal static class BudgetUi
         using var fill = new SolidBrush(control.BackColor);
         using var border = new Pen(Line);
         var rect = new Rectangle(0, 0, control.Width - 1, control.Height - 1);
-        using var path = AppTheme.RoundedRect(rect, 12);
+        using var path = AppTheme.RoundedRect(rect, AppTheme.Radius.Lg);
         graphics.FillPath(fill, path);
         graphics.DrawPath(border, path);
     }
@@ -185,7 +190,7 @@ internal static class BudgetUi
         using var fill = new SolidBrush(control.BackColor);
         using var border = new Pen(SoftBorder);
         var rect = new Rectangle(0, 0, control.Width - 1, control.Height - 1);
-        using var path = AppTheme.RoundedRect(rect, 10);
+        using var path = AppTheme.RoundedRect(rect, AppTheme.Radius.Md + 2);
         graphics.FillPath(fill, path);
         graphics.DrawPath(border, path);
     }

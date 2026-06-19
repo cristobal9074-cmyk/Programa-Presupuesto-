@@ -259,8 +259,8 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
     private Panel ExecutiveKpiCard(string title, string value, string caption, Color accent, bool primary, string help, List<decimal> sparkValues)
     {
         Color bg = primary ? AppTheme.Navy : AppTheme.Panel;
-        Color main = primary ? Color.White : AppTheme.TextDark;
-        Color muted = primary ? Color.FromArgb(178, 199, 224) : AppTheme.Muted;
+        Color main = primary ? AppTheme.OnPrimary : AppTheme.TextDark;
+        Color muted = primary ? AppTheme.Surfaces.KpiOnPrimaryMuted : AppTheme.Muted;
 
         var card = new SmoothPanel
         {
@@ -283,30 +283,30 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
             int glassRadius = Math.Max(2, Math.Min(18, Math.Min(rect.Width, rect.Height) / 2));
 
             using var shadowPath = RoundedRect(shadowRect, glassRadius);
-            using var shadow = new SolidBrush(primary ? Color.FromArgb(42, 0, 18, 45) : Color.FromArgb(24, 16, 30, 55));
+            using var shadow = new SolidBrush(AppTheme.Surfaces.KpiShadow(primary));
             e.Graphics.FillPath(shadow, shadowPath);
 
             using var path = RoundedRect(rect, glassRadius);
-            Color top = primary ? Color.FromArgb(28, 75, 132) : Color.FromArgb(246, AppTheme.Panel);
+            Color top = primary ? AppTheme.Surfaces.KpiPrimaryGradientTop : AppTheme.Surfaces.KpiNeutralTop;
             Color bottom = primary ? AppTheme.Navy : AppTheme.Panel;
             using var fill = new LinearGradientBrush(rect, top, bottom, LinearGradientMode.Vertical);
-            using var border = new Pen(primary ? Color.FromArgb(95, 190, 220, 255) : Color.FromArgb(155, AppTheme.Border), 1.15F);
+            using var border = new Pen(primary ? AppTheme.Surfaces.KpiPrimaryBorder : AppTheme.Surfaces.KpiNeutralBorder, 1.15F);
             e.Graphics.FillPath(fill, path);
             e.Graphics.DrawPath(border, path);
 
             using var sheenPath = RoundedRect(new Rectangle(rect.X + 1, rect.Y + 1, Math.Max(1, rect.Width - 2), Math.Max(10, rect.Height / 2)), glassRadius);
-            using var sheen = new SolidBrush(primary ? Color.FromArgb(22, Color.White) : Color.FromArgb(45, Color.White));
+            using var sheen = new SolidBrush(AppTheme.Surfaces.KpiSheen(primary));
             e.Graphics.FillPath(sheen, sheenPath);
 
             using var accentBrush = new LinearGradientBrush(
                 new Rectangle(rect.X, rect.Y, 5, Math.Max(1, rect.Height)),
-                Color.FromArgb(235, accent),
-                Color.FromArgb(125, accent),
+                AppTheme.WithAlpha(accent, 235),
+                AppTheme.WithAlpha(accent, 125),
                 LinearGradientMode.Vertical);
             e.Graphics.FillRectangle(accentBrush, rect.X, rect.Y + 10, 5, Math.Max(1, rect.Height - 20));
 
             Rectangle spark = new Rectangle(Math.Max(18, card.Width - 106), Math.Max(52, card.Height - 42), 78, 24);
-            AppTheme.DrawSparkline(e.Graphics, spark, sparkValues, accent, primary ? Color.FromArgb(32, Color.White) : Color.FromArgb(22, accent));
+            AppTheme.DrawSparkline(e.Graphics, spark, sparkValues, accent, AppTheme.Surfaces.KpiSparkFill(primary, accent));
         };
 
         var titleLbl = new Label

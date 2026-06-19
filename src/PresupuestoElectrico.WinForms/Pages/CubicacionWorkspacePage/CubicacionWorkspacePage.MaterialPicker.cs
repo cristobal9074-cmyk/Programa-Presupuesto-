@@ -21,7 +21,7 @@ partial class CubicacionWorkspacePage
             MinimizeBox = false,
             MaximizeBox = false,
             FormBorderStyle = FormBorderStyle.FixedDialog,
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
 
         var rootPanel = new TableLayoutPanel
@@ -30,7 +30,7 @@ partial class CubicacionWorkspacePage
             ColumnCount = 1,
             RowCount = 4,
             Padding = AppTheme.Pad(AppTheme.SpaceMD),
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
         rootPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         rootPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
@@ -118,7 +118,7 @@ partial class CubicacionWorkspacePage
             Dock = DockStyle.Fill,
             ColumnCount = 3,
             RowCount = 1,
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130));
@@ -140,7 +140,7 @@ partial class CubicacionWorkspacePage
             Text = "Seleccionar",
             Dock = DockStyle.Fill,
             BackColor = AppTheme.Blue,
-            ForeColor = Color.White,
+            ForeColor = AppTheme.OnPrimary,
             FlatStyle = FlatStyle.Flat,
             Font = AppTheme.Fonts.Table(FontStyle.Bold),
             Margin = AppTheme.Pad(8, 8, 4, 6)
@@ -151,7 +151,7 @@ partial class CubicacionWorkspacePage
         {
             Text = "Cancelar",
             Dock = DockStyle.Fill,
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             ForeColor = AppTheme.Navy,
             FlatStyle = FlatStyle.Flat,
             Font = AppTheme.Fonts.Table(FontStyle.Bold),

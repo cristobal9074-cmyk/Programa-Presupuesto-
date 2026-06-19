@@ -218,7 +218,7 @@ partial class CubicacionWorkspacePage
                 BackColor = AppTheme.Bg,
                 WrapContents = false
             };
-            var clone = ActionButton("Copiar cubicación", AppTheme.Navy, Color.White, 170);
+            var clone = ActionButton("Copiar cubicación", AppTheme.Navy, AppTheme.OnPrimary, 170);
             var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
             cancel.Click += (_, _) => dlg.DialogResult = DialogResult.Cancel;
             clone.Click += (_, _) =>

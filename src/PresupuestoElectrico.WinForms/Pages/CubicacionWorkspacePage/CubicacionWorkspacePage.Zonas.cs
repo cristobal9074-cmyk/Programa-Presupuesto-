@@ -126,7 +126,7 @@ partial class CubicacionWorkspacePage
         RefreshZonasListBox(lstZonas);
         root.Controls.Add(lstZonas, 0, 1);
 
-        var btnGenerar = ActionButton("⚡ Generar por pisos", AppTheme.Blue, Color.White, 160);
+        var btnGenerar = ActionButton("⚡ Generar por pisos", AppTheme.Blue, AppTheme.OnPrimary, 160);
         btnGenerar.Margin = AppTheme.Pad(0, 6, 0, 6);
         btnGenerar.Click += (_, _) =>
         {
@@ -162,15 +162,15 @@ partial class CubicacionWorkspacePage
         };
         editBar.Controls.Add(txtNombre, 0, 0);
 
-        var btnAgregar = ActionButton("+ Agregar", AppTheme.Navy, Color.White, 100);
+        var btnAgregar = ActionButton("+ Agregar", AppTheme.Navy, AppTheme.OnPrimary, 100);
         btnAgregar.Margin = AppTheme.Pad(4, 6, 0, 6);
         editBar.Controls.Add(btnAgregar, 1, 0);
 
-        var btnRenombrar = ActionButton("Renombrar", Color.White, AppTheme.Navy, 94);
+        var btnRenombrar = ActionButton("Renombrar", AppTheme.Panel, AppTheme.Navy, 94);
         btnRenombrar.Margin = AppTheme.Pad(4, 6, 0, 6);
         editBar.Controls.Add(btnRenombrar, 2, 0);
 
-        var btnEliminar = ActionButton("Eliminar", AppTheme.Red, Color.White, 94);
+        var btnEliminar = ActionButton("Eliminar", AppTheme.Red, AppTheme.OnPrimary, 94);
         btnEliminar.Margin = AppTheme.Pad(4, 6, 0, 6);
         editBar.Controls.Add(btnEliminar, 3, 0);
 
@@ -184,7 +184,7 @@ partial class CubicacionWorkspacePage
         };
         root.Controls.Add(footer, 0, 3);
 
-        var btnCerrar = ActionButton("Cerrar", AppTheme.Navy, Color.White, 110);
+        var btnCerrar = ActionButton("Cerrar", AppTheme.Navy, AppTheme.OnPrimary, 110);
         btnCerrar.Margin = AppTheme.Pad(0, 6, 0, 6);
         btnCerrar.Click += (_, _) => dlg.Close();
         footer.Controls.Add(btnCerrar);
@@ -334,8 +334,8 @@ partial class CubicacionWorkspacePage
         root.SetColumnSpan(btnFlow, 2);
         root.Controls.Add(btnFlow, 0, 4);
 
-        var btnGenerar = ActionButton("Generar", AppTheme.Navy, Color.White, 110);
-        var btnCancelar = ActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
+        var btnGenerar = ActionButton("Generar", AppTheme.Navy, AppTheme.OnPrimary, 110);
+        var btnCancelar = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
         btnGenerar.Margin = AppTheme.Pad(4, 6, 0, 6);
         btnCancelar.Margin = AppTheme.Pad(0, 6, 0, 6);
         btnFlow.Controls.Add(btnGenerar);

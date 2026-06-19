@@ -55,9 +55,9 @@ public sealed class AppNavigationBar : UserControl
     public void UpdateSaveState(bool unsaved, string? detail = null)
     {
         if (unsaved)
-            _setSaveState?.Invoke("Sin guardar", AppTheme.Orange);
+            _setSaveState?.Invoke("Sin guardar", AppTheme.State.Warning.Foreground);
         else
-            _setSaveState?.Invoke(string.IsNullOrWhiteSpace(detail) ? "Guardado" : detail, AppTheme.Green);
+            _setSaveState?.Invoke(string.IsNullOrWhiteSpace(detail) ? "Guardado" : detail, AppTheme.State.Success.Foreground);
     }
 
     public void UpdateAlertBadge(int count, string text)
@@ -65,7 +65,7 @@ public sealed class AppNavigationBar : UserControl
         if (_alertBadge == null || _alertBadge.IsDisposed) return;
         _alertBadge.Visible = count > 0;
         _alertBadge.Text = text;
-        _alertBadge.BackColor = count > 0 ? AppTheme.Red : AppTheme.Green;
+        _alertBadge.BackColor = count > 0 ? AppTheme.State.Error.Border : AppTheme.State.Success.Border;
     }
 
     public void SetTabBadge(string pageKey, bool visible, Color color)
@@ -117,15 +117,15 @@ public sealed class AppNavigationBar : UserControl
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             var rect = new Rectangle(0, 2, 30, 30);
             using var path = AppTheme.RoundedRect(rect, 10);
-            using var brush = new LinearGradientBrush(rect, Color.FromArgb(15, 111, 214), Color.FromArgb(11, 36, 66), 135F);
+            using var brush = new LinearGradientBrush(rect, AppTheme.Surfaces.BrandGradientStart, AppTheme.Surfaces.BrandGradientEnd, 135F);
             e.Graphics.FillPath(brush, path);
-            TextRenderer.DrawText(e.Graphics, "PE", AppTheme.Fonts.Micro(FontStyle.Bold), rect, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            TextRenderer.DrawText(e.Graphics, "PE", AppTheme.Fonts.Micro(FontStyle.Bold), rect, AppTheme.OnPrimary, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         var title = new Label
         {
             Dock = DockStyle.Fill,
             Text = "Presupuesto PRO",
-            ForeColor = Color.FromArgb(15, 23, 42),
+            ForeColor = AppTheme.Surfaces.Ink,
             Font = AppTheme.Fonts.Table(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true,
@@ -188,8 +188,8 @@ public sealed class AppNavigationBar : UserControl
         };
         _alertBadge = new Label
         {
-            Width = 36, Height = 30, Text = "0", Visible = false,
-            BackColor = AppTheme.Red, ForeColor = Color.White,
+            Width = AppTheme.Scale(36, this), Height = AppTheme.Metrics.RibbonButtonHeight, Text = "0", Visible = false,
+            BackColor = AppTheme.State.Error.Border, ForeColor = AppTheme.OnPrimary,
             Font = AppTheme.Fonts.Micro(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleCenter,
             Cursor = Cursors.Hand,
@@ -218,7 +218,7 @@ public sealed class AppNavigationBar : UserControl
     {
         var tab = new SmoothPanel
         {
-            Width = width, Height = 32,
+            Width = width, Height = AppTheme.Metrics.NavTabHeight,
             BackColor = AppTheme.PanelSoft,
             Margin = AppTheme.Pad(0, 0, 4, 0),
             Padding = AppTheme.Pad(6, 0, 6, 0),
@@ -230,7 +230,7 @@ public sealed class AppNavigationBar : UserControl
         var iconLabel = new Label
         {
             Dock = DockStyle.Left, Width = 18, Text = icon,
-            ForeColor = Color.FromArgb(51, 65, 85),
+            ForeColor = AppTheme.InkSubtle,
             Font = AppTheme.Fonts.Icon(11F, FontStyle.Regular),
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = Color.Transparent, Cursor = Cursors.Hand
@@ -238,7 +238,7 @@ public sealed class AppNavigationBar : UserControl
         var titleLabel = new Label
         {
             Dock = DockStyle.Fill, Text = title,
-            ForeColor = Color.FromArgb(15, 23, 42),
+            ForeColor = AppTheme.Surfaces.Ink,
             Font = AppTheme.Fonts.Micro(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true, BackColor = Color.Transparent,
@@ -300,14 +300,14 @@ public sealed class AppNavigationBar : UserControl
     {
         var labelFont = AppTheme.Fonts.Micro(FontStyle.Bold);
         var valueFont = AppTheme.Fonts.Table(FontStyle.Bold);
-        int textW = Math.Max(TextRenderer.MeasureText(label, labelFont).Width, TextRenderer.MeasureText(initialValue, valueFont).Width);
-        int w = Math.Max(72, textW + 14);
+        int chipH = AppTheme.Metrics.ChipHeight;
         string[] val = { initialValue };
         Color[] color = { valueColor };
+        int w = AppTheme.Controls.PreferredChipWidth(label, initialValue, labelFont, valueFont);
 
         var chip = new SmoothPanel
         {
-            Width = w, Height = 36,
+            Width = w, Height = chipH,
             BackColor = Color.Transparent,
             Margin = AppTheme.Pad(0, 0, 4, 0),
             Cursor = Cursors.Default
@@ -316,21 +316,20 @@ public sealed class AppNavigationBar : UserControl
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             var rect = new Rectangle(0, 0, chip.Width - 1, chip.Height - 1);
-            using var path = AppTheme.RoundedRect(rect, 8);
-            using var fill = new SolidBrush(Color.FromArgb(243, 247, 252));
-            using var border = new Pen(Color.FromArgb(224, 232, 243));
+            using var path = AppTheme.RoundedRect(rect, AppTheme.Radius.Md);
+            using var fill = new SolidBrush(AppTheme.Surfaces.ChipFill);
+            using var border = new Pen(AppTheme.Surfaces.ChipBorder);
             e.Graphics.FillPath(fill, path);
             e.Graphics.DrawPath(border, path);
-            TextRenderer.DrawText(e.Graphics, label, labelFont, new Rectangle(8, 4, chip.Width - 12, 12), Color.FromArgb(110, 124, 145), TextFormatFlags.Left);
+            TextRenderer.DrawText(e.Graphics, label, labelFont, new Rectangle(8, 4, chip.Width - 12, 12), AppTheme.InkSecondary, TextFormatFlags.Left);
             TextRenderer.DrawText(e.Graphics, val[0], valueFont, new Rectangle(8, 17, chip.Width - 12, 16), color[0], TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
         };
 
         updateValue = v =>
         {
             if (chip.IsDisposed) return;
-            int newW = Math.Max(72, Math.Max(TextRenderer.MeasureText(label, labelFont).Width, TextRenderer.MeasureText(v, valueFont).Width) + 14);
             val[0] = v;
-            chip.Width = newW;
+            chip.Width = AppTheme.Controls.PreferredChipWidth(label, v, labelFont, valueFont);
             chip.Invalidate();
         };
         return chip;
@@ -340,14 +339,14 @@ public sealed class AppNavigationBar : UserControl
     {
         var labelFont = AppTheme.Fonts.Micro(FontStyle.Bold);
         var valueFont = AppTheme.Fonts.Table(FontStyle.Bold);
-        int textW = Math.Max(TextRenderer.MeasureText(label, labelFont).Width, TextRenderer.MeasureText(initialValue, valueFont).Width);
-        int w = Math.Max(72, textW + 14);
+        int chipH = AppTheme.Metrics.ChipHeight;
         string[] val = { initialValue };
         Color[] color = { valueColor };
+        int w = AppTheme.Controls.PreferredChipWidth(label, initialValue, labelFont, valueFont);
 
         var chip = new SmoothPanel
         {
-            Width = w, Height = 36,
+            Width = w, Height = chipH,
             BackColor = Color.Transparent,
             Margin = AppTheme.Pad(0),
             Cursor = Cursors.Default
@@ -356,22 +355,21 @@ public sealed class AppNavigationBar : UserControl
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             var rect = new Rectangle(0, 0, chip.Width - 1, chip.Height - 1);
-            using var path = AppTheme.RoundedRect(rect, 8);
-            using var fill = new SolidBrush(Color.FromArgb(243, 247, 252));
-            using var border = new Pen(Color.FromArgb(224, 232, 243));
+            using var path = AppTheme.RoundedRect(rect, AppTheme.Radius.Md);
+            using var fill = new SolidBrush(AppTheme.Surfaces.ChipFill);
+            using var border = new Pen(AppTheme.Surfaces.ChipBorder);
             e.Graphics.FillPath(fill, path);
             e.Graphics.DrawPath(border, path);
-            TextRenderer.DrawText(e.Graphics, label, labelFont, new Rectangle(8, 4, chip.Width - 12, 12), Color.FromArgb(110, 124, 145), TextFormatFlags.Left);
+            TextRenderer.DrawText(e.Graphics, label, labelFont, new Rectangle(8, 4, chip.Width - 12, 12), AppTheme.InkSecondary, TextFormatFlags.Left);
             TextRenderer.DrawText(e.Graphics, val[0], valueFont, new Rectangle(8, 17, chip.Width - 12, 16), color[0], TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
         };
 
         updateValue = (v, c) =>
         {
             if (chip.IsDisposed) return;
-            int newW = Math.Max(72, Math.Max(TextRenderer.MeasureText(label, labelFont).Width, TextRenderer.MeasureText(v, valueFont).Width) + 14);
             val[0] = v;
             color[0] = c;
-            chip.Width = newW;
+            chip.Width = AppTheme.Controls.PreferredChipWidth(label, v, labelFont, valueFont);
             chip.Invalidate();
         };
         return chip;
@@ -381,9 +379,10 @@ public sealed class AppNavigationBar : UserControl
     {
         bool hover = false;
         string g = RibbonGlyph(tip);
+        int ribbonH = AppTheme.Metrics.RibbonButtonHeight;
         var b = new SmoothPanel
         {
-            Width = 32, Height = 30,
+            Width = AppTheme.Scale(32, this), Height = ribbonH,
             BackColor = Color.Transparent,
             Margin = AppTheme.Pad(2, 2, 0, 0),
             Cursor = Cursors.Hand
@@ -392,9 +391,9 @@ public sealed class AppNavigationBar : UserControl
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             var rect = new Rectangle(0, 0, b.Width - 1, b.Height - 1);
-            using var path = AppTheme.RoundedRect(rect, 8);
-            if (hover) { using var f = new SolidBrush(AppTheme.InfoSoft); e.Graphics.FillPath(f, path); }
-            TextRenderer.DrawText(e.Graphics, g, AppTheme.Fonts.Icon(10F, FontStyle.Regular), rect, Color.FromArgb(40, 52, 70), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            using var path = AppTheme.RoundedRect(rect, AppTheme.Radius.Md);
+            if (hover) { using var f = new SolidBrush(AppTheme.State.Info.Background); e.Graphics.FillPath(f, path); }
+            TextRenderer.DrawText(e.Graphics, g, AppTheme.Fonts.Icon(10F, FontStyle.Regular), rect, AppTheme.Surfaces.RibbonIcon, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         b.Click += (_, _) => onClick();
         b.MouseEnter += (_, _) => { hover = true;  b.Invalidate(); };
@@ -406,9 +405,11 @@ public sealed class AppNavigationBar : UserControl
     private Control MakeRibbonPrimary(string text, Action onClick)
     {
         bool hover = false;
+        int ribbonH = AppTheme.Metrics.RibbonButtonHeight;
+        int width = AppTheme.Controls.PreferredButtonWidth(text, AppTheme.Fonts.Micro(FontStyle.Bold), minWidth: 80, maxWidth: 120, horizontalPadding: 12, iconGlyph: "x", dpiOwner: this);
         var b = new SmoothPanel
         {
-            Width = 88, Height = 30,
+            Width = width, Height = ribbonH,
             BackColor = Color.Transparent,
             Margin = AppTheme.Pad(2, 2, 2, 0),
             Cursor = Cursors.Hand
@@ -417,11 +418,11 @@ public sealed class AppNavigationBar : UserControl
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             var rect = new Rectangle(0, 0, b.Width - 1, b.Height - 1);
-            using var path = AppTheme.RoundedRect(rect, 8);
+            using var path = AppTheme.RoundedRect(rect, AppTheme.Radius.Md);
             using var f = new SolidBrush(hover ? AppTheme.Blue : AppTheme.Navy);
             e.Graphics.FillPath(f, path);
-            TextRenderer.DrawText(e.Graphics, RibbonGlyph("guardar"), AppTheme.Fonts.Icon(10F, FontStyle.Regular), new Rectangle(8, 0, 16, b.Height), Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            TextRenderer.DrawText(e.Graphics, text, AppTheme.Fonts.Micro(FontStyle.Bold), new Rectangle(24, 0, b.Width - 28, b.Height), Color.White, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+            TextRenderer.DrawText(e.Graphics, RibbonGlyph("guardar"), AppTheme.Fonts.Icon(10F, FontStyle.Regular), new Rectangle(8, 0, 16, b.Height), AppTheme.OnPrimary, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            TextRenderer.DrawText(e.Graphics, text, AppTheme.Fonts.Micro(FontStyle.Bold), new Rectangle(24, 0, b.Width - 28, b.Height), AppTheme.OnPrimary, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
         };
         b.Click += (_, _) => onClick();
         b.MouseEnter += (_, _) => { hover = true;  b.Invalidate(); };
@@ -432,10 +433,10 @@ public sealed class AppNavigationBar : UserControl
 
     private static Control MakeRibbonSeparator()
     {
-        var s = new Panel { Width = 7, Height = 30, BackColor = Color.Transparent, Margin = AppTheme.Pad(2, 2, 0, 0) };
+        var s = new Panel { Width = 7, Height = AppTheme.Metrics.RibbonButtonHeight, BackColor = Color.Transparent, Margin = AppTheme.Pad(2, 2, 0, 0) };
         s.Paint += (_, e) =>
         {
-            using var pen = new Pen(Color.FromArgb(210, 221, 236));
+            using var pen = new Pen(AppTheme.Surfaces.RibbonSeparator);
             int x = s.Width / 2;
             e.Graphics.DrawLine(pen, x, 6, x, s.Height - 6);
         };

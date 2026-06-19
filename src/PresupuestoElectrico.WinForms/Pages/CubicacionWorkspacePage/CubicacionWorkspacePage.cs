@@ -209,12 +209,15 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
             null, control, new object[] { true });
     }
 
-    private static Button ActionButton(string text, Color bg, Color fg, int width) =>
-        new Button
+    private static Button ActionButton(string text, Color bg, Color fg, int width)
+    {
+        int resolvedWidth = AppTheme.Controls.PreferredButtonWidth(text, minWidth: width, maxWidth: 280);
+        return new Button
         {
             Text = text,
-            Width = width,
-            Height = 34,
+            Width = resolvedWidth,
+            Height = AppTheme.Metrics.ButtonHeight,
+            MinimumSize = new Size(0, AppTheme.Metrics.ButtonHeight),
             BackColor = bg,
             ForeColor = fg,
             FlatStyle = FlatStyle.Flat,
@@ -222,8 +225,10 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
             Font = AppTheme.Fonts.Body(FontStyle.Bold),
             Cursor = Cursors.Hand,
             TextAlign = ContentAlignment.MiddleCenter,
-            Margin = AppTheme.Pad(0, 0, 0, 4)
+            Margin = AppTheme.Pad(0, 0, 0, 4),
+            AutoEllipsis = true
         };
+    }
 
     private static string FormatQty(decimal v) =>
         v == Math.Truncate(v) ? v.ToString("0") : v.ToString("0.##");

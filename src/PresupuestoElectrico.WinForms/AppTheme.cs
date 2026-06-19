@@ -104,6 +104,91 @@ public static class AppTheme
     public static Color ErrorFg   => IsDarkMode ? Red   : Color.FromArgb(160, 30, 30);
     public static Color InfoFg    => IsDarkMode ? Blue  : Color.FromArgb(20, 70, 160);
 
+    public static Color OnPrimary => Color.White;
+    public static Color GridLine => IsDarkMode ? Border : Color.FromArgb(218, 225, 235);
+    public static Color InkSecondary => IsDarkMode ? Color.FromArgb(148, 163, 184) : Color.FromArgb(110, 124, 145);
+    public static Color InkSubtle => IsDarkMode ? Color.FromArgb(100, 116, 139) : Color.FromArgb(51, 65, 85);
+
+    public static class Surfaces
+    {
+        public static Color Page => Bg;
+        public static Color Card => Panel;
+        public static Color CardSoft => PanelSoft;
+        public static Color Line => Border;
+        public static Color SoftBorder => BorderSoft;
+        public static Color Ink => TextDark;
+        public static Color InkMuted => Muted;
+        public static Color ChipFill => IsDarkMode ? PanelSoft : Color.FromArgb(243, 247, 252);
+        public static Color ChipBorder => IsDarkMode ? Border : Color.FromArgb(224, 232, 243);
+        public static Color RibbonIcon => IsDarkMode ? Color.FromArgb(203, 213, 225) : Color.FromArgb(40, 52, 70);
+        public static Color RibbonSeparator => IsDarkMode ? Border : Color.FromArgb(210, 221, 236);
+        public static Color BrandGradientStart => Blue;
+        public static Color BrandGradientEnd => NavyDark;
+        public static Color TitleBarDivider => Color.FromArgb(40, SidebarAccent);
+        public static Color TitleBarClose => Color.FromArgb(232, 17, 35);
+        public static Color KpiOnPrimaryMuted => Color.FromArgb(178, 199, 224);
+        public static Color KpiPrimaryGradientTop => Color.FromArgb(28, 75, 132);
+        public static Color KpiPrimaryBorder => Color.FromArgb(95, 190, 220, 255);
+        public static Color KpiNeutralTop => Color.FromArgb(246, Panel);
+        public static Color KpiNeutralBorder => Color.FromArgb(155, Border);
+
+        public static Color KpiShadow(bool primary)
+            => primary ? Color.FromArgb(42, 0, 18, 45) : Color.FromArgb(24, 16, 30, 55);
+
+        public static Color KpiSheen(bool primary)
+            => WithAlpha(OnPrimary, primary ? 22 : 45);
+
+        public static Color KpiSparkFill(bool primary, Color accent)
+            => primary ? WithAlpha(OnPrimary, 32) : WithAlpha(accent, 22);
+    }
+
+    public sealed record StateColors(Color Background, Color Foreground, Color Border);
+
+    public static class State
+    {
+        public static StateColors Success => new(SuccessSoft, SuccessFg, Green);
+        public static StateColors Warning => new(WarningSoft, WarningFg, Amber);
+        public static StateColors Error => new(ErrorSoft, ErrorFg, Red);
+        public static StateColors Info => new(InfoSoft, InfoFg, Blue);
+        public static StateColors Neutral => new(DisabledSurface, Muted, Border);
+    }
+
+    public static class Controls
+    {
+        public static int PreferredButtonWidth(
+            string? text,
+            Font? font = null,
+            int minWidth = 72,
+            int maxWidth = 320,
+            int horizontalPadding = SpaceMD,
+            string? iconGlyph = null,
+            Control? dpiOwner = null)
+        {
+            font ??= Fonts.Body(FontStyle.Bold);
+            int iconSpace = string.IsNullOrEmpty(iconGlyph) ? 0 : Scale(31, dpiOwner);
+            int measured = string.IsNullOrWhiteSpace(text) ? 0 : TextRenderer.MeasureText(text, font).Width;
+            int w = measured + Scale(horizontalPadding * 2, dpiOwner) + iconSpace;
+            return Math.Max(Scale(minWidth, dpiOwner), Math.Min(Scale(maxWidth, dpiOwner), w));
+        }
+
+        public static int PreferredChipWidth(
+            string label,
+            string value,
+            Font? labelFont = null,
+            Font? valueFont = null,
+            int minWidth = 72,
+            int padding = 14,
+            Control? dpiOwner = null)
+        {
+            labelFont ??= Fonts.Micro(FontStyle.Bold);
+            valueFont ??= Fonts.Table(FontStyle.Bold);
+            int textW = Math.Max(
+                TextRenderer.MeasureText(label, labelFont).Width,
+                TextRenderer.MeasureText(value, valueFont).Width);
+            return Math.Max(Scale(minWidth, dpiOwner), textW + Scale(padding, dpiOwner));
+        }
+    }
+
     // Espaciado oficial de la app. Todo layout nuevo debe usar estos tokens.
     public const int SpaceXS = 4;
     public const int SpaceSM = 8;
@@ -162,6 +247,10 @@ public static class AppTheme
         public const int SidebarWidth = 220;
         public const int SidebarButtonHeight = 44;
         public const int CardMinHeight = 128;
+        public const int ChipHeight = 36;
+        public const int NavTabHeight = 32;
+        public const int RibbonButtonHeight = 30;
+        public const int TitleBarButtonWidth = 40;
     }
 
     public static class Fonts
@@ -331,6 +420,9 @@ public static class AppTheme
     public static Padding InsetLg => Pad(SpaceLG);
     public static Padding InsetXl => Pad(SpaceXL);
     public static Padding PagePadding => Pad(SpaceXL, SpaceLG, SpaceXL, SpaceLG);
+
+    public static Color WithAlpha(Color color, int alpha)
+        => Color.FromArgb(alpha, color.R, color.G, color.B);
 
     private static readonly HashSet<string> HeaderAcronyms = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -568,7 +660,7 @@ public static class AppTheme
         if (grid == null || grid.IsDisposed) return;
 
         grid.BackgroundColor = Panel;
-        grid.GridColor = IsDarkMode ? Border : Color.FromArgb(218, 225, 235);
+        grid.GridColor = GridLine;
         grid.EnableHeadersVisualStyles = false;
         grid.BorderStyle = BorderStyle.FixedSingle;
         grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;

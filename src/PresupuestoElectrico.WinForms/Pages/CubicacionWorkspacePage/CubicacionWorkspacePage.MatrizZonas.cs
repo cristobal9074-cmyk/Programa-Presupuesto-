@@ -91,8 +91,8 @@ partial class CubicacionWorkspacePage
             ColumnHeadersHeight = 36,
             RowHeadersVisible = false,
             SelectionMode = DataGridViewSelectionMode.CellSelect,
-            BackgroundColor = Color.White,
-            GridColor = Color.FromArgb(220, 225, 235),
+            BackgroundColor = AppTheme.Panel,
+            GridColor = AppTheme.GridLine,
             BorderStyle = BorderStyle.None,
             Font = AppTheme.Fonts.Body(),
             AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None,
@@ -267,7 +267,7 @@ partial class CubicacionWorkspacePage
             for (int z = 0; z < zonas.Count; z++)
             {
                 if (row.CantidadesPorZona[z] != 0)
-                    grid.Rows[ri].Cells[4 + z].Style.BackColor = Color.FromArgb(235, 245, 255);
+                    grid.Rows[ri].Cells[4 + z].Style.BackColor = AppTheme.InfoSoft;
             }
         }
 
@@ -287,22 +287,21 @@ partial class CubicacionWorkspacePage
         totals[4 + zonas.Count] = FormatCurrency(grandTotal);
         int totalRowIdx = grid.Rows.Add(totals);
         var totalRow = grid.Rows[totalRowIdx];
-        totalRow.DefaultCellStyle.BackColor = Color.FromArgb(230, 235, 245);
+        totalRow.DefaultCellStyle.BackColor = AppTheme.GridHeaderSoft;
         totalRow.DefaultCellStyle.Font = AppTheme.Fonts.Body(FontStyle.Bold);
         totalRow.DefaultCellStyle.ForeColor = AppTheme.Blue;
     }
 
     private static void ApplyMatrizGridStyle(DataGridView grid)
     {
-        grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(42, 74, 130);
-        grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
-        grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+        AppTheme.ApplyProfessionalGridTheme(grid);
+        grid.ColumnHeadersDefaultCellStyle.BackColor = AppTheme.NavyDark;
+        grid.ColumnHeadersDefaultCellStyle.ForeColor = AppTheme.OnPrimary;
+        grid.ColumnHeadersDefaultCellStyle.Font = AppTheme.Fonts.Table(FontStyle.Bold);
         grid.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        grid.EnableHeadersVisualStyles = false;
-
-        grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(248, 250, 255);
-        grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(200, 220, 255);
-        grid.DefaultCellStyle.SelectionForeColor = Color.FromArgb(20, 30, 60);
+        grid.AlternatingRowsDefaultCellStyle.BackColor = AppTheme.GridAlt;
+        grid.DefaultCellStyle.SelectionBackColor = AppTheme.GridHover;
+        grid.DefaultCellStyle.SelectionForeColor = AppTheme.TextDark;
     }
 
     private Panel BuildMatrizFooter(List<MatrizRow> data, List<ZonaProyecto> zonas)
@@ -319,7 +318,7 @@ partial class CubicacionWorkspacePage
             Text = $"{data.Count} partidas con al menos una zona cubicada · {zonas.Count} zonas activas"
         };
 
-        var btnExportar = ActionButton("Exportar CSV", Color.White, AppTheme.Navy, 110);
+        var btnExportar = ActionButton("Exportar CSV", AppTheme.Panel, AppTheme.Navy, 110);
         btnExportar.Dock = DockStyle.Right;
         btnExportar.Click += (_, _) => ExportarMatrizCsv(data, zonas);
 

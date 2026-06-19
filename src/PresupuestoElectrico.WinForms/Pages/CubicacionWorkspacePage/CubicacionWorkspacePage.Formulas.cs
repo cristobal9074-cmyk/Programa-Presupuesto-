@@ -121,7 +121,7 @@ partial class CubicacionWorkspacePage
 
         if (empty)
         {
-            cell.Style.BackColor = Color.FromArgb(239, 244, 249);
+            cell.Style.BackColor = AppTheme.DisabledSurface;
             cell.Style.ForeColor = AppTheme.TextDark;
             cell.ToolTipText = "Cantidad o fórmula. Ej.: 14.5*2+3";
             return;
@@ -298,7 +298,7 @@ partial class CubicacionWorkspacePage
             MinimizeBox = false,
             MaximizeBox = false,
             FormBorderStyle = FormBorderStyle.FixedDialog,
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
 
         var layout = new TableLayoutPanel
@@ -307,7 +307,7 @@ partial class CubicacionWorkspacePage
             ColumnCount = 1,
             RowCount = 4,
             Padding = AppTheme.Pad(AppTheme.SpaceMD),
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -352,9 +352,9 @@ partial class CubicacionWorkspacePage
         };
         layout.Controls.Add(preview, 0, 2);
 
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White };
-        var ok = ActionButton("Guardar", AppTheme.Navy, Color.White, 120);
-        var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 120);
+        var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
+        var ok = ActionButton("Guardar", AppTheme.Navy, AppTheme.OnPrimary, 120);
+        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 120);
         buttons.Controls.Add(ok);
         buttons.Controls.Add(cancel);
         layout.Controls.Add(buttons, 0, 3);

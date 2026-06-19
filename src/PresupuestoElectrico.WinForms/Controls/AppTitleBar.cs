@@ -54,7 +54,7 @@ public sealed class AppTitleBar : UserControl
         };
 
         var btnClose = TitleBarButton("\uE8BB", "Cerrar");
-        btnClose.MouseEnter += (_, _) => btnClose.BackColor = Color.FromArgb(232, 17, 35);
+        btnClose.MouseEnter += (_, _) => btnClose.BackColor = AppTheme.Surfaces.TitleBarClose;
         btnClose.MouseLeave += (_, _) => btnClose.BackColor = AppTheme.SidebarDark;
         btnClose.Click += (_, _) => CloseClicked?.Invoke(this, EventArgs.Empty);
 
@@ -96,7 +96,7 @@ public sealed class AppTitleBar : UserControl
 
         Paint += (_, e) =>
         {
-            using var pen = new Pen(Color.FromArgb(40, AppTheme.SidebarAccent));
+            using var pen = new Pen(AppTheme.Surfaces.TitleBarDivider);
             e.Graphics.DrawLine(pen, 0, Height - 1, Width, Height - 1);
         };
 
@@ -124,9 +124,9 @@ public sealed class AppTitleBar : UserControl
         var btn = new Label
         {
             Dock = DockStyle.Right,
-            Width = 40,
+            Width = AppTheme.Metrics.TitleBarButtonWidth,
             Text = glyph,
-            ForeColor = Color.White,
+            ForeColor = AppTheme.OnPrimary,
             Font = AppTheme.Fonts.Icon(10F, FontStyle.Regular),
             TextAlign = ContentAlignment.MiddleCenter,
             BackColor = AppTheme.SidebarDark,

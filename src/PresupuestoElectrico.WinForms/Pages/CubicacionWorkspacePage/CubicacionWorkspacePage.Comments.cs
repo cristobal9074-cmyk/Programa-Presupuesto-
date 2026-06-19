@@ -116,9 +116,9 @@ partial class CubicacionWorkspacePage
             root.Controls.Add(txt, 0, 2);
 
             var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
-            var save = ActionButton("Guardar", AppTheme.Navy, Color.White, 100);
-            var delete = ActionButton("Eliminar", Color.White, AppTheme.Red, 100);
-            var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 100);
+            var save = ActionButton("Guardar", AppTheme.Navy, AppTheme.OnPrimary, 100);
+            var delete = ActionButton("Eliminar", AppTheme.Panel, AppTheme.Red, 100);
+            var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 100);
             cancel.Click += (_, _) => dlg.DialogResult = DialogResult.Cancel;
             delete.Click += (_, _) =>
             {

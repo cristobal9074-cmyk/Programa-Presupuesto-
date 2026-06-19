@@ -210,8 +210,8 @@ internal sealed class ShellCompositionService
         // Hist. UI: el ancho pedido es solo un mínimo. Si el texto no cabe, el botón
         // crece para no recortarse ("Deshacer", "Rehacer", "Mas", pestañas de Proyecto, etc.).
         // El alto fijo se conserva; AutoEllipsis queda como red de seguridad.
-        int textWidth = TextRenderer.MeasureText(text, b.Font).Width + 30;
-        b.Width = Math.Max(width, textWidth);
+        int textWidth = AppTheme.Controls.PreferredButtonWidth(text, b.Font, minWidth: width, maxWidth: 420, horizontalPadding: 15, dpiOwner: b);
+        b.Width = textWidth;
         b.MinimumSize = new Size(textWidth, AppTheme.Metrics.ButtonHeight);
 
         if (isGhost)
@@ -222,14 +222,14 @@ internal sealed class ShellCompositionService
                 ghostBorder,
                 ghostHoverBack,
                 ghostHoverBorder,
-                Color.FromArgb(226, 238, 252),
+                AppTheme.State.Info.Background,
                 ghost: true);
         }
         else
         {
             b.Configure(
                 solid,
-                Color.White,
+                AppTheme.OnPrimary,
                 solid,
                 solidHover,
                 solidHover,
@@ -244,10 +244,9 @@ internal sealed class ShellCompositionService
     {
         var b = (ModernActionButton)ActionButton(text, bg, fg, width);
         b.IconGlyph = iconGlyph;
-        // Reservar espacio para el icono: 22px + 9px de padding interno.
-        int minW = TextRenderer.MeasureText(text, b.Font).Width + 31 + 22 + 9;
-        b.Width = Math.Max(width, minW);
-        b.MinimumSize = new Size(b.Width, AppTheme.Metrics.ButtonHeight);
+        int minW = AppTheme.Controls.PreferredButtonWidth(text, b.Font, minWidth: width, maxWidth: 420, horizontalPadding: 15, iconGlyph: iconGlyph, dpiOwner: b);
+        b.Width = minW;
+        b.MinimumSize = new Size(minW, AppTheme.Metrics.ButtonHeight);
         return b;
     }
 
