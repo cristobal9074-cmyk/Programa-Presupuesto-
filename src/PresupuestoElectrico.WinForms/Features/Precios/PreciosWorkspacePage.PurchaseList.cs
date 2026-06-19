@@ -23,7 +23,7 @@ public sealed partial class PreciosWorkspacePage
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 3,
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             Padding = AppTheme.Pad(AppTheme.SpaceMD),
             Margin = AppTheme.Pad(0)
         };
@@ -38,7 +38,7 @@ public sealed partial class PreciosWorkspacePage
             Dock = DockStyle.Fill,
             ColumnCount = 7,
             RowCount = 1,
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0, 0, 0, 6)
         };
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
@@ -76,9 +76,9 @@ public sealed partial class PreciosWorkspacePage
         };
         top.Controls.Add(nudListaCompraTolerancia, 1, 0);
 
-        var btn5 = ActionButton("5%", Color.White, AppTheme.Navy, 80);
-        var btn10 = ActionButton("10%", Color.White, AppTheme.Navy, 85);
-        var btnExport = ActionButton("Exportar Excel", AppTheme.Navy, Color.White, 150);
+        var btn5 = ActionButton("5%", AppTheme.Panel, AppTheme.Navy, 80);
+        var btn10 = ActionButton("10%", AppTheme.Panel, AppTheme.Navy, 85);
+        var btnExport = ActionButton("Exportar Excel", AppTheme.Navy, AppTheme.OnPrimary, 150);
         btn5.Click += (_, _) => SetListaCompraTolerancia(5m);
         btn10.Click += (_, _) => SetListaCompraTolerancia(10m);
         btnExport.Click += (_, _) => ExportListaCompraWithDialog();
@@ -111,7 +111,7 @@ public sealed partial class PreciosWorkspacePage
             Dock = DockStyle.Fill,
             Text = "Consolidado por código a lo largo de todas las partidas y áreas. Excluye recursos tipo M.O., Equipo y Herramienta.",
             ForeColor = AppTheme.Muted,
-            BackColor = Color.FromArgb(250, 252, 255),
+            BackColor = AppTheme.InfoSoft,
             Font = AppTheme.Fonts.BodySmall(),
             Padding = AppTheme.Pad(8, 0, 8, 0),
             TextAlign = ContentAlignment.MiddleLeft

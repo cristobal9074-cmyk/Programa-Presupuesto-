@@ -17,7 +17,7 @@ public sealed partial class PreciosWorkspacePage
             ColumnCount = 1,
             RowCount = 2,
             Padding = AppTheme.Pad(AppTheme.SpaceMD),
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -32,7 +32,7 @@ public sealed partial class PreciosWorkspacePage
         var summary = new Label
         {
             Dock = DockStyle.Fill,
-            BackColor = Color.FromArgb(250, 252, 255),
+            BackColor = AppTheme.InfoSoft,
             ForeColor = missing > 0 ? AppTheme.Red : AppTheme.Navy,
             Font = AppTheme.Fonts.Subtitle(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
@@ -95,7 +95,7 @@ public sealed partial class PreciosWorkspacePage
             if (row.Estado != PriceTraceStatus.OK)
             {
                 dgRow.DefaultCellStyle.ForeColor = row.Estado == PriceTraceStatus.FaltaPrecio ? AppTheme.Red : AppTheme.Orange;
-                dgRow.DefaultCellStyle.BackColor = row.Estado == PriceTraceStatus.FaltaPrecio ? Color.FromArgb(255, 245, 245) : Color.FromArgb(255, 250, 240);
+                dgRow.DefaultCellStyle.BackColor = row.Estado == PriceTraceStatus.FaltaPrecio ? AppTheme.ErrorSoft : AppTheme.WarningSoft;
             }
         }
 

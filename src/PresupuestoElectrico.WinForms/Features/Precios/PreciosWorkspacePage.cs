@@ -548,7 +548,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         {
             bool active = string.Equals(Convert.ToString(button.Tag), clean, StringComparison.OrdinalIgnoreCase);
             button.BackColor = active ? AppTheme.Blue : AppTheme.Panel;
-            button.ForeColor = active ? Color.White : AppTheme.Navy;
+            button.ForeColor = active ? AppTheme.OnPrimary : AppTheme.Navy;
             button.FlatAppearance.BorderColor = active ? AppTheme.Blue : AppTheme.Border;
             button.FlatAppearance.MouseOverBackColor = active ? AppTheme.Blue : AppTheme.LightBlue;
         }
@@ -625,14 +625,14 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
             ScheduleMaterialGridSearch(txtMaterialGridSearch.Text, resetPage: true);
         };
 
-        var plantillas = ActionButton("Plantillas", AppTheme.Blue, Color.White, 108);
-        var importar = ActionButton("Importar", AppTheme.Green, Color.White, 100);
-        var add = ActionButton("Precio", AppTheme.Navy, Color.White, 88);
-        var clpUf = ActionButton("CLP-UF", AppTheme.Orange, Color.White, 88);
-        var save = ActionButton("Guardar", Color.White, AppTheme.Navy, 88);
-        var del = ActionButton("Eliminar", AppTheme.Red, Color.White, 88);
-        var clear = ActionButton("Vaciar", Color.White, AppTheme.Red, 75);
-        var syncBtn = ActionButton("Sincronizar precios ↓", AppTheme.Blue, Color.White, 140);
+        var plantillas = ActionButton("Plantillas", AppTheme.Blue, AppTheme.OnPrimary, 108);
+        var importar = ActionButton("Importar", AppTheme.Green, AppTheme.OnPrimary, 100);
+        var add = ActionButton("Precio", AppTheme.Navy, AppTheme.OnPrimary, 88);
+        var clpUf = ActionButton("CLP-UF", AppTheme.Orange, AppTheme.OnPrimary, 88);
+        var save = ActionButton("Guardar", AppTheme.Panel, AppTheme.Navy, 88);
+        var del = ActionButton("Eliminar", AppTheme.Red, AppTheme.OnPrimary, 88);
+        var clear = ActionButton("Vaciar", AppTheme.Panel, AppTheme.Red, 75);
+        var syncBtn = ActionButton("Sincronizar precios ↓", AppTheme.Blue, AppTheme.OnPrimary, 140);
 
         plantillas.Click += (_, _) => Navigate(NavigationPage.Plantillas);
         importar.Click += (_, _) => ImportMaterialesFromExcel();
@@ -713,7 +713,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         cboMaterialTipoInstalacion.SelectedIndexChanged += (_, _) => MaterialFilterChanged(reloadOptions: false);
         txtMaterialSpecFilter.TextChanged += (_, _) => MaterialFilterChanged(reloadOptions: false);
 
-        var clear = ActionButton("Limpiar", Color.White, AppTheme.Navy, 82);
+        var clear = ActionButton("Limpiar", AppTheme.Panel, AppTheme.Navy, 82);
         clear.Click += (_, _) => ClearMaterialAdvancedFilters();
 
         panel.Controls.Add(FilterLabel("Categoría"), 0, 0);
@@ -986,10 +986,10 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
             BackColor = AppTheme.PanelSoft
         };
 
-        btnMaterialLastPage = ActionButton("Última", Color.White, AppTheme.Navy, 78);
-        btnMaterialNextPage = ActionButton("Siguiente", Color.White, AppTheme.Navy, 92);
-        btnMaterialPrevPage = ActionButton("Anterior", Color.White, AppTheme.Navy, 92);
-        btnMaterialFirstPage = ActionButton("Primera", Color.White, AppTheme.Navy, 78);
+        btnMaterialLastPage = ActionButton("Última", AppTheme.Panel, AppTheme.Navy, 78);
+        btnMaterialNextPage = ActionButton("Siguiente", AppTheme.Panel, AppTheme.Navy, 92);
+        btnMaterialPrevPage = ActionButton("Anterior", AppTheme.Panel, AppTheme.Navy, 92);
+        btnMaterialFirstPage = ActionButton("Primera", AppTheme.Panel, AppTheme.Navy, 78);
 
         btnMaterialFirstPage.Click += (_, _) => ChangeMaterialPage(0);
         btnMaterialPrevPage.Click += (_, _) => ChangeMaterialPage(materialGridPageIndex - 1);
@@ -1561,7 +1561,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
             },
             DefaultCellStyle = new DataGridViewCellStyle
             {
-                BackColor = Color.White,
+                BackColor = AppTheme.Panel,
                 ForeColor = AppTheme.TextDark,
                 Font = AppTheme.Fonts.BodySmall(),
                 SelectionBackColor = AppTheme.LightBlue,
@@ -1607,7 +1607,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         }
     }
 
-    private static Color BudgetSurface => Color.FromArgb(248, 250, 252);
+    private static Color BudgetSurface => AppTheme.PanelSoft;
 
     private void UpdateGridEmptyState(DataGridView grid, string key, string title, string subtitle, string actionLabel, Action? action)
     {
@@ -1631,7 +1631,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
             Dock = DockStyle.Fill,
             ForeColor = AppTheme.Muted,
             Font = AppTheme.Fonts.Body(),
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             Padding = AppTheme.Pad(20),
             Cursor = Cursors.Default
         };

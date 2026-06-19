@@ -84,12 +84,12 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
         _gridPartidasApu.Columns["Estado"].Width = 86;
         ProfessionalUiStyles.ApplyTableGrid(_gridPartidasApu);
 
-        var leftHost = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Color.White };
+        var leftHost = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = AppTheme.Panel };
         leftHost.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         leftHost.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        var bulkBar = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, BackColor = Color.White, WrapContents = false, Margin = AppTheme.Pad(0) };
-        var btnGenerarApus = ActionButton("Generar APUs", AppTheme.Navy, Color.White, 130);
-        var btnPreciosApus = ActionButton("Precios catalogo", Color.White, AppTheme.Navy, 138);
+        var bulkBar = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, BackColor = AppTheme.Panel, WrapContents = false, Margin = AppTheme.Pad(0) };
+        var btnGenerarApus = ActionButton("Generar APUs", AppTheme.Navy, AppTheme.OnPrimary, 130);
+        var btnPreciosApus = ActionButton("Precios catalogo", AppTheme.Panel, AppTheme.Navy, 138);
         var apuTips = new ToolTip();
         apuTips.SetToolTip(btnGenerarApus, "Crea el APU de todas las partidas con cubicacion de una vez. Los APUs editados a mano no se tocan.");
         apuTips.SetToolTip(btnPreciosApus, "Re-vincula los recursos de todos los APUs al precio vigente del catalogo de materiales.");
@@ -236,7 +236,7 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
 
         var header = CleanCard("APU DE PARTIDA", $"{item.Item} / {item.Descripcion}");
         header.Padding = AppTheme.Pad(12, ScDpi(50), 12, 8);
-        var fields = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 8, RowCount = 3, BackColor = Color.White, Padding = AppTheme.Pad(0, 4, 0, 0) };
+        var fields = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 8, RowCount = 3, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(0, 4, 0, 0) };
         for (int i = 0; i < 8; i++) fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12.5F));
         fields.RowStyles.Add(new RowStyle(SizeType.Absolute, ScDpi(52)));
         fields.RowStyles.Add(new RowStyle(SizeType.Absolute, ScDpi(52)));
@@ -278,11 +278,11 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
         AddApuField(fields, "Proveedor", txtProveedor, 6, 1);
         fields.SetColumnSpan(txtProveedor.Parent!, 2);
 
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, BackColor = Color.White, Padding = AppTheme.Pad(0, 6, 0, 0) };
-        var btnGuardar = ApuButton("Guardar APU", AppTheme.Navy, Color.White);
-        var btnDesdeCub = ApuButton("Crear desde cubicacion", AppTheme.Blue, Color.White);
-        var btnEliminar = ApuButton("Eliminar APU", AppTheme.Red, Color.White);
-        var btnRefrescar = ApuButton("Actualizar", Color.FromArgb(240, 245, 252), AppTheme.Navy);
+        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(0, 6, 0, 0) };
+        var btnGuardar = ApuButton("Guardar APU", AppTheme.Navy, AppTheme.OnPrimary);
+        var btnDesdeCub = ApuButton("Crear desde cubicacion", AppTheme.Blue, AppTheme.OnPrimary);
+        var btnEliminar = ApuButton("Eliminar APU", AppTheme.Red, AppTheme.OnPrimary);
+        var btnRefrescar = ApuButton("Actualizar", AppTheme.PanelSoft, AppTheme.Navy);
         actions.Controls.AddRange(new Control[] { btnGuardar, btnDesdeCub, btnEliminar, btnRefrescar });
         fields.Controls.Add(actions, 0, 2);
         fields.SetColumnSpan(actions, 8);
@@ -567,7 +567,7 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
 
     private void AddApuField(TableLayoutPanel table, string label, Control editor, int col, int row)
     {
-        var box = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = AppTheme.Pad(4, 2, 6, 4), Margin = AppTheme.Pad(0) };
+        var box = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(4, 2, 6, 4), Margin = AppTheme.Pad(0) };
         box.Controls.Add(editor);
         editor.Dock = DockStyle.Bottom;
         editor.Height = ScDpi(26);
@@ -577,7 +577,7 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
 
     private TabPage CreateApuTab(string title, DataGridView grid)
     {
-        var tab = new TabPage(title) { BackColor = Color.White, Padding = AppTheme.Pad(AppTheme.SpaceSM) };
+        var tab = new TabPage(title) { BackColor = AppTheme.Panel, Padding = AppTheme.Pad(AppTheme.SpaceSM) };
         tab.Controls.Add(grid);
         return tab;
     }
@@ -784,7 +784,7 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
         hostPanel.Controls.Clear();
         var card = CleanCard("RESUMEN APU PROFESIONAL", "Costo tecnico y politicas comerciales del proyecto");
         card.Padding = AppTheme.Pad(12, ScDpi(40), 12, 8);
-        var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 4, BackColor = Color.White, Padding = AppTheme.Pad(4, 4, 4, 4) };
+        var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 4, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(4, 4, 4, 4) };
         for (int i = 0; i < 4; i++) grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
         for (int i = 0; i < 4; i++) grid.RowStyles.Add(new RowStyle(SizeType.Percent, 25f));
         card.Controls.Add(grid);
@@ -820,7 +820,7 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
 
     private Panel ApuSummaryBox(string title, object value, bool money = true)
     {
-        var panel = new Panel { Dock = DockStyle.Fill, Margin = AppTheme.Pad(AppTheme.SpaceXS), Padding = AppTheme.Pad(4, 4, 4, 4), BackColor = Color.FromArgb(249, 251, 254) };
+        var panel = new Panel { Dock = DockStyle.Fill, Margin = AppTheme.Pad(AppTheme.SpaceXS), Padding = AppTheme.Pad(4, 4, 4, 4), BackColor = AppTheme.PanelSoft };
         panel.Paint += (_, e) =>
         {
             AppTheme.DrawElevatedCard(e.Graphics, new Rectangle(0, 0, panel.Width - 1, panel.Height - 1), AppTheme.Radius.Md, AppTheme.Elevation.Card, AppTheme.Panel, AppTheme.Border);
