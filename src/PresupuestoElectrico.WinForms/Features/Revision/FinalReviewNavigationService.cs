@@ -25,7 +25,36 @@ internal sealed class FinalReviewNavigationService
 
     internal void CorrectFinalReviewIssue(FinalReviewIssue issue)
     {
-        _shell.ShellNavigation.RenderPage(NavigationPage.RevisionFinal);
+        switch (issue.Category)
+        {
+            case FinalReviewCategory.EmptyPartida:
+            case FinalReviewCategory.ZeroQuantity:
+            case FinalReviewCategory.AreaNotAssigned:
+                NavigateToCubicacionIssue(issue.ItemId);
+                break;
+
+            case FinalReviewCategory.MaterialWithoutPrice:
+            case FinalReviewCategory.PriceTraceability:
+                NavigateToMaterialPriceIssue(issue);
+                break;
+
+            case FinalReviewCategory.MissingApu:
+            case FinalReviewCategory.ApuIncomplete:
+                _shell.ShellNavigation.Navigate(NavigationPage.HojaCosto);
+                break;
+
+            case FinalReviewCategory.MissingCurrencyUf:
+            case FinalReviewCategory.IvaInconsistent:
+            case FinalReviewCategory.MarkupInvalid:
+            case FinalReviewCategory.NegativeMargin:
+            case FinalReviewCategory.ZeroTotalSale:
+                _shell.ShellNavigation.Navigate(NavigationPage.Proyecto);
+                break;
+
+            default:
+                _shell.ShellNavigation.RenderPage(NavigationPage.RevisionFinal);
+                break;
+        }
     }
 
     internal FinalReviewSummary BuildCurrentFinalReviewSummary(bool forceRefresh = false)
