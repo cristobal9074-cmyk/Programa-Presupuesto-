@@ -1434,7 +1434,7 @@ public sealed class AnimatedStatusPill : Control
             int alpha = 28 + (int)(20 * ((MathF.Sin(pulse) + 1F) / 2F));
             Rectangle glowRect = new Rectangle(rect.X - 1, rect.Y - 1, rect.Width + 2, rect.Height + 2);
             using var glowPath = RoundedRect(glowRect, CornerRadius + 2);
-            using var glowPen = new Pen(Color.FromArgb(alpha, border), 2F);
+            using var glowPen = new Pen(AppTheme.WithAlpha(border, alpha), 2F);
             e.Graphics.DrawPath(glowPen, glowPath);
         }
 
@@ -1517,8 +1517,8 @@ public sealed class LoadingSkeletonPanel : Control
         e.Graphics.Clear(AppTheme.Bg);
 
         int alpha = 28 + (int)(26 * ((MathF.Sin(phase) + 1F) / 2F));
-        Color fill = Color.FromArgb(alpha, AppTheme.Blue);
-        Color line = Color.FromArgb(Math.Min(80, alpha + 24), AppTheme.Border);
+        Color fill = AppTheme.WithAlpha(AppTheme.Blue, alpha);
+        Color line = AppTheme.WithAlpha(AppTheme.Border, Math.Min(80, alpha + 24));
 
         using var titleBrush = new SolidBrush(AppTheme.Muted);
         TextRenderer.DrawText(
@@ -1658,7 +1658,7 @@ public sealed class PageTransitionOverlay : Control
         }
         else
         {
-            using var brush = new SolidBrush(Color.FromArgb(alpha, AppTheme.Bg));
+            using var brush = new SolidBrush(AppTheme.WithAlpha(AppTheme.Bg, alpha));
             e.Graphics.FillRectangle(brush, ClientRectangle);
         }
     }

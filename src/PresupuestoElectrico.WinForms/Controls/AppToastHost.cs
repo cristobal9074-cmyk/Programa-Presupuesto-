@@ -185,9 +185,9 @@ public sealed class AppToastHost
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var rect = new Rectangle(0, 0, card.Width - 1, card.Height - 1);
         using var path = AppTheme.RoundedRect(rect, 14);
-        using var shadow = new SolidBrush(Color.FromArgb(AppTheme.IsDarkMode ? 90 : 34, Color.Black));
+        using var shadow = new SolidBrush(AppTheme.WithAlpha(Color.Black, AppTheme.IsDarkMode ? 90 : 34));
         using var fill = new SolidBrush(AppTheme.Panel);
-        using var border = new Pen(Color.FromArgb(180, AppTheme.Border), 1F);
+        using var border = new Pen(AppTheme.WithAlpha(AppTheme.Border, 180), 1F);
         using var accentPen = new Pen(accent, 4F);
         var shadowRect = new Rectangle(rect.X + 2, rect.Y + 3, rect.Width - 2, rect.Height - 2);
         using var shadowPath = AppTheme.RoundedRect(shadowRect, 14);

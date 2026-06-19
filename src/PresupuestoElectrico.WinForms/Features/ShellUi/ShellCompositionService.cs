@@ -182,11 +182,11 @@ internal sealed class ShellCompositionService
 
         Color solid = isDanger ? AppTheme.Red : (bg.ToArgb() == AppTheme.Green.ToArgb() ? AppTheme.Green : AppTheme.Blue);
         Color solidHover = isDanger
-            ? Color.FromArgb(166, 35, 24)
-            : (bg.ToArgb() == AppTheme.Green.ToArgb() ? Color.FromArgb(8, 105, 55) : Color.FromArgb(0, 96, 190));
+            ? AppTheme.Darken(AppTheme.Red, 0.12F)
+            : (bg.ToArgb() == AppTheme.Green.ToArgb() ? AppTheme.Darken(AppTheme.Green, 0.15F) : AppTheme.Darken(AppTheme.Blue, 0.12F));
         Color solidPressed = isDanger
-            ? Color.FromArgb(126, 27, 20)
-            : (bg.ToArgb() == AppTheme.Green.ToArgb() ? Color.FromArgb(5, 78, 42) : Color.FromArgb(0, 65, 135));
+            ? AppTheme.Darken(AppTheme.Red, 0.25F)
+            : (bg.ToArgb() == AppTheme.Green.ToArgb() ? AppTheme.Darken(AppTheme.Green, 0.28F) : AppTheme.Darken(AppTheme.Blue, 0.28F));
 
         Color ghostText = isDanger ? AppTheme.Red : AppTheme.Navy;
         Color ghostBorder = isDanger ? AppTheme.State.Error.Border : AppTheme.Border;

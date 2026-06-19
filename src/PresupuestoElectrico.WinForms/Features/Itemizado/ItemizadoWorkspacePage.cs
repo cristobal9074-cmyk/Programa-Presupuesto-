@@ -713,7 +713,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
                 headerHeight);
             using var headerBg = new SolidBrush(AppTheme.Panel);
             e.Graphics.FillRectangle(headerBg, header);
-            using var shadow = new SolidBrush(Color.FromArgb(8, 0, 0, 0));
+            using var shadow = new SolidBrush(AppTheme.WithAlpha(Color.Black, 8));
             e.Graphics.FillRectangle(shadow, header.X, header.Bottom, Math.Max(1, header.Width), 3);
             using var titleFont = AppTheme.Fonts.Safe(() => AppTheme.Fonts.Body(FontStyle.Bold), FontStyle.Bold);
             using var titleBrush = new SolidBrush(AppTheme.TextDark);
@@ -740,9 +740,9 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
         bool isGhost = bg == AppTheme.Panel;
         Color hover = isGhost
             ? (fg.ToArgb() == AppTheme.Red.ToArgb() ? AppTheme.ErrorSoft : AppTheme.InfoSoft)
-            : Color.FromArgb(Math.Max(0, bg.R - 20), Math.Max(0, bg.G - 20), Math.Max(0, bg.B - 20));
+            : AppTheme.Darken(bg, 0.08F);
         Color pressed = isGhost ? AppTheme.DisabledSurface
-            : Color.FromArgb(Math.Max(0, bg.R - 40), Math.Max(0, bg.G - 40), Math.Max(0, bg.B - 40));
+            : AppTheme.Darken(bg, 0.16F);
         Color border = isGhost ? AppTheme.Border : bg;
         Color hoverBorder = isGhost ? (fg.ToArgb() == AppTheme.Red.ToArgb() ? AppTheme.Red : AppTheme.Blue) : hover;
 

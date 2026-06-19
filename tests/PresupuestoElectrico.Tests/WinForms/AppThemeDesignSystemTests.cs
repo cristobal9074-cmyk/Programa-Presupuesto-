@@ -72,6 +72,28 @@ public sealed class AppThemeDesignSystemTests
         Assert.Equal(AppTheme.Blue.R, c.R);
     }
 
+    [Fact]
+    public void Darken_ReducesChannelValues()
+    {
+        var darker = AppTheme.Darken(AppTheme.Blue, 0.2F);
+        Assert.True(darker.R < AppTheme.Blue.R);
+        Assert.True(darker.G < AppTheme.Blue.G);
+        Assert.True(darker.B < AppTheme.Blue.B);
+    }
+
+    [Fact]
+    public void GridSelection_ChangesBetweenLightAndDark()
+    {
+        AppTheme.ApplyDefaultTheme();
+        Color light = AppTheme.GridSelection;
+
+        AppTheme.ApplyDarkMode();
+        Color dark = AppTheme.GridSelection;
+
+        Assert.NotEqual(light, dark);
+        AppTheme.ApplyDefaultTheme();
+    }
+
     private static void AssertStateContrast(AppTheme.StateColors state)
     {
         Assert.True(

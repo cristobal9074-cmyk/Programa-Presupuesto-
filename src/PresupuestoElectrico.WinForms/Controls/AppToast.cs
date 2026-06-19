@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -38,12 +37,13 @@ public sealed class AppToastPanel : Panel
 {
     private readonly Label _lbl;
     private readonly System.Windows.Forms.Timer _timer;
-    private static readonly Dictionary<AppToastKind, (Color bg, Color fg, string prefix)> Styles = new()
+    private static (Color bg, Color fg, string prefix) ResolveStyle(AppToastKind kind) => kind switch
     {
-        [AppToastKind.Info]    = (Color.FromArgb(30, 41, 59),   Color.FromArgb(186, 210, 255), "ℹ"),
-        [AppToastKind.Success] = (Color.FromArgb(20, 83, 45),   Color.FromArgb(134, 239, 172), "✓"),
-        [AppToastKind.Warning] = (Color.FromArgb(120, 80, 0),   Color.FromArgb(253, 230, 138), "⚠"),
-        [AppToastKind.Error]   = (Color.FromArgb(127, 29, 29),  Color.FromArgb(252, 165, 165), "✕"),
+        AppToastKind.Info => (AppTheme.State.Info.Background, AppTheme.State.Info.Foreground, "ℹ"),
+        AppToastKind.Success => (AppTheme.State.Success.Background, AppTheme.State.Success.Foreground, "✓"),
+        AppToastKind.Warning => (AppTheme.State.Warning.Background, AppTheme.State.Warning.Foreground, "⚠"),
+        AppToastKind.Error => (AppTheme.State.Error.Background, AppTheme.State.Error.Foreground, "✕"),
+        _ => (AppTheme.Navy, AppTheme.OnPrimary, "•"),
     };
 
     public AppToastPanel()
@@ -70,8 +70,7 @@ public sealed class AppToastPanel : Panel
     public void Display(string message, AppToastKind kind)
     {
         _timer.Stop();
-        var (bg, fg, prefix) = Styles.TryGetValue(kind, out var s)
-            ? s : (AppTheme.Navy, AppTheme.OnPrimary, "•");
+        var (bg, fg, prefix) = ResolveStyle(kind);
         BackColor = bg;
         _lbl.ForeColor = fg;
         _lbl.Text = $"{prefix}  {message}";
@@ -89,7 +88,7 @@ public sealed class AppToastPanel : Panel
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
-        using var pen = new Pen(Color.FromArgb(60, 255, 255, 255));
+        using var pen = new Pen(AppTheme.WithAlpha(AppTheme.OnPrimary, 60));
         e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
     }
 

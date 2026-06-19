@@ -215,7 +215,7 @@ public sealed class AppStatusBar : UserControl
         var rect = new Rectangle(0, 0, c.Width - 1, c.Height - 1);
         using var path = AppTheme.RoundedRect(rect, 10);
         using var brush = new SolidBrush(fill);
-        using var pen = new Pen(Color.FromArgb(170, border), 1F);
+        using var pen = new Pen(AppTheme.WithAlpha(border, 170), 1F);
         g.FillPath(brush, path);
         g.DrawPath(pen, path);
     }

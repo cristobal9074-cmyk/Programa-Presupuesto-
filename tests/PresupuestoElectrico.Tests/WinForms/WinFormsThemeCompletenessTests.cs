@@ -13,45 +13,22 @@ public sealed class WinFormsThemeCompletenessTests
         "AppLogo.cs",
     };
 
-    private static readonly string[] ActiveSurfaceGlobs =
-    [
-        "*WorkspacePage*.cs",
-        "Controls/*.cs",
-        "Features/ProjectHub/*.cs",
-        "Features/ShellUi/*.cs",
-        "Features/Search/*.cs",
-        "Forms/CompanySetupForm.cs",
-        "Forms/MainForm*.cs",
-        "LoadingForm.cs",
-        "Onboarding/*.cs",
-        "ProfessionalUiStyles.cs",
-    ];
-
     [Fact]
-    public void ActiveSurfaces_DoNotUseHardcodedWhite()
+    public void WinFormsSources_DoNotUseHardcodedWhite_OutsideAllowList()
     {
         var violations = new List<string>();
 
-        foreach (var pattern in ActiveSurfaceGlobs)
+        foreach (var file in Directory.EnumerateFiles(WinFormsRoot, "*.cs", SearchOption.AllDirectories))
         {
-            var dir = pattern.Contains('/') ? Path.Combine(WinFormsRoot, pattern[..pattern.IndexOf('/')]) : WinFormsRoot;
-            var filePattern = pattern.Contains('/') ? pattern[(pattern.IndexOf('/') + 1)..] : pattern;
-
-            if (!Directory.Exists(dir))
+            if (AllowedWhiteFiles.Contains(Path.GetFileName(file)))
                 continue;
 
-            foreach (var file in Directory.EnumerateFiles(dir, filePattern, SearchOption.AllDirectories))
-            {
-                if (AllowedWhiteFiles.Contains(Path.GetFileName(file)))
-                    continue;
-
-                ScanForHardcodedWhite(file, violations);
-            }
+            ScanForHardcodedWhite(file, violations);
         }
 
         Assert.True(
             violations.Count == 0,
-            "Color.White fuera de tokens en superficies activas:" + Environment.NewLine + string.Join(Environment.NewLine, violations));
+            "Color.White fuera de tokens:" + Environment.NewLine + string.Join(Environment.NewLine, violations));
     }
 
     private static void ScanForHardcodedWhite(string file, List<string> violations)

@@ -160,7 +160,7 @@ public sealed partial class MainForm
         areaPath.AddLines(points.ToArray());
         areaPath.AddLine(points[^1].X, plot.Bottom, points[0].X, plot.Bottom);
         areaPath.CloseFigure();
-        using var fill = new LinearGradientBrush(plot, Color.FromArgb(72, accent), Color.FromArgb(8, accent), LinearGradientMode.Vertical);
+        using var fill = new LinearGradientBrush(plot, AppTheme.WithAlpha(accent, 72), AppTheme.WithAlpha(accent, 8), LinearGradientMode.Vertical);
         g.FillPath(fill, areaPath);
 
         using var linePen = new Pen(accent, 2.4F) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };

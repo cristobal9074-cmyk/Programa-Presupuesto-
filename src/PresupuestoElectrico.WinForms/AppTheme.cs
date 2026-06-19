@@ -425,6 +425,16 @@ public static class AppTheme
     public static Color WithAlpha(Color color, int alpha)
         => Color.FromArgb(alpha, color.R, color.G, color.B);
 
+    public static Color Darken(Color color, float amount)
+    {
+        amount = Math.Clamp(amount, 0F, 1F);
+        return Color.FromArgb(
+            color.A,
+            Math.Max(0, (int)(color.R * (1F - amount))),
+            Math.Max(0, (int)(color.G * (1F - amount))),
+            Math.Max(0, (int)(color.B * (1F - amount))));
+    }
+
     private static readonly HashSet<string> HeaderAcronyms = new(StringComparer.OrdinalIgnoreCase)
     {
         "UF", "CLP", "USD", "IVA", "APU", "HH", "ID", "SKU", "PVC", "EMT", "EPC", "TDA", "TDF", "TG",
@@ -1018,16 +1028,6 @@ public static class AppTheme
         path.AddArc(arc, 90, 90);
         path.CloseFigure();
         return path;
-    }
-
-    private static Color Darken(Color color, float amount)
-    {
-        amount = Math.Clamp(amount, 0F, 1F);
-        return Color.FromArgb(
-            color.A,
-            Math.Max(0, (int)(color.R * (1F - amount))),
-            Math.Max(0, (int)(color.G * (1F - amount))),
-            Math.Max(0, (int)(color.B * (1F - amount))));
     }
 
     private static Color Mix(Color foreground, Color background, float backgroundAmount)

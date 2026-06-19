@@ -93,7 +93,7 @@ public sealed class WorkflowTimelineBar : Control
             Color color = StepColor(step);
             int radius = hover ? rHover : rNormal;
             var circle = new Rectangle(x - radius, cy - radius, radius * 2, radius * 2);
-            using var shadow = new SolidBrush(Color.FromArgb(hover ? 42 : 18, Color.Black));
+            using var shadow = new SolidBrush(AppTheme.WithAlpha(Color.Black, hover ? 42 : 18));
             g.FillEllipse(shadow, Rectangle.Inflate(circle, 2, 2));
             using var fill = new SolidBrush(AppTheme.Panel);
             using var border = new Pen(color, hover ? 3F : 2.2F);
