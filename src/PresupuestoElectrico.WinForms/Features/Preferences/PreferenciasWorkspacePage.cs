@@ -152,7 +152,7 @@ public sealed partial class PreferenciasWorkspacePage : WorkspacePageBase
         var btnCancel = MakeDialogBtn("Cancelar", 90);
         btnPanel.Controls.AddRange(new Control[] { btnOk, btnCancel });
 
-        btnCancel.Click += (_, _) => host.Navigate(NavigationPage.Dashboard);
+        btnCancel.Click += (_, _) => _deps.Navigation.Navigate(NavigationPage.Dashboard);
         btnOk.Click += (_, _) =>
         {
             if (int.TryParse(cboPage.SelectedItem?.ToString(), out int ps) && ps > 0)
@@ -184,7 +184,7 @@ public sealed partial class PreferenciasWorkspacePage : WorkspacePageBase
             UserPreferencesStore.Save(Prefs);
 
             host.SetStatus($"Preferencias guardadas · Fuente {host.CurrentFontSize:N1} pt");
-            host.Navigate(NavigationPage.Dashboard);
+            _deps.Navigation.Navigate(NavigationPage.Dashboard);
         };
 
         var builder = new FormRowBuilder(220, boldLabels: true)

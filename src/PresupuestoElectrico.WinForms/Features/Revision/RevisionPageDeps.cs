@@ -13,4 +13,5 @@ public sealed record RevisionPageDeps(
     Action InvalidateCache,
     Action<string> DoExport,
     Func<string> GetPendingExport,
+    IAppNavigationService Navigation,
     IRevisionPageHost Host);

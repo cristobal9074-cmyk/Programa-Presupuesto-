@@ -16,5 +16,4 @@ public interface IPreferenciasPageHost
     void ShowReportDesignerDialog();
     void ShowProjectAlertRules();
     void SetStatus(string text);
-    void Navigate(NavigationPage page);
 }

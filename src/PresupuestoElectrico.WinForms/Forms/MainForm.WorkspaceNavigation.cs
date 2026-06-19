@@ -35,7 +35,7 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         projectSession,
         services.BudgetCalculation,
         GetCachedBudgetCostBreakdown,
-        Navigate,
+        appNavigation.Navigate,
         kind => finalReviewNavigation.RequestExportThroughFinalReview(kind),
         ExportProjectToBc3WithDialog,
         ImportProjectFromBc3WithDialog,
@@ -49,9 +49,9 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         LoadProjectWithDialog,
         ExportToJsonAsync);
 
-    private ItemizadoPageDeps CreateItemizadoPageDeps() => new(projectSession, ItemizadoPageServices.From(services), this);
+    private ItemizadoPageDeps CreateItemizadoPageDeps() => new(projectSession, ItemizadoPageServices.From(services), appNavigation, this);
 
-    private PreciosPageDeps CreatePreciosPageDeps() => new(projectSession, PreciosPageServices.From(services), this);
+    private PreciosPageDeps CreatePreciosPageDeps() => new(projectSession, PreciosPageServices.From(services), appNavigation, this);
 
     private PlantillasPageDeps CreatePlantillasPageDeps() => new(
         projectSession,
@@ -72,6 +72,7 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         () => InvalidateFinalReviewCache(),
         kind => finalReviewNavigation.BeginExportFromFinalReview(kind),
         () => finalReviewNavigation.PendingExportKind,
+        appNavigation,
         this);
 
     private ApuPageDeps CreateApuPageDeps() => new(projectSession, ApuPageServices.From(services), this);
@@ -86,16 +87,17 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
             finalReviewNavigation),
         this);
 
-    private PreferenciasPageDeps CreatePreferenciasPageDeps() => new(userPreferences, projectSession, this);
+    private PreferenciasPageDeps CreatePreferenciasPageDeps() => new(userPreferences, projectSession, appNavigation, this);
 
     private ProyectoPageDeps CreateProyectoPageDeps() => new(
         projectSession,
         ProyectoPageServices.From(services),
         GetCachedBudgetCostBreakdown,
         () => finalReviewNavigation.BuildCurrentFinalReviewSummary(),
+        appNavigation,
         this);
 
-    private CubicacionPageDeps CreateCubicacionPageDeps() => new(projectSession, CubicacionPageServices.From(services), this);
+    private CubicacionPageDeps CreateCubicacionPageDeps() => new(projectSession, CubicacionPageServices.From(services), appNavigation, this);
 
     private CubicacionSCPageDeps CreateCubicacionSCPageDeps() => new(projectSession, CubicacionSCPageServices.From(services), this);
 
@@ -113,7 +115,6 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void IItemizadoPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
         => ShowToast(title, message, kind, durationMs);
     void IItemizadoPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
-    void IItemizadoPageHost.Navigate(NavigationPage page) => Navigate(page);
     bool IItemizadoPageHost.Confirm(string title, string message, bool warning)
         => MessageBox.Show(
             this,
@@ -139,7 +140,6 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void IPreciosPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
         => ShowToast(title, message, kind, durationMs);
     void IPreciosPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
-    void IPreciosPageHost.Navigate(NavigationPage page) => Navigate(page);
 
     Form IPlantillasPageHost.OwnerForm => this;
     void IPlantillasPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
@@ -156,12 +156,10 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         => ShowToast(title, message, kind, durationMs);
     void IConjuntosPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
     void IConjuntosPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
-    void IConjuntosPageHost.Navigate(NavigationPage page) => Navigate(page);
 
     Form IRevisionPageHost.OwnerForm => this;
     void IRevisionPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
     void IRevisionPageHost.SetStatus(string text) => status.Text = text;
-    void IRevisionPageHost.Navigate(NavigationPage page) => Navigate(page);
     void IRevisionPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
     void IRevisionPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
         => ShowToast(title, message, kind, durationMs);
@@ -175,7 +173,6 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
 
     void IDashboardPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
 
-    void IProyectoPageHost.Navigate(NavigationPage page) => Navigate(page);
     Form IProyectoPageHost.OwnerForm => this;
     void IProyectoPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
     void IProyectoPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
@@ -197,7 +194,6 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
             title,
             MessageBoxButtons.YesNo,
             warning ? MessageBoxIcon.Warning : MessageBoxIcon.Question) == DialogResult.Yes;
-    void ICubicacionPageHost.Navigate(NavigationPage page) => Navigate(page);
 
     void ICubicacionSCPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
         => ShowToast(title, message, kind, durationMs);
@@ -225,7 +221,6 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
     void IPreferenciasPageHost.ShowReportDesignerDialog() => ShowReportDesignerDialog();
     void IPreferenciasPageHost.ShowProjectAlertRules() => ShowProactiveAlertsConfig();
     void IPreferenciasPageHost.SetStatus(string text) => status.Text = text;
-    void IPreferenciasPageHost.Navigate(NavigationPage page) => Navigate(page);
 
     internal bool TryRenderWorkspacePage(NavigationPage page)
     {

@@ -110,7 +110,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         _deps.Host.ReportError(ex, context, showUser);
     }
 
-    private void Navigate(NavigationPage page) => _deps.Host.Navigate(page);
+    private void Navigate(NavigationPage page) => _deps.Navigation.Navigate(page);
 
     private string ProjectTitle()
     {
@@ -214,7 +214,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
     {
         if (string.IsNullOrWhiteSpace(code)) return;
         projectSession.PendingMaterialSelectionCode = code;
-        _deps.Host.Navigate(NavigationPage.Buscador);
+        _deps.Navigation.Navigate(NavigationPage.Buscador);
     }
 
     private sealed record PriceFeedRow(string Codigo, decimal MatUf, decimal MoUf, string? Fecha);

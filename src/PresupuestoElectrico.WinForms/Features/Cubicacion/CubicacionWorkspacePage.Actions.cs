@@ -688,7 +688,7 @@ partial class CubicacionWorkspacePage
             if (ConfirmAction(
                     "Aplicar conjunto",
                     "No hay conjuntos eléctricos en este proyecto.\n¿Ir a la biblioteca de conjuntos?"))
-                _deps.Host.Navigate(NavigationPage.ConjuntosElectricos);
+                _deps.Navigation.Navigate(NavigationPage.ConjuntosElectricos);
             return;
         }
 

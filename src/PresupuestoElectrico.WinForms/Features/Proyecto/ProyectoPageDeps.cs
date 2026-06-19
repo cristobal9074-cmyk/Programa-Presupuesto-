@@ -7,4 +7,5 @@ public sealed record ProyectoPageDeps(
     ProyectoPageServices Services,
     Func<CostBreakdown> GetCostBreakdown,
     Func<FinalReviewSummary> GetReviewSummary,
+    IAppNavigationService Navigation,
     IProyectoPageHost Host);

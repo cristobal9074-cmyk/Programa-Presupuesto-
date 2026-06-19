@@ -45,6 +45,7 @@ public sealed partial class MainForm : Form
     private readonly ToolTip headerTip = CreateShellToolTip("Acciones");
     private readonly ToolTip workspaceTip = CreateShellToolTip("Ayuda de cálculo");
     private readonly NavigationService navigationService = new(NavigationPage.Inicio);
+    private IAppNavigationService appNavigation = null!;
     private BudgetPresenter budgetPresenter = null!;
     private DashboardPresenter dashboardPresenter = null!;
     private CubicacionPresenter cubicacionPresenter = null!;

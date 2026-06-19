@@ -22,4 +22,7 @@
     <ProjectReference Include="..\PresupuestoElectrico.Application\PresupuestoElectrico.Application.csproj" />
     <ProjectReference Include="..\PresupuestoElectrico.Infrastructure\PresupuestoElectrico.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PresupuestoElectrico.Tests" />
+  </ItemGroup>
 </Project>

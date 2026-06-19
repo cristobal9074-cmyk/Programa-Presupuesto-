@@ -11,5 +11,4 @@ public interface IPreciosPageHost
     void SetStatus(string text);
     void ShowToast(string title, string message, ToastKind kind, int durationMs = 4200);
     void ReportError(Exception ex, string context, bool showUser = true);
-    void Navigate(NavigationPage page);
 }

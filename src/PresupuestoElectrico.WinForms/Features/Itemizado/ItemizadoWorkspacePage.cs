@@ -84,7 +84,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
         _deps.Host.ReportError(ex, context, showUser);
     }
 
-    private void Navigate(NavigationPage page) => _deps.Host.Navigate(page);
+    private void Navigate(NavigationPage page) => _deps.Navigation.Navigate(page);
 
     private void ImportItemizadoFromExcel()
     {

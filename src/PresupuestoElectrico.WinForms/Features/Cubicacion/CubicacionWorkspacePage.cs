@@ -644,6 +644,6 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
 
     private void ImportItemizadoFromExcel()
     {
-        _deps.Host.Navigate(NavigationPage.Itemizado);
+        _deps.Navigation.Navigate(NavigationPage.Itemizado);
     }
 }

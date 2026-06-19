@@ -211,7 +211,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
                 Margin = AppTheme.Pad(0, 6, 16, 0)
             });
             actions.Controls.Add(BudgetUi.QuickButton("Descongelar precios", UnfreezeProjectPrices, width: 150));
-            actions.Controls.Add(BudgetUi.QuickButton("Actualizar desde banco…", () => _deps.Host.Navigate(NavigationPage.Buscador), width: 180));
+            actions.Controls.Add(BudgetUi.QuickButton("Actualizar desde banco…", () => _deps.Navigation.Navigate(NavigationPage.Buscador), width: 180));
         }
         else
         {
@@ -321,8 +321,8 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         list.Controls.Add(SummaryLine("APU pendientes", review.MissingApus.ToString("N0")), 0, 4);
         list.Controls.Add(SummaryLine("Total oferta", FormatMoney(vm, cost.TotalVentaUf)), 0, 5);
 
-        var reviewButton = BudgetUi.QuickButton("Revisar alertas", () => _deps.Host.Navigate(NavigationPage.RevisionFinal), primary: review.TotalIssues > 0, width: 170);
-        var exportButton = BudgetUi.QuickButton("Preparar exportaci\u00f3n", () => _deps.Host.Navigate(NavigationPage.Exportar), width: 170);
+        var reviewButton = BudgetUi.QuickButton("Revisar alertas", () => _deps.Navigation.Navigate(NavigationPage.RevisionFinal), primary: review.TotalIssues > 0, width: 170);
+        var exportButton = BudgetUi.QuickButton("Preparar exportaci\u00f3n", () => _deps.Navigation.Navigate(NavigationPage.Exportar), width: 170);
         reviewButton.Dock = DockStyle.Fill;
         exportButton.Dock = DockStyle.Fill;
         reviewButton.Margin = AppTheme.Pad(0, 4, 0, 3);
@@ -349,12 +349,12 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         for (int i = 0; i < 6; i++)
             panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6F));
 
-        panel.Controls.Add(QuickAccessCard("Itemizado", $"{partidas:N0} partidas", "Importar y validar", () => _deps.Host.Navigate(NavigationPage.Itemizado)), 0, 0);
-        panel.Controls.Add(QuickAccessCard("APU", $"{review.MissingApus:N0} pendientes", "Precio unitario", () => _deps.Host.Navigate(NavigationPage.HojaCosto)), 1, 0);
-        panel.Controls.Add(QuickAccessCard("Materiales", $"{materiales:N0} cargados", "Lista de precios", () => _deps.Host.Navigate(NavigationPage.Buscador)), 2, 0);
-        panel.Controls.Add(QuickAccessCard("Revisi\u00f3n", $"{review.TotalIssues:N0} hallazgos", "Checklist final", () => _deps.Host.Navigate(NavigationPage.RevisionFinal)), 3, 0);
-        panel.Controls.Add(QuickAccessCard("Resumen", "Vista cliente", "Totales y cap\u00edtulos", () => _deps.Host.Navigate(NavigationPage.Dashboard)), 4, 0);
-        panel.Controls.Add(QuickAccessCard("Exportaci\u00f3n", "Excel / PDF", "Entrega final", () => _deps.Host.Navigate(NavigationPage.Exportar)), 5, 0);
+        panel.Controls.Add(QuickAccessCard("Itemizado", $"{partidas:N0} partidas", "Importar y validar", () => _deps.Navigation.Navigate(NavigationPage.Itemizado)), 0, 0);
+        panel.Controls.Add(QuickAccessCard("APU", $"{review.MissingApus:N0} pendientes", "Precio unitario", () => _deps.Navigation.Navigate(NavigationPage.HojaCosto)), 1, 0);
+        panel.Controls.Add(QuickAccessCard("Materiales", $"{materiales:N0} cargados", "Lista de precios", () => _deps.Navigation.Navigate(NavigationPage.Buscador)), 2, 0);
+        panel.Controls.Add(QuickAccessCard("Revisi\u00f3n", $"{review.TotalIssues:N0} hallazgos", "Checklist final", () => _deps.Navigation.Navigate(NavigationPage.RevisionFinal)), 3, 0);
+        panel.Controls.Add(QuickAccessCard("Resumen", "Vista cliente", "Totales y cap\u00edtulos", () => _deps.Navigation.Navigate(NavigationPage.Dashboard)), 4, 0);
+        panel.Controls.Add(QuickAccessCard("Exportaci\u00f3n", "Excel / PDF", "Entrega final", () => _deps.Navigation.Navigate(NavigationPage.Exportar)), 5, 0);
         return panel;
     }
 

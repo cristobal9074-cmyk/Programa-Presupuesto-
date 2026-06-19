@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using Xunit;
 
@@ -17,7 +21,7 @@ public sealed class MainFormArchitectureGuardTests
         Assert.Empty(forbidden);
     }
 
-    [Fact(Skip = "Pendiente del refactor por fases de MainForm.")]
+    [Fact]
     public void WorkspacePages_NoDebenDependerDeMainForm()
     {
         var pageTypes = typeof(MainForm).Assembly
@@ -29,6 +33,22 @@ public sealed class MainFormArchitectureGuardTests
                 .SelectMany(c => c.GetParameters()
                     .Where(p => p.ParameterType == typeof(MainForm))
                     .Select(_ => t.FullName)))
+            .ToArray();
+
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void PageHostInterfaces_NoDebenExponerNavigate()
+    {
+        var hostInterfaces = typeof(MainForm).Assembly
+            .GetTypes()
+            .Where(t => t.IsInterface && t.Name.EndsWith("PageHost", StringComparison.Ordinal));
+
+        var offenders = hostInterfaces
+            .SelectMany(t => t.GetMethods()
+                .Where(m => string.Equals(m.Name, "Navigate", StringComparison.Ordinal))
+                .Select(m => $"{t.Name}.{m.Name}"))
             .ToArray();
 
         Assert.Empty(offenders);

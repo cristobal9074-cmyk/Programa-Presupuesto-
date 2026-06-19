@@ -499,7 +499,7 @@ partial class CubicacionWorkspacePage
         var overflow = ActionButton("Más ▾", AppTheme.Panel, AppTheme.Navy, 72);
         SetContextualToolTip(overflow, "Repetir, Modo foco, Copiar zona, Crear zonas por pisos…");
         var overflowMenu = new ContextMenuStrip { Font = AppTheme.Fonts.Body() };
-        overflowMenu.Items.Add("Circuitos", null, (_, _) => _deps.Host.Navigate(NavigationPage.CubicacionSC));
+        overflowMenu.Items.Add("Circuitos", null, (_, _) => _deps.Navigation.Navigate(NavigationPage.CubicacionSC));
         overflowMenu.Items.Add(new ToolStripSeparator());
         overflowMenu.Items.Add("Repetir ultimo material", null, (_, _) => { PushUndoPoint("Repetir ultimo material"); RepeatLastMaterial(); });
         overflowMenu.Items.Add("Modo foco", null, (_, _) => ToggleCubicacionFocusMode());

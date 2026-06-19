@@ -232,7 +232,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
         pdf.Click += (_, _) => _deps.DoExport("PDF");
         excel.Click += (_, _) => _deps.DoExport("Excel");
         refresh.Click += (_, _) => { _deps.InvalidateCache(); RefreshContent(); };
-        exportPage.Click += (_, _) => _deps.Host.Navigate(NavigationPage.Exportar);
+        exportPage.Click += (_, _) => _deps.Navigation.Navigate(NavigationPage.Exportar);
 
         actions.Controls.Add(pdf);
         actions.Controls.Add(excel);
@@ -416,7 +416,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
                     CreateApuFromFinalReview(issue);
                     break;
                 case FinalReviewCategory.ApuIncomplete:
-                    _deps.Host.Navigate(NavigationPage.HojaCosto);
+                    _deps.Navigation.Navigate(NavigationPage.HojaCosto);
                     break;
                 case FinalReviewCategory.MissingCurrencyUf:
                 case FinalReviewCategory.IvaInconsistent:
@@ -425,7 +425,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
                     _deps.EditProjectSettings();
                     break;
                 case FinalReviewCategory.PriceTraceability:
-                    _deps.Host.Navigate(NavigationPage.AuditoriaPrecios);
+                    _deps.Navigation.Navigate(NavigationPage.AuditoriaPrecios);
                     break;
             }
         }
