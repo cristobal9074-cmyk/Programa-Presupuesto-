@@ -144,6 +144,7 @@ public sealed class BudgetProjectSession
     public List<PartidaWorkflowRow> PartidaWorkflow => ProjectInfo.PartidaWorkflow;
     public List<PartidaChangeTimelineRow> PartidaTimeline => ProjectInfo.PartidaTimeline;
     public List<ProactiveAlertRuleRow> ProactiveAlertRules => ProjectInfo.ProactiveAlertRules;
+    public List<ConjuntoElectricoRow> ConjuntosElectricos => Data.ConjuntosElectricos;
     public List<AntecedenteTecnicoRow> AntecedentesTecnicos => ProjectInfo.AntecedentesTecnicos;
     public LaborDaySettingsRow LaborDaySettings => ProjectInfo.LaborDaySettings;
     public Dictionary<string, decimal> ProjectVariables => ProjectInfo.Variables;
@@ -319,6 +320,7 @@ public sealed class BudgetProjectSession
         return scope.Trim().ToLowerInvariant() switch
         {
             "plantillas" or "template" or "templates" => "plantillas",
+            "conjuntos" or "conjuntos_electricos" => "conjuntos_electricos",
             "apu" or "apus" or "hoja_costo" => "apu",
             "ordenes" or "ordenes_cambio" or "change_orders" => "ordenes_cambio",
             "version" or "versions" or "versiones" => "versiones",
@@ -358,6 +360,7 @@ public sealed class BudgetProjectSession
         value.Materiales ??= new List<MaterialRow>();
         value.Cubicacion ??= new List<CubicacionRow>();
         value.Plantillas ??= new List<TemplateRow>();
+        value.ConjuntosElectricos ??= new List<ConjuntoElectricoRow>();
         value.QtyHeadersByItem ??= new Dictionary<string, string[]>();
         value.Zonas ??= new List<ZonaProyecto>();
         value.Mediciones ??= new List<MeasurementLineRow>();

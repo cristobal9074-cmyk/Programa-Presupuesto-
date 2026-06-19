@@ -380,6 +380,7 @@ internal sealed class GlobalSearchService
             new GlobalSearchItem { Module = "Navegación", Page = "ListaCompra", Title = "Lista de compra", Subtitle = "consolidado de materiales por código y tolerancia", Shortcut = "Materiales › Compra" },
             new GlobalSearchItem { Module = "Navegación", Page = "AuditoriaPrecios", Title = "Auditoría de precios", Subtitle = "trazabilidad, precios vencidos y materiales sin precio", Shortcut = "Materiales › Auditoría" },
             new GlobalSearchItem { Module = "Navegación", Page = "Plantillas", Title = "Plantillas", Subtitle = "plantillas de cubicación reutilizables", Shortcut = "Módulo" },
+            new GlobalSearchItem { Module = "Navegación", Page = "ConjuntosElectricos", Title = "Conjuntos eléctricos", Subtitle = "assemblies con recursos, MO, merma y herramientas", Shortcut = "Módulo" },
             new GlobalSearchItem { Module = "Navegación", Page = "Proyecto", Title = "Datos del proyecto", Subtitle = "UF, GG%, utilidad, cliente y parámetros financieros", Shortcut = "Módulo" },
             new GlobalSearchItem { Module = "Navegación", Page = "RevisionFinal", Title = "Revisión final", Subtitle = "validaciones, alertas y habilitación de exportación", Shortcut = "Módulo" },
             new GlobalSearchItem { Module = "Navegación", Page = "Preferencias", Title = "Preferencias", Subtitle = "tema claro/oscuro, zoom, página inicial", Shortcut = "Ctrl+," },

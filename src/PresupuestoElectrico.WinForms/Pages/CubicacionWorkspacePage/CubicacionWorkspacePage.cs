@@ -76,6 +76,8 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
     private List<CubicacionRow> Cubicacion => projectSession.Cubicacion;
     private List<MaterialRow> Materiales => projectSession.Materiales;
     private List<TemplateRow> Plantillas => projectSession.Plantillas;
+    private List<ConjuntoElectricoRow> ConjuntosElectricos => projectSession.ConjuntosElectricos;
+    private List<ApuRow> Apus => projectSession.Apus;
     private Dictionary<string, string[]> qtyHeadersByItem => projectSession.QtyHeadersByItem;
     private List<MeasurementLineRow> Mediciones => projectSession.Mediciones;
 

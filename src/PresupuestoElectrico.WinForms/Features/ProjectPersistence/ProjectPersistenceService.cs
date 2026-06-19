@@ -128,6 +128,7 @@ internal sealed class ProjectPersistenceService
         sqliteDirtyScopes.Add("cubicacion");
         sqliteDirtyScopes.Add("qty_headers");
         sqliteDirtyScopes.Add("plantillas");
+        sqliteDirtyScopes.Add("conjuntos_electricos");
         sqliteDirtyScopes.Add("calculadora");
         sqliteDirtyScopes.Add("versiones");
         sqliteDirtyScopes.Add("apu");
@@ -581,6 +582,7 @@ internal sealed class ProjectPersistenceService
             "Cubicacion" => "cubicacion",
             "Buscador" => "materiales",
             "Plantillas" => "plantillas",
+            "ConjuntosElectricos" => "conjuntos_electricos",
             "Versiones" => "versiones",
             "APU" => "apu",
             "HojaCosto" => "apu",

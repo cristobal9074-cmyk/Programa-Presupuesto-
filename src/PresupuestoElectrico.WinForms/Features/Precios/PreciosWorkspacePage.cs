@@ -622,12 +622,13 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         var top = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 10,
+            ColumnCount = 11,
             RowCount = 1,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0, 0, 0, 8)
         };
-        top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 430));
+        top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 400));
+        top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 118));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 118));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 98));
@@ -652,6 +653,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         };
 
         var plantillas = ActionButton("Plantillas", AppTheme.Blue, AppTheme.OnPrimary, 108);
+        var conjuntos = ActionButton("Conjuntos", AppTheme.Orange, AppTheme.OnPrimary, 108);
         var importar = ActionButton("Importar", AppTheme.Green, AppTheme.OnPrimary, 100);
         var add = ActionButton("Precio", AppTheme.Navy, AppTheme.OnPrimary, 88);
         var clpUf = ActionButton("CLP-UF", AppTheme.Orange, AppTheme.OnPrimary, 88);
@@ -661,6 +663,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         var syncBtn = ActionButton("Actualizar desde banco", AppTheme.Blue, AppTheme.OnPrimary, 156);
 
         plantillas.Click += (_, _) => Navigate(NavigationPage.Plantillas);
+        conjuntos.Click += (_, _) => Navigate(NavigationPage.ConjuntosElectricos);
         importar.Click += (_, _) => ImportMaterialesFromExcel();
         add.Click += (_, _) => { PushUndoPoint("Agregar material a lista de precios"); AddMaterialPrice(); };
         clpUf.Click += (_, _) => { PushUndoPoint("Convertir CLP a UF"); ConvertMaterialesClpToUf(); };
@@ -671,13 +674,14 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
 
         top.Controls.Add(txtMaterialGridSearch, 0, 0);
         top.Controls.Add(plantillas, 1, 0);
-        top.Controls.Add(importar, 2, 0);
-        top.Controls.Add(add, 3, 0);
-        top.Controls.Add(clpUf, 4, 0);
-        top.Controls.Add(save, 5, 0);
-        top.Controls.Add(del, 6, 0);
-        top.Controls.Add(clear, 7, 0);
-        top.Controls.Add(syncBtn, 8, 0);
+        top.Controls.Add(conjuntos, 2, 0);
+        top.Controls.Add(importar, 3, 0);
+        top.Controls.Add(add, 4, 0);
+        top.Controls.Add(clpUf, 5, 0);
+        top.Controls.Add(save, 6, 0);
+        top.Controls.Add(del, 7, 0);
+        top.Controls.Add(clear, 8, 0);
+        top.Controls.Add(syncBtn, 9, 0);
         body.Controls.Add(top, 0, 0);
         body.Controls.Add(BuildMaterialAdvancedFilterBar(), 0, 1);
         body.Controls.Add(BuildMaterialPagerBar(), 0, 2);

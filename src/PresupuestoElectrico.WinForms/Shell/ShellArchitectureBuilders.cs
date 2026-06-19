@@ -132,7 +132,7 @@ internal sealed class BreadcrumbBuilder
             "Inicio" or "Proyecto" or "Monedas" => "Proyecto",
             "Itemizado" => "Itemizado",
             "Cubicacion" or "CubicacionSC" or "Mediciones" => "Cubicación",
-            "Buscador" or "ListaCompra" or "AuditoriaPrecios" or "Plantillas" or "HojaCosto" => "Precios",
+            "Buscador" or "ListaCompra" or "AuditoriaPrecios" or "Plantillas" or "ConjuntosElectricos" or "HojaCosto" => "Precios",
             "RevisionFinal" => "Revisión",
             "Exportar" => "Exportación",
             _ => "Proyecto"

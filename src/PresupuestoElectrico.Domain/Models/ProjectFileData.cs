@@ -7,6 +7,7 @@ public sealed class BudgetVersionData
     public List<MaterialRow> Materiales { get; set; } = new();
     public List<CubicacionRow> Cubicacion { get; set; } = new();
     public List<TemplateRow> Plantillas { get; set; } = new();
+    public List<ConjuntoElectricoRow> ConjuntosElectricos { get; set; } = new();
     public Dictionary<string, string[]> QtyHeadersByItem { get; set; } = new();
     public List<ZonaProyecto> Zonas { get; set; } = new();
     public List<MeasurementLineRow> Mediciones { get; set; } = new();
@@ -43,6 +44,7 @@ public sealed class ProjectFileData
     public List<MaterialRow> Materiales { get; set; } = new();
     public List<CubicacionRow> Cubicacion { get; set; } = new();
     public List<TemplateRow> Plantillas { get; set; } = new();
+    public List<ConjuntoElectricoRow> ConjuntosElectricos { get; set; } = new();
     public Dictionary<string, string[]> QtyHeadersByItem { get; set; } = new();
     public List<ZonaProyecto> Zonas { get; set; } = new();
     public List<MeasurementLineRow> Mediciones { get; set; } = new();

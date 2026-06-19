@@ -32,6 +32,7 @@ public static class SQLiteSchemaMigrator
         new(16, "Zonas de proyecto y libro de medición por celda", Migration016_ZonasYMediciones),
         new(17, "Cubicación de Servicios Comunes: cuadros de carga SC y configuración", Migration017_CubicacionSC),
         new(18, "Registro central de antecedentes técnicos del presupuesto", Migration018_AntecedentesTecnicos),
+        new(19, "Conjuntos eléctricos reutilizables con APU integrado", Migration019_ConjuntosElectricos),
     };
 
     public static void MigrateToLatest(SqliteConnection connection)
@@ -580,6 +581,23 @@ public static class SQLiteSchemaMigrator
                 json       TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             );
+            """);
+    }
+
+    private static void Migration019_ConjuntosElectricos(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        Execute(connection, transaction, """
+            CREATE TABLE IF NOT EXISTS conjuntos_electricos (
+                id          TEXT NOT NULL PRIMARY KEY,
+                sort_order  INTEGER NOT NULL DEFAULT 0,
+                codigo      TEXT NOT NULL DEFAULT '',
+                nombre      TEXT NOT NULL DEFAULT '',
+                tipo        TEXT NOT NULL DEFAULT '',
+                json        TEXT NOT NULL,
+                updated_at  TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_conjuntos_codigo ON conjuntos_electricos(codigo);
+            CREATE INDEX IF NOT EXISTS idx_conjuntos_tipo ON conjuntos_electricos(tipo);
             """);
     }
 

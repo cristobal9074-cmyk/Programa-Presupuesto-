@@ -57,6 +57,10 @@ public static class SQLiteProjectStore
             InsertPlantillas(connection, transaction, plantillas, now);
             DeleteMissingKeys(connection, transaction, "plantillas", "nombre", plantillas.Select(x => x.Nombre));
 
+            var conjuntos = data.ConjuntosElectricos ?? new List<ConjuntoElectricoRow>();
+            InsertConjuntosElectricos(connection, transaction, conjuntos, now);
+            DeleteMissingKeys(connection, transaction, "conjuntos_electricos", "id", conjuntos.Select(x => x.Id));
+
             var qtyHeaders = data.QtyHeadersByItem ?? new Dictionary<string, string[]>();
             InsertQtyHeaders(connection, transaction, qtyHeaders, now);
             DeleteMissingKeys(connection, transaction, "qty_headers", "item_id", qtyHeaders.Keys);
@@ -175,6 +179,13 @@ public static class SQLiteProjectStore
                 DeleteMissingKeys(connection, transaction, "plantillas", "nombre", rows.Select(x => x.Nombre));
             }
 
+            if (scopes.Contains("conjuntos_electricos"))
+            {
+                var rows = data.ConjuntosElectricos ?? new List<ConjuntoElectricoRow>();
+                InsertConjuntosElectricos(connection, transaction, rows, now);
+                DeleteMissingKeys(connection, transaction, "conjuntos_electricos", "id", rows.Select(x => x.Id));
+            }
+
             if (scopes.Contains("calculadora"))
             {
                 var rows = data.Calculadora ?? new List<CalcCellRow>();
@@ -254,6 +265,7 @@ public static class SQLiteProjectStore
             Materiales = ReadJsonRows<MaterialRow>(connection, "SELECT json FROM materiales ORDER BY sort_order, codigo;"),
             Cubicacion = ReadJsonRows<CubicacionRow>(connection, "SELECT json FROM cubicacion ORDER BY sort_order, id;"),
             Plantillas = ReadJsonRows<TemplateRow>(connection, "SELECT json FROM plantillas ORDER BY sort_order, nombre;"),
+            ConjuntosElectricos = ReadJsonRows<ConjuntoElectricoRow>(connection, "SELECT json FROM conjuntos_electricos ORDER BY sort_order, codigo;"),
             Calculadora = ReadCalcCells(connection),
             Versiones = ReadJsonRows<BudgetVersionRow>(connection, "SELECT json FROM versiones ORDER BY sort_order, id;"),
             Apus = ReadJsonRows<ApuRow>(connection, "SELECT json FROM apu ORDER BY sort_order, id;"),
@@ -640,6 +652,45 @@ public static class SQLiteProjectStore
             cmd.Parameters["$descripcion"].Value = row.Descripcion ?? "";
             cmd.Parameters["$unidad_base"].Value = row.UnidadBase ?? "";
             cmd.Parameters["$area"].Value = row.Area ?? "";
+            cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, JsonOptions);
+            cmd.Parameters["$updated_at"].Value = now;
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private static void InsertConjuntosElectricos(SqliteConnection connection, SqliteTransaction transaction, List<ConjuntoElectricoRow> rows, string now)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = """
+            INSERT INTO conjuntos_electricos (id, sort_order, codigo, nombre, tipo, json, updated_at)
+            VALUES ($id, $sort_order, $codigo, $nombre, $tipo, $json, $updated_at)
+            ON CONFLICT(id) DO UPDATE SET
+                sort_order = excluded.sort_order,
+                codigo = excluded.codigo,
+                nombre = excluded.nombre,
+                tipo = excluded.tipo,
+                json = excluded.json,
+                updated_at = excluded.updated_at;
+            """;
+        cmd.Parameters.Add("$id", SqliteType.Text);
+        cmd.Parameters.Add("$sort_order", SqliteType.Integer);
+        cmd.Parameters.Add("$codigo", SqliteType.Text);
+        cmd.Parameters.Add("$nombre", SqliteType.Text);
+        cmd.Parameters.Add("$tipo", SqliteType.Text);
+        cmd.Parameters.Add("$json", SqliteType.Text);
+        cmd.Parameters.Add("$updated_at", SqliteType.Text);
+        cmd.Prepare();
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            if (string.IsNullOrWhiteSpace(row.Id)) row.Id = Guid.NewGuid().ToString("N");
+            cmd.Parameters["$id"].Value = row.Id;
+            cmd.Parameters["$sort_order"].Value = i;
+            cmd.Parameters["$codigo"].Value = row.Codigo ?? "";
+            cmd.Parameters["$nombre"].Value = row.Nombre ?? "";
+            cmd.Parameters["$tipo"].Value = row.TipoConjunto ?? "";
             cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, JsonOptions);
             cmd.Parameters["$updated_at"].Value = now;
             cmd.ExecuteNonQuery();

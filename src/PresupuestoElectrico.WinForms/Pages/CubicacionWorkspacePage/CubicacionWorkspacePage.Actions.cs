@@ -679,5 +679,48 @@ partial class CubicacionWorkspacePage
         }
     }
 
+    private void ShowConjuntoBulkApplyDialog()
+    {
+        if (ConjuntosElectricos.Count == 0)
+        {
+            if (MessageBox.Show(
+                    "No hay conjuntos eléctricos en este proyecto.\n¿Ir a la biblioteca de conjuntos?",
+                    "Aplicar conjunto",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question) == DialogResult.Yes)
+                _deps.Host.Navigate(NavigationPage.ConjuntosElectricos);
+            return;
+        }
+
+        using var dialog = new ConjuntoBulkApplyForm(ConjuntosElectricos, Itemizado);
+        if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedConjunto == null) return;
+
+        PushUndoPoint("Aplicar conjunto eléctrico masivo");
+        var service = new ConjuntoElectricoService();
+        var result = service.ApplyBulk(
+            dialog.SelectedConjunto,
+            dialog.SelectedPartidas,
+            Cubicacion,
+            Apus,
+            Materiales,
+            dialog.ApplyMode,
+            dialog.ReplaceCubicacion);
+
+        ResetCubicacionPaging();
+        LoadCubicacionGrids();
+        RefreshCubicacionCompletionIndicators();
+        MarkProjectDirty("cubicacion", "apu", "conjuntos_electricos");
+
+        status.Text = $"Conjunto aplicado a {result.PartidasProcesadas:N0} partida(s) · {result.FilasCubicacion:N0} filas";
+        if (result.Warnings.Count > 0)
+        {
+            MessageBox.Show(
+                string.Join(Environment.NewLine, result.Warnings.Take(12)),
+                "Advertencias al aplicar conjunto",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+        }
+    }
+
 
 }

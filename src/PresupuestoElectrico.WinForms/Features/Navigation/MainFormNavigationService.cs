@@ -162,6 +162,7 @@ internal sealed class MainFormNavigationService
         Add("Centro de proyectos", () => Navigate(NavigationPage.Inicio));
         Add("Cubicación S.C.", () => Navigate(NavigationPage.CubicacionSC));
         Add("Plantillas de cubicación", () => Navigate(NavigationPage.Plantillas));
+        Add("Conjuntos eléctricos", () => Navigate(NavigationPage.ConjuntosElectricos));
         menu.Items.Add(new ToolStripSeparator());
         Add("Configuración", () => Navigate(NavigationPage.Preferencias));
 

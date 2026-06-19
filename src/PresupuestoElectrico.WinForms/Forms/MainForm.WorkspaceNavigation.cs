@@ -1,6 +1,6 @@
 namespace PresupuestoElectrico;
 
-public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPreciosPageHost, IPlantillasPageHost, IRevisionPageHost, IApuPageHost, IDashboardPageHost, IProyectoPageHost, ICubicacionPageHost, ICubicacionSCPageHost
+public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPreciosPageHost, IPlantillasPageHost, IConjuntosPageHost, IRevisionPageHost, IApuPageHost, IDashboardPageHost, IProyectoPageHost, ICubicacionPageHost, ICubicacionSCPageHost
 {
     private readonly WorkspacePageFactory workspacePageFactory = new();
     private PageNavigator pageNavigator = null!;
@@ -12,6 +12,7 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         workspacePageFactory.Register(NavigationPage.Itemizado, () => new ItemizadoWorkspacePage(CreateItemizadoPageDeps()));
         workspacePageFactory.Register(NavigationPage.Buscador, () => new PreciosWorkspacePage(CreatePreciosPageDeps()));
         workspacePageFactory.Register(NavigationPage.Plantillas, () => new PlantillasWorkspacePage(CreatePlantillasPageDeps()));
+        workspacePageFactory.Register(NavigationPage.ConjuntosElectricos, () => new ConjuntosWorkspacePage(CreateConjuntosPageDeps()));
         workspacePageFactory.Register(NavigationPage.RevisionFinal, () => new RevisionWorkspacePage(CreateRevisionPageDeps()));
         workspacePageFactory.Register(NavigationPage.HojaCosto, () => new ApuWorkspacePage(CreateApuPageDeps()));
         workspacePageFactory.Register(NavigationPage.Dashboard, () => new DashboardWorkspacePage(CreateDashboardPageDeps()));
@@ -57,6 +58,8 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         services,
         v => cubicacionUiState.CurrentTemplate = v,
         this);
+
+    private ConjuntosPageDeps CreateConjuntosPageDeps() => new(projectSession, services, this);
 
     private RevisionPageDeps CreateRevisionPageDeps() => new(
         projectSession,
@@ -142,6 +145,15 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         => ShowToast(title, message, kind, durationMs);
     void IPlantillasPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
     void IPlantillasPageHost.RefreshChrome() => RefreshChrome();
+
+    Form IConjuntosPageHost.OwnerForm => this;
+    void IConjuntosPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
+    void IConjuntosPageHost.SetStatus(string text) => status.Text = text;
+    void IConjuntosPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
+        => ShowToast(title, message, kind, durationMs);
+    void IConjuntosPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
+    void IConjuntosPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
+    void IConjuntosPageHost.Navigate(NavigationPage page) => Navigate(page);
 
     Form IRevisionPageHost.OwnerForm => this;
     void IRevisionPageHost.PushUndoPoint(string description) => PushUndoPoint(description);

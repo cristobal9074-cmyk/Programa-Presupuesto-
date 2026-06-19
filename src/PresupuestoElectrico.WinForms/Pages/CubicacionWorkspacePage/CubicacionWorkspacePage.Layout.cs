@@ -422,6 +422,7 @@ partial class CubicacionWorkspacePage
 
         var add = ActionButton("+ Material", AppTheme.Navy, AppTheme.OnPrimary, 110);
         var apply = ActionButton("Plantilla", AppTheme.Blue, AppTheme.OnPrimary, 96);
+        var conjunto = ActionButton("Conjunto", AppTheme.Orange, AppTheme.OnPrimary, 96);
         var dup = ActionButton("Duplicar", AppTheme.Panel, AppTheme.Navy, 92);
         var dupOnly = ActionButton("Solo material", AppTheme.Panel, AppTheme.Navy, 108);
         var repeat = ActionButton("Repetir", AppTheme.Panel, AppTheme.Navy, 82);
@@ -437,6 +438,7 @@ partial class CubicacionWorkspacePage
 
         add.Click += (_, _) => { PushUndoPoint("Agregar material a cubicación"); AddEmptyMaterialToCurrent(); };
         apply.Click += (_, _) => ShowApplyTemplateDialog();
+        conjunto.Click += (_, _) => ShowConjuntoBulkApplyDialog();
         dup.Click += (_, _) => { PushUndoPoint("Duplicar fila de cubicación"); DuplicateCurrentMaterial(); };
         dupOnly.Click += (_, _) => { PushUndoPoint("Duplicar solo material"); DuplicateCurrentMaterialOnly(); };
         repeat.Click += (_, _) => { PushUndoPoint("Repetir último material"); RepeatLastMaterial(); };
@@ -458,6 +460,7 @@ partial class CubicacionWorkspacePage
 
         actionsFlow.Controls.Add(add);
         actionsFlow.Controls.Add(apply);
+        actionsFlow.Controls.Add(conjunto);
         actionsFlow.Controls.Add(dup);
         actionsFlow.Controls.Add(del);
         actionsFlow.Controls.Add(CubicacionToolbarSeparator());
