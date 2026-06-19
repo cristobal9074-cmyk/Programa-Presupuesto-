@@ -13,7 +13,7 @@ public sealed partial class MainForm
 
         internal ShellLayoutAccessor(MainForm form) => _form = form;
 
-        internal Panel Workspace => _form.workspace;
+        internal WorkspaceHostControl Workspace => _form.workspace;
         internal Panel Sidebar => _form.sidebar;
         internal Panel Header => _form.header;
         internal Panel Toolbar => _form.toolbar;
@@ -54,7 +54,7 @@ public sealed partial class MainForm
         internal void AssignAppNavigationBar(AppNavigationBar? bar) => _form.appNavigationBar = bar;
         internal void AssignHeader(Panel panel) => _form.header = panel;
         internal void AssignToolbar(Panel panel) => _form.toolbar = panel;
-        internal void AssignWorkspace(Panel panel) => _form.workspace = panel;
+        internal void AssignWorkspace(WorkspaceHostControl panel) => _form.workspace = panel;
         internal void AssignModernStatusBar(AppStatusBar? bar) => _form.modernStatusBar = bar;
         internal void AssignToastHost(AppToastHost host) => _form.toastHost = host;
         internal void DisposeRootControls() => _form.DisposeRootControls();

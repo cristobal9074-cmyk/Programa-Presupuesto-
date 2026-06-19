@@ -4,41 +4,60 @@ namespace PresupuestoElectrico;
 
 internal sealed class AppNavigationService : IAppNavigationService
 {
-    private readonly Action<NavigationPage> _navigate;
     private readonly IReadOnlyDictionary<AppRoute, NavigationEntry> _entries;
+    private readonly Stack<NavigationEntry> _history = new();
 
-    public event EventHandler<NavigationContext>? Navigated;
+    public event EventHandler<NavigationChangedEventArgs>? Navigated;
 
-    public AppRoute CurrentRoute { get; private set; } = AppRoute.Inicio;
+    public NavigationEntry? Current { get; private set; }
 
-    public NavigationPage CurrentPage => ResolveEntry(CurrentRoute).Page;
+    public AppRoute CurrentRoute => Current?.Route ?? AppRoute.Inicio;
 
-    public string CurrentKey => ResolveEntry(CurrentRoute).Key;
+    public bool CanGoBack => _history.Count > 0;
 
-    internal AppNavigationService(Action<NavigationPage> navigate)
+    internal AppNavigationService()
     {
-        _navigate = navigate ?? throw new ArgumentNullException(nameof(navigate));
         _entries = BuildEntries();
+        Current = ResolveEntry(AppRoute.Inicio);
     }
+
+    public void NavigateTo(AppRoute route, NavigationContext? context = null, bool addToHistory = true)
+    {
+        var next = ResolveEntry(route);
+        if (Current is not null
+            && Current.Route == next.Route
+            && Equals(Current.Context, context))
+        {
+            return;
+        }
+
+        var previous = Current;
+        if (addToHistory && previous is not null)
+        {
+            _history.Push(previous);
+        }
+
+        Current = next with { Context = context };
+        Navigated?.Invoke(this, new NavigationChangedEventArgs(Current, previous));
+    }
+
+    public void GoBack()
+    {
+        if (_history.Count == 0)
+        {
+            return;
+        }
+
+        var previous = Current;
+        Current = _history.Pop();
+        Navigated?.Invoke(this, new NavigationChangedEventArgs(Current!, previous));
+    }
+
+    public void GoHome() => NavigateTo(AppRoute.Inicio);
 
     public bool CanNavigate(AppRoute route) => _entries.ContainsKey(route);
 
-    public void Navigate(AppRoute route)
-    {
-        var entry = ResolveEntry(route);
-        if (CurrentRoute == entry.Route)
-            return;
-
-        var previous = CurrentRoute;
-        CurrentRoute = entry.Route;
-        _navigate(entry.Page);
-        Navigated?.Invoke(this, new NavigationContext(previous, CurrentRoute, entry, DateTimeOffset.UtcNow));
-    }
-
-    public void Navigate(NavigationPage page)
-    {
-        Navigate(ToRoute(page));
-    }
+    public void Navigate(NavigationPage page) => NavigateTo(AppRouteMapper.FromNavigationPage(page));
 
     public void Navigate(string pageKey)
     {
@@ -50,15 +69,20 @@ internal sealed class AppNavigationService : IAppNavigationService
 
         if (Enum.TryParse<AppRoute>(pageKey, true, out var route))
         {
-            Navigate(route);
+            NavigateTo(route);
         }
     }
 
+    public NavigationPage CurrentPage => Current is null
+        ? NavigationPage.Inicio
+        : Current.Page;
+
+    public string CurrentKey => Current is null
+        ? NavigationService.ToKey(NavigationPage.Inicio)
+        : Current.Key;
+
     private NavigationEntry ResolveEntry(AppRoute route)
         => _entries.TryGetValue(route, out var entry) ? entry : _entries[AppRoute.Inicio];
-
-    private static AppRoute ToRoute(NavigationPage page)
-        => Enum.TryParse<AppRoute>(page.ToString(), out var route) ? route : AppRoute.Inicio;
 
     private static IReadOnlyDictionary<AppRoute, NavigationEntry> BuildEntries()
     {
@@ -66,10 +90,12 @@ internal sealed class AppNavigationService : IAppNavigationService
 
         foreach (AppRoute route in Enum.GetValues(typeof(AppRoute)))
         {
-            if (!Enum.TryParse(route.ToString(), out NavigationPage page))
-                page = NavigationPage.Inicio;
-
-            entries[route] = new NavigationEntry(route, page, NavigationService.ToKey(page), NavigationService.Title(page));
+            var page = AppRouteMapper.ToNavigationPage(route);
+            entries[route] = new NavigationEntry(
+                route,
+                page,
+                NavigationService.ToKey(page),
+                NavigationService.Title(page));
         }
 
         return entries;

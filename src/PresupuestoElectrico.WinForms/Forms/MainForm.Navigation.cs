@@ -2,17 +2,14 @@ namespace PresupuestoElectrico;
 
 public sealed partial class MainForm
 {
-    private MainFormNavigationService formNavigation = null!;
-
     private void InitializeNavigation()
     {
-        formNavigation = new MainFormNavigationService(this);
-        appNavigation = new AppNavigationService(formNavigation.Navigate);
+        appNavigation = new AppNavigationService();
     }
 
-    private void Navigate(NavigationPage page) => formNavigation.Navigate(page);
+    private void Navigate(NavigationPage page) => appNavigation.Navigate(page);
 
-    private void Navigate(string page) => formNavigation.Navigate(page);
+    private void Navigate(string page) => appNavigation.Navigate(page);
 
-    private void UpdateSidebarSelection() => formNavigation.UpdateSidebarSelection();
+    private void UpdateSidebarSelection() => ShellLayout.AppNavigationBar?.SetActivePage(appNavigation.CurrentKey);
 }

@@ -15,8 +15,8 @@ public sealed partial class MainForm
 
         internal void Navigate(NavigationPage page) => _form.Navigate(page);
         internal void Navigate(string page) => _form.Navigate(page);
-        internal void NavigationNavigateTo(NavigationPage target) => _form.navigationPresenter.NavigateTo(target);
-        internal void NavigationNavigateTo(string target) => _form.navigationPresenter.NavigateTo(target);
+        internal void NavigationNavigateTo(NavigationPage target) => _form.Navigate(target);
+        internal void NavigationNavigateTo(string target) => _form.Navigate(target);
         internal void NavigateAfterProjectLoad() => _form.NavigateAfterProjectLoad();
         internal void ClearWorkspaceControls() => _form.ClearWorkspaceControls();
         internal void RenderPage(NavigationPage page)

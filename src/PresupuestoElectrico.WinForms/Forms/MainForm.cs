@@ -28,7 +28,7 @@ public sealed partial class MainForm : Form
     private AppToastHost toastHost = null!;
     private Panel header = new();
     private Panel toolbar = new();
-    private Panel workspace = new();
+    private WorkspaceHostControl workspace = new();
     private AppTitleBar appTitleBar = null!;
     private AppNavigationBar? appNavigationBar;
     private Button? btnStatusAlerts = null;
@@ -44,18 +44,17 @@ public sealed partial class MainForm : Form
     private readonly ToolTip sidebarTip = CreateShellToolTip("Navegación");
     private readonly ToolTip headerTip = CreateShellToolTip("Acciones");
     private readonly ToolTip workspaceTip = CreateShellToolTip("Ayuda de cálculo");
-    private readonly NavigationService navigationService = new(NavigationPage.Inicio);
-    private IAppNavigationService appNavigation = null!;
+    private AppNavigationService appNavigation = null!;
+    private readonly MainFormPageHostAdapter pageHosts;
     private BudgetPresenter budgetPresenter = null!;
     private DashboardPresenter dashboardPresenter = null!;
     private CubicacionPresenter cubicacionPresenter = null!;
     private ApuPresenter apuPresenter = null!;
     private ExportPresenter exportPresenter = null!;
-    private NavigationPresenter navigationPresenter = null!;
-    private NavigationPage currentNavigationPage => navigationService.CurrentPage;
+    private NavigationPage currentNavigationPage => appNavigation?.CurrentPage ?? NavigationPage.Inicio;
     // Hist.: currentPage es solo lectura. La navegación con efectos secundarios debe pasar
     // explícitamente por Navigate(...), evitando que asignar una propiedad dispare cambios de UI.
-    private string currentPage => navigationService.CurrentKey;
+    private string currentPage => appNavigation?.CurrentKey ?? NavigationService.ToKey(NavigationPage.Inicio);
     private readonly CubicacionUiState cubicacionUiState = new();
     private readonly MaterialesUiState materialesUiState = new();
 
@@ -71,6 +70,7 @@ public sealed partial class MainForm : Form
     {
         this.services = services ?? AppServices.CreateDefault();
         this.shell = ShellServices.From(this.services);
+        pageHosts = new MainFormPageHostAdapter(this);
         ShellState = new ShellProjectStateAccessor(this);
         ShellOps = new ShellOperationsAccessor(this);
         ShellPersistence = new ShellPersistenceAccessor(this);
@@ -82,12 +82,11 @@ public sealed partial class MainForm : Form
         cubicacionPresenter = new CubicacionPresenter(CubicacionPageServices.From(this.services), projectSession);
         apuPresenter = new ApuPresenter(ApuPresenterServices.From(this.services), projectSession);
         exportPresenter = new ExportPresenter(ExportPresenterServices.From(this.services), projectSession);
-        navigationPresenter = new NavigationPresenter(navigationService);
+        InitializeNavigation();
         InitializeFinalReviewNavigation();
         InitializeWorkspaceNavigation();
         InitializePageHeader();
         InitializeWindowChrome();
-        InitializeNavigation();
         InstallProjectSessionSubscriptions();
         AutoScaleMode = AutoScaleMode.Dpi;
         Text = "Presupuesto Eléctrico PRO";

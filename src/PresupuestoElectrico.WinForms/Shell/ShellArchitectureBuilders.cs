@@ -60,9 +60,9 @@ internal sealed class ShellLayoutBuilder
         };
     }
 
-    public SmoothPanel BuildWorkspace()
+    public WorkspaceHostControl BuildWorkspace()
     {
-        return new SmoothPanel
+        return new WorkspaceHostControl
         {
             Dock = DockStyle.Fill,
             BackColor = AppTheme.Bg,

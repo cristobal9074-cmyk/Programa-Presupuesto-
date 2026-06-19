@@ -9,7 +9,7 @@ namespace PresupuestoElectrico.Tests.WinForms;
 
 public sealed class MainFormArchitectureGuardTests
 {
-    [Fact(Skip = "Pendiente del refactor por fases de MainForm.")]
+    [Fact]
     public void MainForm_NoDebeImplementarPageHosts()
     {
         var forbidden = typeof(MainForm)

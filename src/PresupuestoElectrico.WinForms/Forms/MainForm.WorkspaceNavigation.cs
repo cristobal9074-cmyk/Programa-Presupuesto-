@@ -1,9 +1,10 @@
 namespace PresupuestoElectrico;
 
-public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPreciosPageHost, IPlantillasPageHost, IConjuntosPageHost, IRevisionPageHost, IApuPageHost, IDashboardPageHost, IProyectoPageHost, ICubicacionPageHost, ICubicacionSCPageHost, IPreferenciasPageHost, IPreferencesShell
+public sealed partial class MainForm
 {
     private readonly WorkspacePageFactory workspacePageFactory = new();
     private PageNavigator pageNavigator = null!;
+    private WorkspaceNavigationCoordinator? workspaceNavigationCoordinator;
 
     private void InitializeWorkspaceNavigation()
     {
@@ -29,7 +30,7 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         services.CurrencyConversion,
         GetCachedBudgetCostBreakdown,
         FetchDailyIndicatorsAsync,
-        this);
+        pageHosts);
 
     private ExportarPageDeps CreateExportarPageDeps() => new(
         projectSession,
@@ -49,17 +50,17 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         LoadProjectWithDialog,
         ExportToJsonAsync);
 
-    private ItemizadoPageDeps CreateItemizadoPageDeps() => new(projectSession, ItemizadoPageServices.From(services), appNavigation, this);
+    private ItemizadoPageDeps CreateItemizadoPageDeps() => new(projectSession, ItemizadoPageServices.From(services), appNavigation, pageHosts);
 
-    private PreciosPageDeps CreatePreciosPageDeps() => new(projectSession, PreciosPageServices.From(services), appNavigation, this);
+    private PreciosPageDeps CreatePreciosPageDeps() => new(projectSession, PreciosPageServices.From(services), appNavigation, pageHosts);
 
     private PlantillasPageDeps CreatePlantillasPageDeps() => new(
         projectSession,
         PlantillasPageServices.From(services),
         v => cubicacionUiState.CurrentTemplate = v,
-        this);
+        pageHosts);
 
-    private ConjuntosPageDeps CreateConjuntosPageDeps() => new(projectSession, this);
+    private ConjuntosPageDeps CreateConjuntosPageDeps() => new(projectSession, pageHosts);
 
     private RevisionPageDeps CreateRevisionPageDeps() => new(
         projectSession,
@@ -73,9 +74,9 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         kind => finalReviewNavigation.BeginExportFromFinalReview(kind),
         () => finalReviewNavigation.PendingExportKind,
         appNavigation,
-        this);
+        pageHosts);
 
-    private ApuPageDeps CreateApuPageDeps() => new(projectSession, ApuPageServices.From(services), this);
+    private ApuPageDeps CreateApuPageDeps() => new(projectSession, ApuPageServices.From(services), pageHosts);
 
     private DashboardPageDeps CreateDashboardPageDeps() => new(
         projectSession,
@@ -85,9 +86,9 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
             dashboardPresenter,
             workflowUi,
             finalReviewNavigation),
-        this);
+        pageHosts);
 
-    private PreferenciasPageDeps CreatePreferenciasPageDeps() => new(userPreferences, projectSession, appNavigation, this);
+    private PreferenciasPageDeps CreatePreferenciasPageDeps() => new(userPreferences, projectSession, appNavigation, pageHosts);
 
     private ProyectoPageDeps CreateProyectoPageDeps() => new(
         projectSession,
@@ -95,132 +96,11 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
         GetCachedBudgetCostBreakdown,
         () => finalReviewNavigation.BuildCurrentFinalReviewSummary(),
         appNavigation,
-        this);
+        pageHosts);
 
-    private CubicacionPageDeps CreateCubicacionPageDeps() => new(projectSession, CubicacionPageServices.From(services), appNavigation, this);
+    private CubicacionPageDeps CreateCubicacionPageDeps() => new(projectSession, CubicacionPageServices.From(services), appNavigation, pageHosts);
 
-    private CubicacionSCPageDeps CreateCubicacionSCPageDeps() => new(projectSession, CubicacionSCPageServices.From(services), this);
-
-    void IMonedasPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
-    void IMonedasPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
-    void IMonedasPageHost.RefreshChrome() => RefreshChrome();
-    void IMonedasPageHost.SetStatus(string text) => status.Text = text;
-    void IMonedasPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
-        => ShowToast(title, message, kind, durationMs);
-
-    Form IItemizadoPageHost.OwnerForm => this;
-    void IItemizadoPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
-    void IItemizadoPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
-    void IItemizadoPageHost.SetStatus(string text) => status.Text = text;
-    void IItemizadoPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
-        => ShowToast(title, message, kind, durationMs);
-    void IItemizadoPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
-    bool IItemizadoPageHost.Confirm(string title, string message, bool warning)
-        => MessageBox.Show(
-            this,
-            message,
-            title,
-            MessageBoxButtons.YesNo,
-            warning ? MessageBoxIcon.Warning : MessageBoxIcon.Question) == DialogResult.Yes;
-
-    string? IItemizadoPageHost.PickItemizadoExcelFile()
-    {
-        using var dlg = new OpenFileDialog
-        {
-            Filter = "Archivos Excel (*.xlsx;*.xlsm)|*.xlsx;*.xlsm|Todos los archivos (*.*)|*.*",
-            Title = "Importar itemizado desde Excel"
-        };
-        return dlg.ShowDialog(this) == DialogResult.OK ? dlg.FileName : null;
-    }
-
-    Form IPreciosPageHost.OwnerForm => this;
-    void IPreciosPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
-    void IPreciosPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
-    void IPreciosPageHost.SetStatus(string text) => status.Text = text;
-    void IPreciosPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
-        => ShowToast(title, message, kind, durationMs);
-    void IPreciosPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
-
-    Form IPlantillasPageHost.OwnerForm => this;
-    void IPlantillasPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
-    void IPlantillasPageHost.SetStatus(string text) => status.Text = text;
-    void IPlantillasPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
-        => ShowToast(title, message, kind, durationMs);
-    void IPlantillasPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
-    void IPlantillasPageHost.RefreshChrome() => RefreshChrome();
-
-    Form IConjuntosPageHost.OwnerForm => this;
-    void IConjuntosPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
-    void IConjuntosPageHost.SetStatus(string text) => status.Text = text;
-    void IConjuntosPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
-        => ShowToast(title, message, kind, durationMs);
-    void IConjuntosPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
-    void IConjuntosPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
-
-    Form IRevisionPageHost.OwnerForm => this;
-    void IRevisionPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
-    void IRevisionPageHost.SetStatus(string text) => status.Text = text;
-    void IRevisionPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
-    void IRevisionPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
-        => ShowToast(title, message, kind, durationMs);
-
-    void IApuPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
-    void IApuPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
-        => ShowToast(title, message, kind, durationMs);
-    void IApuPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
-    void IApuPageHost.SetStatus(string text) => status.Text = text;
-    void IApuPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
-
-    void IDashboardPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
-
-    Form IProyectoPageHost.OwnerForm => this;
-    void IProyectoPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
-    void IProyectoPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
-    void IProyectoPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
-        => ShowToast(title, message, kind, durationMs);
-    bool IProyectoPageHost.Confirm(string title, string message, bool warning)
-        => MessageBox.Show(this, message, title, MessageBoxButtons.YesNo, warning ? MessageBoxIcon.Warning : MessageBoxIcon.Question) == DialogResult.Yes;
-    string IProyectoPageHost.UserDisplayName() => UserDisplayName();
-
-    void ICubicacionPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
-    void ICubicacionPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
-    void ICubicacionPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
-    void ICubicacionPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
-        => ShowToast(title, message, kind, durationMs);
-    bool ICubicacionPageHost.Confirm(string title, string message, bool warning)
-        => MessageBox.Show(
-            this,
-            message,
-            title,
-            MessageBoxButtons.YesNo,
-            warning ? MessageBoxIcon.Warning : MessageBoxIcon.Question) == DialogResult.Yes;
-
-    void ICubicacionSCPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs)
-        => ShowToast(title, message, kind, durationMs);
-    void ICubicacionSCPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
-
-    float IPreferenciasPageHost.CurrentFontSize => Font.Size;
-    int IPreferenciasPageHost.MaterialGridPageSize
-    {
-        get => ShellState.MaterialGridPageSize;
-        set => ShellState.MaterialGridPageSize = value;
-    }
-    bool IPreferenciasPageHost.SidebarCompactMode
-    {
-        get => ShellState.SidebarCompactMode;
-        set => ShellState.SidebarCompactMode = value;
-    }
-    Form IPreferenciasPageHost.OwnerForm => this;
-    void IPreferenciasPageHost.ZoomIn() => ZoomIn();
-    void IPreferenciasPageHost.ZoomOut() => ZoomOut();
-    void IPreferenciasPageHost.ZoomReset() => ZoomReset();
-    void IPreferenciasPageHost.ApplyThemeFromPreferences() => ApplyThemeFromPreferences();
-    void IPreferenciasPageHost.ApplySidebarCompactMode() => ApplySidebarCompactMode();
-    void IPreferenciasPageHost.RefreshChrome() => RefreshChrome();
-    void IPreferenciasPageHost.ShowCorporateThemeDialog() => ShowCorporateThemeDialog();
-    void IPreferenciasPageHost.ShowReportDesignerDialog() => ShowReportDesignerDialog();
-    void IPreferenciasPageHost.ShowProjectAlertRules() => ShowProactiveAlertsConfig();
-    void IPreferenciasPageHost.SetStatus(string text) => status.Text = text;
+    private CubicacionSCPageDeps CreateCubicacionSCPageDeps() => new(projectSession, CubicacionSCPageServices.From(services), pageHosts);
 
     internal bool TryRenderWorkspacePage(NavigationPage page)
     {
@@ -234,7 +114,115 @@ public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPr
 
     internal void RebindWorkspacePageNavigator()
     {
+        workspaceNavigationCoordinator?.Dispose();
         pageNavigator?.ReleaseWorkspaceReference();
         pageNavigator = new PageNavigator(() => workspace, workspacePageFactory);
+        workspaceNavigationCoordinator = new WorkspaceNavigationCoordinator(appNavigation, pageNavigator);
+    }
+
+    private sealed class MainFormPageHostAdapter : IMonedasPageHost, IItemizadoPageHost, IPreciosPageHost, IPlantillasPageHost, IConjuntosPageHost, IRevisionPageHost, IApuPageHost, IDashboardPageHost, IProyectoPageHost, ICubicacionPageHost, ICubicacionSCPageHost, IPreferenciasPageHost
+    {
+        private readonly MainForm _form;
+
+        internal MainFormPageHostAdapter(MainForm form) => _form = form;
+
+        Form IItemizadoPageHost.OwnerForm => _form;
+        Form IPreciosPageHost.OwnerForm => _form;
+        Form IPlantillasPageHost.OwnerForm => _form;
+        Form IConjuntosPageHost.OwnerForm => _form;
+        Form IRevisionPageHost.OwnerForm => _form;
+        Form IProyectoPageHost.OwnerForm => _form;
+        Form IPreferenciasPageHost.OwnerForm => _form;
+
+        void IMonedasPageHost.PushUndoPoint(string description) => _form.PushUndoPoint(description);
+        void IMonedasPageHost.MarkProjectDirty(params string[] scopes) => _form.MarkProjectDirty(scopes);
+        void IMonedasPageHost.RefreshChrome() => _form.RefreshChrome();
+        void IMonedasPageHost.SetStatus(string text) => _form.status.Text = text;
+        void IMonedasPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs) => _form.ShowToast(title, message, kind, durationMs);
+
+        void IItemizadoPageHost.PushUndoPoint(string description) => _form.PushUndoPoint(description);
+        void IItemizadoPageHost.MarkProjectDirty(params string[] scopes) => _form.MarkProjectDirty(scopes);
+        void IItemizadoPageHost.SetStatus(string text) => _form.status.Text = text;
+        void IItemizadoPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs) => _form.ShowToast(title, message, kind, durationMs);
+        void IItemizadoPageHost.ReportError(Exception ex, string context, bool showUser) => _form.ReportHandledException(ex, context, showUser);
+        bool IItemizadoPageHost.Confirm(string title, string message, bool warning) => MessageBox.Show(_form, message, title, MessageBoxButtons.YesNo, warning ? MessageBoxIcon.Warning : MessageBoxIcon.Question) == DialogResult.Yes;
+        string? IItemizadoPageHost.PickItemizadoExcelFile()
+        {
+            using var dlg = new OpenFileDialog
+            {
+                Filter = "Archivos Excel (*.xlsx;*.xlsm)|*.xlsx;*.xlsm|Todos los archivos (*.*)|*.*",
+                Title = "Importar itemizado desde Excel"
+            };
+
+            return dlg.ShowDialog(_form) == DialogResult.OK ? dlg.FileName : null;
+        }
+
+        void IPreciosPageHost.PushUndoPoint(string description) => _form.PushUndoPoint(description);
+        void IPreciosPageHost.MarkProjectDirty(params string[] scopes) => _form.MarkProjectDirty(scopes);
+        void IPreciosPageHost.SetStatus(string text) => _form.status.Text = text;
+        void IPreciosPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs) => _form.ShowToast(title, message, kind, durationMs);
+        void IPreciosPageHost.ReportError(Exception ex, string context, bool showUser) => _form.ReportHandledException(ex, context, showUser);
+
+        void IPlantillasPageHost.PushUndoPoint(string description) => _form.PushUndoPoint(description);
+        void IPlantillasPageHost.SetStatus(string text) => _form.status.Text = text;
+        void IPlantillasPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs) => _form.ShowToast(title, message, kind, durationMs);
+        void IPlantillasPageHost.ReportError(Exception ex, string context, bool showUser) => _form.ReportHandledException(ex, context, showUser);
+        void IPlantillasPageHost.RefreshChrome() => _form.RefreshChrome();
+
+        void IConjuntosPageHost.PushUndoPoint(string description) => _form.PushUndoPoint(description);
+        void IConjuntosPageHost.SetStatus(string text) => _form.status.Text = text;
+        void IConjuntosPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs) => _form.ShowToast(title, message, kind, durationMs);
+        void IConjuntosPageHost.ReportError(Exception ex, string context, bool showUser) => _form.ReportHandledException(ex, context, showUser);
+        void IConjuntosPageHost.MarkProjectDirty(params string[] scopes) => _form.MarkProjectDirty(scopes);
+
+        void IRevisionPageHost.PushUndoPoint(string description) => _form.PushUndoPoint(description);
+        void IRevisionPageHost.SetStatus(string text) => _form.status.Text = text;
+        void IRevisionPageHost.ReportError(Exception ex, string context, bool showUser) => _form.ReportHandledException(ex, context, showUser);
+        void IRevisionPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs) => _form.ShowToast(title, message, kind, durationMs);
+
+        void IApuPageHost.PushUndoPoint(string description) => _form.PushUndoPoint(description);
+        void IApuPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs) => _form.ShowToast(title, message, kind, durationMs);
+        void IApuPageHost.MarkProjectDirty(params string[] scopes) => _form.MarkProjectDirty(scopes);
+        void IApuPageHost.SetStatus(string text) => _form.status.Text = text;
+        void IApuPageHost.ReportError(Exception ex, string context, bool showUser) => _form.ReportHandledException(ex, context, showUser);
+
+        void IDashboardPageHost.ReportError(Exception ex, string context, bool showUser) => _form.ReportHandledException(ex, context, showUser);
+
+        void IProyectoPageHost.PushUndoPoint(string description) => _form.PushUndoPoint(description);
+        void IProyectoPageHost.MarkProjectDirty(params string[] scopes) => _form.MarkProjectDirty(scopes);
+        void IProyectoPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs) => _form.ShowToast(title, message, kind, durationMs);
+        bool IProyectoPageHost.Confirm(string title, string message, bool warning) => MessageBox.Show(_form, message, title, MessageBoxButtons.YesNo, warning ? MessageBoxIcon.Warning : MessageBoxIcon.Question) == DialogResult.Yes;
+        string IProyectoPageHost.UserDisplayName() => _form.UserDisplayName();
+
+        void ICubicacionPageHost.PushUndoPoint(string description) => _form.PushUndoPoint(description);
+        void ICubicacionPageHost.MarkProjectDirty(params string[] scopes) => _form.MarkProjectDirty(scopes);
+        void ICubicacionPageHost.ReportError(Exception ex, string context, bool showUser) => _form.ReportHandledException(ex, context, showUser);
+        void ICubicacionPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs) => _form.ShowToast(title, message, kind, durationMs);
+        bool ICubicacionPageHost.Confirm(string title, string message, bool warning) => MessageBox.Show(_form, message, title, MessageBoxButtons.YesNo, warning ? MessageBoxIcon.Warning : MessageBoxIcon.Question) == DialogResult.Yes;
+
+        void ICubicacionSCPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs) => _form.ShowToast(title, message, kind, durationMs);
+        void ICubicacionSCPageHost.MarkProjectDirty(params string[] scopes) => _form.MarkProjectDirty(scopes);
+
+        float IPreferenciasPageHost.CurrentFontSize => _form.Font.Size;
+        int IPreferenciasPageHost.MaterialGridPageSize
+        {
+            get => _form.ShellState.MaterialGridPageSize;
+            set => _form.ShellState.MaterialGridPageSize = value;
+        }
+        bool IPreferenciasPageHost.SidebarCompactMode
+        {
+            get => _form.ShellState.SidebarCompactMode;
+            set => _form.ShellState.SidebarCompactMode = value;
+        }
+        void IPreferenciasPageHost.ZoomIn() => _form.ZoomIn();
+        void IPreferenciasPageHost.ZoomOut() => _form.ZoomOut();
+        void IPreferenciasPageHost.ZoomReset() => _form.ZoomReset();
+        void IPreferenciasPageHost.ApplyThemeFromPreferences() => _form.ApplyThemeFromPreferences();
+        void IPreferenciasPageHost.ApplySidebarCompactMode() => _form.ApplySidebarCompactMode();
+        void IPreferenciasPageHost.RefreshChrome() => _form.RefreshChrome();
+        void IPreferenciasPageHost.ShowCorporateThemeDialog() => _form.ShowCorporateThemeDialog();
+        void IPreferenciasPageHost.ShowReportDesignerDialog() => _form.ShowReportDesignerDialog();
+        void IPreferenciasPageHost.ShowProjectAlertRules() => _form.ShowProactiveAlertsConfig();
+        void IPreferenciasPageHost.SetStatus(string text) => _form.status.Text = text;
     }
 }

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Xunit;
 
 namespace PresupuestoElectrico.Tests.WinForms;
@@ -6,42 +5,43 @@ namespace PresupuestoElectrico.Tests.WinForms;
 public sealed class AppNavigationServiceTests
 {
     [Fact]
-    public void Navigate_ByTypedRoute_InvokesUnderlyingPageNavigation()
+    public void NavigateTo_ActualizaRutaActual()
     {
-        var pages = new List<NavigationPage>();
-        var service = new AppNavigationService(pages.Add);
+        var service = new AppNavigationService();
 
-        service.Navigate(AppRoute.Itemizado);
+        service.NavigateTo(AppRoute.Itemizado);
 
-        Assert.Equal(new[] { NavigationPage.Itemizado }, pages);
+        Assert.NotNull(service.Current);
         Assert.Equal(AppRoute.Itemizado, service.CurrentRoute);
         Assert.Equal(NavigationPage.Itemizado, service.CurrentPage);
         Assert.Equal("Itemizado", service.CurrentKey);
     }
 
     [Fact]
-    public void Navigate_ByNavigationPage_MapsToTypedRoute()
+    public void GoBack_RestauraRutaAnterior()
     {
-        var pages = new List<NavigationPage>();
-        var service = new AppNavigationService(pages.Add);
+        var service = new AppNavigationService();
 
-        service.Navigate(NavigationPage.Cubicacion);
+        service.NavigateTo(AppRoute.Home, addToHistory: false);
+        service.NavigateTo(AppRoute.Itemizado);
+        service.NavigateTo(AppRoute.Cubicacion);
 
-        Assert.Single(pages, NavigationPage.Cubicacion);
-        Assert.Equal(AppRoute.Cubicacion, service.CurrentRoute);
-        Assert.Equal(NavigationPage.Cubicacion, service.CurrentPage);
+        service.GoBack();
+
+        Assert.Equal(AppRoute.Itemizado, service.CurrentRoute);
     }
 
     [Fact]
-    public void Navigate_ByKey_ResolvesKnownKeys()
+    public void NavigateTo_MismaEntrada_NoDuplicaHistorial()
     {
-        var pages = new List<NavigationPage>();
-        var service = new AppNavigationService(pages.Add);
+        var service = new AppNavigationService();
 
-        service.Navigate("Preferencias");
+        service.NavigateTo(AppRoute.Home, addToHistory: false);
+        service.NavigateTo(AppRoute.Itemizado);
+        service.NavigateTo(AppRoute.Itemizado);
 
-        Assert.Single(pages, NavigationPage.Preferencias);
-        Assert.Equal(AppRoute.Preferencias, service.CurrentRoute);
-        Assert.Equal("Preferencias", service.CurrentKey);
+        service.GoBack();
+
+        Assert.Equal(AppRoute.Home, service.CurrentRoute);
     }
 }
