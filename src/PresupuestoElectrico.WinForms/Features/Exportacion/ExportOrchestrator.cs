@@ -221,15 +221,15 @@ internal sealed class ExportOrchestrator
         _deps.ClearWorkspace();
         var card = _deps.CreateCleanCard("REPORTE EJECUTIVO AUTOMÁTICO", "PDF de una página con KPIs, workflow, varianza y firma digital");
         _deps.Workspace.Controls.Add(card);
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = AppTheme.Panel };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 80));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
         card.Controls.Add(root); root.BringToFront();
-        root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Genera un PDF ejecutivo de una página para cliente: total venta, margen, estado de workflow, alertas y firma/hash.", Font = AppTheme.Fonts.Body(FontStyle.Bold), ForeColor = AppTheme.TextDark, BackColor = Color.White }, 0, 0);
+        root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Genera un PDF ejecutivo de una página para cliente: total venta, margen, estado de workflow, alertas y firma/hash.", Font = AppTheme.Fonts.Body(FontStyle.Bold), ForeColor = AppTheme.TextDark, BackColor = AppTheme.Panel }, 0, 0);
         root.Controls.Add(BuildExecutiveReportPreview(), 0, 1);
-        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White };
-        var export = _deps.CreateActionButton("Exportar PDF ejecutivo", AppTheme.Navy, Color.White, 190);
+        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
+        var export = _deps.CreateActionButton("Exportar PDF ejecutivo", AppTheme.Navy, AppTheme.OnPrimary, 190);
         export.Click += (_, _) => ExportExecutiveOnePagePdf();
         footer.Controls.Add(export);
         root.Controls.Add(footer, 0, 2);
@@ -332,14 +332,14 @@ internal sealed class ExportOrchestrator
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MinimizeBox = false,
             MaximizeBox = false,
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
 
         var label = new Label { Dock = DockStyle.Top, Height = 54, Text = message, Padding = AppTheme.Pad(14, 12, 14, 0), ForeColor = AppTheme.TextDark };
         var txt = new MaterialTextBox { Dock = DockStyle.Top, Height = 28, Text = defaultValue, Margin = AppTheme.Pad(AppTheme.SpaceMD), BorderStyle = BorderStyle.None };
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 48, FlowDirection = FlowDirection.RightToLeft, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
-        var ok = _deps.CreateActionButton("Aceptar", AppTheme.Navy, Color.White, 100);
-        var cancel = _deps.CreateActionButton("Cancelar", Color.White, AppTheme.Navy, 100);
+        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 48, FlowDirection = FlowDirection.RightToLeft, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = AppTheme.Panel };
+        var ok = _deps.CreateActionButton("Aceptar", AppTheme.Navy, AppTheme.OnPrimary, 100);
+        var cancel = _deps.CreateActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 100);
         ok.DialogResult = DialogResult.OK;
         cancel.DialogResult = DialogResult.Cancel;
         buttons.Controls.Add(ok);
@@ -374,7 +374,7 @@ internal sealed class ExportOrchestrator
                 StartPosition = FormStartPosition.CenterParent,
                 Size = new Size(1080, 760),
                 MinimumSize = new Size(980, 680),
-                BackColor = Color.White,
+                BackColor = AppTheme.Panel,
                 FormBorderStyle = FormBorderStyle.Sizable,
                 MinimizeBox = false,
                 MaximizeBox = true
@@ -385,7 +385,7 @@ internal sealed class ExportOrchestrator
                 Dock = DockStyle.Fill,
                 RowCount = 3,
                 ColumnCount = 1,
-                BackColor = Color.White,
+                BackColor = AppTheme.Panel,
                 Padding = AppTheme.Pad(AppTheme.SpaceMD)
             };
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 74));
@@ -393,7 +393,7 @@ internal sealed class ExportOrchestrator
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
             form.Controls.Add(root);
 
-            var headerPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
+            var headerPanel = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Panel };
             var title = new Label
             {
                 Dock = DockStyle.Top,
@@ -462,7 +462,7 @@ internal sealed class ExportOrchestrator
                     ColumnCount = 2,
                     RowCount = rows,
                     Padding = AppTheme.Pad(AppTheme.SpaceMD),
-                    BackColor = Color.White
+                    BackColor = AppTheme.Panel
                 };
                 t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 180));
                 t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -482,10 +482,10 @@ internal sealed class ExportOrchestrator
             var txtEmail = Txt(working.CompanyEmail, 100);
             var txtWeb = Txt(working.CompanyWebsite, 100);
             var txtLogo = Txt(working.LogoPath, 260);
-            var logoPanel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Color.White };
+            var logoPanel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = AppTheme.Panel };
             logoPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             logoPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
-            var btnLogo = _deps.CreateActionButton("Buscar...", Color.White, AppTheme.Navy, 96);
+            var btnLogo = _deps.CreateActionButton("Buscar...", AppTheme.Panel, AppTheme.Navy, 96);
             btnLogo.Click += (_, _) =>
             {
                 using var dlg = new OpenFileDialog
@@ -561,7 +561,7 @@ internal sealed class ExportOrchestrator
                 ColumnCount = 1,
                 RowCount = 3,
                 Padding = AppTheme.Pad(AppTheme.SpaceMD),
-                BackColor = Color.White
+                BackColor = AppTheme.Panel
             };
             cartaLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
             cartaLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
@@ -589,7 +589,7 @@ internal sealed class ExportOrchestrator
                 ColumnCount = 2,
                 RowCount = 2,
                 Padding = AppTheme.Pad(AppTheme.SpaceMD),
-                BackColor = Color.White
+                BackColor = AppTheme.Panel
             };
             textLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
             textLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
@@ -600,13 +600,13 @@ internal sealed class ExportOrchestrator
 
             Panel TextBoxCard(string label, TextBox box)
             {
-                var panel = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = AppTheme.Pad(6, 28, 6, 6) };
+                var panel = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(6, 28, 6, 6) };
                 panel.Paint += (_, e) =>
                 {
                     using var p = new Pen(AppTheme.Border);
                     e.Graphics.DrawRectangle(p, 0, 0, panel.Width - 1, panel.Height - 1);
                 };
-                var lbl = new Label { Text = label, AutoSize = true, Location = new Point(10, 7), ForeColor = AppTheme.TextDark, Font = AppTheme.Fonts.Body(FontStyle.Bold), BackColor = Color.White };
+                var lbl = new Label { Text = label, AutoSize = true, Location = new Point(10, 7), ForeColor = AppTheme.TextDark, Font = AppTheme.Fonts.Body(FontStyle.Bold), BackColor = AppTheme.Panel };
                 panel.Controls.Add(box);
                 panel.Controls.Add(lbl);
                 return panel;
@@ -661,12 +661,12 @@ internal sealed class ExportOrchestrator
             {
                 Dock = DockStyle.Fill,
                 FlowDirection = FlowDirection.RightToLeft,
-                BackColor = Color.White,
+                BackColor = AppTheme.Panel,
                 Padding = AppTheme.Pad(0, 8, 0, 0)
             };
-            var ok = _deps.CreateActionButton("Guardar", AppTheme.Navy, Color.White, 110);
-            var cancel = _deps.CreateActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
-            var preview = _deps.CreateActionButton("Vista previa PDF", Color.White, AppTheme.Navy, 150);
+            var ok = _deps.CreateActionButton("Guardar", AppTheme.Navy, AppTheme.OnPrimary, 110);
+            var cancel = _deps.CreateActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
+            var preview = _deps.CreateActionButton("Vista previa PDF", AppTheme.Panel, AppTheme.Navy, 150);
             cancel.DialogResult = DialogResult.Cancel;
             ok.Click += (_, _) =>
             {
@@ -825,7 +825,7 @@ internal sealed class ExportOrchestrator
                 StartPosition = FormStartPosition.CenterParent,
                 Size = new Size(800, 600),
                 MinimumSize = new Size(700, 500),
-                BackColor = Color.White,
+                BackColor = AppTheme.Panel,
                 FormBorderStyle = FormBorderStyle.Sizable
             };
 
@@ -835,7 +835,7 @@ internal sealed class ExportOrchestrator
                 RowCount = 4,
                 ColumnCount = 1,
                 Padding = AppTheme.Pad(AppTheme.SpaceMD),
-                BackColor = Color.White
+                BackColor = AppTheme.Panel
             };
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
@@ -879,10 +879,10 @@ internal sealed class ExportOrchestrator
             {
                 Dock = DockStyle.Fill,
                 FlowDirection = FlowDirection.RightToLeft,
-                BackColor = Color.White
+                BackColor = AppTheme.Panel
             };
-            var ok = _deps.CreateActionButton("Guardar", AppTheme.Navy, Color.White, 110);
-            var cancel = _deps.CreateActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
+            var ok = _deps.CreateActionButton("Guardar", AppTheme.Navy, AppTheme.OnPrimary, 110);
+            var cancel = _deps.CreateActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
             ok.Click += (_, _) =>
             {
                 working.IncludePresentationLetter = chkInclude.Checked;
@@ -1109,9 +1109,9 @@ internal sealed class ExportOrchestrator
             }
             root.Controls.Add(grid, 0, 1);
             var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
-            var importItem = _deps.CreateActionButton("Importar como itemizado", AppTheme.Navy, Color.White, 180);
-            var importMat = _deps.CreateActionButton("Importar como materiales", AppTheme.Green, Color.White, 180);
-            var cancel = _deps.CreateActionButton("Cancelar", Color.White, AppTheme.Navy, 100);
+            var importItem = _deps.CreateActionButton("Importar como itemizado", AppTheme.Navy, AppTheme.OnPrimary, 180);
+            var importMat = _deps.CreateActionButton("Importar como materiales", AppTheme.Green, AppTheme.OnPrimary, 180);
+            var cancel = _deps.CreateActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 100);
             cancel.Click += (_, _) => preview.Close();
             importItem.Click += (_, _) => { ImportPreviewAsItemizado(rows, map); preview.Close(); };
             importMat.Click += (_, _) => { ImportPreviewAsMaterials(rows, map); preview.Close(); };
@@ -1361,7 +1361,7 @@ internal sealed class ExportOrchestrator
             MinimizeBox = false,
             MaximizeBox = false,
             FormBorderStyle = FormBorderStyle.FixedDialog,
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
 
         var title = new Label
@@ -1373,7 +1373,7 @@ internal sealed class ExportOrchestrator
             Padding = AppTheme.Pad(16, 0, 16, 0),
             Font = AppTheme.Fonts.Subtitle(FontStyle.Bold),
             ForeColor = AppTheme.TextDark,
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
 
         var list = new ListBox
@@ -1391,10 +1391,10 @@ internal sealed class ExportOrchestrator
             Height = 54,
             FlowDirection = FlowDirection.RightToLeft,
             Padding = AppTheme.Pad(AppTheme.SpaceMD),
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
-        var ok = _deps.CreateActionButton("Importar hoja", AppTheme.Navy, Color.White, 135);
-        var cancel = _deps.CreateActionButton("Cancelar", Color.White, AppTheme.Navy, 105);
+        var ok = _deps.CreateActionButton("Importar hoja", AppTheme.Navy, AppTheme.OnPrimary, 135);
+        var cancel = _deps.CreateActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 105);
         ok.DialogResult = DialogResult.OK;
         cancel.DialogResult = DialogResult.Cancel;
         buttons.Controls.Add(ok);
@@ -1555,11 +1555,11 @@ internal sealed class ExportOrchestrator
     {
         Color fill = statusText switch
         {
-            "Aprobado" => Color.FromArgb(226, 247, 235),
-            "Rechazado" => Color.FromArgb(255, 235, 235),
-            "Enviado" => Color.FromArgb(229, 241, 255),
-            "En revisión" => Color.FromArgb(255, 247, 225),
-            _ => Color.FromArgb(241, 245, 249)
+            "Aprobado" => AppTheme.SuccessSoft,
+            "Rechazado" => AppTheme.ErrorSoft,
+            "Enviado" => AppTheme.InfoSoft,
+            "En revisión" => AppTheme.WarningSoft,
+            _ => AppTheme.DisabledSurface
         };
         Color text = statusText switch
         {

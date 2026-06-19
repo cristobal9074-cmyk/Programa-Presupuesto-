@@ -198,14 +198,14 @@ internal sealed class ExportShellService
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MinimizeBox = false,
             MaximizeBox = false,
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
 
         var label = new Label { Dock = DockStyle.Top, Height = 54, Text = message, Padding = AppTheme.Pad(14, 12, 14, 0), ForeColor = AppTheme.TextDark };
         var txt = new MaterialTextBox { Dock = DockStyle.Top, Height = 28, Text = defaultValue, Margin = AppTheme.Pad(AppTheme.SpaceMD), BorderStyle = BorderStyle.None };
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 48, FlowDirection = FlowDirection.RightToLeft, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
-        var ok = _shell.ShellPresentation.ActionButton("Aceptar", AppTheme.Navy, Color.White, 100);
-        var cancel = _shell.ShellPresentation.ActionButton("Cancelar", Color.White, AppTheme.Navy, 100);
+        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 48, FlowDirection = FlowDirection.RightToLeft, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = AppTheme.Panel };
+        var ok = _shell.ShellPresentation.ActionButton("Aceptar", AppTheme.Navy, AppTheme.OnPrimary, 100);
+        var cancel = _shell.ShellPresentation.ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 100);
         ok.DialogResult = DialogResult.OK;
         cancel.DialogResult = DialogResult.Cancel;
         buttons.Controls.Add(ok);

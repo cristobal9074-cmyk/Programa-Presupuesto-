@@ -75,13 +75,13 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
 
         var leftTools = new FlowLayoutPanel
         {
-            Dock = DockStyle.Top, Height = 42, WrapContents = false, BackColor = Color.White, Padding = AppTheme.Pad(2, 0, 0, 6)
+            Dock = DockStyle.Top, Height = 42, WrapContents = false, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(2, 0, 0, 6)
         };
-        var tplNew = ActionButton("+ Nueva", AppTheme.Navy, Color.White, 105);
-        var tplEdit = ActionButton("Editar", Color.White, AppTheme.Navy, 90);
-        var tplDelete = ActionButton("Eliminar", AppTheme.Red, Color.White, 100);
-        var tplImport = ActionButton("Importar", Color.White, AppTheme.Navy, 105);
-        var tplExport = ActionButton("Exportar", Color.White, AppTheme.Navy, 105);
+        var tplNew = ActionButton("+ Nueva", AppTheme.Navy, AppTheme.OnPrimary, 105);
+        var tplEdit = ActionButton("Editar", AppTheme.Panel, AppTheme.Navy, 90);
+        var tplDelete = ActionButton("Eliminar", AppTheme.Red, AppTheme.OnPrimary, 100);
+        var tplImport = ActionButton("Importar", AppTheme.Panel, AppTheme.Navy, 105);
+        var tplExport = ActionButton("Exportar", AppTheme.Panel, AppTheme.Navy, 105);
         tplNew.Click += (_, _) => { _deps.Host.PushUndoPoint("Crear plantilla"); AddTemplate(); };
         tplEdit.Click += (_, _) => { _deps.Host.PushUndoPoint("Editar plantilla"); EditSelectedTemplate(); };
         tplDelete.Click += (_, _) => { _deps.Host.PushUndoPoint("Eliminar plantilla"); DeleteSelectedTemplate(); };
@@ -107,12 +107,12 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
 
         var rightTools = new FlowLayoutPanel
         {
-            Dock = DockStyle.Top, Height = 42, WrapContents = false, BackColor = Color.White, Padding = AppTheme.Pad(2, 0, 0, 6)
+            Dock = DockStyle.Top, Height = 42, WrapContents = false, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(2, 0, 0, 6)
         };
-        var itemNew = ActionButton("+ Insumo", AppTheme.Navy, Color.White, 105);
-        var itemSub = ActionButton("+ Sub-plantilla", AppTheme.Orange, Color.White, 135);
-        var itemEdit = ActionButton("Editar", Color.White, AppTheme.Navy, 90);
-        var itemDelete = ActionButton("Eliminar", AppTheme.Red, Color.White, 100);
+        var itemNew = ActionButton("+ Insumo", AppTheme.Navy, AppTheme.OnPrimary, 105);
+        var itemSub = ActionButton("+ Sub-plantilla", AppTheme.Orange, AppTheme.OnPrimary, 135);
+        var itemEdit = ActionButton("Editar", AppTheme.Panel, AppTheme.Navy, 90);
+        var itemDelete = ActionButton("Eliminar", AppTheme.Red, AppTheme.OnPrimary, 100);
         itemNew.Click += (_, _) => { _deps.Host.PushUndoPoint("Agregar insumo de plantilla"); AddTemplateItem(); };
         itemSub.Click += (_, _) => { _deps.Host.PushUndoPoint("Agregar sub-plantilla"); AddTemplateSubTemplate(); };
         itemEdit.Click += (_, _) => { _deps.Host.PushUndoPoint("Editar componente de plantilla"); EditSelectedTemplateItem(); };
@@ -180,7 +180,7 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
             int r = gridPlantillas.Rows.Add(tpl.Nombre, tipo, comp, tpl.Descripcion, tpl.UnidadBase, tpl.Area, tpl.Keywords);
             if (sub > 0)
             {
-                gridPlantillas.Rows[r].DefaultCellStyle.BackColor = Color.FromArgb(255, 248, 238);
+                gridPlantillas.Rows[r].DefaultCellStyle.BackColor = AppTheme.WarningSoft;
                 gridPlantillas.Rows[r].DefaultCellStyle.ForeColor = AppTheme.Navy;
             }
         }
@@ -298,8 +298,8 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
 
                 int r = gridPlantillaItems.Rows.Add("PLANTILLA", childName, desc, child?.UnidadBase ?? "", "TPL", item.Factor.ToString("N3"), item.Minimo.ToString("N2"));
                 gridPlantillaItems.Rows[r].DefaultCellStyle.BackColor = child == null
-                    ? Color.FromArgb(255, 235, 235)
-                    : Color.FromArgb(255, 248, 238);
+                    ? AppTheme.ErrorSoft
+                    : AppTheme.WarningSoft;
                 gridPlantillaItems.Rows[r].DefaultCellStyle.ForeColor = child == null ? AppTheme.Red : AppTheme.Navy;
                 continue;
             }
@@ -530,10 +530,10 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
         using var form = new Form
         {
             Text = title, StartPosition = FormStartPosition.CenterParent, Size = new Size(590, 310),
-            MinimizeBox = false, MaximizeBox = false, FormBorderStyle = FormBorderStyle.FixedDialog, BackColor = Color.White
+            MinimizeBox = false, MaximizeBox = false, FormBorderStyle = FormBorderStyle.FixedDialog, BackColor = AppTheme.Panel
         };
 
-        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 6, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
+        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 6, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = AppTheme.Panel };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 145));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         for (int i = 0; i < 5; i++) table.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
@@ -558,12 +558,12 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
         table.Controls.Add(Lbl("Mínimo"), 0, 2);
         table.Controls.Add(txtMinimo, 1, 2);
 
-        table.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Usa una sub-plantilla para armar recetas compuestas. Ejemplo: Canalización completa = PVC + cableado + cajas + montaje.", ForeColor = AppTheme.Muted, BackColor = Color.White, Font = AppTheme.Fonts.BodySmall() }, 0, 3);
+        table.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Usa una sub-plantilla para armar recetas compuestas. Ejemplo: Canalización completa = PVC + cableado + cajas + montaje.", ForeColor = AppTheme.Muted, BackColor = AppTheme.Panel, Font = AppTheme.Fonts.BodySmall() }, 0, 3);
         table.SetColumnSpan(table.GetControlFromPosition(0, 3)!, 2);
 
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White };
-        var ok = ActionButton("Guardar", AppTheme.Navy, Color.White, 110);
-        var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
+        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
+        var ok = ActionButton("Guardar", AppTheme.Navy, AppTheme.OnPrimary, 110);
+        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
         ok.DialogResult = DialogResult.OK;
         cancel.DialogResult = DialogResult.Cancel;
         buttons.Controls.AddRange(new Control[] { ok, cancel });
@@ -661,10 +661,10 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
         using var form = new Form
         {
             Text = title, StartPosition = FormStartPosition.CenterParent, Size = new Size(650, 380),
-            MinimizeBox = false, MaximizeBox = false, FormBorderStyle = FormBorderStyle.FixedDialog, BackColor = Color.White
+            MinimizeBox = false, MaximizeBox = false, FormBorderStyle = FormBorderStyle.FixedDialog, BackColor = AppTheme.Panel
         };
 
-        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 7, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
+        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 7, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = AppTheme.Panel };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 145));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         for (int i = 0; i < 6; i++) table.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
@@ -695,13 +695,13 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
         {
             Dock = DockStyle.Fill,
             Text = "Keywords: palabras para sugerir esta plantilla automáticamente. Ejemplo: pvc, canalización, enchufe.",
-            ForeColor = AppTheme.Muted, BackColor = Color.White, Font = AppTheme.Fonts.BodySmall()
+            ForeColor = AppTheme.Muted, BackColor = AppTheme.Panel, Font = AppTheme.Fonts.BodySmall()
         }, 0, 5);
         table.SetColumnSpan(table.GetControlFromPosition(0, 5)!, 2);
 
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White };
-        var ok = ActionButton("Guardar", AppTheme.Navy, Color.White, 110);
-        var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
+        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
+        var ok = ActionButton("Guardar", AppTheme.Navy, AppTheme.OnPrimary, 110);
+        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
         ok.DialogResult = DialogResult.OK;
         cancel.DialogResult = DialogResult.Cancel;
         buttons.Controls.AddRange(new Control[] { ok, cancel });
@@ -742,10 +742,10 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
         using var form = new Form
         {
             Text = title, StartPosition = FormStartPosition.CenterParent, Size = new Size(560, 310),
-            MinimizeBox = false, MaximizeBox = false, FormBorderStyle = FormBorderStyle.FixedDialog, BackColor = Color.White
+            MinimizeBox = false, MaximizeBox = false, FormBorderStyle = FormBorderStyle.FixedDialog, BackColor = AppTheme.Panel
         };
 
-        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 6, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
+        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 6, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = AppTheme.Panel };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         for (int i = 0; i < 5; i++) table.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
@@ -776,13 +776,13 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
         {
             Dock = DockStyle.Fill,
             Text = "El código debe existir en la lista de precios para traer descripción y unidad automáticamente.",
-            ForeColor = AppTheme.Muted, BackColor = Color.White, Font = AppTheme.Fonts.BodySmall()
+            ForeColor = AppTheme.Muted, BackColor = AppTheme.Panel, Font = AppTheme.Fonts.BodySmall()
         }, 0, 4);
         table.SetColumnSpan(table.GetControlFromPosition(0, 4)!, 2);
 
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White };
-        var ok = ActionButton("Guardar", AppTheme.Navy, Color.White, 110);
-        var cancel = ActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
+        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
+        var ok = ActionButton("Guardar", AppTheme.Navy, AppTheme.OnPrimary, 110);
+        var cancel = ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
         ok.DialogResult = DialogResult.OK;
         cancel.DialogResult = DialogResult.Cancel;
         buttons.Controls.AddRange(new Control[] { ok, cancel });
@@ -938,7 +938,7 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
 
     private Panel CleanCard(string title, string subtitle = "")
     {
-        var card = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(0) };
+        var card = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Panel, Padding = new Padding(0) };
         var titleLabel = new Label
         {
             Dock = DockStyle.Top,
@@ -947,7 +947,7 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
             Font = AppTheme.Fonts.Subtitle(FontStyle.Bold),
             ForeColor = AppTheme.TextDark,
             Padding = AppTheme.Pad(AppTheme.SpaceMD, 6, 0, 0),
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
         card.Controls.Add(titleLabel);
         if (!string.IsNullOrWhiteSpace(subtitle))
@@ -956,7 +956,7 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
             {
                 Dock = DockStyle.Top, Height = 24, Text = subtitle,
                 Font = AppTheme.Fonts.BodySmall(), ForeColor = AppTheme.Muted,
-                Padding = AppTheme.Pad(AppTheme.SpaceMD, 0, 0, 2), BackColor = Color.White
+                Padding = AppTheme.Pad(AppTheme.SpaceMD, 0, 0, 2), BackColor = AppTheme.Panel
             };
             card.Controls.Add(subLabel);
         }
@@ -975,7 +975,7 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
             RowHeadersVisible = false,
             MultiSelect = false,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-            BackgroundColor = Color.White,
+            BackgroundColor = AppTheme.Panel,
             BorderStyle = BorderStyle.None,
             CellBorderStyle = DataGridViewCellBorderStyle.None,
             GridColor = AppTheme.Border,
@@ -997,7 +997,7 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
             Width = width,
             Height = 30,
             Font = AppTheme.Fonts.Body(FontStyle.Bold),
-            FlatAppearance = { BorderColor = AppTheme.Navy, BorderSize = fg == AppTheme.Navy && bg == Color.White ? 2 : 0 },
+            FlatAppearance = { BorderColor = AppTheme.Navy, BorderSize = fg == AppTheme.Navy && bg == AppTheme.Panel ? 2 : 0 },
             Cursor = Cursors.Hand,
             Margin = AppTheme.Pad(0, 0, 4, 0)
         };

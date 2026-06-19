@@ -57,7 +57,7 @@ public sealed class ExportarWorkspacePage : WorkspacePageBase
         _banner = new Panel
         {
             Dock = DockStyle.Fill,
-            BackColor = Color.FromArgb(254, 243, 199),
+            BackColor = AppTheme.State.Warning.Background,
             Padding = new Padding(10, 0, 6, 0),
             Margin = AppTheme.Pad(0, 0, 0, 4),
             Visible = false
@@ -66,7 +66,7 @@ public sealed class ExportarWorkspacePage : WorkspacePageBase
         {
             Dock = DockStyle.Fill,
             Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-            ForeColor = Color.FromArgb(120, 60, 0),
+            ForeColor = AppTheme.State.Warning.Foreground,
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true,
             BackColor = Color.Transparent
@@ -78,8 +78,8 @@ public sealed class ExportarWorkspacePage : WorkspacePageBase
             Width = 88,
             Height = 28,
             FlatStyle = FlatStyle.Flat,
-            BackColor = Color.FromArgb(251, 191, 36),
-            ForeColor = Color.FromArgb(60, 30, 0),
+            BackColor = AppTheme.State.Warning.Border,
+            ForeColor = AppTheme.Navy,
             Font = AppTheme.Fonts.Caption(FontStyle.Bold),
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 7, 4, 7)
@@ -177,20 +177,20 @@ public sealed class ExportarWorkspacePage : WorkspacePageBase
             Margin = AppTheme.Pad(2, 2, 2, 8)
         });
 
-        var review = ActionButton("Revisión final", AppTheme.Orange, Color.White, 240);
-        var excel = ActionButton("Exportar Excel interno", AppTheme.Navy, Color.White, 240);
-        var pdf = ActionButton("Exportar PDF oferta", AppTheme.Navy, Color.White, 240);
-        var bc3 = ActionButton("Exportar BC3 (FIEBDC-3)", Color.White, AppTheme.Navy, 240);
-        var importBc3 = ActionButton("Importar BC3 (FIEBDC-3)", Color.White, AppTheme.Navy, 240);
-        var oferta = ActionButton("Editar oferta PDF", Color.White, AppTheme.Navy, 240);
-        var carta = ActionButton("Carta presentación", Color.White, AppTheme.Navy, 240);
-        var word = ActionButton("Exportar Word carta", AppTheme.Green, Color.White, 240);
-        var memExcel = ActionButton("Memoria cubicación Excel", AppTheme.Blue, Color.White, 240);
-        var memPdf = ActionButton("Memoria cubicación PDF", AppTheme.Blue, Color.White, 240);
-        var membrete = ActionButton("Membrete empresa", Color.White, AppTheme.Navy, 240);
-        var save = ActionButton("Guardar proyecto", Color.White, AppTheme.Navy, 240);
-        var load = ActionButton("Cargar proyecto", Color.White, AppTheme.Navy, 240);
-        var exportJson = ActionButton("Exportar como .pepro (JSON)", Color.White, AppTheme.Muted, 240);
+        var review = ActionButton("Revisión final", AppTheme.Orange, AppTheme.OnPrimary, 240);
+        var excel = ActionButton("Exportar Excel interno", AppTheme.Navy, AppTheme.OnPrimary, 240);
+        var pdf = ActionButton("Exportar PDF oferta", AppTheme.Navy, AppTheme.OnPrimary, 240);
+        var bc3 = ActionButton("Exportar BC3 (FIEBDC-3)", AppTheme.Panel, AppTheme.Navy, 240);
+        var importBc3 = ActionButton("Importar BC3 (FIEBDC-3)", AppTheme.Panel, AppTheme.Navy, 240);
+        var oferta = ActionButton("Editar oferta PDF", AppTheme.Panel, AppTheme.Navy, 240);
+        var carta = ActionButton("Carta presentación", AppTheme.Panel, AppTheme.Navy, 240);
+        var word = ActionButton("Exportar Word carta", AppTheme.Green, AppTheme.OnPrimary, 240);
+        var memExcel = ActionButton("Memoria cubicación Excel", AppTheme.Blue, AppTheme.OnPrimary, 240);
+        var memPdf = ActionButton("Memoria cubicación PDF", AppTheme.Blue, AppTheme.OnPrimary, 240);
+        var membrete = ActionButton("Membrete empresa", AppTheme.Panel, AppTheme.Navy, 240);
+        var save = ActionButton("Guardar proyecto", AppTheme.Panel, AppTheme.Navy, 240);
+        var load = ActionButton("Cargar proyecto", AppTheme.Panel, AppTheme.Navy, 240);
+        var exportJson = ActionButton("Exportar como .pepro (JSON)", AppTheme.Panel, AppTheme.Muted, 240);
 
         review.Click += (_, _) => _deps.Navigate(NavigationPage.RevisionFinal);
         if (_deps.RequestExport != null)
