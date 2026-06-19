@@ -25,7 +25,10 @@ public enum FinalReviewCategory
     IvaInconsistent,
     ApuIncomplete,
     PriceTraceability,
-    MarkupInvalid
+    MarkupInvalid,
+    AntecedentePendienteMandante,
+    MedicionSinRegistroPlano,
+    FechaCorteAntecedentesNoDefinida
 }
 
 public sealed record FinalReviewIssue(
@@ -63,6 +66,9 @@ public sealed record FinalReviewIssue(
         FinalReviewCategory.ApuIncomplete => "APU incompleto",
         FinalReviewCategory.PriceTraceability => "Trazabilidad de precio",
         FinalReviewCategory.MarkupInvalid => "Markup inválido",
+        FinalReviewCategory.AntecedentePendienteMandante => "Pendiente del mandante",
+        FinalReviewCategory.MedicionSinRegistroPlano => "Medición sin registro de plano",
+        FinalReviewCategory.FechaCorteAntecedentesNoDefinida => "Fecha de corte no definida",
         _ => "Revisión"
     };
 }
@@ -100,7 +106,9 @@ public interface IFinalReviewService
         IEnumerable<ApuRow> apus,
         ProjectInfoRow? proyecto = null,
         BudgetSettings? settings = null,
-        IEnumerable<ChangeOrderRow>? changeOrders = null);
+        IEnumerable<ChangeOrderRow>? changeOrders = null,
+        IEnumerable<AntecedenteTecnicoRow>? antecedentes = null,
+        IEnumerable<MeasurementLineRow>? mediciones = null);
 
     bool IsAreaNotAssigned(string? area);
 }
@@ -108,6 +116,7 @@ public interface IFinalReviewService
 public sealed class FinalReviewService : IFinalReviewService
 {
     private static string S(string? value) => value ?? string.Empty;
+    private readonly AntecedentesTecnicosService _antecedentes = new();
 
     public FinalReviewSummary Build(
         IEnumerable<ItemizadoRow> itemizado,
@@ -116,7 +125,9 @@ public sealed class FinalReviewService : IFinalReviewService
         IEnumerable<ApuRow> apus,
         ProjectInfoRow? proyecto = null,
         BudgetSettings? settings = null,
-        IEnumerable<ChangeOrderRow>? changeOrders = null)
+        IEnumerable<ChangeOrderRow>? changeOrders = null,
+        IEnumerable<AntecedenteTecnicoRow>? antecedentes = null,
+        IEnumerable<MeasurementLineRow>? mediciones = null)
     {
         var itemList = (itemizado ?? Enumerable.Empty<ItemizadoRow>()).ToList();
         var materialList = (materiales ?? Enumerable.Empty<MaterialRow>()).ToList();
@@ -136,6 +147,7 @@ public sealed class FinalReviewService : IFinalReviewService
         AddMissingOrIncompleteApus(issues, itemList, cubList, apuList, settings);
         AddFinancialGuards(issues, proyecto, settings, cubList, apuList, itemList, changeOrders);
         AddPriceTraceabilityWarnings(issues, apuList);
+        AddAntecedentesTecnicosWarnings(issues, proyecto, antecedentes ?? proyecto?.AntecedentesTecnicos, mediciones);
 
         return new FinalReviewSummary
         {
@@ -291,6 +303,53 @@ public sealed class FinalReviewService : IFinalReviewService
             {
                 issues.Add(new FinalReviewIssue($"PRICE_STALE|{S(apu.ItemId)}", FinalReviewSeverity.Warning, FinalReviewCategory.PriceTraceability, S(apu.ItemId), "", S(apu.Descripcion), "", "Precio vencido", stale.Count, "El APU tiene precios con más de 6 meses de antigüedad.", "Actualizar fuente, fecha de precio y proveedor antes de ofertar."));
             }
+        }
+    }
+
+    private void AddAntecedentesTecnicosWarnings(
+        List<FinalReviewIssue> issues,
+        ProjectInfoRow? proyecto,
+        IEnumerable<AntecedenteTecnicoRow>? antecedentes,
+        IEnumerable<MeasurementLineRow>? mediciones)
+    {
+        var antList = (antecedentes ?? Enumerable.Empty<AntecedenteTecnicoRow>()).ToList();
+        if (proyecto != null
+            && (proyecto.FechaCorteAntecedentes == null || proyecto.FechaCorteAntecedentes == DateTime.MinValue)
+            && antList.Count > 0)
+        {
+            issues.Add(new FinalReviewIssue(
+                "ANTECEDENTES|FECHA_CORTE",
+                FinalReviewSeverity.Warning,
+                FinalReviewCategory.FechaCorteAntecedentesNoDefinida,
+                "", "", "", "", "",
+                1,
+                "Hay antecedentes técnicos registrados pero no se definió fecha de corte.",
+                "Abrir Proyecto → Antecedentes técnicos y registrar la fecha de corte del mandante."));
+        }
+
+        foreach (var row in antList.Where(x => x.EsPendienteMandante))
+        {
+            string label = string.IsNullOrWhiteSpace(row.Codigo) ? row.Tipo : $"{row.Tipo} {row.Codigo}";
+            issues.Add(new FinalReviewIssue(
+                $"ANTECEDENTES|PEND|{S(row.Id)}",
+                FinalReviewSeverity.Warning,
+                FinalReviewCategory.AntecedentePendienteMandante,
+                "", "", label, S(row.Revision), S(row.Descripcion),
+                1,
+                "Antecedente marcado como pendiente del mandante.",
+                "Resolver consulta, addenda o aclaración antes de cerrar la oferta."));
+        }
+
+        foreach (var (line, problema) in _antecedentes.FindMedicionesSinRegistro(mediciones, antList))
+        {
+            issues.Add(new FinalReviewIssue(
+                $"ANTECEDENTES|MED|{S(line.Id)}",
+                FinalReviewSeverity.Warning,
+                FinalReviewCategory.MedicionSinRegistroPlano,
+                S(line.ItemId), "", S(line.Plano), S(line.RevisionPlano), S(line.Nota),
+                1,
+                problema,
+                "Registrar el plano en Antecedentes técnicos o corregir la revisión en mediciones."));
         }
     }
 

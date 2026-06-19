@@ -65,4 +65,9 @@ public sealed class ProjectInfoRow
     public decimal ValorUfClpCongelado { get; set; }
     public decimal TipoCambioUsdClpCongelado { get; set; }
     public DateTime FechaTipoCambioCongelado { get; set; } = DateTime.MinValue;
+
+    /// <summary>Fecha de corte de antecedentes técnicos considerados para cubicar y ofertar.</summary>
+    public DateTime? FechaCorteAntecedentes { get; set; }
+
+    public List<AntecedenteTecnicoRow> AntecedentesTecnicos { get; set; } = new();
 }

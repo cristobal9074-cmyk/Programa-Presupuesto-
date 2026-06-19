@@ -47,7 +47,9 @@ public sealed partial class MainForm
             Apus,
             snapshot.Proyecto,
             CurrentBudgetSettings(),
-            OrdenesCambio);
+            OrdenesCambio,
+            snapshot.Proyecto?.AntecedentesTecnicos,
+            Mediciones);
 
         sw.Stop();
         finalReviewSummaryCache = summary;

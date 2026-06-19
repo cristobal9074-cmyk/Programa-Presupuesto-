@@ -395,6 +395,7 @@ public static class SQLiteProjectStore
         UpsertJsonCollection(connection, transaction, "partida_timeline",           "id",      row.PartidaTimeline,          x => x.Id,     now);
         UpsertJsonCollection(connection, transaction, "proactive_alert_rules",      "id",      row.ProactiveAlertRules,      x => x.Id,     now);
         UpsertJsonCollection(connection, transaction, "estados_pago",               "id",      row.EstadosPago,              x => x.Id,     now);
+        UpsertJsonCollection(connection, transaction, "antecedentes_tecnicos",      "id",      row.AntecedentesTecnicos,     x => x.Id,     now);
     }
 
     private static void UpsertJsonCollection<T>(
@@ -445,6 +446,7 @@ public static class SQLiteProjectStore
         row.PartidaTimeline          = ReadJsonRows<PartidaChangeTimelineRow>(connection, "SELECT json FROM partida_timeline;");
         row.ProactiveAlertRules      = ReadJsonRows<ProactiveAlertRuleRow>(connection, "SELECT json FROM proactive_alert_rules;");
         row.EstadosPago              = ReadJsonRows<EstadoPagoRow>(connection, "SELECT json FROM estados_pago;");
+        row.AntecedentesTecnicos     = ReadJsonRows<AntecedenteTecnicoRow>(connection, "SELECT json FROM antecedentes_tecnicos;");
     }
 
     private static void InsertItemizado(SqliteConnection connection, SqliteTransaction transaction, List<ItemizadoRow> rows, string now)

@@ -144,6 +144,7 @@ public sealed class BudgetProjectSession
     public List<PartidaWorkflowRow> PartidaWorkflow => ProjectInfo.PartidaWorkflow;
     public List<PartidaChangeTimelineRow> PartidaTimeline => ProjectInfo.PartidaTimeline;
     public List<ProactiveAlertRuleRow> ProactiveAlertRules => ProjectInfo.ProactiveAlertRules;
+    public List<AntecedenteTecnicoRow> AntecedentesTecnicos => ProjectInfo.AntecedentesTecnicos;
     public LaborDaySettingsRow LaborDaySettings => ProjectInfo.LaborDaySettings;
     public Dictionary<string, decimal> ProjectVariables => ProjectInfo.Variables;
 
@@ -399,5 +400,6 @@ public sealed class BudgetProjectSession
         project.RetencionPctDefault = project.RetencionPctDefault < 0 ? 0m : project.RetencionPctDefault;
         project.PriceExpiryWarningDays = project.PriceExpiryWarningDays < 0 ? 150 : project.PriceExpiryWarningDays;
         project.PriceExpiryCriticalDays = project.PriceExpiryCriticalDays < 0 ? 180 : project.PriceExpiryCriticalDays;
+        project.AntecedentesTecnicos ??= new List<AntecedenteTecnicoRow>();
     }
 }

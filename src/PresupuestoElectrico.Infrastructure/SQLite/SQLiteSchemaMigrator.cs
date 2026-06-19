@@ -31,6 +31,7 @@ public static class SQLiteSchemaMigrator
         new(15, "Eliminar tablas de features sin uso real (workspace_layouts, partida_schedules, cubicacion_attachments, offer_digital_signatures)", Migration015_DropUnusedCollections),
         new(16, "Zonas de proyecto y libro de medición por celda", Migration016_ZonasYMediciones),
         new(17, "Cubicación de Servicios Comunes: cuadros de carga SC y configuración", Migration017_CubicacionSC),
+        new(18, "Registro central de antecedentes técnicos del presupuesto", Migration018_AntecedentesTecnicos),
     };
 
     public static void MigrateToLatest(SqliteConnection connection)
@@ -568,6 +569,17 @@ public static class SQLiteSchemaMigrator
             );
 
             CREATE INDEX IF NOT EXISTS idx_cubicacion_sc_nombre ON cubicacion_sc(nombre);
+            """);
+    }
+
+    private static void Migration018_AntecedentesTecnicos(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        Execute(connection, transaction, """
+            CREATE TABLE IF NOT EXISTS antecedentes_tecnicos (
+                id         TEXT NOT NULL PRIMARY KEY,
+                json       TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
             """);
     }
 

@@ -587,7 +587,7 @@ internal sealed class ExportOrchestrator
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 2,
-                RowCount = 2,
+                RowCount = 3,
                 Padding = AppTheme.Pad(AppTheme.SpaceMD),
                 BackColor = AppTheme.Panel
             };
@@ -595,6 +595,7 @@ internal sealed class ExportOrchestrator
             textLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
             textLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
             textLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+            textLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
             tabTextos.Controls.Add(textLayout);
             tabs.TabPages.Add(tabTextos);
 
@@ -621,6 +622,31 @@ internal sealed class ExportOrchestrator
             textLayout.Controls.Add(TextBoxCard("Condiciones comerciales", txtConditions), 0, 1);
             textLayout.Controls.Add(TextBoxCard("Observaciones / notas técnicas", txtObservations), 1, 1);
 
+            var antBar = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.LeftToRight,
+                Padding = AppTheme.Pad(0, 0, 0, 6),
+                BackColor = AppTheme.Panel
+            };
+            var btnExclusionsFromAnt = _deps.CreateActionButton("Completar exclusiones desde antecedentes", AppTheme.Panel, AppTheme.Navy, 280);
+            btnExclusionsFromAnt.Click += (_, _) =>
+            {
+                string draft = new AntecedentesTecnicosService().BuildExclusionsDraft(_deps.ProjectSession.ProjectInfo.AntecedentesTecnicos);
+                if (string.IsNullOrWhiteSpace(draft))
+                {
+                    AppToast.ShowInfo("No hay exclusiones marcadas en antecedentes técnicos.");
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(txtExclusions.Text.Trim()))
+                    txtExclusions.Text = draft;
+                else
+                    txtExclusions.Text = txtExclusions.Text.TrimEnd() + Environment.NewLine + draft;
+            };
+            antBar.Controls.Add(btnExclusionsFromAnt);
+            textLayout.Controls.Add(antBar, 0, 2);
+            textLayout.SetColumnSpan(antBar, 2);
+
             var tabProductos = new TabPage("Productos y marcas");
             var gridProducts = _deps.CreateGrid();
             gridProducts.Dock = DockStyle.Fill;
@@ -639,6 +665,9 @@ internal sealed class ExportOrchestrator
             tabs.TabPages.Add(tabProductos);
 
             var tabPlanos = new TabPage("Listado de planos");
+            var planosLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
+            planosLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+            planosLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             var gridPlans = _deps.CreateGrid();
             gridPlans.Dock = DockStyle.Fill;
             gridPlans.AllowUserToAddRows = true;
@@ -654,7 +683,41 @@ internal sealed class ExportOrchestrator
             gridPlans.Columns[3].Width = 160;
             foreach (var row in working.Planos)
                 gridPlans.Rows.Add(row.Revision, row.Codigo, row.Descripcion, row.Disciplina);
-            tabPlanos.Controls.Add(gridPlans);
+
+            var planosBar = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.LeftToRight,
+                Padding = AppTheme.Pad(8, 6, 8, 0),
+                BackColor = AppTheme.Panel
+            };
+            var btnImportPlanos = _deps.CreateActionButton("Importar planos vigentes desde antecedentes", AppTheme.Panel, AppTheme.Navy, 290);
+            btnImportPlanos.Click += (_, _) =>
+            {
+                var svc = new AntecedentesTecnicosService();
+                foreach (var plano in svc.GetPlanosVigentesParaOferta(_deps.ProjectSession.ProjectInfo.AntecedentesTecnicos))
+                {
+                    bool exists = false;
+                    foreach (DataGridViewRow existing in gridPlans.Rows)
+                    {
+                        if (existing.IsNewRow) continue;
+                        string c = Convert.ToString(existing.Cells["Codigo"].Value) ?? "";
+                        string r = Convert.ToString(existing.Cells["Revision"].Value) ?? "";
+                        if (string.Equals(c.Trim(), plano.Codigo, StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(r.Trim(), plano.Revision, StringComparison.OrdinalIgnoreCase))
+                        {
+                            exists = true;
+                            break;
+                        }
+                    }
+                    if (!exists)
+                        gridPlans.Rows.Add(plano.Revision, plano.Codigo, plano.Descripcion, plano.Disciplina);
+                }
+            };
+            planosBar.Controls.Add(btnImportPlanos);
+            planosLayout.Controls.Add(planosBar, 0, 0);
+            planosLayout.Controls.Add(gridPlans, 0, 1);
+            tabPlanos.Controls.Add(planosLayout);
             tabs.TabPages.Add(tabPlanos);
 
             var footer = new FlowLayoutPanel

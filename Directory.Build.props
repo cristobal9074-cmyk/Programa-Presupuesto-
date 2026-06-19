@@ -5,7 +5,7 @@
     <AssemblyVersion>$(VersionPrefix).0</AssemblyVersion>
     <FileVersion>$(VersionPrefix).0</FileVersion>
     <InformationalVersion>$(VersionPrefix)</InformationalVersion>
-    <DatabaseSchemaVersion>17</DatabaseSchemaVersion>
+    <DatabaseSchemaVersion>18</DatabaseSchemaVersion>
     <ProjectFormatVersion>6</ProjectFormatVersion>
     <CalculationEngineVersion>2</CalculationEngineVersion>
   </PropertyGroup>

@@ -97,7 +97,13 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         var policy = BuildPricePolicyCard(project);
         policy.Dock = DockStyle.Top;
         policy.Height = 96;
+
+        var antecedentes = BuildAntecedentesCard(project);
+        antecedentes.Dock = DockStyle.Top;
+        antecedentes.Height = 96;
+
         body.Controls.Add(quickAccess);
+        body.Controls.Add(antecedentes);
         body.Controls.Add(policy);
         body.Controls.Add(content);
 
@@ -106,6 +112,72 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
 
         page.SizeChanged += (_, _) => ApplyResponsiveFonts(page);
         ApplyResponsiveFonts(page);
+    }
+
+    private Control BuildAntecedentesCard(ProjectInfoRow project)
+    {
+        var summary = new AntecedentesTecnicosService().Summarize(project);
+        string fechaCorte = summary.TieneFechaCorte
+            ? project.FechaCorteAntecedentes!.Value.ToString("dd/MM/yyyy")
+            : "Sin definir";
+        string detalle = summary.Total == 0
+            ? "Registra planos, especificaciones, addendas, exclusiones y pendientes del mandante."
+            : $"{summary.Total:N0} documentos · {summary.Planos:N0} planos · {summary.PendientesMandante:N0} pendientes · corte {fechaCorte}";
+
+        var card = BudgetUi.Panel(
+            "Antecedentes técnicos",
+            "Registro central de planos, revisiones, especificaciones, addendas, exclusiones, supuestos y pendientes.");
+        card.Padding = AppTheme.Pad(16, 58, 16, 12);
+
+        var actions = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Margin = AppTheme.Pad(0)
+        };
+        actions.Controls.Add(new Label
+        {
+            AutoSize = true,
+            Text = detalle,
+            ForeColor = summary.PendientesMandante > 0 ? AppTheme.State.Warning.Foreground : AppTheme.Muted,
+            Margin = AppTheme.Pad(0, 6, 16, 0)
+        });
+        actions.Controls.Add(BudgetUi.QuickButton("Gestionar antecedentes…", OpenAntecedentesDialog, primary: summary.Total == 0, width: 190));
+        if (summary.Exclusiones > 0)
+            actions.Controls.Add(BudgetUi.QuickButton("Sincronizar oferta PDF", SyncAntecedentesToOferta, width: 170));
+
+        card.Controls.Add(actions);
+        actions.BringToFront();
+        return card;
+    }
+
+    private void OpenAntecedentesDialog()
+    {
+        using var dialog = new AntecedentesTecnicosForm(Project.ProjectInfo, _deps.Host.UserDisplayName());
+        if (dialog.ShowDialog(_deps.Host.OwnerForm) != DialogResult.OK) return;
+
+        _deps.Host.PushUndoPoint("Antecedentes técnicos");
+        _deps.Host.MarkProjectDirty("project_info");
+        _deps.Host.ShowToast(
+            "Antecedentes guardados",
+            "El registro técnico quedó actualizado para mediciones, revisión y oferta.",
+            ToastKind.Success);
+        RefreshContent();
+    }
+
+    private void SyncAntecedentesToOferta()
+    {
+        var svc = new AntecedentesTecnicosService();
+        _deps.Host.PushUndoPoint("Sincronizar antecedentes con oferta PDF");
+        int planos = svc.SyncPlanosToOferta(Project.ProjectInfo);
+        int exclusiones = svc.AppendExclusionsToOferta(Project.ProjectInfo);
+        _deps.Host.MarkProjectDirty("project_info");
+        _deps.Host.ShowToast(
+            "Oferta actualizada",
+            $"Se agregaron {planos:N0} planos y {exclusiones:N0} líneas de exclusión desde antecedentes.",
+            ToastKind.Info);
     }
 
     private Control BuildPricePolicyCard(ProjectInfoRow project)
