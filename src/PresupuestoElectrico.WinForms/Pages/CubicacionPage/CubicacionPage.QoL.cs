@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-partial class CubicacionPage
+partial class CubicacionWorkspacePage
 {
     // Hist.: Cubicación QoL / Ergonomía Pro.
     // Mejoras de productividad sin cambiar el motor de cálculo ni el modo virtual.

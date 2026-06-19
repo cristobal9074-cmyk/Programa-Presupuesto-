@@ -1,0 +1,175 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+
+namespace PresupuestoElectrico;
+
+internal sealed class OnboardingService
+{
+    internal const string CurrentOnboardingVersion = "3.119";
+
+    private readonly MainForm _shell;
+
+    internal OnboardingService(MainForm shell) => _shell = shell;
+
+    internal void MaybeShowCompanySetup()
+    {
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(_shell._prefs.LetterheadCompanyName)) return;
+
+            using var form = new CompanySetupForm();
+            if (form.ShowDialog(_shell) != DialogResult.OK) return;
+
+            _shell._prefs.LetterheadCompanyName = form.CompanyName;
+            _shell._prefs.LetterheadRut = form.Rut;
+            _shell._prefs.LetterheadAddress = form.Address;
+            _shell._prefs.LetterheadPhone = form.Phone;
+            _shell._prefs.LetterheadEmail = form.Email;
+            _shell._prefs.LetterheadWebsite = form.Website;
+            _shell._prefs.CorporateTheme.CompanyName = form.CompanyName;
+            _shell.ShellOps.SaveUserPreferences();
+        }
+        catch (Exception ex)
+        {
+            _shell.ShellPresentation.ReportHandledException(ex, "Configuración de empresa", showUser: false);
+        }
+    }
+
+    internal void MaybeShowFirstRunWizard()
+    {
+        try
+        {
+            if (_shell._prefs.OnboardingCompleted) return;
+            if (!string.IsNullOrWhiteSpace(_shell.ShellState.CurrentProjectPath) && File.Exists(_shell.ShellState.CurrentProjectPath)) return;
+            if (_shell.ShellState.ItemizadoCount > 0 || _shell.ShellState.MaterialesCount > 0 || _shell.ShellState.Cubicacion.Count > 0) return;
+
+            using var wizard = new NewProjectWizardForm();
+            var result = wizard.ShowDialog(_shell);
+
+            if (result == DialogResult.OK)
+            {
+                ApplyOnboardingProject(wizard.Result);
+                MarkOnboardingCompleted();
+                _shell.ShellOps.SaveUserPreferences();
+                _shell.ShellNavigation.Navigate("Dashboard");
+                _shell.ShellLayout.Status.Text = "Proyecto inicial creado desde asistente. Continúa con Itemizado o Cubicación.";
+                return;
+            }
+
+            if (wizard.Result.DoNotShowAgain)
+            {
+                MarkOnboardingCompleted();
+                _shell.ShellOps.SaveUserPreferences();
+            }
+        }
+        catch (Exception ex)
+        {
+            _shell.ShellPresentation.ReportHandledException(ex, "Asistente de primer uso", showUser: false);
+        }
+    }
+
+    internal void ApplyOnboardingProject(NewProjectWizardResult result)
+    {
+        if (result == null) return;
+
+        _shell.ShellState.CurrentProjectPath = "";
+        _shell.ShellPersistence.SetCurrentSQLiteDatabasePath("");
+        _shell.ShellState.CurrentProjectName = result.ProjectName;
+        _shell.ShellState.CurrentClientName = result.ClientName;
+        _shell.ShellState.CurrentLocation = result.Location;
+        _shell.ShellState.CurrentUserName = Environment.UserName;
+        _shell.ShellState.CurrentUserRole = "Presupuestista";
+        _shell.ShellState.ProjectCreatedAt = DateTime.Now;
+        _shell.ShellState.ProjectModifiedAt = DateTime.Now;
+        _shell.ShellState.ProjectCurrency = "UF";
+        _shell.ShellState.GastosGeneralesPct = 14m;
+        _shell.ShellState.UtilidadPct = 18m;
+        _shell.ShellState.IvaPct = 19m;
+        _shell.ShellState.IncluirIvaEnTotal = false;
+        _shell.ShellState.AutoActualizarIndicadores = true;
+        _shell.ShellState.ProjectInfo.TipoProyecto = result.InstallationType;
+
+        var session = _shell.ShellState.Session;
+        session.Itemizado.Clear();
+        session.Cubicacion.Clear();
+        session.Plantillas.Clear();
+        session.Apus.Clear();
+        session.QtyHeadersByItem.Clear();
+
+        string itemId = Guid.NewGuid().ToString("N");
+        session.Itemizado.Add(new ItemizadoRow
+        {
+            Id = itemId,
+            Item = result.FirstItemCode,
+            Descripcion = result.FirstItemDescription,
+            Unidad = result.FirstItemUnit,
+            Cantidad = 1m,
+            EsTitulo = false
+        });
+
+        if (result.BaseCatalog.Contains("mínima", StringComparison.OrdinalIgnoreCase)
+            || result.BaseCatalog.Contains("minima", StringComparison.OrdinalIgnoreCase))
+            SeedMinimalElectricalCatalog();
+
+        _shell.ShellState.CurrentItemId = itemId;
+        _shell.ShellPresentation.RefreshChrome();
+        _shell.ShellPersistence.MarkProjectDirty("project_info", "itemizado", "materiales");
+    }
+
+    internal void MarkOnboardingCompleted()
+    {
+        _shell._prefs.OnboardingCompleted = true;
+        _shell._prefs.OnboardingVersion = CurrentOnboardingVersion;
+    }
+
+    private void SeedMinimalElectricalCatalog()
+    {
+        var materiales = _shell.ShellState.Session.Materiales;
+        if (materiales.Any()) return;
+
+        materiales.AddRange(new[]
+        {
+            NewBaseMaterial("PVC20", "Tubería conduit PVC 20 mm", "ML", "Canalización", "Conduit", "PVC", "Interior", 0m, 0m),
+            NewBaseMaterial("PVC25", "Tubería conduit PVC 25 mm", "ML", "Canalización", "Conduit", "PVC", "Interior", 0m, 0m),
+            NewBaseMaterial("PVC32", "Tubería conduit PVC 32 mm", "ML", "Canalización", "Conduit", "PVC", "Interior", 0m, 0m),
+            NewBaseMaterial("THHN2.5", "Conductor cobre THHN 2.5 mm²", "ML", "Conductores", "Cobre", "THHN", "Interior", 0m, 0m),
+            NewBaseMaterial("THHN4", "Conductor cobre THHN 4 mm²", "ML", "Conductores", "Cobre", "THHN", "Interior", 0m, 0m),
+            NewBaseMaterial("CAJA-CHUQUI", "Caja chuqui metálica / PVC", "UN", "Canalización", "Cajas", "Derivación", "Interior", 0m, 0m)
+        });
+
+        _shell.ShellOps.InvalidateMaterialSearchIndex();
+    }
+
+    private static MaterialRow NewBaseMaterial(
+        string codigo,
+        string descripcion,
+        string unidad,
+        string categoria,
+        string subcategoria,
+        string familia,
+        string instalacion,
+        decimal matUf,
+        decimal moUf)
+    {
+        return new MaterialRow
+        {
+            Codigo = codigo,
+            Descripcion = descripcion,
+            Unidad = unidad,
+            Categoria = categoria,
+            Subcategoria = subcategoria,
+            Subcategoria2 = familia,
+            TipoInstalacion = instalacion,
+            EspecificacionTecnica = "Base inicial editable",
+            MatUf = matUf,
+            MoUf = moUf,
+            MonedaPrecio = "UF",
+            OrigenPrecio = "Wizard inicial",
+            FechaPrecio = DateTime.Today,
+            UltimaActualizacionPrecio = DateTime.Now,
+            EstadoPrecio = "Pendiente precio"
+        };
+    }
+}

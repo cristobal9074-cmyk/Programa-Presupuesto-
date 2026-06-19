@@ -17,6 +17,8 @@ public sealed class WorkspacePageFactory : IWorkspacePageFactory
         _factories[page] = () => new LegacyDelegatePage(page, showMethod);
     }
 
+    public bool IsRegistered(NavigationPage page) => _factories.ContainsKey(page);
+
     public IWorkspacePage Create(NavigationPage page)
     {
         if (_factories.TryGetValue(page, out var factory))

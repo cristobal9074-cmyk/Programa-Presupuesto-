@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed class CubicacionSCPage : IAppPageRenderer, IWin32Window
+public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
 {
     // ── Catálogos estáticos ───────────────────────────────────────────────────
     private static readonly string[] ScInterruptores =
@@ -52,7 +52,7 @@ public sealed class CubicacionSCPage : IAppPageRenderer, IWin32Window
     private static Color ScFaint     => AppTheme.Muted;
 
     // ── Campos de instancia ───────────────────────────────────────────────────
-    private readonly IShellHost host;
+    private readonly CubicacionSCPageDeps _deps;
 
     private ListBox listTablerosSC = new();
     private DataGridView gridCircuitosSC = new();
@@ -80,29 +80,32 @@ public sealed class CubicacionSCPage : IAppPageRenderer, IWin32Window
     private Label? lblScSyncStatus;
 
     // ── Constructor ───────────────────────────────────────────────────────────
-    public CubicacionSCPage(IShellHost host)
+    public CubicacionSCWorkspacePage(CubicacionSCPageDeps deps)
     {
-        this.host = host;
+        _deps = deps ?? throw new ArgumentNullException(nameof(deps));
+        Dock = DockStyle.Fill;
+        BackColor = AppTheme.Bg;
     }
 
-    // ── IAppPageRenderer ──────────────────────────────────────────────────────
-    public NavigationPage Page => NavigationPage.CubicacionSC;
+    public override NavigationPage Page => NavigationPage.CubicacionSC;
 
-    // ── IWin32Window ──────────────────────────────────────────────────────────
-    IntPtr IWin32Window.Handle => host.Workspace.FindForm()?.Handle ?? IntPtr.Zero;
+    IntPtr IWin32Window.Handle => FindForm()?.Handle ?? IntPtr.Zero;
 
-    // ── Propiedades ───────────────────────────────────────────────────────────
-    private List<CuadroCargaSCRow> CubicacionScData => host.ProjectSession.Data.CubicacionSC;
+    private BudgetProjectSession projectSession => _deps.Session;
+    private ProjectFileData projectData => projectSession.Data;
+    private AppServices services => _deps.Services;
+
+    private List<CuadroCargaSCRow> CubicacionScData => projectData.CubicacionSC;
 
     private CubicacionScConfig ScConfig
     {
         get
         {
-            var cfg = host.ProjectSession.Data.CubicacionScConfig;
+            var cfg = projectData.CubicacionScConfig;
             if (cfg == null)
             {
                 cfg = CubicacionScConfig.Default();
-                host.ProjectSession.Data.CubicacionScConfig = cfg;
+                projectData.CubicacionScConfig = cfg;
             }
             var def = CubicacionScConfig.Default();
             if (cfg.TiposTuberia.Count == 0)       cfg.TiposTuberia.AddRange(def.TiposTuberia);
@@ -128,20 +131,21 @@ public sealed class CubicacionSCPage : IAppPageRenderer, IWin32Window
     private int ScBandHeightSC => ScDpi(16);
 
     // ── Entrada principal ─────────────────────────────────────────────────────
-    public void Render()
+    public override void OnNavigatedTo() => RefreshContent();
+
+    private void RefreshContent()
     {
-        host.ClearWorkspace();
-        host.Workspace.Controls.Add(BuildCubicacionSCCard());
+        Controls.Clear();
+        Controls.Add(BuildCubicacionSCCard());
         if (CubicacionScData.Count > 0 && cubicacionScSelectedIndex < 0)
             cubicacionScSelectedIndex = 0;
         ReloadTablerosSCList();
     }
 
-    // ── Proxies ───────────────────────────────────────────────────────────────
     private void ShowToast(string title, string message = "", ToastKind kind = ToastKind.Info, int durationMs = 4200)
-        => host.ShowToast(title, message, kind, durationMs);
+        => _deps.Host.ShowToast(title, message, kind, durationMs);
 
-    private void MarkProjectDirty(params string[] _) => host.MarkProjectDirty();
+    private void MarkProjectDirty(params string[] scopes) => _deps.Host.MarkProjectDirty(scopes);
 
     // ── Win32 para smooth-update ──────────────────────────────────────────────
     [DllImport("user32.dll")]
@@ -1543,19 +1547,19 @@ public sealed class CubicacionSCPage : IAppPageRenderer, IWin32Window
 
     private string FormatMoneyFromUf(decimal uf)
     {
-        var info = host.ProjectData.Proyecto;
-        return host.Services.CurrencyConversion.FormatMoneyFromUf(uf, info.MonedaPresupuesto, info.ValorUfClp, info.TipoCambioUsdClp);
+        var info = projectData.Proyecto;
+        return services.CurrencyConversion.FormatMoneyFromUf(uf, info.MonedaPresupuesto, info.ValorUfClp, info.TipoCambioUsdClp);
     }
 
     private string ProjectTitle()
     {
-        var nombre = host.ProjectData.Proyecto.Nombre;
+        var nombre = projectData.Proyecto.Nombre;
         return string.IsNullOrWhiteSpace(nombre) ? "Proyecto sin nombre" : nombre;
     }
 
     private int ScDpi(int px)
     {
-        int dpi = host.Workspace.FindForm()?.DeviceDpi ?? 96;
+        int dpi = FindForm()?.DeviceDpi ?? 96;
         return dpi == 96 ? px : (int)Math.Round(px * dpi / 96.0);
     }
 
@@ -1573,7 +1577,7 @@ public sealed class CubicacionSCPage : IAppPageRenderer, IWin32Window
         int cardWidth = Math.Max(150, panelResumenSC.ClientSize.Width - 16);
         int vinculados = 0;
         var catalogo = new HashSet<string>(
-            host.ProjectData.Materiales.Select(m => m.Descripcion),
+            projectData.Materiales.Select(m => m.Descripcion),
             StringComparer.OrdinalIgnoreCase);
 
         var grupos = totals
@@ -1607,7 +1611,7 @@ public sealed class CubicacionSCPage : IAppPageRenderer, IWin32Window
                 bool enCatalogo = catalogo.Contains(x.Key);
                 if (enCatalogo) vinculados++;
                 var mat = enCatalogo
-                    ? host.ProjectData.Materiales.FirstOrDefault(m =>
+                    ? projectData.Materiales.FirstOrDefault(m =>
                         string.Equals(m.Descripcion, x.Key, StringComparison.OrdinalIgnoreCase))
                     : null;
                 panelResumenSC.Controls.Add(BuildMaterialCardSC(x.Key, x.Value.Cantidad, x.Value.Unidad, catInfo.Fg, enCatalogo, cardWidth, mat));
@@ -1627,7 +1631,7 @@ public sealed class CubicacionSCPage : IAppPageRenderer, IWin32Window
     private void RefreshResumenKpiSC(IReadOnlyDictionary<string, CubicacionSCEngine.MaterialSC> totals)
     {
         if (panelResumenKpiSC.IsDisposed) return;
-        var catalogoDict = host.ProjectData.Materiales
+        var catalogoDict = projectData.Materiales
             .ToDictionary(m => m.Descripcion, m => m, StringComparer.OrdinalIgnoreCase);
         int conPrecio  = totals.Keys.Count(catalogoDict.ContainsKey);
         int sinPrecio  = Math.Max(0, totals.Count - conPrecio);
@@ -1744,7 +1748,7 @@ public sealed class CubicacionSCPage : IAppPageRenderer, IWin32Window
         }
 
         const string partidaDesc = "CUBICACION SERVICIOS COMUNES (C.SC)";
-        var partida = host.ProjectSession.Itemizado.FirstOrDefault(i =>
+        var partida = projectSession.Itemizado.FirstOrDefault(i =>
             string.Equals(i.Descripcion, partidaDesc, StringComparison.OrdinalIgnoreCase));
         if (partida == null)
         {
@@ -1756,15 +1760,15 @@ public sealed class CubicacionSCPage : IAppPageRenderer, IWin32Window
                 Unidad = "GL",
                 Cantidad = 1
             };
-            host.ProjectSession.Itemizado.Add(partida);
+            projectSession.Itemizado.Add(partida);
         }
 
-        host.ProjectSession.Cubicacion.RemoveAll(c => c.ItemId == partida.Id);
+        projectSession.Cubicacion.RemoveAll(c => c.ItemId == partida.Id);
 
         int conPrecio = 0, codigoSeq = 1;
         foreach (var kv in totals.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
         {
-            var material = host.ProjectData.Materiales.FirstOrDefault(m =>
+            var material = projectData.Materiales.FirstOrDefault(m =>
                 string.Equals(m.Descripcion, kv.Key, StringComparison.OrdinalIgnoreCase));
             var row = new CubicacionRow
             {
@@ -1779,7 +1783,7 @@ public sealed class CubicacionSCPage : IAppPageRenderer, IWin32Window
                 Area  = "C.SC"
             };
             if (material != null) conPrecio++;
-            host.ProjectSession.Cubicacion.Add(row);
+            projectSession.Cubicacion.Add(row);
             codigoSeq++;
         }
 
@@ -1810,7 +1814,7 @@ public sealed class CubicacionSCPage : IAppPageRenderer, IWin32Window
         };
         if (dlg.ShowDialog(this) != DialogResult.OK) return;
 
-        var catalogoDict = host.ProjectData.Materiales
+        var catalogoDict = projectData.Materiales
             .ToDictionary(m => m.Descripcion, m => m, StringComparer.OrdinalIgnoreCase);
 
         using var wb = new ClosedXML.Excel.XLWorkbook();
@@ -1920,7 +1924,7 @@ public sealed class CubicacionSCPage : IAppPageRenderer, IWin32Window
         if (totals.Count == 0) { SetScSyncStatus("", AppTheme.Muted); return; }
 
         const string partidaDesc = "CUBICACION SERVICIOS COMUNES (C.SC)";
-        var partida = host.ProjectSession.Itemizado.FirstOrDefault(i =>
+        var partida = projectSession.Itemizado.FirstOrDefault(i =>
             string.Equals(i.Descripcion, partidaDesc, StringComparison.OrdinalIgnoreCase));
         if (partida == null)
         {
@@ -1932,17 +1936,17 @@ public sealed class CubicacionSCPage : IAppPageRenderer, IWin32Window
                 Unidad = "GL",
                 Cantidad = 1
             };
-            host.ProjectSession.Itemizado.Add(partida);
+            projectSession.Itemizado.Add(partida);
         }
 
-        host.ProjectSession.Cubicacion.RemoveAll(c => c.ItemId == partida.Id);
+        projectSession.Cubicacion.RemoveAll(c => c.ItemId == partida.Id);
 
         int codigoSeq = 1;
         foreach (var kv in totals.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
         {
-            var material = host.ProjectData.Materiales.FirstOrDefault(m =>
+            var material = projectData.Materiales.FirstOrDefault(m =>
                 string.Equals(m.Descripcion, kv.Key, StringComparison.OrdinalIgnoreCase));
-            host.ProjectSession.Cubicacion.Add(new CubicacionRow
+            projectSession.Cubicacion.Add(new CubicacionRow
             {
                 ItemId = partida.Id,
                 Tipo = "MAT",

@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class PreciosPage
+public sealed partial class PreciosWorkspacePage
 {
     private Panel BuildPriceAuditCard()
     {
@@ -100,7 +100,7 @@ public sealed partial class PreciosPage
         }
 
         root.Controls.Add(grid, 0, 1);
-        host.SetStatus($"Auditoría de precios: {trace.Count:N0} registro(s), {missing:N0} sin precio");
+        _deps.Host.SetStatus($"Auditoría de precios: {trace.Count:N0} registro(s), {missing:N0} sin precio");
 
         return card;
     }

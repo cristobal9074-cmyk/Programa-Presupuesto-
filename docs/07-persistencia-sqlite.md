@@ -94,3 +94,25 @@ La app debe poder ejecutar:
 - No borrar tablas sin migracion explicita.
 - Agregar indices cuando una pantalla haga busquedas frecuentes.
 - Mantener compatibilidad con proyectos antiguos.
+
+## Datos legacy (Calculadora, Versiones, OrdenesCambio, EstadosPago)
+
+Modulos retirados del producto estable siguen persistidos en SQLite para abrir proyectos antiguos sin perdida:
+
+| Dato | Tabla / campo | UI activa | Escritura SQLite |
+| --- | --- | --- | --- |
+| Calculadora | `calculadora` | No | `SaveSnapshot` y scope `calculadora` |
+| Versiones | `versiones` | No | `SaveSnapshot` y scope `versiones` |
+| Ordenes de cambio | `ordenes_cambio` | No | `SaveSnapshot` y scope `ordenes_cambio` |
+| Estados de pago | `estados_pago` (JSON en `project_info`) | No | scope `project_info` |
+
+La Calculadora ya no tiene pantalla, pero sus celdas se leen al abrir y se reescriben al guardar snapshot completo o al marcar scope `calculadora`. Esto evita perder datos al copiar o migrar una base antigua a una nueva.
+
+### Migracion futura (mayor)
+
+Cuando se decida retirar por completo estos datos del esquema:
+
+1. Exportar o archivar proyectos que aun contengan filas en `calculadora`, `versiones` u `ordenes_cambio`.
+2. Agregar migracion que mueva esos JSON a una tabla de archivo (`legacy_archive`) o los elimine tras confirmacion.
+3. Subir `DatabaseSchemaVersion` y documentar la ruptura en CHANGELOG.
+4. Mantener lectura de solo lectura al menos una version intermedia antes del drop definitivo.

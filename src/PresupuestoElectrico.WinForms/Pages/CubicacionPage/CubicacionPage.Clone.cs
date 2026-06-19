@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-partial class CubicacionPage
+partial class CubicacionWorkspacePage
 {
     private sealed class PartidaCloneComboItem
     {

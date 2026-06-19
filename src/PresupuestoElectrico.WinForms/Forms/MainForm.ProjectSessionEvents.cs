@@ -36,9 +36,9 @@ public sealed partial class MainForm
 
     private void HandleMaterialsSessionChanged(ProjectSessionChangedEventArgs e)
     {
-        materialSearchDirty = true;
-        materialFilterOptionsDirty = true;
-        materialPvcHighlightCache.Clear();
+        materialesUiState.MaterialSearchDirty = true;
+        materialesUiState.MaterialFilterOptionsDirty = true;
+        materialesUiState.MaterialPvcHighlightCache.Clear();
     }
 
     private void HandleCubicacionSessionChanged(ProjectSessionChangedEventArgs e)

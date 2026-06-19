@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class ItemizadoPage
+public sealed partial class ItemizadoWorkspacePage
 {
     private void AddAssistedPartidaFromDialog()
     {
@@ -120,7 +120,7 @@ public sealed partial class ItemizadoPage
         footer.Controls.Add(ok); footer.Controls.Add(cancel);
         root.Controls.Add(footer, 0, 3);
 
-        if (dlg.ShowDialog(host as IWin32Window) == DialogResult.OK && dlg.Tag is ValueTuple<string, string, string> result)
+        if (dlg.ShowDialog(_deps.Host.OwnerForm) == DialogResult.OK && dlg.Tag is ValueTuple<string, string, string> result)
             return (result.Item1, result.Item2, result.Item3);
         return null;
     }
@@ -145,7 +145,7 @@ public sealed partial class ItemizadoPage
         string source = "reglas del catálogo eléctrico";
         try
         {
-            var materiales = host.ProjectSession.Materiales;
+            var materiales = _deps.Session.Materiales;
             var searchService = services.MaterialSearch;
             var material = materiales
                 .Select(m => new { Material = m, Score = SimilarityScore(norm, (m.Descripcion ?? "").ToLowerInvariant()) })

@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-partial class CubicacionPage
+partial class CubicacionWorkspacePage
 {
     private const int CubicacionVirtualBufferRows = 20;
     private readonly BindingSource cubicacionVirtualBindingSource = new();
@@ -38,8 +38,8 @@ partial class CubicacionPage
 
             // BindingSource único: actúa como identidad del origen virtual.
             // No contiene filas reales; DataGridView pide valores con CellValueNeeded.
-            cubicacionVirtualBindingSource.DataSource = new CubicacionVirtualBindingMarker(currentItemId, host.ProjectSession.GetScopeVersion("cubicacion"), cubicacionVirtualRowCount);
-            cubicacionVirtualDataVersion = host.ProjectSession.GetScopeVersion("cubicacion");
+            cubicacionVirtualBindingSource.DataSource = new CubicacionVirtualBindingMarker(currentItemId, projectSession.GetScopeVersion("cubicacion"), cubicacionVirtualRowCount);
+            cubicacionVirtualDataVersion = projectSession.GetScopeVersion("cubicacion");
 
             gridFixed.VirtualMode = true;
             gridFixed.RowCount = cubicacionVirtualRowCount;

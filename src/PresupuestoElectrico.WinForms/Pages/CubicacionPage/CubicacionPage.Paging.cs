@@ -4,7 +4,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-partial class CubicacionPage
+partial class CubicacionWorkspacePage
 {
     private int CubicacionPageStartIndex => Math.Max(0, cubicacionGridPageIndex) * Math.Max(1, cubicacionGridPageSize);
 

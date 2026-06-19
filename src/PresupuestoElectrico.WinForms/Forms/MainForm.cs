@@ -20,7 +20,7 @@ public sealed partial class MainForm : Form
 {
     private readonly AppServices services;
     private readonly BudgetProjectSession projectSession = new();
-    private CubicacionPage cubicacionPage = null!;
+    private CubicacionWorkspacePage cubicacionPage = null!;
 
     private Panel sidebar = new();
     private Panel main = new();
@@ -35,9 +35,6 @@ public sealed partial class MainForm : Form
     private bool sidebarConnectivityEventsInstalled = false;
     private bool isNavigatingPage = false;
     private bool sidebarCompactMode = false;
-    private Panel? alertsFlyout = null;
-    private System.Windows.Forms.Timer? alertsFlyoutTimer = null;
-    private readonly List<NotificationHistoryItem> notificationHistory = new();
     private Panel? dashboardExpandedChartPanel = null;
     private System.Threading.CancellationTokenSource? dashboardLoadCts = null;
     private Label status = new();
@@ -103,13 +100,23 @@ public sealed partial class MainForm : Form
     public MainForm(AppServices? services)
     {
         this.services = services ?? AppServices.CreateDefault();
+        ShellState = new ShellProjectStateAccessor(this);
+        ShellOps = new ShellOperationsAccessor(this);
+        ShellPersistence = new ShellPersistenceAccessor(this);
+        ShellNavigation = new ShellNavigationAccessor(this);
+        ShellPresentation = new ShellPresentationAccessor(this);
+        ShellLayout = new ShellLayoutAccessor(this);
         budgetPresenter = new BudgetPresenter(this.services, projectSession);
         dashboardPresenter = new DashboardPresenter(this.services, projectSession);
         cubicacionPresenter = new CubicacionPresenter(this.services, projectSession);
         apuPresenter = new ApuPresenter(this.services, projectSession);
         exportPresenter = new ExportPresenter(this.services, projectSession);
         navigationPresenter = new NavigationPresenter(navigationService);
+        InitializeFinalReviewNavigation();
         InitializePageRenderers();
+        InitializePageHeader();
+        InitializeWindowChrome();
+        InitializeNavigation();
         InstallProjectSessionSubscriptions();
         AutoScaleMode = AutoScaleMode.Dpi;
         Text = "Presupuesto Eléctrico PRO";
@@ -130,8 +137,22 @@ public sealed partial class MainForm : Form
             ApplyNativeRoundedCorners();
         };
 
-        InitializeAutoSave();
+        InitializeProjectPersistence();
+        InitializeApuAutoSync();
         SeedData();
+        InitializeShellComposition();
+        InitializeUserPreferences();
+        InitializeOnboarding();
+        InitializeGlobalSearch();
+        InitializeProjectLifecycle();
+        InitializeProjectHub();
+        InitializeProjectHistory();
+        InitializeShellUi();
+        InitializeWorkflowUi();
+        InitializeContextualTooltips();
+        InitializeProfessionalErgonomics();
+        InitializeExportShell();
+        InitializeBudgetStatusHistory();
         BuildShell();
         LoadAndApplyPreferences();
         FormClosing += (_, _) =>
@@ -141,7 +162,6 @@ public sealed partial class MainForm : Form
             dashboardLoadCts?.Dispose();
             DisposeContextualToolTips();
         };
-        InstallReadableTextLayoutGuard();
 
         // V2.5.3:
         // No cargar Cubicación dentro del constructor.
@@ -217,8 +237,8 @@ public sealed partial class MainForm : Form
 
     private void InvalidateMaterialSearchIndex()
     {
-        materialSearchDirty = true;
-        materialPvcHighlightCache.Clear();
+        materialesUiState.MaterialSearchDirty = true;
+        materialesUiState.MaterialPvcHighlightCache.Clear();
         InvalidateMaterialFilterOptions();
         InvalidateFinalReviewCache("materiales");
     }
@@ -226,28 +246,28 @@ public sealed partial class MainForm : Form
 
     private void InvalidateMaterialFilterOptions()
     {
-        materialFilterOptionsDirty = true;
+        materialesUiState.MaterialFilterOptionsDirty = true;
     }
 
 
     private void EnsureMaterialSearchIndex()
     {
-        if (!materialSearchDirty) return;
+        if (!materialesUiState.MaterialSearchDirty) return;
 
-        materialSearchIndex.Clear();
-        materialPvcHighlightCache.Clear();
+        materialesUiState.MaterialSearchIndex.Clear();
+        materialesUiState.MaterialPvcHighlightCache.Clear();
 
         var builtIndex = services.MaterialSearch.BuildIndex(Materiales);
-        materialSearchIndex.AddRange(builtIndex);
+        materialesUiState.MaterialSearchIndex.AddRange(builtIndex);
 
         foreach (var entry in builtIndex)
         {
             bool isPvc = entry.CodigoKey.StartsWith("PVC", StringComparison.OrdinalIgnoreCase)
                 || entry.DescripcionKey.Contains("PVC", StringComparison.OrdinalIgnoreCase);
-            materialPvcHighlightCache[entry.Material] = isPvc;
+            materialesUiState.MaterialPvcHighlightCache[entry.Material] = isPvc;
         }
 
-        materialSearchDirty = false;
+        materialesUiState.MaterialSearchDirty = false;
     }
 
 
@@ -256,21 +276,21 @@ public sealed partial class MainForm : Form
         if (material == null) return false;
 
         EnsureMaterialSearchIndex();
-        return materialPvcHighlightCache.TryGetValue(material, out bool isPvc) && isPvc;
+        return materialesUiState.MaterialPvcHighlightCache.TryGetValue(material, out bool isPvc) && isPvc;
     }
 
 
     private List<MaterialRow> FindMaterialMatches(string search, int limit = 50)
     {
         EnsureMaterialSearchIndex();
-        return services.MaterialSearch.FindMatches(search, Materiales, materialSearchIndex, limit);
+        return services.MaterialSearch.FindMatches(search, Materiales, materialesUiState.MaterialSearchIndex, limit);
     }
 
 
     private List<MaterialRow> FindMaterialMatches(string search, MaterialCatalogFilter? filter, int limit = 50)
     {
         EnsureMaterialSearchIndex();
-        return services.MaterialSearch.FindMatches(search, Materiales, materialSearchIndex, filter, limit);
+        return services.MaterialSearch.FindMatches(search, Materiales, materialesUiState.MaterialSearchIndex, filter, limit);
     }
 
 

@@ -7,7 +7,7 @@ using ClosedXML.Excel;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class PreciosPage
+public sealed partial class PreciosWorkspacePage
 {
     private decimal listaCompraToleranciaPct = 5m;
     private DataGridView gridListaCompra = new();
@@ -206,7 +206,7 @@ public sealed partial class PreciosPage
                 gridListaCompra.Rows[idx].DefaultCellStyle.BackColor = AppTheme.WarningSoft;
         }
 
-        host.SetStatus($"Lista de compra consolidada: {rows.Count:N0} materiales · tolerancia {listaCompraToleranciaPct:N1}%");
+        _deps.Host.SetStatus($"Lista de compra consolidada: {rows.Count:N0} materiales · tolerancia {listaCompraToleranciaPct:N1}%");
     }
 
     private async void ExportListaCompraWithDialog()
@@ -224,7 +224,7 @@ public sealed partial class PreciosPage
             if (dialog.ShowDialog() != DialogResult.OK) return;
             decimal tolerancia = listaCompraToleranciaPct;
             await RunBackgroundAsync("Exportar lista de compra", () => ExportListaCompraToXlsx(dialog.FileName, tolerancia));
-            host.SetStatus($"Lista de compra exportada: {System.IO.Path.GetFileName(dialog.FileName)}");
+            _deps.Host.SetStatus($"Lista de compra exportada: {System.IO.Path.GetFileName(dialog.FileName)}");
             ShowToast("Lista de compra exportada correctamente.", "", ToastKind.Success);
         }
         catch (Exception ex)

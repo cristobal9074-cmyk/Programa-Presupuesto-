@@ -8,57 +8,65 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed class RevisionPage : IAppPageRenderer
+public sealed class RevisionWorkspacePage : WorkspacePageBase
 {
-    private readonly IShellHost host;
-    private readonly Func<FinalReviewSummary> getSummary;
-    private readonly Action<string, string> navigateToCubicacionIssue;
-    private readonly Action<FinalReviewIssue> navigateToMaterialPriceIssue;
-    private readonly Action editProjectSettings;
-    private readonly Action<string> markDirty;
-    private readonly Action invalidateCache;
-    private readonly Action<string> doExport;
-    private readonly Func<string> getPendingExport;
+    private readonly RevisionPageDeps _deps;
 
+    private TableLayoutPanel _root = null!;
+    private Panel _kpiHost = null!;
+    private Panel _actionsHost = null!;
+    private Panel _footerHost = null!;
     private DataGridView? gridRevisionFinal;
     private string finalReviewFilter = "Todos";
 
-    private BudgetProjectSession Project => host.ProjectSession;
-    private AppServices Services => host.Services;
+    private BudgetProjectSession Project => _deps.Session;
+    private AppServices Services => _deps.Services;
 
-    public NavigationPage Page => NavigationPage.RevisionFinal;
+    public override NavigationPage Page => NavigationPage.RevisionFinal;
 
-    public RevisionPage(
-        IShellHost host,
-        Func<FinalReviewSummary> getSummary,
-        Action<string, string> navigateToCubicacionIssue,
-        Action<FinalReviewIssue> navigateToMaterialPriceIssue,
-        Action editProjectSettings,
-        Action<string> markDirty,
-        Action invalidateCache,
-        Action<string> doExport,
-        Func<string> getPendingExport)
+    public RevisionWorkspacePage(RevisionPageDeps deps)
     {
-        this.host = host;
-        this.getSummary = getSummary;
-        this.navigateToCubicacionIssue = navigateToCubicacionIssue;
-        this.navigateToMaterialPriceIssue = navigateToMaterialPriceIssue;
-        this.editProjectSettings = editProjectSettings;
-        this.markDirty = markDirty;
-        this.invalidateCache = invalidateCache;
-        this.doExport = doExport;
-        this.getPendingExport = getPendingExport;
+        _deps = deps ?? throw new ArgumentNullException(nameof(deps));
+        Dock = DockStyle.Fill;
+        BackColor = AppTheme.Bg;
+        BuildUi();
+        RefreshContent();
     }
 
-    public void Render()
+    public override void OnNavigatedTo() => RefreshContent();
+
+    private void RefreshContent()
     {
-        var summary = getSummary();
-        host.ClearWorkspace();
+        var summary = _deps.GetSummary();
+        ReplaceHostContent(_kpiHost, BuildKpis(summary));
+        ReplaceHostContent(_actionsHost, BuildActions(summary));
+        LoadGrid(summary);
+        ReplaceHostContent(_footerHost, BuildFooter(summary));
+        UpdateStatus(summary);
+    }
 
+    private static void ReplaceHostContent(Panel host, Control content)
+    {
+        host.Controls.Clear();
+        content.Dock = DockStyle.Fill;
+        host.Controls.Add(content);
+    }
+
+    private void UpdateStatus(FinalReviewSummary summary)
+    {
+        string pending = _deps.GetPendingExport();
+        string suffix = string.IsNullOrWhiteSpace(pending)
+            ? ""
+            : $" / exportacion solicitada: {pending}";
+        _deps.Host.SetStatus($"Revision final: {summary.CriticalCount:N0} criticos / {summary.WarningCount:N0} advertencias{suffix}");
+    }
+
+    private void BuildUi()
+    {
         var card = CleanCard("REVISION TECNICA Y COMERCIAL", "Alertas, validaciones y checklist antes de entregar");
-        host.Workspace.Controls.Add(card);
+        Controls.Add(card);
 
-        var root = new TableLayoutPanel
+        _root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
@@ -67,15 +75,18 @@ public sealed class RevisionPage : IAppPageRenderer
             Margin = Pad(0),
             BackColor = BudgetUi.Surface
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 118));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
-        card.Controls.Add(root);
-        root.BringToFront();
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 118));
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
+        card.Controls.Add(_root);
+        _root.BringToFront();
 
-        root.Controls.Add(BuildKpis(summary), 0, 0);
-        root.Controls.Add(BuildActions(summary), 0, 1);
+        _kpiHost = CreateSectionHost();
+        _actionsHost = CreateSectionHost();
+        _footerHost = CreateSectionHost();
+        _root.Controls.Add(_kpiHost, 0, 0);
+        _root.Controls.Add(_actionsHost, 0, 1);
 
         gridRevisionFinal = MakeGrid();
         gridRevisionFinal.Dock = DockStyle.Fill;
@@ -87,17 +98,11 @@ public sealed class RevisionPage : IAppPageRenderer
         {
             if (e.RowIndex >= 0) CorrectFinalReviewIssueFromRow(e.RowIndex);
         };
-        root.Controls.Add(gridRevisionFinal, 0, 2);
-        LoadGrid(summary);
-
-        root.Controls.Add(BuildFooter(summary), 0, 3);
-
-        string pending = getPendingExport();
-        string suffix = string.IsNullOrWhiteSpace(pending)
-            ? ""
-            : $" / exportacion solicitada: {pending}";
-        host.SetStatus($"Revision final: {summary.CriticalCount:N0} criticos / {summary.WarningCount:N0} advertencias{suffix}");
+        _root.Controls.Add(gridRevisionFinal, 0, 2);
+        _root.Controls.Add(_footerHost, 0, 3);
     }
+
+    private static Panel CreateSectionHost() => new Panel { Dock = DockStyle.Fill, Margin = Pad(0) };
 
     private Control BuildKpis(FinalReviewSummary summary)
     {
@@ -197,7 +202,7 @@ public sealed class RevisionPage : IAppPageRenderer
             btn.Click += (_, _) =>
             {
                 finalReviewFilter = filter;
-                Render();
+                RefreshContent();
             };
             filters.Controls.Add(btn);
         }
@@ -224,10 +229,10 @@ public sealed class RevisionPage : IAppPageRenderer
         var refresh = ActionButton("Actualizar", Color.White, AppTheme.Navy, 110);
         var exportPage = ActionButton("Ir a Exportar", Color.White, AppTheme.Navy, 120);
 
-        pdf.Click += (_, _) => doExport("PDF");
-        excel.Click += (_, _) => doExport("Excel");
-        refresh.Click += (_, _) => { invalidateCache(); Render(); };
-        exportPage.Click += (_, _) => host.Navigate(NavigationPage.Exportar);
+        pdf.Click += (_, _) => _deps.DoExport("PDF");
+        excel.Click += (_, _) => _deps.DoExport("Excel");
+        refresh.Click += (_, _) => { _deps.InvalidateCache(); RefreshContent(); };
+        exportPage.Click += (_, _) => _deps.Host.Navigate(NavigationPage.Exportar);
 
         actions.Controls.Add(pdf);
         actions.Controls.Add(excel);
@@ -240,7 +245,7 @@ public sealed class RevisionPage : IAppPageRenderer
 
     private Control BuildFooter(FinalReviewSummary summary)
     {
-        string pending = getPendingExport();
+        string pending = _deps.GetPendingExport();
         string text = summary.TotalIssues == 0
             ? "Checklist sin hallazgos. Puedes exportar con confianza."
             : "Doble clic o boton Corregir para ir directo al punto. Los criticos son los que mas distorsionan el total final.";
@@ -399,10 +404,10 @@ public sealed class RevisionPage : IAppPageRenderer
             {
                 case FinalReviewCategory.EmptyPartida:
                 case FinalReviewCategory.ZeroQuantity:
-                    navigateToCubicacionIssue(issue.ItemId, issue.Codigo);
+                    _deps.NavigateToCubicacionIssue(issue.ItemId, issue.Codigo);
                     break;
                 case FinalReviewCategory.MaterialWithoutPrice:
-                    navigateToMaterialPriceIssue(issue);
+                    _deps.NavigateToMaterialPriceIssue(issue);
                     break;
                 case FinalReviewCategory.AreaNotAssigned:
                     AssignAreaFromFinalReview(issue);
@@ -411,22 +416,22 @@ public sealed class RevisionPage : IAppPageRenderer
                     CreateApuFromFinalReview(issue);
                     break;
                 case FinalReviewCategory.ApuIncomplete:
-                    host.Navigate(NavigationPage.HojaCosto);
+                    _deps.Host.Navigate(NavigationPage.HojaCosto);
                     break;
                 case FinalReviewCategory.MissingCurrencyUf:
                 case FinalReviewCategory.IvaInconsistent:
                 case FinalReviewCategory.NegativeMargin:
                 case FinalReviewCategory.ZeroTotalSale:
-                    editProjectSettings();
+                    _deps.EditProjectSettings();
                     break;
                 case FinalReviewCategory.PriceTraceability:
-                    host.Navigate(NavigationPage.AuditoriaPrecios);
+                    _deps.Host.Navigate(NavigationPage.AuditoriaPrecios);
                     break;
             }
         }
         catch (Exception ex)
         {
-            host.ReportError(ex, "Correccion desde revision final");
+            _deps.Host.ReportError(ex, "Correccion desde revision final");
         }
     }
 
@@ -439,7 +444,7 @@ public sealed class RevisionPage : IAppPageRenderer
 
         if (string.IsNullOrWhiteSpace(area)) return;
 
-        host.PushUndoPoint("Asignar area desde revision final");
+        _deps.Host.PushUndoPoint("Asignar area desde revision final");
         var rows = Project.Cubicacion
             .Where(x => string.Equals(x.ItemId, issue.ItemId, StringComparison.OrdinalIgnoreCase))
             .Where(x => !string.IsNullOrWhiteSpace(x.Codigo) && x.Cantidad > 0m)
@@ -449,9 +454,9 @@ public sealed class RevisionPage : IAppPageRenderer
         foreach (var row in rows)
             row.Area = area.Trim();
 
-        markDirty("cubicacion");
-        host.SetStatus($"Area asignada a {rows.Count:N0} linea(s): {area.Trim()}");
-        Render();
+        _deps.MarkDirty("cubicacion");
+        _deps.Host.SetStatus($"Area asignada a {rows.Count:N0} linea(s): {area.Trim()}");
+        RefreshContent();
     }
 
     private void CreateApuFromFinalReview(FinalReviewIssue issue)
@@ -459,7 +464,7 @@ public sealed class RevisionPage : IAppPageRenderer
         var item = Project.Itemizado.FirstOrDefault(x => string.Equals(x.Id, issue.ItemId, StringComparison.OrdinalIgnoreCase));
         if (item == null)
         {
-            navigateToCubicacionIssue(issue.ItemId, "");
+            _deps.NavigateToCubicacionIssue(issue.ItemId, "");
             return;
         }
 
@@ -475,11 +480,11 @@ public sealed class RevisionPage : IAppPageRenderer
                 "Crear APU",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
-            navigateToCubicacionIssue(issue.ItemId, "");
+            _deps.NavigateToCubicacionIssue(issue.ItemId, "");
             return;
         }
 
-        host.PushUndoPoint("Crear APU base desde revision final");
+        _deps.Host.PushUndoPoint("Crear APU base desde revision final");
         Project.Apus.RemoveAll(x => string.Equals(x.ItemId, issue.ItemId, StringComparison.OrdinalIgnoreCase) && (x.Recursos == null || x.Recursos.Count == 0));
 
         decimal itemQty = item.Cantidad <= 0m ? 1m : item.Cantidad;
@@ -526,7 +531,7 @@ public sealed class RevisionPage : IAppPageRenderer
                 "Crear APU",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
-            navigateToMaterialPriceIssue(new FinalReviewIssue(
+            _deps.NavigateToMaterialPriceIssue(new FinalReviewIssue(
                 "PRICE|" + issue.ItemId,
                 FinalReviewSeverity.Critical,
                 FinalReviewCategory.MaterialWithoutPrice,
@@ -543,14 +548,13 @@ public sealed class RevisionPage : IAppPageRenderer
 
         Project.Apus.RemoveAll(x => string.Equals(x.ItemId, issue.ItemId, StringComparison.OrdinalIgnoreCase));
         Project.Apus.Add(apu);
-        markDirty("apu");
-        host.SetStatus($"APU base creado para {item.Item} con {apu.Recursos.Count:N0} recurso(s).");
-        Render();
+        _deps.MarkDirty("apu");
+        _deps.Host.SetStatus($"APU base creado para {item.Item} con {apu.Recursos.Count:N0} recurso(s).");
+        RefreshContent();
     }
 
     private string PromptText(string title, string message, string defaultValue)
     {
-        var owner = host.Workspace.FindForm();
         using var form = new Form
         {
             Text = title,
@@ -599,7 +603,7 @@ public sealed class RevisionPage : IAppPageRenderer
         form.AcceptButton = ok;
         form.CancelButton = cancel;
 
-        return form.ShowDialog(owner) == DialogResult.OK ? txt.Text.Trim() : "";
+        return form.ShowDialog(_deps.Host.OwnerForm) == DialogResult.OK ? txt.Text.Trim() : "";
     }
 
     // ─── Helpers duplicados de MainForm ───────────────────────────────

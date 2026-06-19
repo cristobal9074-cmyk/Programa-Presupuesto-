@@ -1,0 +1,165 @@
+namespace PresupuestoElectrico;
+
+public sealed partial class MainForm : IMonedasPageHost, IItemizadoPageHost, IPreciosPageHost, IPlantillasPageHost, IRevisionPageHost, IApuPageHost, IDashboardPageHost, IProyectoPageHost, ICubicacionPageHost, ICubicacionSCPageHost
+{
+    private readonly WorkspacePageFactory workspacePageFactory = new();
+    private PageNavigator pageNavigator = null!;
+
+    private void InitializeWorkspaceNavigation()
+    {
+        pageNavigator = new PageNavigator(workspace, workspacePageFactory);
+        workspacePageFactory.Register(NavigationPage.Monedas, () => new MonedasWorkspacePage(CreateMonedasPageDeps()));
+        workspacePageFactory.Register(NavigationPage.Exportar, () => new ExportarWorkspacePage(CreateExportarPageDeps()));
+        workspacePageFactory.Register(NavigationPage.Itemizado, () => new ItemizadoWorkspacePage(CreateItemizadoPageDeps()));
+        workspacePageFactory.Register(NavigationPage.Buscador, () => new PreciosWorkspacePage(CreatePreciosPageDeps()));
+        workspacePageFactory.Register(NavigationPage.Plantillas, () => new PlantillasWorkspacePage(CreatePlantillasPageDeps()));
+        workspacePageFactory.Register(NavigationPage.RevisionFinal, () => new RevisionWorkspacePage(CreateRevisionPageDeps()));
+        workspacePageFactory.Register(NavigationPage.HojaCosto, () => new ApuWorkspacePage(CreateApuPageDeps()));
+        workspacePageFactory.Register(NavigationPage.Dashboard, () => new DashboardWorkspacePage(CreateDashboardPageDeps()));
+        workspacePageFactory.Register(NavigationPage.Proyecto, () => new ProyectoWorkspacePage(CreateProyectoPageDeps()));
+        cubicacionPage = new CubicacionWorkspacePage(CreateCubicacionPageDeps());
+        workspacePageFactory.Register(NavigationPage.Cubicacion, () => cubicacionPage);
+        workspacePageFactory.Register(NavigationPage.CubicacionSC, () => new CubicacionSCWorkspacePage(CreateCubicacionSCPageDeps()));
+    }
+
+    private MonedasPageDeps CreateMonedasPageDeps() => new(
+        projectSession,
+        services.CurrencyConversion,
+        GetCachedBudgetCostBreakdown,
+        FetchDailyIndicatorsAsync,
+        this);
+
+    private ExportarPageDeps CreateExportarPageDeps() => new(
+        projectSession,
+        services.BudgetCalculation,
+        GetCachedBudgetCostBreakdown,
+        Navigate,
+        kind => finalReviewNavigation.RequestExportThroughFinalReview(kind),
+        ExportProjectToBc3WithDialog,
+        ImportProjectFromBc3WithDialog,
+        () => ShowOfferPdfSettingsDialog(false),
+        ShowPresentationLetterDialog,
+        ExportPresentationLetterDocxWithDialog,
+        ExportCubicacionReportExcelWithDialog,
+        ExportCubicacionReportPdfWithDialog,
+        ShowLetterheadDialog,
+        () => SaveProjectWithDialog(false),
+        LoadProjectWithDialog,
+        ExportToJsonAsync);
+
+    private ItemizadoPageDeps CreateItemizadoPageDeps() => new(projectSession, services, this);
+
+    private PreciosPageDeps CreatePreciosPageDeps() => new(projectSession, services, this);
+
+    private PlantillasPageDeps CreatePlantillasPageDeps() => new(
+        projectSession,
+        services,
+        v => cubicacionUiState.CurrentTemplate = v,
+        this);
+
+    private RevisionPageDeps CreateRevisionPageDeps() => new(
+        projectSession,
+        services,
+        () => finalReviewNavigation.BuildCurrentFinalReviewSummary(),
+        (itemId, codigo) => finalReviewNavigation.NavigateToCubicacionIssue(itemId, codigo),
+        issue => finalReviewNavigation.NavigateToMaterialPriceIssue(issue),
+        EditProjectSettings,
+        scope => MarkProjectDirty(scope),
+        () => InvalidateFinalReviewCache(),
+        kind => finalReviewNavigation.BeginExportFromFinalReview(kind),
+        () => pendingFinalReviewExport,
+        this);
+
+    private ApuPageDeps CreateApuPageDeps() => new(projectSession, services, this);
+
+    private DashboardPageDeps CreateDashboardPageDeps() => new(
+        projectSession,
+        services,
+        new MainFormDashboardServices(
+            projectSession,
+            dashboardPresenter,
+            BuildPersistentAlertPanel,
+            ShowDashboardMetricHistoryPanel,
+            issue => finalReviewNavigation.CorrectFinalReviewIssue(issue)),
+        this);
+
+    private ProyectoPageDeps CreateProyectoPageDeps() => new(
+        projectSession,
+        services,
+        GetCachedBudgetCostBreakdown,
+        () => finalReviewNavigation.BuildCurrentFinalReviewSummary(),
+        this);
+
+    private CubicacionPageDeps CreateCubicacionPageDeps() => new(projectSession, services, this);
+
+    private CubicacionSCPageDeps CreateCubicacionSCPageDeps() => new(projectSession, services, this);
+
+    void IMonedasPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
+    void IMonedasPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
+    void IMonedasPageHost.RefreshChrome() => RefreshChrome();
+    void IMonedasPageHost.SetStatus(string text) => status.Text = text;
+
+    Form IItemizadoPageHost.OwnerForm => this;
+    void IItemizadoPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
+    void IItemizadoPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
+    void IItemizadoPageHost.SetStatus(string text) => status.Text = text;
+    void IItemizadoPageHost.ShowToast(string title, string message, global::PresupuestoElectrico.ToastKind kind, int durationMs)
+        => ShowToast(title, message, (ToastKind)(int)kind, durationMs);
+    void IItemizadoPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
+    void IItemizadoPageHost.Navigate(NavigationPage page) => Navigate(page);
+
+    Form IPreciosPageHost.OwnerForm => this;
+    void IPreciosPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
+    void IPreciosPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
+    void IPreciosPageHost.SetStatus(string text) => status.Text = text;
+    void IPreciosPageHost.ShowToast(string title, string message, global::PresupuestoElectrico.ToastKind kind, int durationMs)
+        => ShowToast(title, message, (ToastKind)(int)kind, durationMs);
+    void IPreciosPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
+    void IPreciosPageHost.Navigate(NavigationPage page) => Navigate(page);
+
+    Form IPlantillasPageHost.OwnerForm => this;
+    void IPlantillasPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
+    void IPlantillasPageHost.SetStatus(string text) => status.Text = text;
+    void IPlantillasPageHost.ShowToast(string title, string message, global::PresupuestoElectrico.ToastKind kind, int durationMs)
+        => ShowToast(title, message, (ToastKind)(int)kind, durationMs);
+    void IPlantillasPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
+    void IPlantillasPageHost.RefreshChrome() => RefreshChrome();
+
+    Form IRevisionPageHost.OwnerForm => this;
+    void IRevisionPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
+    void IRevisionPageHost.SetStatus(string text) => status.Text = text;
+    void IRevisionPageHost.Navigate(NavigationPage page) => Navigate(page);
+    void IRevisionPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
+
+    void IApuPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
+    void IApuPageHost.ShowToast(string title, string message, global::PresupuestoElectrico.ToastKind kind, int durationMs)
+        => ShowToast(title, message, (ToastKind)(int)kind, durationMs);
+    void IApuPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
+    void IApuPageHost.SetStatus(string text) => status.Text = text;
+    void IApuPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
+
+    void IDashboardPageHost.ReportError(Exception ex, string context) => ReportHandledException(ex, context, showUser: false);
+
+    void IProyectoPageHost.Navigate(NavigationPage page) => Navigate(page);
+
+    void ICubicacionPageHost.PushUndoPoint(string description) => PushUndoPoint(description);
+    void ICubicacionPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
+    void ICubicacionPageHost.ReportError(Exception ex, string context, bool showUser) => ReportHandledException(ex, context, showUser);
+    void ICubicacionPageHost.ShowToast(string title, string message, global::PresupuestoElectrico.ToastKind kind, int durationMs)
+        => ShowToast(title, message, (ToastKind)(int)kind, durationMs);
+    void ICubicacionPageHost.Navigate(NavigationPage page) => Navigate(page);
+    void ICubicacionPageHost.NotifyCubicacionGridCreated(DataGridView grid) => gridFixed = grid;
+
+    void ICubicacionSCPageHost.ShowToast(string title, string message, global::PresupuestoElectrico.ToastKind kind, int durationMs)
+        => ShowToast(title, message, (ToastKind)(int)kind, durationMs);
+    void ICubicacionSCPageHost.MarkProjectDirty(params string[] scopes) => MarkProjectDirty(scopes);
+
+    internal bool TryRenderWorkspacePage(NavigationPage page)
+    {
+        if (!workspacePageFactory.IsRegistered(page))
+            return false;
+
+        pageNavigator.Navigate(page);
+        return true;
+    }
+}

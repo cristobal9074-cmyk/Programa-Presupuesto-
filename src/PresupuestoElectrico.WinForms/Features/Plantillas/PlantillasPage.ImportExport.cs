@@ -12,7 +12,7 @@ using ClosedXML.Excel;
 
 namespace PresupuestoElectrico;
 
-internal sealed partial class PlantillasPage
+public sealed partial class PlantillasWorkspacePage
 {
     private sealed class TemplateLibraryFile
     {
@@ -30,7 +30,7 @@ internal sealed partial class PlantillasPage
         {
             if (Plantillas.Count == 0)
             {
-                host.ShowToast("Exportar plantillas", "No hay plantillas para exportar.", ToastKind.Info);
+                _deps.Host.ShowToast("Exportar plantillas", "No hay plantillas para exportar.", ToastKind.Info);
                 return;
             }
 
@@ -38,30 +38,30 @@ internal sealed partial class PlantillasPage
             {
                 Title = "Exportar plantillas",
                 Filter = "Biblioteca de plantillas JSON (*.json)|*.json|Biblioteca de plantillas Excel (*.xlsx)|*.xlsx",
-                FileName = SafeFileName($"Plantillas_{host.ProjectSession.ProjectInfo.Nombre}") + ".json",
+                FileName = SafeFileName($"Plantillas_{_deps.Session.ProjectInfo.Nombre}") + ".json",
                 OverwritePrompt = true,
                 AddExtension = true,
                 DefaultExt = "json"
             };
 
-            if (dialog.ShowDialog(host as Form) != DialogResult.OK) return;
+            if (dialog.ShowDialog(_deps.Host.OwnerForm) != DialogResult.OK) return;
 
             string ext = Path.GetExtension(dialog.FileName).ToLowerInvariant();
             var templatesSnapshot = Plantillas.Select(CloneTemplate).ToList();
-            string sourceProject = host.ProjectSession.ProjectInfo.Nombre;
-            string sourceClient = host.ProjectSession.ProjectInfo.Cliente;
+            string sourceProject = _deps.Session.ProjectInfo.Nombre;
+            string sourceClient = _deps.Session.ProjectInfo.Cliente;
 
             if (ext == ".xlsx")
                 await Task.Run(() => ExportTemplatesToXlsx(dialog.FileName, templatesSnapshot, sourceProject, sourceClient));
             else
                 await Task.Run(() => ExportTemplatesToJson(dialog.FileName, templatesSnapshot, sourceProject, sourceClient));
 
-            host.SetStatus($"Plantillas exportadas: {Path.GetFileName(dialog.FileName)}");
-            host.ShowToast("Plantillas exportadas", $"Cantidad: {Plantillas.Count:N0}", ToastKind.Success);
+            _deps.Host.SetStatus($"Plantillas exportadas: {Path.GetFileName(dialog.FileName)}");
+            _deps.Host.ShowToast("Plantillas exportadas", $"Cantidad: {Plantillas.Count:N0}", ToastKind.Success);
         }
         catch (Exception ex)
         {
-            host.ReportError(ex, "Exportar plantillas");
+            _deps.Host.ReportError(ex, "Exportar plantillas");
         }
     }
 
@@ -76,14 +76,14 @@ internal sealed partial class PlantillasPage
                 Multiselect = false
             };
 
-            if (dialog.ShowDialog(host as Form) != DialogResult.OK) return;
+            if (dialog.ShowDialog(_deps.Host.OwnerForm) != DialogResult.OK) return;
 
             List<TemplateRow> imported = ImportTemplatesFromFile(dialog.FileName);
             imported = NormalizeImportedTemplates(imported);
 
             if (imported.Count == 0)
             {
-                host.ShowToast("Importar plantillas", "No encontré plantillas válidas en el archivo seleccionado.", ToastKind.Warning);
+                _deps.Host.ShowToast("Importar plantillas", "No encontré plantillas válidas en el archivo seleccionado.", ToastKind.Warning);
                 return;
             }
 
@@ -102,7 +102,7 @@ internal sealed partial class PlantillasPage
                 if (mode == DialogResult.Cancel) return;
             }
 
-            host.PushUndoPoint("Importar plantillas");
+            _deps.Host.PushUndoPoint("Importar plantillas");
 
             int added = 0;
             int updated = 0;
@@ -139,21 +139,21 @@ internal sealed partial class PlantillasPage
             }
 
             currentTemplate = imported.FirstOrDefault()?.Nombre ?? Plantillas.FirstOrDefault()?.Nombre ?? "";
-            onTemplateChanged(currentTemplate);
+            _deps.OnTemplateChanged(currentTemplate);
             LoadPlantillasGrid();
             SelectTemplateRowByName(currentTemplate);
             LoadPlantillaItemsByName(currentTemplate);
 
-            host.SetStatus($"Plantillas importadas · +{added:N0} / act. {updated:N0}");
+            _deps.Host.SetStatus($"Plantillas importadas · +{added:N0} / act. {updated:N0}");
             string warning = BuildImportedTemplateWarning(imported);
-            host.ShowToast(
+            _deps.Host.ShowToast(
                 string.IsNullOrWhiteSpace(warning) ? "Plantillas importadas" : "Plantillas importadas con observaciones",
                 $"Agregadas: {added:N0} · Actualizadas: {updated:N0}",
                 string.IsNullOrWhiteSpace(warning) ? ToastKind.Success : ToastKind.Warning);
         }
         catch (Exception ex)
         {
-            host.ReportError(ex, "Importar plantillas");
+            _deps.Host.ReportError(ex, "Importar plantillas");
         }
     }
 

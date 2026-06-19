@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-partial class CubicacionPage
+partial class CubicacionWorkspacePage
 {
     // Hist.: las etiquetas de plano/zona ya no viven en una grilla aparte.
     // Son los encabezados reales de las columnas Q1..Qn de la grilla unificada.

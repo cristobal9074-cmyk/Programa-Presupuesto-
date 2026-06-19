@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-partial class CubicacionPage
+partial class CubicacionWorkspacePage
 {
     // ─────────────────────────────────────────────────────────────────────────
     // Hist.: helpers de la grilla unificada de cubicación.

@@ -111,6 +111,18 @@ public sealed class BudgetProjectSessionTests
     }
 
     [Fact]
+    public void CreateSnapshot_AfterSetSQLiteSavedAt_IncludesTimestampInSnapshot()
+    {
+        var session = new BudgetProjectSession();
+        session.NewProject("test", "Tester");
+        session.SetSQLiteSavedAt(new DateTime(2026, 6, 18, 14, 30, 0));
+
+        var snapshot = session.CreateSnapshot();
+
+        Assert.Equal(new DateTime(2026, 6, 18, 14, 30, 0), snapshot.Proyecto!.LastSQLiteSavedAt);
+    }
+
+    [Fact]
     public void ApplySnapshot_CargaCompleta_TodasLasColecciones()
     {
         var session = new BudgetProjectSession();

@@ -27,8 +27,8 @@ public sealed class PageNavigator
             return;
         }
 
-        _activePage?.OnNavigatedFrom();
-        _activePage?.View.Hide();
+        var previous = _activePage;
+        previous?.OnNavigatedFrom();
 
         var nextPage = _pageFactory.Create(target);
 
@@ -38,6 +38,7 @@ public sealed class PageNavigator
         _workspace.Controls.Clear();
         _workspace.Controls.Add(nextPage.View);
 
+        previous?.Dispose();
         _activePage = nextPage;
         _activePage.OnNavigatedTo();
 

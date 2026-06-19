@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using Microsoft.Data.Sqlite;
 using PresupuestoElectrico;
 using Xunit;
@@ -246,6 +247,44 @@ public sealed class SQLiteProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public void SaveIncremental_MetaScopeWithoutProjectInfo_UpdatesLastSQLiteSavedAtInJson()
+    {
+        var original = BuildProjectInfoRoundTripData();
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+        var firstLoaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+        var firstSavedAt = firstLoaded.Proyecto!.LastSQLiteSavedAt;
+
+        Thread.Sleep(50);
+
+        var modified = BuildProjectInfoRoundTripData();
+        modified.Cubicacion =
+        [
+            new CubicacionRow
+            {
+                Id = "CUB-001",
+                ItemId = "ITEM-001",
+                Tipo = "MAT",
+                Codigo = "MAT-001",
+                Descripcion = "Cable incremental",
+                Unidad = "ML",
+                Cantidad = 2m,
+                MatUf = 10m
+            }
+        ];
+        modified.Proyecto!.LastSQLiteSavedAt = new DateTime(2020, 1, 1);
+
+        var before = DateTime.Now.AddSeconds(-1);
+        SQLiteProjectStore.SaveIncremental(_dbPath, modified, new[] { "cubicacion", "meta" });
+        var after = DateTime.Now.AddSeconds(1);
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+        Assert.Single(loaded.Cubicacion);
+        Assert.True(loaded.Proyecto!.LastSQLiteSavedAt > firstSavedAt);
+        Assert.InRange(loaded.Proyecto.LastSQLiteSavedAt, before, after);
+        Assert.NotEqual(new DateTime(2020, 1, 1), loaded.Proyecto.LastSQLiteSavedAt);
+    }
+
+    [Fact]
     public void SaveSnapshot_Twice_LastDataWins()
     {
         var v1 = BuildTestData();
@@ -471,6 +510,109 @@ public sealed class SQLiteProjectStoreTests : IDisposable
 
         // El resto del proyecto no se tocó
         Assert.Equal(original.Itemizado.Count, loaded.Itemizado.Count);
+    }
+
+    [Fact]
+    public void SaveSnapshot_LegacyData_RoundTrip_PreservesCalculadoraVersionesOrdenesCambio()
+    {
+        var original = BuildLegacyProjectData();
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Single(loaded.Calculadora);
+        Assert.Equal(2, loaded.Calculadora[0].Row);
+        Assert.Equal(3, loaded.Calculadora[0].Col);
+        Assert.Equal("=A1+B1", loaded.Calculadora[0].Value);
+
+        Assert.Single(loaded.Versiones);
+        Assert.Equal("V-LEG-01", loaded.Versiones[0].Codigo);
+        Assert.Equal("Revision cliente", loaded.Versiones[0].Nombre);
+
+        Assert.Equal(2, loaded.OrdenesCambio.Count);
+        Assert.Equal("OC-APROB", loaded.OrdenesCambio[0].Numero);
+        Assert.Equal("Aprobada", loaded.OrdenesCambio[0].Estado);
+        Assert.Equal(12.5m, loaded.OrdenesCambio[0].DeltaCostoUf);
+        Assert.Equal("OC-BORR", loaded.OrdenesCambio[1].Numero);
+        Assert.Equal("Borrador", loaded.OrdenesCambio[1].Estado);
+    }
+
+    [Fact]
+    public void SaveSnapshot_LegacyData_MigrateToNewDatabase_PreservesCalculadora()
+    {
+        var original = BuildLegacyProjectData();
+        string sourceDb = Path.Combine(Path.GetTempPath(), $"pe_legacy_src_{Guid.NewGuid():N}.db");
+        string targetDb = Path.Combine(Path.GetTempPath(), $"pe_legacy_dst_{Guid.NewGuid():N}.db");
+        try
+        {
+            SQLiteProjectStore.SaveSnapshot(sourceDb, original);
+            var loaded = SQLiteProjectStore.LoadSnapshot(sourceDb);
+
+            loaded.Proyecto!.Nombre = "Proyecto migrado";
+            SQLiteProjectStore.SaveSnapshot(targetDb, loaded);
+
+            var migrated = SQLiteProjectStore.LoadSnapshot(targetDb);
+            Assert.Equal("Proyecto migrado", migrated.Proyecto?.Nombre);
+            Assert.Single(migrated.Calculadora);
+            Assert.Equal("=A1+B1", migrated.Calculadora[0].Value);
+            Assert.Single(migrated.Versiones);
+            Assert.Equal(2, migrated.OrdenesCambio.Count);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            foreach (string path in new[] { sourceDb, targetDb })
+            {
+                try { if (File.Exists(path)) File.Delete(path); } catch (IOException) { }
+            }
+        }
+    }
+
+    [Fact]
+    public void SaveIncremental_CalculadoraScope_UpdatesLegacyCells()
+    {
+        var original = BuildTestData();
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+
+        original.Calculadora =
+        [
+            new CalcCellRow { Row = 0, Col = 0, Value = "100" },
+            new CalcCellRow { Row = 1, Col = 2, Value = "200" }
+        ];
+
+        SQLiteProjectStore.SaveIncremental(_dbPath, original, new[] { "calculadora" });
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Equal(2, loaded.Calculadora.Count);
+        Assert.Contains(loaded.Calculadora, c => c.Row == 0 && c.Col == 0 && c.Value == "100");
+        Assert.Contains(loaded.Calculadora, c => c.Row == 1 && c.Col == 2 && c.Value == "200");
+    }
+
+    private static ProjectFileData BuildLegacyProjectData()
+    {
+        var data = BuildTestData();
+        data.Calculadora =
+        [
+            new CalcCellRow { Row = 2, Col = 3, Value = "=A1+B1" }
+        ];
+        data.Versiones =
+        [
+            new BudgetVersionRow
+            {
+                Id = "VER-LEG-01",
+                Codigo = "V-LEG-01",
+                Nombre = "Revision cliente",
+                Estado = "Preliminar",
+                Snapshot = new BudgetVersionData()
+            }
+        ];
+        data.OrdenesCambio =
+        [
+            new ChangeOrderRow { Id = "OC-1", Numero = "OC-APROB", Estado = "Aprobada", DeltaCostoUf = 12.5m },
+            new ChangeOrderRow { Id = "OC-2", Numero = "OC-BORR", Estado = "Borrador", DeltaCostoUf = 999m }
+        ];
+        data.ActiveVersionId = "VER-LEG-01";
+        return data;
     }
 
     private static ProjectFileData BuildTestData()

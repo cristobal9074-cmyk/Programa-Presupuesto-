@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class ItemizadoPage
+public sealed partial class ItemizadoWorkspacePage
 {
     private void PasteItemizadoFromClipboard()
     {
@@ -47,7 +47,7 @@ public sealed partial class ItemizadoPage
             string detail = titulos > 0
                 ? $"{partidas} partidas · {titulos} títulos"
                 : $"{partidas} partidas";
-            host.SetStatus($"Itemizado pegado: {detail}.");
+            _deps.Host.SetStatus($"Itemizado pegado: {detail}.");
             ShowToast("Itemizado pegado", detail, ToastKind.Success);
 
             Navigate("Cubicacion");
@@ -219,7 +219,7 @@ public sealed partial class ItemizadoPage
         form.AcceptButton = btnImport;
         form.CancelButton = btnCancel;
 
-        return form.ShowDialog(host as IWin32Window) == DialogResult.OK;
+        return form.ShowDialog(_deps.Host.OwnerForm) == DialogResult.OK;
     }
 
     internal void InstallItemizadoSmartPasteHook()
@@ -299,7 +299,7 @@ public sealed partial class ItemizadoPage
                 prompt.AcceptButton = btnTable;
                 prompt.CancelButton = btnCell;
 
-                var answer = prompt.ShowDialog(host as IWin32Window);
+                var answer = prompt.ShowDialog(_deps.Host.OwnerForm);
                 if (answer == DialogResult.Yes)
                     PasteItemizadoFromClipboard();
                 else

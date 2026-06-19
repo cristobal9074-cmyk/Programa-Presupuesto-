@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-partial class CubicacionPage
+partial class CubicacionWorkspacePage
 {
     // Hist.: rediseño profesional de Cubicación.
     // - Una sola grilla con columnas congeladas (antes 3 grillas sincronizadas).
@@ -192,7 +192,7 @@ partial class CubicacionPage
         // Los botones de paginacion legacy ya no existen: el modo virtual muestra todo con scroll.
         cboCubicacionPageSize = null;
 
-        gridFixed = MakeCubicacionGrid(); onCubicacionGridCreated?.Invoke(gridFixed);
+        gridFixed = MakeCubicacionGrid(); _deps.Host.NotifyCubicacionGridCreated(gridFixed);
         gridFixed.Dock = DockStyle.Fill;
         gridFixed.ScrollBars = ScrollBars.Both;
         gridFixed.Margin = AppTheme.Pad(0);
@@ -496,7 +496,7 @@ partial class CubicacionPage
         var overflow = ActionButton("Más ▾", Color.White, AppTheme.Navy, 72);
         SetContextualToolTip(overflow, "Repetir, Modo foco, Copiar zona, Crear zonas por pisos…");
         var overflowMenu = new ContextMenuStrip { Font = AppTheme.Fonts.Body() };
-        overflowMenu.Items.Add("Circuitos", null, (_, _) => host.Navigate(NavigationPage.CubicacionSC));
+        overflowMenu.Items.Add("Circuitos", null, (_, _) => _deps.Host.Navigate(NavigationPage.CubicacionSC));
         overflowMenu.Items.Add(new ToolStripSeparator());
         overflowMenu.Items.Add("Repetir ultimo material", null, (_, _) => { PushUndoPoint("Repetir ultimo material"); RepeatLastMaterial(); });
         overflowMenu.Items.Add("Modo foco", null, (_, _) => ToggleCubicacionFocusMode());

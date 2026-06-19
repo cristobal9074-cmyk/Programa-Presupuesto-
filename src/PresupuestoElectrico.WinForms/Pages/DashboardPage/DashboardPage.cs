@@ -10,10 +10,9 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed class DashboardPage : IAppPageRenderer
+public sealed class DashboardWorkspacePage : WorkspacePageBase
 {
-    private readonly IShellHost host;
-    private readonly IDashboardServices dashboardServices;
+    private readonly DashboardPageDeps _deps;
 
     private readonly ToolTip pageToolTip = new()
     {
@@ -26,22 +25,21 @@ public sealed class DashboardPage : IAppPageRenderer
     };
 
     private CancellationTokenSource? loadCts;
+    private TableLayoutPanel _root = null!;
 
-    public NavigationPage Page => NavigationPage.Dashboard;
+    private BudgetProjectSession Project => _deps.Session;
+    private AppServices Services => _deps.Services;
+    private IDashboardServices DashboardServices => _deps.DashboardServices;
 
-    public DashboardPage(IShellHost host, IDashboardServices dashboardServices)
+    public override NavigationPage Page => NavigationPage.Dashboard;
+
+    public DashboardWorkspacePage(DashboardPageDeps deps)
     {
-        this.host = host;
-        this.dashboardServices = dashboardServices;
-    }
+        _deps = deps ?? throw new ArgumentNullException(nameof(deps));
+        Dock = DockStyle.Fill;
+        BackColor = AppTheme.Bg;
 
-    public void Render()
-    {
-        loadCts?.Cancel();
-        loadCts?.Dispose();
-        loadCts = new CancellationTokenSource();
-
-        var page = new TableLayoutPanel
+        _root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
@@ -50,20 +48,39 @@ public sealed class DashboardPage : IAppPageRenderer
             Padding = AppTheme.Pad(AppTheme.SpaceSM),
             Margin = AppTheme.Pad(0)
         };
-        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 144));
-        page.RowStyles.Add(new RowStyle(SizeType.Percent, 52F));
-        page.RowStyles.Add(new RowStyle(SizeType.Percent, 48F));
-        host.Workspace.Controls.Add(page);
-
-        page.Controls.Add(BuildSkeleton("Revisando alertas..."), 0, 0);
-        page.Controls.Add(BuildSkeleton("Calculando KPIs..."), 0, 1);
-        page.Controls.Add(BuildSkeleton("Preparando ranking de partidas y materiales..."), 0, 2);
-        page.Controls.Add(BuildSkeleton("Preparando análisis ejecutivo..."), 0, 3);
-
-        var token = loadCts.Token;
-        _ = LoadAsync(page, token);
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 144));
+        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 52F));
+        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 48F));
+        Controls.Add(_root);
     }
+
+    public override void OnNavigatedTo() => RefreshContent();
+
+    public override void OnNavigatedFrom()
+    {
+        loadCts?.Cancel();
+        loadCts?.Dispose();
+        loadCts = null;
+    }
+
+    private void RefreshContent()
+    {
+        loadCts?.Cancel();
+        loadCts?.Dispose();
+        loadCts = new CancellationTokenSource();
+
+        ClearControls(_root);
+        _root.Controls.Add(BuildSkeleton("Revisando alertas..."), 0, 0);
+        _root.Controls.Add(BuildSkeleton("Calculando KPIs..."), 0, 1);
+        _root.Controls.Add(BuildSkeleton("Preparando ranking de partidas y materiales..."), 0, 2);
+        _root.Controls.Add(BuildSkeleton("Preparando análisis ejecutivo..."), 0, 3);
+
+        _ = LoadAsync(_root, loadCts.Token);
+    }
+
+    private bool IsStale(CancellationToken cancellationToken, Control page)
+        => cancellationToken.IsCancellationRequested || page.IsDisposed || IsDisposed;
 
     private static Panel BuildSkeleton(string text)
     {
@@ -93,14 +110,14 @@ public sealed class DashboardPage : IAppPageRenderer
 
     private async Task LoadAsync(TableLayoutPanel page, CancellationToken cancellationToken)
     {
-        if (page.IsDisposed || !string.Equals(host.CurrentPageKey, "Dashboard", StringComparison.OrdinalIgnoreCase))
+        if (IsStale(cancellationToken, page))
             return;
 
         try
         {
-            var state = await Task.Run(() => dashboardServices.BuildPageState(), cancellationToken);
+            var state = await Task.Run(() => DashboardServices.BuildPageState(), cancellationToken);
 
-            if (cancellationToken.IsCancellationRequested || page.IsDisposed || !string.Equals(host.CurrentPageKey, "Dashboard", StringComparison.OrdinalIgnoreCase))
+            if (IsStale(cancellationToken, page))
                 return;
 
             if (page.InvokeRequired)
@@ -116,13 +133,13 @@ public sealed class DashboardPage : IAppPageRenderer
         }
         catch (Exception ex)
         {
-            host.ReportError(ex, "Carga diferida del Dashboard");
+            _deps.Host.ReportError(ex, "Carga diferida del Dashboard");
         }
     }
 
     private void ApplyContent(TableLayoutPanel page, DashboardPageState dashboardState, CancellationToken cancellationToken)
     {
-        if (cancellationToken.IsCancellationRequested || page.IsDisposed || !string.Equals(host.CurrentPageKey, "Dashboard", StringComparison.OrdinalIgnoreCase))
+        if (IsStale(cancellationToken, page))
             return;
 
         try
@@ -133,7 +150,7 @@ public sealed class DashboardPage : IAppPageRenderer
             page.SuspendLayout();
             ClearControls(page);
 
-            page.Controls.Add(dashboardServices.BuildAlertPanel(review, cost.Inconsistencias), 0, 0);
+            page.Controls.Add(DashboardServices.BuildAlertPanel(review, cost.Inconsistencias), 0, 0);
             page.Controls.Add(BuildExecutiveKpiCards(cost, review), 0, 1);
 
             var top = new TableLayoutPanel
@@ -170,7 +187,7 @@ public sealed class DashboardPage : IAppPageRenderer
         }
         catch (Exception ex)
         {
-            host.ReportError(ex, "Pintado del Dashboard");
+            _deps.Host.ReportError(ex, "Pintado del Dashboard");
         }
         finally
         {
@@ -180,7 +197,7 @@ public sealed class DashboardPage : IAppPageRenderer
 
     private Panel BuildExecutiveKpiCards(CostBreakdown cost, FinalReviewSummary review)
     {
-        var itemizado = host.ProjectSession.Itemizado;
+        var itemizado = Project.Itemizado;
         int totalPartidas = itemizado.Count(x => !x.EsTitulo);
         int listas = CountPartidasListasEjecutivo(review, totalPartidas);
         decimal subida10 = CalculateExecutiveSensitivityTotal(cost, 10m);
@@ -333,7 +350,7 @@ public sealed class DashboardPage : IAppPageRenderer
         card.Controls.Add(valueLbl);
         card.Controls.Add(titleLbl);
         pageToolTip.SetToolTip(card, help);
-        BindClickRecursive(card, (_, _) => dashboardServices.ShowMetricHistory(title, sparkValues, accent));
+        BindClickRecursive(card, (_, _) => DashboardServices.ShowMetricHistory(title, sparkValues, accent));
         return card;
     }
 
@@ -537,7 +554,7 @@ public sealed class DashboardPage : IAppPageRenderer
         grid.CellDoubleClick += (_, e) =>
         {
             if (e.RowIndex >= 0 && grid.Rows[e.RowIndex].Tag is FinalReviewIssue issue)
-                dashboardServices.CorrectIssue(issue);
+                DashboardServices.CorrectIssue(issue);
         };
 
         return card;
@@ -608,7 +625,7 @@ public sealed class DashboardPage : IAppPageRenderer
 
     private decimal CalculateExecutiveSensitivityTotal(CostBreakdown cost, decimal materialVariationPct)
     {
-        var project = host.ProjectSession.ProjectInfo;
+        var project = Project.ProjectInfo;
         decimal riesgoPct = project.RiesgoPct;
         decimal gastosGeneralesPct = project.GastosGeneralesPct;
         decimal utilidadPct = project.UtilidadPct;
@@ -669,7 +686,7 @@ public sealed class DashboardPage : IAppPageRenderer
 
     private List<ExecutivePartidaCost> GetExecutivePartidaCosts(CostBreakdown cost)
     {
-        var itemizado = host.ProjectSession.Itemizado;
+        var itemizado = Project.Itemizado;
         var items = itemizado
             .Where(i => !i.EsTitulo)
             .ToDictionary(i => i.Id, i => i, StringComparer.OrdinalIgnoreCase);
@@ -730,7 +747,7 @@ public sealed class DashboardPage : IAppPageRenderer
 
     private List<decimal> GetKpiHistoryValues(string metricKey, decimal currentValue)
     {
-        return host.Services.BudgetKpi.GetHistoryValues(metricKey, currentValue, host.ProjectSession.Versiones);
+        return Services.BudgetKpi.GetHistoryValues(metricKey, currentValue, Project.Versiones);
     }
 
     private Panel Card(string title, string subtitle = "")
@@ -834,13 +851,13 @@ public sealed class DashboardPage : IAppPageRenderer
 
     private string FormatMoneyFromUf(decimal uf)
     {
-        var project = host.ProjectSession.ProjectInfo;
-        return host.Services.CurrencyConversion.FormatMoneyFromUf(uf, project.MonedaPresupuesto, project.ValorUfClp, project.TipoCambioUsdClp);
+        var project = Project.ProjectInfo;
+        return Services.CurrencyConversion.FormatMoneyFromUf(uf, project.MonedaPresupuesto, project.ValorUfClp, project.TipoCambioUsdClp);
     }
 
     private string ProjectCurrencyLabel()
     {
-        string label = (host.ProjectSession.ProjectInfo.MonedaPresupuesto ?? "").Trim().ToUpperInvariant();
+        string label = (Project.ProjectInfo.MonedaPresupuesto ?? "").Trim().ToUpperInvariant();
         return string.IsNullOrWhiteSpace(label) ? "UF" : label;
     }
 

@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-partial class CubicacionPage
+partial class CubicacionWorkspacePage
 {
     private DataGridView? gridMedicion;
     private Label? lblMedicionTitulo;

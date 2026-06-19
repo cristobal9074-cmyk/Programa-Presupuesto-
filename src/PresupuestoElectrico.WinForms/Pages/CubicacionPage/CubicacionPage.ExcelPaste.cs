@@ -4,7 +4,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-partial class CubicacionPage
+partial class CubicacionWorkspacePage
 {
     // ─────────────────────────────────────────────────────────────────────
     // Hist.: pegado multi-celda estilo Excel en la grilla de cubicación.

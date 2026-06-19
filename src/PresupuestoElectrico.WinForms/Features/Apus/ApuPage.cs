@@ -9,42 +9,47 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class ApuPage : IAppPageRenderer
+public sealed partial class ApuWorkspacePage : WorkspacePageBase
 {
     private const int WM_SETREDRAW = 11;
-    private readonly IShellHost host;
+    private readonly ApuPageDeps _deps;
     private readonly int _dpiScaling;
-    private readonly SmoothPanel _editorHost = new();
+
+    private DataGridView _gridPartidasApu = null!;
+    private Panel _rightHost = null!;
+    private Action<string?>? _reloadPartidas;
+    private Action? _loadSelected;
+    private bool _reloadingPartidas;
 
     private string loadedItemId = "";
-    private BudgetProjectSession Project => host.ProjectSession;
-    private AppServices Services => host.Services;
+    private BudgetProjectSession Project => _deps.Session;
+    private AppServices Services => _deps.Services;
 
-    public NavigationPage Page => NavigationPage.HojaCosto;
+    public override NavigationPage Page => NavigationPage.HojaCosto;
 
-    public ApuPage(IShellHost shell)
+    public ApuWorkspacePage(ApuPageDeps deps)
     {
-        host = shell;
+        _deps = deps ?? throw new ArgumentNullException(nameof(deps));
         using var g = Graphics.FromHwnd(IntPtr.Zero);
         _dpiScaling = (int)Math.Round(g.DpiY);
+        Dock = DockStyle.Fill;
+        BackColor = AppTheme.Bg;
+        Controls.Add(BuildApuProPage());
     }
 
-    public void Render()
+    public override void OnNavigatedTo()
     {
-        host.ClearWorkspace();
-        var root = BuildApuProPage();
-        host.Workspace.Controls.Add(root);
+        RefreshApuPricesFromCatalog(notify: false);
+        _reloadPartidas?.Invoke(loadedItemId);
+        _loadSelected?.Invoke();
     }
-
-    public void OnNavigatedTo() { }
-    public void OnNavigatedFrom() { }
 
     private int ScDpi(int px) => _dpiScaling == 96 ? px : (int)Math.Round(px * _dpiScaling / 96.0);
 
-    private void PushUndoPoint(string reason, bool captureUiState = true) => host.PushUndoPoint(reason);
-    private void ShowToast(string title, string message, ToastKind kind, int visibleMs = 4200) => host.ShowToast(title, message, kind, visibleMs);
-    private void MarkProjectDirty(params string[] scopes) => host.MarkProjectDirty();
-    private void SetStatus(string text) => host.SetStatus(text);
+    private void PushUndoPoint(string reason, bool captureUiState = true) => _deps.Host.PushUndoPoint(reason);
+    private void ShowToast(string title, string message, ToastKind kind, int visibleMs = 4200) => _deps.Host.ShowToast(title, message, kind, visibleMs);
+    private void MarkProjectDirty(params string[] scopes) => _deps.Host.MarkProjectDirty(scopes);
+    private void SetStatus(string text) => _deps.Host.SetStatus(text);
 
     // ── Main page ───────────────────────────────────────────────────────────
 
@@ -62,22 +67,22 @@ public sealed partial class ApuPage : IAppPageRenderer
         page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
         var left = CleanCard("APU PROFESIONAL", "Partidas, recursos, rendimiento y precio unitario");
-        var gridPartidasApu = MakeGrid();
-        gridPartidasApu.Dock = DockStyle.Fill;
-        gridPartidasApu.ReadOnly = true;
-        gridPartidasApu.Columns.Add("ItemId", "ID");
-        gridPartidasApu.Columns["ItemId"].Visible = false;
-        gridPartidasApu.Columns.Add("Item", "ITEM");
-        gridPartidasApu.Columns.Add("Descripcion", "PARTIDA");
-        gridPartidasApu.Columns.Add("Unidad", "UD");
-        gridPartidasApu.Columns.Add("Estado", "ESTADO");
-        gridPartidasApu.Columns["Item"].Width = 64;
-        gridPartidasApu.Columns["Descripcion"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-        gridPartidasApu.Columns["Descripcion"].FillWeight = 100;
-        gridPartidasApu.Columns["Descripcion"].MinimumWidth = 150;
-        gridPartidasApu.Columns["Unidad"].Width = 42;
-        gridPartidasApu.Columns["Estado"].Width = 86;
-        ProfessionalUiStyles.ApplyTableGrid(gridPartidasApu);
+        _gridPartidasApu = MakeGrid();
+        _gridPartidasApu.Dock = DockStyle.Fill;
+        _gridPartidasApu.ReadOnly = true;
+        _gridPartidasApu.Columns.Add("ItemId", "ID");
+        _gridPartidasApu.Columns["ItemId"].Visible = false;
+        _gridPartidasApu.Columns.Add("Item", "ITEM");
+        _gridPartidasApu.Columns.Add("Descripcion", "PARTIDA");
+        _gridPartidasApu.Columns.Add("Unidad", "UD");
+        _gridPartidasApu.Columns.Add("Estado", "ESTADO");
+        _gridPartidasApu.Columns["Item"].Width = 64;
+        _gridPartidasApu.Columns["Descripcion"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+        _gridPartidasApu.Columns["Descripcion"].FillWeight = 100;
+        _gridPartidasApu.Columns["Descripcion"].MinimumWidth = 150;
+        _gridPartidasApu.Columns["Unidad"].Width = 42;
+        _gridPartidasApu.Columns["Estado"].Width = 86;
+        ProfessionalUiStyles.ApplyTableGrid(_gridPartidasApu);
 
         var leftHost = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Color.White };
         leftHost.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
@@ -91,27 +96,25 @@ public sealed partial class ApuPage : IAppPageRenderer
         bulkBar.Controls.Add(btnGenerarApus);
         bulkBar.Controls.Add(btnPreciosApus);
         leftHost.Controls.Add(bulkBar, 0, 0);
-        leftHost.Controls.Add(gridPartidasApu, 0, 1);
+        leftHost.Controls.Add(_gridPartidasApu, 0, 1);
         left.Controls.Add(leftHost);
         leftHost.BringToFront();
 
-        var rightHost = new SmoothPanel { Dock = DockStyle.Fill, BackColor = AppTheme.Bg };
+        _rightHost = new SmoothPanel { Dock = DockStyle.Fill, BackColor = AppTheme.Bg };
         EnableDoubleBuffer(page);
         EnableDoubleBuffer(left);
-        EnableDoubleBuffer(rightHost);
-        EnableDoubleBuffer(gridPartidasApu);
+        EnableDoubleBuffer(_rightHost);
+        EnableDoubleBuffer(_gridPartidasApu);
         page.Controls.Add(left, 0, 0);
-        page.Controls.Add(rightHost, 1, 0);
-
-        bool reloadingPartidas = false;
+        page.Controls.Add(_rightHost, 1, 0);
 
         void ReloadPartidas(string? selectedItemId = null)
         {
-            reloadingPartidas = true;
-            gridPartidasApu.SuspendLayout();
+            _reloadingPartidas = true;
+            _gridPartidasApu.SuspendLayout();
             try
             {
-                gridPartidasApu.Rows.Clear();
+                _gridPartidasApu.Rows.Clear();
                 var apuMode = BudgetSettings.ParseApuMode(Project.ProjectInfo.ApuCostingMode);
                 var doubleRisk = BudgetEngine.DetectDoubleCountingRisk(Project.Cubicacion, Project.Apus, apuMode)
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -122,8 +125,8 @@ public sealed partial class ApuPage : IAppPageRenderer
                     string estado = apu == null ? "Sin APU" : GetApuProfessionalStatus(apu);
                     if (doubleRisk.Contains(item.Id))
                         estado = "⚠ Mat/MO ignorados";
-                    int rowIndex = gridPartidasApu.Rows.Add(item.Id, item.Item, item.Descripcion, item.Unidad, estado);
-                    var row = gridPartidasApu.Rows[rowIndex];
+                    int rowIndex = _gridPartidasApu.Rows.Add(item.Id, item.Item, item.Descripcion, item.Unidad, estado);
+                    var row = _gridPartidasApu.Rows[rowIndex];
                     bool isDoubleCount = doubleRisk.Contains(item.Id);
                     row.DefaultCellStyle.ForeColor = isDoubleCount ? AppTheme.Amber
                         : estado == "OK" ? AppTheme.Green
@@ -132,28 +135,28 @@ public sealed partial class ApuPage : IAppPageRenderer
                     if (!string.IsNullOrWhiteSpace(selectedItemId) && string.Equals(selectedItemId, item.Id, StringComparison.OrdinalIgnoreCase))
                     {
                         row.Selected = true;
-                        gridPartidasApu.CurrentCell = row.Cells["Item"];
+                        _gridPartidasApu.CurrentCell = row.Cells["Item"];
                     }
                 }
             }
             finally
             {
-                gridPartidasApu.ResumeLayout(true);
-                reloadingPartidas = false;
+                _gridPartidasApu.ResumeLayout(true);
+                _reloadingPartidas = false;
             }
         }
 
         void LoadSelected()
         {
-            if (reloadingPartidas) return;
-            if (gridPartidasApu.CurrentRow == null || gridPartidasApu.CurrentRow.IsNewRow) return;
-            string itemId = Convert.ToString(gridPartidasApu.CurrentRow.Cells["ItemId"].Value) ?? "";
+            if (_reloadingPartidas) return;
+            if (_gridPartidasApu.CurrentRow == null || _gridPartidasApu.CurrentRow.IsNewRow) return;
+            string itemId = Convert.ToString(_gridPartidasApu.CurrentRow.Cells["ItemId"].Value) ?? "";
             if (string.IsNullOrWhiteSpace(itemId)) return;
-            if (string.Equals(loadedItemId, itemId, StringComparison.OrdinalIgnoreCase) && rightHost.Controls.Count > 0)
+            if (string.Equals(loadedItemId, itemId, StringComparison.OrdinalIgnoreCase) && _rightHost.Controls.Count > 0)
                 return;
 
             loadedItemId = itemId;
-            ShowApuEditorForItem(rightHost, itemId, () => ReloadPartidas(itemId));
+            ShowApuEditorForItem(_rightHost, itemId, () => ReloadPartidas(itemId));
         }
 
         btnGenerarApus.Click += (_, _) =>
@@ -162,7 +165,7 @@ public sealed partial class ApuPage : IAppPageRenderer
             var (creados, regenerados, omitidos) = GenerateApusFromCubicacionBulk();
             ReloadPartidas(loadedItemId);
             if (!string.IsNullOrWhiteSpace(loadedItemId))
-                ShowApuEditorForItem(rightHost, loadedItemId, () => ReloadPartidas(loadedItemId), forceRefresh: true);
+                ShowApuEditorForItem(_rightHost, loadedItemId, () => ReloadPartidas(loadedItemId), forceRefresh: true);
             ShowToast(
                 creados + regenerados > 0 ? "APUs generados" : "Sin partidas que generar",
                 $"{creados} creados · {regenerados} regenerados desde cubicacion · {omitidos} manuales respetados.",
@@ -174,17 +177,19 @@ public sealed partial class ApuPage : IAppPageRenderer
             RefreshApuPricesFromCatalog(notify: true);
             ReloadPartidas(loadedItemId);
             if (!string.IsNullOrWhiteSpace(loadedItemId))
-                ShowApuEditorForItem(rightHost, loadedItemId, () => ReloadPartidas(loadedItemId), forceRefresh: true);
+                ShowApuEditorForItem(_rightHost, loadedItemId, () => ReloadPartidas(loadedItemId), forceRefresh: true);
         };
 
-        gridPartidasApu.SelectionChanged += (_, _) => LoadSelected();
+        _gridPartidasApu.SelectionChanged += (_, _) => LoadSelected();
         RefreshApuPricesFromCatalog(notify: false);
         ReloadPartidas(loadedItemId);
 
-        if (gridPartidasApu.Rows.Count > 0 && gridPartidasApu.CurrentRow == null)
-            gridPartidasApu.CurrentCell = gridPartidasApu.Rows[0].Cells["Item"];
+        if (_gridPartidasApu.Rows.Count > 0 && _gridPartidasApu.CurrentRow == null)
+            _gridPartidasApu.CurrentCell = _gridPartidasApu.Rows[0].Cells["Item"];
 
         LoadSelected();
+        _reloadPartidas = ReloadPartidas;
+        _loadSelected = LoadSelected;
         return page;
     }
 
@@ -382,7 +387,7 @@ public sealed partial class ApuPage : IAppPageRenderer
         if (apu != null || !createIfMissing) return apu;
         var item = Project.Itemizado.FirstOrDefault(x => string.Equals(x.Id, itemId, StringComparison.OrdinalIgnoreCase));
         if (item == null) return null;
-        apu = host.Services.Apu.CrearDesdeItem(item);
+        apu = _deps.Services.Apu.CrearDesdeItem(item);
         Project.Apus.Add(apu);
         return apu;
     }
@@ -395,7 +400,7 @@ public sealed partial class ApuPage : IAppPageRenderer
 
     private ApuRow BuildApuDesdeCubicacion(ItemizadoRow item)
     {
-        var nuevo = host.Services.Apu.CrearDesdeItem(item);
+        var nuevo = _deps.Services.Apu.CrearDesdeItem(item);
         nuevo.CantidadPartida = item.Cantidad <= 0m ? 1m : item.Cantidad;
         nuevo.FuentePrecio = "Cubicacion valorizada";
         nuevo.FechaPrecio = DateTime.Today;
@@ -1066,7 +1071,7 @@ public sealed partial class ApuPage : IAppPageRenderer
             }
             catch (Exception ex)
             {
-                host.ReportError(ex, "Pegado multi-celda");
+                _deps.Host.ReportError(ex, "Pegado multi-celda");
             }
         };
     }

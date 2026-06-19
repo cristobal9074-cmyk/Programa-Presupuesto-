@@ -6,20 +6,20 @@ namespace PresupuestoElectrico;
 
 internal sealed class MainFormDashboardServices : IDashboardServices
 {
-    private readonly IShellHost host;
+    private readonly BudgetProjectSession session;
     private readonly DashboardPresenter presenter;
     private readonly System.Func<FinalReviewSummary, System.Collections.Generic.IEnumerable<BudgetInconsistencia>?, Control> buildAlertPanel;
     private readonly System.Action<string, IReadOnlyList<decimal>, Color> showMetricHistory;
     private readonly System.Action<FinalReviewIssue> correctIssue;
 
     public MainFormDashboardServices(
-        IShellHost host,
+        BudgetProjectSession session,
         DashboardPresenter presenter,
         System.Func<FinalReviewSummary, System.Collections.Generic.IEnumerable<BudgetInconsistencia>?, Control> buildAlertPanel,
         System.Action<string, IReadOnlyList<decimal>, Color> showMetricHistory,
         System.Action<FinalReviewIssue> correctIssue)
     {
-        this.host = host;
+        this.session = session;
         this.presenter = presenter;
         this.buildAlertPanel = buildAlertPanel;
         this.showMetricHistory = showMetricHistory;
@@ -27,7 +27,7 @@ internal sealed class MainFormDashboardServices : IDashboardServices
     }
 
     public DashboardPageState BuildPageState()
-        => presenter.BuildPageState(host.ProjectSession.Data, host.ProjectSession.IsDirty, host.ProjectSession.StateVersion);
+        => presenter.BuildPageState(session.Data, session.IsDirty, session.StateVersion);
 
     public Control BuildAlertPanel(FinalReviewSummary review, System.Collections.Generic.IEnumerable<BudgetInconsistencia>? inconsistencias)
         => buildAlertPanel(review, inconsistencias);

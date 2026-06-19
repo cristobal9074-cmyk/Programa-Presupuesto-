@@ -7,24 +7,31 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed class ProyectoPage : IAppPageRenderer
+public sealed class ProyectoWorkspacePage : WorkspacePageBase
 {
-    private readonly IShellHost host;
-    private readonly Func<FinalReviewSummary>? buildReviewSummary;
+    private readonly ProyectoPageDeps _deps;
 
-    public NavigationPage Page => NavigationPage.Proyecto;
+    private BudgetProjectSession Project => _deps.Session;
+    private AppServices Services => _deps.Services;
 
-    public ProyectoPage(IShellHost host, Func<FinalReviewSummary>? buildReviewSummary = null)
+    public override NavigationPage Page => NavigationPage.Proyecto;
+
+    public ProyectoWorkspacePage(ProyectoPageDeps deps)
     {
-        this.host = host;
-        this.buildReviewSummary = buildReviewSummary;
+        _deps = deps ?? throw new ArgumentNullException(nameof(deps));
+        Dock = DockStyle.Fill;
+        BackColor = BudgetUi.Surface;
     }
 
-    public void Render()
+    public override void OnNavigatedTo() => RefreshContent();
+
+    private void RefreshContent()
     {
-        var project = host.ProjectSession.ProjectInfo;
-        var session = host.ProjectSession;
-        var proyectoVm = host.Services.ProyectoViewModel.Build(
+        Controls.Clear();
+
+        var project = Project.ProjectInfo;
+        var session = Project;
+        var proyectoVm = Services.ProyectoViewModel.Build(
             project.Nombre, project.Cliente, project.Ubicacion,
             project.UsuarioNombre, project.UsuarioRol,
             CurrencyLabel(project),
@@ -34,8 +41,8 @@ public sealed class ProyectoPage : IAppPageRenderer
             project.GastosGeneralesPct, project.UtilidadPct,
             project.MetrosCuadrados,
             session.Itemizado, session.Materiales, session.Cubicacion);
-        var cost = host.GetCostBreakdown();
-        var review = buildReviewSummary?.Invoke() ?? new FinalReviewSummary();
+        var cost = _deps.GetCostBreakdown();
+        var review = _deps.GetReviewSummary();
         int partidas = session.Itemizado.Count(x => !x.EsTitulo);
         int materiales = proyectoVm.Materiales;
         int partidasConAvance = Math.Max(0, partidas - review.EmptyPartidas);
@@ -45,7 +52,7 @@ public sealed class ProyectoPage : IAppPageRenderer
         page.RowStyles.Add(new RowStyle(SizeType.Absolute, 118));
         page.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         page.RowStyles.Add(new RowStyle(SizeType.Absolute, 140));
-        host.Workspace.Controls.Add(page);
+        Controls.Add(page);
 
         var kpis = new TableLayoutPanel
         {
@@ -144,8 +151,8 @@ public sealed class ProyectoPage : IAppPageRenderer
         list.Controls.Add(SummaryLine("APU pendientes", review.MissingApus.ToString("N0")), 0, 4);
         list.Controls.Add(SummaryLine("Total oferta", FormatMoney(vm, cost.TotalVentaUf)), 0, 5);
 
-        var reviewButton = BudgetUi.QuickButton("Revisar alertas", () => host.Navigate(NavigationPage.RevisionFinal), primary: review.TotalIssues > 0, width: 170);
-        var exportButton = BudgetUi.QuickButton("Preparar exportaci\u00f3n", () => host.Navigate(NavigationPage.Exportar), width: 170);
+        var reviewButton = BudgetUi.QuickButton("Revisar alertas", () => _deps.Host.Navigate(NavigationPage.RevisionFinal), primary: review.TotalIssues > 0, width: 170);
+        var exportButton = BudgetUi.QuickButton("Preparar exportaci\u00f3n", () => _deps.Host.Navigate(NavigationPage.Exportar), width: 170);
         reviewButton.Dock = DockStyle.Fill;
         exportButton.Dock = DockStyle.Fill;
         reviewButton.Margin = AppTheme.Pad(0, 4, 0, 3);
@@ -171,12 +178,12 @@ public sealed class ProyectoPage : IAppPageRenderer
         for (int i = 0; i < 6; i++)
             panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6F));
 
-        panel.Controls.Add(QuickAccessCard("Itemizado", $"{partidas:N0} partidas", "Importar y validar", () => host.Navigate(NavigationPage.Itemizado)), 0, 0);
-        panel.Controls.Add(QuickAccessCard("APU", $"{review.MissingApus:N0} pendientes", "Precio unitario", () => host.Navigate(NavigationPage.HojaCosto)), 1, 0);
-        panel.Controls.Add(QuickAccessCard("Materiales", $"{materiales:N0} cargados", "Lista de precios", () => host.Navigate(NavigationPage.Buscador)), 2, 0);
-        panel.Controls.Add(QuickAccessCard("Revisi\u00f3n", $"{review.TotalIssues:N0} hallazgos", "Checklist final", () => host.Navigate(NavigationPage.RevisionFinal)), 3, 0);
-        panel.Controls.Add(QuickAccessCard("Resumen", "Vista cliente", "Totales y cap\u00edtulos", () => host.Navigate(NavigationPage.Dashboard)), 4, 0);
-        panel.Controls.Add(QuickAccessCard("Exportaci\u00f3n", "Excel / PDF", "Entrega final", () => host.Navigate(NavigationPage.Exportar)), 5, 0);
+        panel.Controls.Add(QuickAccessCard("Itemizado", $"{partidas:N0} partidas", "Importar y validar", () => _deps.Host.Navigate(NavigationPage.Itemizado)), 0, 0);
+        panel.Controls.Add(QuickAccessCard("APU", $"{review.MissingApus:N0} pendientes", "Precio unitario", () => _deps.Host.Navigate(NavigationPage.HojaCosto)), 1, 0);
+        panel.Controls.Add(QuickAccessCard("Materiales", $"{materiales:N0} cargados", "Lista de precios", () => _deps.Host.Navigate(NavigationPage.Buscador)), 2, 0);
+        panel.Controls.Add(QuickAccessCard("Revisi\u00f3n", $"{review.TotalIssues:N0} hallazgos", "Checklist final", () => _deps.Host.Navigate(NavigationPage.RevisionFinal)), 3, 0);
+        panel.Controls.Add(QuickAccessCard("Resumen", "Vista cliente", "Totales y cap\u00edtulos", () => _deps.Host.Navigate(NavigationPage.Dashboard)), 4, 0);
+        panel.Controls.Add(QuickAccessCard("Exportaci\u00f3n", "Excel / PDF", "Entrega final", () => _deps.Host.Navigate(NavigationPage.Exportar)), 5, 0);
         return panel;
     }
 
@@ -297,8 +304,8 @@ public sealed class ProyectoPage : IAppPageRenderer
 
     private string ProjectOfferVersionLabel()
     {
-        var versions = host.ProjectSession.Versiones;
-        string activeId = host.ProjectSession.ActiveVersionId;
+        var versions = Project.Versiones;
+        string activeId = Project.ActiveVersionId;
         var active = versions.FirstOrDefault(v => string.Equals(v.Id, activeId, StringComparison.OrdinalIgnoreCase));
         if (active != null)
             return $"{active.Codigo} / {active.Estado}";
@@ -309,7 +316,7 @@ public sealed class ProyectoPage : IAppPageRenderer
 
     private string CurrencyInfoShort()
     {
-        var p = host.ProjectSession.ProjectInfo;
+        var p = Project.ProjectInfo;
         string uf = p.ValorUfClp > 0 ? $"UF {p.ValorUfClp:N0} CLP" : "UF no configurada";
         string usd = p.TipoCambioUsdClp > 0 ? $"USD {p.TipoCambioUsdClp:N2} CLP" : "USD no configurado";
         string fecha = p.FechaTipoCambio == DateTime.MinValue ? "sin fecha" : p.FechaTipoCambio.ToString("dd-MM-yyyy HH:mm");
@@ -318,7 +325,7 @@ public sealed class ProyectoPage : IAppPageRenderer
 
     private string FormatMoney(ProyectoViewModel vm, decimal uf)
     {
-        return host.Services.CurrencyConversion.FormatMoneyFromUf(uf, vm.Moneda, vm.ValorUfClp, vm.TipoCambioUsdClp);
+        return Services.CurrencyConversion.FormatMoneyFromUf(uf, vm.Moneda, vm.ValorUfClp, vm.TipoCambioUsdClp);
     }
 
     private static string CurrencyLabel(ProjectInfoRow project)

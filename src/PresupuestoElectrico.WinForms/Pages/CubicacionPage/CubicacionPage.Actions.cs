@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-partial class CubicacionPage
+partial class CubicacionWorkspacePage
 {
     private void CubicacionEditingTextBox_KeyDown(object? sender, KeyEventArgs e)
     {
@@ -252,7 +252,7 @@ partial class CubicacionPage
     private void UpdateKpis(List<CubicacionRow> rows)
     {
         rows ??= new List<CubicacionRow>();
-        int cubicacionVersion = host.ProjectSession.GetScopeVersion("cubicacion");
+        int cubicacionVersion = projectSession.GetScopeVersion("cubicacion");
         bool canReuse = string.Equals(lastKpiItemId, currentItemId, StringComparison.OrdinalIgnoreCase)
             && lastKpiCubicacionVersion == cubicacionVersion
             && lastKpiRowCount == rows.Count;

@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-partial class CubicacionPage
+partial class CubicacionWorkspacePage
 {
     // ─────────────────────────────────────────────────────────────────────────
     // Zonas del proyecto: las zonas son entidades globales que se definen una

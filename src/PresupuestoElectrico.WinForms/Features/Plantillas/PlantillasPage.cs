@@ -7,34 +7,54 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-internal sealed partial class PlantillasPage : IAppPageRenderer
+public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
 {
-    private readonly IShellHost host;
-    private readonly Action<string> onTemplateChanged;
+    private readonly PlantillasPageDeps _deps;
 
     private DataGridView gridPlantillas = new();
     private DataGridView gridPlantillaItems = new();
     private string currentTemplate = "";
 
-    private List<TemplateRow> Plantillas => host.ProjectSession.Plantillas;
-    private List<MaterialRow> Materiales => host.ProjectSession.Materiales;
-    private List<CubicacionRow> Cubicacion => host.ProjectSession.Cubicacion;
+    private List<TemplateRow> Plantillas => _deps.Session.Plantillas;
+    private List<MaterialRow> Materiales => _deps.Session.Materiales;
+    private List<CubicacionRow> Cubicacion => _deps.Session.Cubicacion;
 
-    public NavigationPage Page => NavigationPage.Plantillas;
+    public override NavigationPage Page => NavigationPage.Plantillas;
 
-    public PlantillasPage(IShellHost host, Action<string> onTemplateChanged)
+    public PlantillasWorkspacePage(PlantillasPageDeps deps)
     {
-        this.host = host;
-        this.onTemplateChanged = onTemplateChanged;
+        _deps = deps ?? throw new ArgumentNullException(nameof(deps));
+        Dock = DockStyle.Fill;
+        BackColor = AppTheme.Bg;
+        currentTemplate = _deps.Session.Plantillas.FirstOrDefault()?.Nombre ?? "";
+        BuildUi();
+        RefreshFromSession();
     }
 
-    public void Render()
-    {
-        gridPlantillas = new DataGridView();
-        gridPlantillaItems = new DataGridView();
-        currentTemplate = host.ProjectSession.Plantillas.FirstOrDefault()?.Nombre ?? "";
+    public override void OnNavigatedTo() => RefreshFromSession();
 
-        host.ClearWorkspace();
+    private void RefreshFromSession()
+    {
+        LoadPlantillasGrid();
+
+        if (!string.IsNullOrWhiteSpace(currentTemplate))
+        {
+            SelectTemplateRowByName(currentTemplate);
+            return;
+        }
+
+        if (gridPlantillas.Rows.Count > 0)
+        {
+            gridPlantillas.CurrentCell = gridPlantillas.Rows[0].Cells["Nombre"];
+            gridPlantillas.Rows[0].Selected = true;
+            currentTemplate = Convert.ToString(gridPlantillas.Rows[0].Cells["Nombre"].Value) ?? "";
+            _deps.OnTemplateChanged(currentTemplate);
+            LoadPlantillaItemsByName(currentTemplate);
+        }
+    }
+
+    private void BuildUi()
+    {
         var main = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -47,7 +67,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         main.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         main.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         main.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        host.Workspace.Controls.Add(main);
+        Controls.Add(main);
 
         var left = CleanCard("BIBLIOTECA DE PLANTILLAS", "Recetas automáticas para partidas repetitivas");
         left.Margin = AppTheme.Pad(8, 8, 6, 8);
@@ -62,9 +82,9 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         var tplDelete = ActionButton("Eliminar", AppTheme.Red, Color.White, 100);
         var tplImport = ActionButton("Importar", Color.White, AppTheme.Navy, 105);
         var tplExport = ActionButton("Exportar", Color.White, AppTheme.Navy, 105);
-        tplNew.Click += (_, _) => { host.PushUndoPoint("Crear plantilla"); AddTemplate(); };
-        tplEdit.Click += (_, _) => { host.PushUndoPoint("Editar plantilla"); EditSelectedTemplate(); };
-        tplDelete.Click += (_, _) => { host.PushUndoPoint("Eliminar plantilla"); DeleteSelectedTemplate(); };
+        tplNew.Click += (_, _) => { _deps.Host.PushUndoPoint("Crear plantilla"); AddTemplate(); };
+        tplEdit.Click += (_, _) => { _deps.Host.PushUndoPoint("Editar plantilla"); EditSelectedTemplate(); };
+        tplDelete.Click += (_, _) => { _deps.Host.PushUndoPoint("Eliminar plantilla"); DeleteSelectedTemplate(); };
         tplImport.Click += (_, _) => ImportTemplatesWithDialog();
         tplExport.Click += (_, _) => ExportTemplatesWithDialog();
         leftTools.Controls.AddRange(new Control[] { tplNew, tplEdit, tplDelete, tplImport, tplExport });
@@ -93,10 +113,10 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         var itemSub = ActionButton("+ Sub-plantilla", AppTheme.Orange, Color.White, 135);
         var itemEdit = ActionButton("Editar", Color.White, AppTheme.Navy, 90);
         var itemDelete = ActionButton("Eliminar", AppTheme.Red, Color.White, 100);
-        itemNew.Click += (_, _) => { host.PushUndoPoint("Agregar insumo de plantilla"); AddTemplateItem(); };
-        itemSub.Click += (_, _) => { host.PushUndoPoint("Agregar sub-plantilla"); AddTemplateSubTemplate(); };
-        itemEdit.Click += (_, _) => { host.PushUndoPoint("Editar componente de plantilla"); EditSelectedTemplateItem(); };
-        itemDelete.Click += (_, _) => { host.PushUndoPoint("Eliminar componente de plantilla"); DeleteSelectedTemplateItem(); };
+        itemNew.Click += (_, _) => { _deps.Host.PushUndoPoint("Agregar insumo de plantilla"); AddTemplateItem(); };
+        itemSub.Click += (_, _) => { _deps.Host.PushUndoPoint("Agregar sub-plantilla"); AddTemplateSubTemplate(); };
+        itemEdit.Click += (_, _) => { _deps.Host.PushUndoPoint("Editar componente de plantilla"); EditSelectedTemplateItem(); };
+        itemDelete.Click += (_, _) => { _deps.Host.PushUndoPoint("Eliminar componente de plantilla"); DeleteSelectedTemplateItem(); };
         rightTools.Controls.AddRange(new Control[] { itemNew, itemSub, itemEdit, itemDelete });
         right.Controls.Add(rightTools);
         rightTools.BringToFront();
@@ -109,17 +129,6 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         gridPlantillaItems.BringToFront();
         rightTools.BringToFront();
 
-        LoadPlantillasGrid();
-
-        if (gridPlantillas.Rows.Count > 0)
-        {
-            gridPlantillas.CurrentCell = gridPlantillas.Rows[0].Cells["Nombre"];
-            gridPlantillas.Rows[0].Selected = true;
-            currentTemplate = Convert.ToString(gridPlantillas.Rows[0].Cells["Nombre"].Value) ?? "";
-            onTemplateChanged(currentTemplate);
-            LoadPlantillaItemsByName(currentTemplate);
-        }
-
         main.SizeChanged += (_, _) =>
         {
             try
@@ -130,7 +139,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
             }
             catch (Exception ex)
             {
-                host.ReportError(ex, "Redimensionar plantillas");
+                _deps.Host.ReportError(ex, "Redimensionar plantillas");
             }
         };
     }
@@ -188,7 +197,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         if (gridPlantillas == null || gridPlantillas.Rows.Count == 0)
         {
             currentTemplate = "";
-            onTemplateChanged(currentTemplate);
+            _deps.OnTemplateChanged(currentTemplate);
             LoadPlantillaItemsByName("");
             return;
         }
@@ -200,7 +209,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         if (row == null)
         {
             currentTemplate = "";
-            onTemplateChanged(currentTemplate);
+            _deps.OnTemplateChanged(currentTemplate);
             LoadPlantillaItemsByName("");
             return;
         }
@@ -212,7 +221,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
             nombre = Convert.ToString(row.Cells[0].Value) ?? "";
 
         currentTemplate = nombre.Trim();
-        onTemplateChanged(currentTemplate);
+        _deps.OnTemplateChanged(currentTemplate);
         LoadPlantillaItemsByName(currentTemplate);
     }
 
@@ -264,8 +273,8 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         if (tpl == null)
         {
             currentTemplate = "";
-            onTemplateChanged(currentTemplate);
-            host.RefreshChrome();
+            _deps.OnTemplateChanged(currentTemplate);
+            _deps.Host.RefreshChrome();
             UpdateGridEmptyState(gridPlantillaItems, "PlantillaItems",
                 "Sin plantilla seleccionada",
                 "Selecciona una plantilla de la biblioteca o crea una nueva para agregar componentes.",
@@ -274,8 +283,8 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         }
 
         currentTemplate = tpl.Nombre;
-        onTemplateChanged(currentTemplate);
-        host.RefreshChrome();
+        _deps.OnTemplateChanged(currentTemplate);
+        _deps.Host.RefreshChrome();
 
         foreach (var item in tpl.Items)
         {
@@ -331,10 +340,10 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
 
         Plantillas.Add(tpl);
         currentTemplate = tpl.Nombre;
-        onTemplateChanged(currentTemplate);
+        _deps.OnTemplateChanged(currentTemplate);
         LoadPlantillasGrid();
         SelectTemplateRowByName(tpl.Nombre);
-        host.SetStatus($"Plantilla creada: {tpl.Nombre}");
+        _deps.Host.SetStatus($"Plantilla creada: {tpl.Nombre}");
     }
 
     private void EditSelectedTemplate()
@@ -342,7 +351,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         var tpl = CurrentTemplateRow();
         if (tpl == null)
         {
-            host.ShowToast("Plantillas", "Selecciona una plantilla para editar.", ToastKind.Info);
+            _deps.Host.ShowToast("Plantillas", "Selecciona una plantilla para editar.", ToastKind.Info);
             return;
         }
 
@@ -376,10 +385,10 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         }
 
         currentTemplate = tpl.Nombre;
-        onTemplateChanged(currentTemplate);
+        _deps.OnTemplateChanged(currentTemplate);
         LoadPlantillasGrid();
         SelectTemplateRowByName(tpl.Nombre);
-        host.SetStatus($"Plantilla actualizada: {tpl.Nombre}");
+        _deps.Host.SetStatus($"Plantilla actualizada: {tpl.Nombre}");
     }
 
     private void DeleteSelectedTemplate()
@@ -405,11 +414,11 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
 
         Plantillas.Remove(tpl);
         currentTemplate = Plantillas.FirstOrDefault()?.Nombre ?? "";
-        onTemplateChanged(currentTemplate);
+        _deps.OnTemplateChanged(currentTemplate);
         LoadPlantillasGrid();
         SelectTemplateRowByName(currentTemplate);
         LoadPlantillaItemsByName(currentTemplate);
-        host.SetStatus("Plantilla eliminada.");
+        _deps.Host.SetStatus("Plantilla eliminada.");
     }
 
     private void AddTemplateItem()
@@ -417,7 +426,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         var tpl = CurrentTemplateRow();
         if (tpl == null)
         {
-            host.ShowToast("Plantillas", "Primero crea o selecciona una plantilla.", ToastKind.Info);
+            _deps.Host.ShowToast("Plantillas", "Primero crea o selecciona una plantilla.", ToastKind.Info);
             return;
         }
 
@@ -426,7 +435,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
 
         tpl.Items.Add(item);
         LoadPlantillaItemsByName(tpl.Nombre);
-        host.SetStatus($"Insumo agregado a plantilla: {item.Codigo}");
+        _deps.Host.SetStatus($"Insumo agregado a plantilla: {item.Codigo}");
     }
 
     private void EditSelectedTemplateItem()
@@ -455,7 +464,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         LoadPlantillaItemsByName(tpl.Nombre);
         if (index >= 0 && index < gridPlantillaItems.Rows.Count)
             gridPlantillaItems.CurrentCell = gridPlantillaItems.Rows[index].Cells["Codigo"];
-        host.SetStatus($"Insumo actualizado: {item.Codigo}");
+        _deps.Host.SetStatus($"Insumo actualizado: {item.Codigo}");
     }
 
     private void DeleteSelectedTemplateItem()
@@ -472,7 +481,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
 
         tpl.Items.RemoveAt(index);
         LoadPlantillaItemsByName(tpl.Nombre);
-        host.SetStatus("Insumo eliminado de la plantilla.");
+        _deps.Host.SetStatus("Insumo eliminado de la plantilla.");
     }
 
     private void AddTemplateSubTemplate()
@@ -480,7 +489,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         var tpl = CurrentTemplateRow();
         if (tpl == null)
         {
-            host.ShowToast("Plantillas", "Primero crea o selecciona una plantilla.", ToastKind.Info);
+            _deps.Host.ShowToast("Plantillas", "Primero crea o selecciona una plantilla.", ToastKind.Info);
             return;
         }
 
@@ -491,7 +500,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         LoadPlantillasGrid();
         SelectTemplateRowByName(tpl.Nombre);
         LoadPlantillaItemsByName(tpl.Nombre);
-        host.SetStatus($"Sub-plantilla agregada: {TemplateReferenceName(item)}");
+        _deps.Host.SetStatus($"Sub-plantilla agregada: {TemplateReferenceName(item)}");
     }
 
     private bool EditTemplateReferenceDialog(TemplateItemRow item, string title, string parentTemplateName)
@@ -563,12 +572,12 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         form.AcceptButton = ok;
         form.CancelButton = cancel;
 
-        if (form.ShowDialog(host as Form) != DialogResult.OK) return false;
+        if (form.ShowDialog(_deps.Host.OwnerForm) != DialogResult.OK) return false;
 
         string childName = Convert.ToString(cboTemplate.SelectedItem) ?? "";
         if (string.IsNullOrWhiteSpace(childName))
         {
-            host.ShowToast("Plantillas", "Debes seleccionar una sub-plantilla.", ToastKind.Warning);
+            _deps.Host.ShowToast("Plantillas", "Debes seleccionar una sub-plantilla.", ToastKind.Warning);
             return false;
         }
 
@@ -701,12 +710,12 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         form.AcceptButton = ok;
         form.CancelButton = cancel;
 
-        if (form.ShowDialog(host as Form) != DialogResult.OK) return false;
+        if (form.ShowDialog(_deps.Host.OwnerForm) != DialogResult.OK) return false;
 
         string name = txtNombre.Text.Trim();
         if (string.IsNullOrWhiteSpace(name))
         {
-            host.ShowToast("Plantillas", "La plantilla necesita un nombre.", ToastKind.Warning);
+            _deps.Host.ShowToast("Plantillas", "La plantilla necesita un nombre.", ToastKind.Warning);
             return false;
         }
 
@@ -716,7 +725,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
 
         if (duplicated)
         {
-            host.ShowToast("Plantillas", "Ya existe una plantilla con ese nombre.", ToastKind.Warning);
+            _deps.Host.ShowToast("Plantillas", "Ya existe una plantilla con ese nombre.", ToastKind.Warning);
             return false;
         }
 
@@ -782,12 +791,12 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
         form.AcceptButton = ok;
         form.CancelButton = cancel;
 
-        if (form.ShowDialog(host as Form) != DialogResult.OK) return false;
+        if (form.ShowDialog(_deps.Host.OwnerForm) != DialogResult.OK) return false;
 
         string code = txtCodigo.Text.Trim();
         if (string.IsNullOrWhiteSpace(code))
         {
-            host.ShowToast("Plantillas", "Debes ingresar un código de material.", ToastKind.Warning);
+            _deps.Host.ShowToast("Plantillas", "Debes ingresar un código de material.", ToastKind.Warning);
             return false;
         }
 
@@ -804,7 +813,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
 
     private List<CubicacionRow> BuildCubicacionRowsFromTemplate(TemplateRow tpl, ItemizadoRow partida, out List<string> warnings)
     {
-        var result = host.Services.Template.BuildCubicacionRowsFromTemplate(tpl, partida, Plantillas, Materiales);
+        var result = _deps.Services.Template.BuildCubicacionRowsFromTemplate(tpl, partida, Plantillas, Materiales);
         warnings = result.Warnings;
         return result.Rows;
     }
@@ -919,7 +928,7 @@ internal sealed partial class PlantillasPage : IAppPageRenderer
             gridPlantillas.CurrentCell = row.Cells["Nombre"];
             row.Selected = true;
             currentTemplate = rowName.Trim();
-            onTemplateChanged(currentTemplate);
+            _deps.OnTemplateChanged(currentTemplate);
             LoadPlantillaItemsByName(currentTemplate);
             return;
         }

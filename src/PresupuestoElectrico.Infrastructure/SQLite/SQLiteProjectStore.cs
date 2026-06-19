@@ -61,6 +61,10 @@ public static class SQLiteProjectStore
             InsertQtyHeaders(connection, transaction, qtyHeaders, now);
             DeleteMissingKeys(connection, transaction, "qty_headers", "item_id", qtyHeaders.Keys);
 
+            var calculadora = data.Calculadora ?? new List<CalcCellRow>();
+            InsertCalculadora(connection, transaction, calculadora, now);
+            DeleteMissingCalcCells(connection, transaction, calculadora);
+
             var versiones = data.Versiones ?? new List<BudgetVersionRow>();
             InsertVersiones(connection, transaction, versiones, now);
             DeleteMissingKeys(connection, transaction, "versiones", "id", versiones.Select(x => x.Id));
@@ -125,11 +129,12 @@ public static class SQLiteProjectStore
             if (scopes.Contains("meta") || scopes.Contains("versiones") || scopes.Contains("apu") || scopes.Contains("ordenes_cambio") || scopes.Contains("project_info"))
                 UpsertMeta(connection, transaction, "active_version_id", data.ActiveVersionId ?? "");
 
-            if (scopes.Contains("project_info"))
+            if (scopes.Contains("project_info") || scopes.Contains("meta"))
             {
                 var proyecto = PrepareProjectInfoForSave(data, now);
                 InsertProjectInfo(connection, transaction, proyecto, now);
-                UpsertCollections(connection, transaction, proyecto, now);
+                if (scopes.Contains("project_info"))
+                    UpsertCollections(connection, transaction, proyecto, now);
             }
 
             if (scopes.Contains("itemizado"))
@@ -168,6 +173,13 @@ public static class SQLiteProjectStore
                 var rows = data.Plantillas ?? new List<TemplateRow>();
                 InsertPlantillas(connection, transaction, rows, now);
                 DeleteMissingKeys(connection, transaction, "plantillas", "nombre", rows.Select(x => x.Nombre));
+            }
+
+            if (scopes.Contains("calculadora"))
+            {
+                var rows = data.Calculadora ?? new List<CalcCellRow>();
+                InsertCalculadora(connection, transaction, rows, now);
+                DeleteMissingCalcCells(connection, transaction, rows);
             }
 
             if (scopes.Contains("versiones"))

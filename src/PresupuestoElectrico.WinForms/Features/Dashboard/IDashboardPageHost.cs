@@ -1,0 +1,8 @@
+using System;
+
+namespace PresupuestoElectrico;
+
+public interface IDashboardPageHost
+{
+    void ReportError(Exception ex, string context);
+}

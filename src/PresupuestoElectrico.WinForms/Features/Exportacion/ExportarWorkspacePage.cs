@@ -8,61 +8,25 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed class ExportarPage : IAppPageRenderer
+public sealed class ExportarWorkspacePage : WorkspacePageBase
 {
-    private readonly IShellHost host;
-    private readonly Action<string>? onRequestExport;
-    private readonly Action? onExportBc3;
-    private readonly Action? onImportBc3;
-    private readonly Action? onShowOfferPdfSettings;
-    private readonly Action? onShowPresentationLetter;
-    private readonly Action? onExportPresentationLetterDocx;
-    private readonly Action? onExportCubicacionReportExcel;
-    private readonly Action? onExportCubicacionReportPdf;
-    private readonly Action? onShowLetterhead;
-    private readonly Action? onSaveProject;
-    private readonly Action? onLoadProject;
-    private readonly Func<Task>? onExportToJson;
+    private readonly ExportarPageDeps _deps;
+    private readonly TableLayoutPanel _left;
+    private readonly Panel _banner;
+    private readonly Label _bannerLbl;
+    private readonly Label _header;
+    private readonly DataGridView _grid;
 
-    public NavigationPage Page => NavigationPage.Exportar;
+    public override NavigationPage Page => NavigationPage.Exportar;
 
-    public ExportarPage(
-        IShellHost host,
-        Action<string>? onRequestExport = null,
-        Action? onExportBc3 = null,
-        Action? onImportBc3 = null,
-        Action? onShowOfferPdfSettings = null,
-        Action? onShowPresentationLetter = null,
-        Action? onExportPresentationLetterDocx = null,
-        Action? onExportCubicacionReportExcel = null,
-        Action? onExportCubicacionReportPdf = null,
-        Action? onShowLetterhead = null,
-        Action? onSaveProject = null,
-        Action? onLoadProject = null,
-        Func<Task>? onExportToJson = null)
+    public ExportarWorkspacePage(ExportarPageDeps deps)
     {
-        this.host = host;
-        this.onRequestExport = onRequestExport;
-        this.onExportBc3 = onExportBc3;
-        this.onImportBc3 = onImportBc3;
-        this.onShowOfferPdfSettings = onShowOfferPdfSettings;
-        this.onShowPresentationLetter = onShowPresentationLetter;
-        this.onExportPresentationLetterDocx = onExportPresentationLetterDocx;
-        this.onExportCubicacionReportExcel = onExportCubicacionReportExcel;
-        this.onExportCubicacionReportPdf = onExportCubicacionReportPdf;
-        this.onShowLetterhead = onShowLetterhead;
-        this.onSaveProject = onSaveProject;
-        this.onLoadProject = onLoadProject;
-        this.onExportToJson = onExportToJson;
-    }
-
-    public void Render()
-    {
-        var cost = host.GetCostBreakdown();
-        decimal markup = cost.Directo > 0m ? cost.Venta / cost.Directo : 1m;
+        _deps = deps ?? throw new ArgumentNullException(nameof(deps));
+        Dock = DockStyle.Fill;
+        BackColor = AppTheme.Bg;
 
         var card = BuildCard("EXPORTAR", "Hoja de resumen para la constructora + acciones de exportación");
-        host.Workspace.Controls.Add(card);
+        Controls.Add(card);
 
         var root = new TableLayoutPanel
         {
@@ -77,13 +41,7 @@ public sealed class ExportarPage : IAppPageRenderer
         card.Controls.Add(root);
         root.BringToFront();
 
-        var project = host.ProjectSession.ProjectInfo;
-        var materiales = host.ProjectSession.Materiales;
-
-        int critDays = project.PriceExpiryCriticalDays <= 0 ? 180 : project.PriceExpiryCriticalDays;
-        var staleMats = materiales.Where(m => m.PrecioAntiguedadDias >= critDays).ToList();
-
-        var left = new TableLayoutPanel
+        _left = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
@@ -91,89 +49,116 @@ public sealed class ExportarPage : IAppPageRenderer
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0, 0, AppTheme.SpaceMD, 0)
         };
-        int bannerH = staleMats.Count > 0 ? 42 : 0;
-        left.RowStyles.Add(new RowStyle(SizeType.Absolute, bannerH));
-        left.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
-        left.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.Controls.Add(left, 0, 0);
+        _left.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));
+        _left.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+        _left.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.Controls.Add(_left, 0, 0);
 
-        if (staleMats.Count > 0)
-        {
-            var banner = new Panel
-            {
-                Dock = DockStyle.Fill,
-                BackColor = Color.FromArgb(254, 243, 199),
-                Padding = new Padding(10, 0, 6, 0),
-                Margin = AppTheme.Pad(0, 0, 0, 4)
-            };
-            var bannerLbl = new Label
-            {
-                Dock = DockStyle.Fill,
-                Text = $"\u26a0  {staleMats.Count} material{(staleMats.Count > 1 ? "es" : "")} con precio > {critDays} d\u00edas: {string.Join(", ", staleMats.Take(4).Select(m => m.Codigo))}{(staleMats.Count > 4 ? "\u2026" : "")}",
-                Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-                ForeColor = Color.FromArgb(120, 60, 0),
-                TextAlign = ContentAlignment.MiddleLeft,
-                AutoEllipsis = true,
-                BackColor = Color.Transparent
-            };
-            var btnVerDetalle = new Button
-            {
-                Text = "Ver detalle",
-                Dock = DockStyle.Right,
-                Width = 88,
-                Height = 28,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(251, 191, 36),
-                ForeColor = Color.FromArgb(60, 30, 0),
-                Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                Margin = new Padding(0, 7, 4, 7)
-            };
-            btnVerDetalle.FlatAppearance.BorderSize = 0;
-            btnVerDetalle.Click += (_, _) => host.Navigate(NavigationPage.AuditoriaPrecios);
-            banner.Controls.Add(bannerLbl);
-            banner.Controls.Add(btnVerDetalle);
-            left.Controls.Add(banner, 0, 0);
-        }
-
-        var header = new Label
+        _banner = new Panel
         {
             Dock = DockStyle.Fill,
-            Text = $"Resumen de oferta \u00b7 {Safe(project.Nombre)} \u00b7 {Safe(project.Cliente)} \u00b7 Moneda {CurrencyLabel(project)}      Total venta: {FormatUfDisplay(cost.Venta)} UF",
+            BackColor = Color.FromArgb(254, 243, 199),
+            Padding = new Padding(10, 0, 6, 0),
+            Margin = AppTheme.Pad(0, 0, 0, 4),
+            Visible = false
+        };
+        _bannerLbl = new Label
+        {
+            Dock = DockStyle.Fill,
+            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
+            ForeColor = Color.FromArgb(120, 60, 0),
+            TextAlign = ContentAlignment.MiddleLeft,
+            AutoEllipsis = true,
+            BackColor = Color.Transparent
+        };
+        var btnVerDetalle = new Button
+        {
+            Text = "Ver detalle",
+            Dock = DockStyle.Right,
+            Width = 88,
+            Height = 28,
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(251, 191, 36),
+            ForeColor = Color.FromArgb(60, 30, 0),
+            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
+            Cursor = Cursors.Hand,
+            Margin = new Padding(0, 7, 4, 7)
+        };
+        btnVerDetalle.FlatAppearance.BorderSize = 0;
+        btnVerDetalle.Click += (_, _) => _deps.Navigate(NavigationPage.AuditoriaPrecios);
+        _banner.Controls.Add(_bannerLbl);
+        _banner.Controls.Add(btnVerDetalle);
+        _left.Controls.Add(_banner, 0, 0);
+
+        _header = new Label
+        {
+            Dock = DockStyle.Fill,
             ForeColor = AppTheme.Navy,
             Font = AppTheme.Fonts.Subtitle(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true
         };
-        left.Controls.Add(header, 0, 1);
+        _left.Controls.Add(_header, 0, 1);
 
-        var grid = MakeGrid();
-        grid.Dock = DockStyle.Fill;
-        grid.ReadOnly = true;
-        grid.AllowUserToAddRows = false;
-        grid.Columns.Add("Item", "\u00cdTEM");
-        grid.Columns.Add("Descripcion", "DESCRIPCI\u00d3N");
-        grid.Columns.Add("Unidad", "UNIDAD");
-        grid.Columns.Add("Cantidad", "CANTIDAD T.");
-        grid.Columns.Add("UfUnit", "UF UNIT");
-        grid.Columns.Add("TotalUf", "TOTAL UF");
-        grid.Columns.Add("Observaciones", "OBSERVACIONES");
-        grid.Columns["Item"].Width = 74;
-        grid.Columns["Descripcion"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-        grid.Columns["Descripcion"].FillWeight = 100;
-        grid.Columns["Descripcion"].MinimumWidth = 220;
-        grid.Columns["Unidad"].Width = 96;
-        grid.Columns["Cantidad"].Width = 138;
-        grid.Columns["UfUnit"].Width = 106;
-        grid.Columns["TotalUf"].Width = 116;
-        grid.Columns["Observaciones"].Width = 184;
-        grid.Columns["Unidad"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        _grid = MakeGrid();
+        _grid.Dock = DockStyle.Fill;
+        _grid.ReadOnly = true;
+        _grid.AllowUserToAddRows = false;
+        _grid.Columns.Add("Item", "ÍTEM");
+        _grid.Columns.Add("Descripcion", "DESCRIPCIÓN");
+        _grid.Columns.Add("Unidad", "UNIDAD");
+        _grid.Columns.Add("Cantidad", "CANTIDAD T.");
+        _grid.Columns.Add("UfUnit", "UF UNIT");
+        _grid.Columns.Add("TotalUf", "TOTAL UF");
+        _grid.Columns.Add("Observaciones", "OBSERVACIONES");
+        _grid.Columns["Item"].Width = 74;
+        _grid.Columns["Descripcion"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+        _grid.Columns["Descripcion"].FillWeight = 100;
+        _grid.Columns["Descripcion"].MinimumWidth = 220;
+        _grid.Columns["Unidad"].Width = 96;
+        _grid.Columns["Cantidad"].Width = 138;
+        _grid.Columns["UfUnit"].Width = 106;
+        _grid.Columns["TotalUf"].Width = 116;
+        _grid.Columns["Observaciones"].Width = 184;
+        _grid.Columns["Unidad"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
         foreach (var numeric in new[] { "Cantidad", "UfUnit", "TotalUf" })
-            grid.Columns[numeric].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-        PopulateExportResumenGrid(grid, markup);
-        ProfessionalUiStyles.ApplyTableGrid(grid);
-        left.Controls.Add(grid, 0, 2);
+            _grid.Columns[numeric].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+        ProfessionalUiStyles.ApplyTableGrid(_grid);
+        _left.Controls.Add(_grid, 0, 2);
 
+        var actions = BuildActionsPanel();
+        root.Controls.Add(actions, 1, 0);
+
+        AppTheme.ApplyDesignSystem(card);
+        RefreshContent();
+    }
+
+    public override void OnNavigatedTo() => RefreshContent();
+
+    private void RefreshContent()
+    {
+        var project = _deps.Session.ProjectInfo;
+        var materiales = _deps.Session.Materiales;
+        int critDays = project.PriceExpiryCriticalDays <= 0 ? 180 : project.PriceExpiryCriticalDays;
+        var staleMats = materiales.Where(m => m.PrecioAntiguedadDias >= critDays).ToList();
+
+        bool showBanner = staleMats.Count > 0;
+        _left.RowStyles[0].Height = showBanner ? 42 : 0;
+        _banner.Visible = showBanner;
+        if (showBanner)
+        {
+            _bannerLbl.Text = $"\u26a0  {staleMats.Count} material{(staleMats.Count > 1 ? "es" : "")} con precio > {critDays} días: {string.Join(", ", staleMats.Take(4).Select(m => m.Codigo))}{(staleMats.Count > 4 ? "\u2026" : "")}";
+        }
+
+        var cost = _deps.GetCostBreakdown();
+        _header.Text = $"Resumen de oferta · {Safe(project.Nombre)} · {Safe(project.Cliente)} · Moneda {CurrencyLabel(project)}      Total venta: {FormatUfDisplay(cost.Venta)} UF";
+
+        decimal markup = cost.Directo > 0m ? cost.Venta / cost.Directo : 1m;
+        PopulateExportResumenGrid(_grid, markup);
+    }
+
+    private FlowLayoutPanel BuildActionsPanel()
+    {
         var actions = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -185,61 +170,62 @@ public sealed class ExportarPage : IAppPageRenderer
         };
         actions.Controls.Add(new Label
         {
-            Text = "Acciones de exportaci\u00f3n",
+            Text = "Acciones de exportación",
             AutoSize = true,
             ForeColor = AppTheme.Muted,
             Font = AppTheme.Fonts.Caption(FontStyle.Bold),
             Margin = AppTheme.Pad(2, 2, 2, 8)
         });
 
-        var review = ActionButton("Revisi\u00f3n final", AppTheme.Orange, Color.White, 240);
+        var review = ActionButton("Revisión final", AppTheme.Orange, Color.White, 240);
         var excel = ActionButton("Exportar Excel interno", AppTheme.Navy, Color.White, 240);
         var pdf = ActionButton("Exportar PDF oferta", AppTheme.Navy, Color.White, 240);
         var bc3 = ActionButton("Exportar BC3 (FIEBDC-3)", Color.White, AppTheme.Navy, 240);
         var importBc3 = ActionButton("Importar BC3 (FIEBDC-3)", Color.White, AppTheme.Navy, 240);
         var oferta = ActionButton("Editar oferta PDF", Color.White, AppTheme.Navy, 240);
-        var carta = ActionButton("Carta presentaci\u00f3n", Color.White, AppTheme.Navy, 240);
+        var carta = ActionButton("Carta presentación", Color.White, AppTheme.Navy, 240);
         var word = ActionButton("Exportar Word carta", AppTheme.Green, Color.White, 240);
-        var memExcel = ActionButton("Memoria cubicaci\u00f3n Excel", AppTheme.Blue, Color.White, 240);
-        var memPdf = ActionButton("Memoria cubicaci\u00f3n PDF", AppTheme.Blue, Color.White, 240);
+        var memExcel = ActionButton("Memoria cubicación Excel", AppTheme.Blue, Color.White, 240);
+        var memPdf = ActionButton("Memoria cubicación PDF", AppTheme.Blue, Color.White, 240);
         var membrete = ActionButton("Membrete empresa", Color.White, AppTheme.Navy, 240);
         var save = ActionButton("Guardar proyecto", Color.White, AppTheme.Navy, 240);
         var load = ActionButton("Cargar proyecto", Color.White, AppTheme.Navy, 240);
         var exportJson = ActionButton("Exportar como .pepro (JSON)", Color.White, AppTheme.Muted, 240);
 
-        review.Click += (_, _) => host.Navigate(NavigationPage.RevisionFinal);
-        if (onRequestExport != null)
+        review.Click += (_, _) => _deps.Navigate(NavigationPage.RevisionFinal);
+        if (_deps.RequestExport != null)
         {
-            excel.Click += (_, _) => onRequestExport("Excel");
-            pdf.Click += (_, _) => onRequestExport("PDF");
+            excel.Click += (_, _) => _deps.RequestExport("Excel");
+            pdf.Click += (_, _) => _deps.RequestExport("PDF");
         }
-        if (onExportBc3 != null) bc3.Click += (_, _) => onExportBc3();
-        if (onImportBc3 != null) importBc3.Click += (_, _) => onImportBc3();
-        if (onShowOfferPdfSettings != null) oferta.Click += (_, _) => onShowOfferPdfSettings();
-        if (onShowPresentationLetter != null) carta.Click += (_, _) => onShowPresentationLetter();
-        if (onExportPresentationLetterDocx != null) word.Click += (_, _) => onExportPresentationLetterDocx();
-        if (onExportCubicacionReportExcel != null) memExcel.Click += (_, _) => onExportCubicacionReportExcel();
-        if (onExportCubicacionReportPdf != null) memPdf.Click += (_, _) => onExportCubicacionReportPdf();
-        if (onShowLetterhead != null) membrete.Click += (_, _) => onShowLetterhead();
-        if (onSaveProject != null) save.Click += (_, _) => onSaveProject();
-        if (onLoadProject != null) load.Click += (_, _) => onLoadProject();
-        if (onExportToJson != null) exportJson.Click += async (_, _) => await onExportToJson();
+        if (_deps.ExportBc3 != null) bc3.Click += (_, _) => _deps.ExportBc3();
+        if (_deps.ImportBc3 != null) importBc3.Click += (_, _) => _deps.ImportBc3();
+        if (_deps.ShowOfferPdfSettings != null) oferta.Click += (_, _) => _deps.ShowOfferPdfSettings();
+        if (_deps.ShowPresentationLetter != null) carta.Click += (_, _) => _deps.ShowPresentationLetter();
+        if (_deps.ExportPresentationLetterDocx != null) word.Click += (_, _) => _deps.ExportPresentationLetterDocx();
+        if (_deps.ExportCubicacionReportExcel != null) memExcel.Click += (_, _) => _deps.ExportCubicacionReportExcel();
+        if (_deps.ExportCubicacionReportPdf != null) memPdf.Click += (_, _) => _deps.ExportCubicacionReportPdf();
+        if (_deps.ShowLetterhead != null) membrete.Click += (_, _) => _deps.ShowLetterhead();
+        if (_deps.SaveProject != null) save.Click += (_, _) => _deps.SaveProject();
+        if (_deps.LoadProject != null) load.Click += (_, _) => _deps.LoadProject();
+        if (_deps.ExportToJson != null) exportJson.Click += async (_, _) => await _deps.ExportToJson();
 
         foreach (var b in new[] { review, excel, pdf, bc3, importBc3, oferta, carta, word, memExcel, memPdf, membrete, save, load, exportJson })
             actions.Controls.Add(b);
-        root.Controls.Add(actions, 1, 0);
+
+        return actions;
     }
 
     private void PopulateExportResumenGrid(DataGridView grid, decimal markup)
     {
         grid.Rows.Clear();
-        var itemizado = host.ProjectSession.Itemizado;
-        var cubicacion = host.ProjectSession.Cubicacion;
+        var itemizado = _deps.Session.Itemizado;
+        var cubicacion = _deps.Session.Cubicacion;
 
         var costByItem = cubicacion
             .Where(x => !string.IsNullOrWhiteSpace(x.Codigo))
             .GroupBy(x => x.ItemId ?? "", StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => host.Services.BudgetCalculation.GetDirectCostTotals(g.ToList()).Total, StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(g => g.Key, g => _deps.BudgetCalculation.GetDirectCostTotals(g.ToList()).Total, StringComparer.OrdinalIgnoreCase);
 
         decimal VentaOf(string itemId) => costByItem.TryGetValue(itemId ?? "", out var c) ? c * markup : 0m;
 

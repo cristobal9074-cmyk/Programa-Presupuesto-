@@ -12,7 +12,7 @@ namespace PresupuestoElectrico;
 // sin necesidad de abrir partida por partida.
 // Cada celda muestra la cantidad en esa zona y el costo en moneda del proyecto.
 // La fila de totales al pie acumula el costo por zona.
-partial class CubicacionPage
+partial class CubicacionWorkspacePage
 {
     private void ShowMatrizZonasDialog()
     {

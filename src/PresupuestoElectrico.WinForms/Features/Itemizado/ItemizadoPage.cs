@@ -6,9 +6,9 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class ItemizadoPage : IAppPageRenderer
+public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase
 {
-    private readonly IShellHost host;
+    private readonly ItemizadoPageDeps _deps;
     private readonly CubicacionPresenter cubicacionPresenter;
     private DataGridView gridItemizado = new();
     private DataGridView gridItemizadoCubicacionPreview = new();
@@ -20,56 +20,59 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
     private readonly PegarItemizadoUseCase _pegarItemizadoUseCase = new();
     private readonly ImportarItemizadoUseCase _importarItemizadoUseCase = new();
 
-    public NavigationPage Page => NavigationPage.Itemizado;
+    public override NavigationPage Page => NavigationPage.Itemizado;
 
-    public ItemizadoPage(IShellHost host)
+    public ItemizadoWorkspacePage(ItemizadoPageDeps deps)
     {
-        this.host = host ?? throw new ArgumentNullException(nameof(host));
-        cubicacionPresenter = new CubicacionPresenter(host.Services, host.ProjectSession);
+        _deps = deps ?? throw new ArgumentNullException(nameof(deps));
+        cubicacionPresenter = new CubicacionPresenter(deps.Services, deps.Session);
+        Dock = DockStyle.Fill;
+        BackColor = AppTheme.Bg;
+        BuildUi();
     }
 
-    private AppServices services => host.Services;
-    private BudgetProjectSession projectSession => host.ProjectSession;
-    private List<ItemizadoRow> Itemizado => host.ProjectSession.Itemizado;
-    private List<CubicacionRow> Cubicacion => host.ProjectSession.Cubicacion;
-    private Dictionary<string, string[]> qtyHeadersByItem => host.ProjectSession.QtyHeadersByItem;
-
-    public void Render()
+    public override void OnNavigatedTo()
     {
-        host.ClearWorkspace();
-        ShowItemizado();
+        LoadItemizadoGrid();
+        ApplyPendingSelection();
     }
+
+    private AppServices services => _deps.Services;
+    private BudgetProjectSession projectSession => _deps.Session;
+    private List<ItemizadoRow> Itemizado => _deps.Session.Itemizado;
+    private List<CubicacionRow> Cubicacion => _deps.Session.Cubicacion;
+    private Dictionary<string, string[]> qtyHeadersByItem => _deps.Session.QtyHeadersByItem;
 
     private void PushUndoPoint(string reason, bool captureUiState = true)
     {
-        host.PushUndoPoint(reason);
+        _deps.Host.PushUndoPoint(reason);
     }
 
     private void ShowToast(string title, string message, ToastKind kind, int visibleMilliseconds = 4200)
     {
-        host.ShowToast(title, message, kind, visibleMilliseconds);
+        _deps.Host.ShowToast(title, message, kind, visibleMilliseconds);
     }
 
     private void MarkProjectDirty(params string[] scopes)
     {
-        host.MarkProjectDirty(scopes);
+        _deps.Host.MarkProjectDirty(scopes);
     }
 
     private void ReportHandledException(Exception ex, string context, bool showUser = true)
     {
-        host.ReportError(ex, context);
+        _deps.Host.ReportError(ex, context);
     }
 
     private void Navigate(string pageKey)
     {
         if (Enum.TryParse<NavigationPage>(pageKey, out var page))
-            host.Navigate(page);
+            _deps.Host.Navigate(page);
     }
 
-    private void ShowItemizado()
+    private void BuildUi()
     {
         var card = CleanCard("Itemizado", "Importa, ordena y revisa partidas antes de cubicar");
-        host.Workspace.Controls.Add(card);
+        Controls.Add(card);
 
         var root = new TableLayoutPanel
         {
@@ -213,7 +216,7 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
                 Filter = "Archivos Excel (*.xlsx;*.xlsm)|*.xlsx;*.xlsm|Todos los archivos (*.*)|*.*",
                 Title = "Importar itemizado desde Excel"
             };
-            if (dlg.ShowDialog(host as IWin32Window) != DialogResult.OK) return;
+            if (dlg.ShowDialog(_deps.Host.OwnerForm) != DialogResult.OK) return;
 
             var table = ReadFirstXlsxSheet(dlg.FileName);
             var result = _importarItemizadoUseCase.Execute(table);
@@ -239,15 +242,15 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
             qtyHeadersByItem.Clear();
             Itemizado.AddRange(result.Rows);
             MarkProjectDirty("itemizado", "cubicacion", "qty_headers");
-            host.ClearWorkspace();
-            ShowItemizado();
+            LoadItemizadoGrid();
+            ApplyPendingSelection();
 
             int partidas = result.Rows.Count(r => !r.EsTitulo);
             int titulos = result.Rows.Count(r => r.EsTitulo);
             string detail = titulos > 0
                 ? $"{partidas:N0} partidas · {titulos:N0} titulos"
                 : $"{partidas:N0} partidas";
-            host.SetStatus($"Itemizado importado: {detail}.");
+            _deps.Host.SetStatus($"Itemizado importado: {detail}.");
             ShowToast("Itemizado importado", detail, ToastKind.Success);
         }
         catch (Exception ex)
@@ -523,7 +526,7 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
         services.Itemizado.Clear(Itemizado, Cubicacion, qtyHeadersByItem);
         MarkProjectDirty("itemizado", "cubicacion", "qty_headers");
         LoadItemizadoGrid();
-        host.SetStatus("Itemizado vaciado.");
+        _deps.Host.SetStatus("Itemizado vaciado.");
     }
 
     private void GridItemizado_MouseDownForDragDrop(object? sender, MouseEventArgs e)
@@ -563,7 +566,7 @@ public sealed partial class ItemizadoPage : IAppPageRenderer
             gridItemizado.Rows[result.SelectedIndex].Selected = true;
         }
         RefreshItemizadoCubicacionPreviewFromSelection();
-        host.SetStatus("Itemizado reordenado con drag-and-drop.");
+        _deps.Host.SetStatus("Itemizado reordenado con drag-and-drop.");
     }
 
     private void RefreshItemizadoCubicacionPreviewFromSelection()

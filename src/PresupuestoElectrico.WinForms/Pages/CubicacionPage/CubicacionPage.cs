@@ -9,13 +9,10 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class CubicacionPage : IAppPageRenderer, IWin32Window
+public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32Window
 {
-    private readonly IShellHost host;
-    private readonly Action<string, string, int, int>? onShowToast;
-    private readonly Action<string[]>? onMarkProjectDirty;
-    private readonly Action<Exception, string, bool>? onReportError;
-    private readonly Action<DataGridView>? onCubicacionGridCreated;
+    private readonly CubicacionPageDeps _deps;
+    private bool _isActive;
     private readonly ToolTip workspaceTip = new ToolTip { AutomaticDelay = 500, AutoPopDelay = 8000, InitialDelay = 500 };
     private const int QtyColumnCount = 50;
     private const int QtyVisibleColumns = 5;
@@ -48,61 +45,53 @@ public sealed partial class CubicacionPage : IAppPageRenderer, IWin32Window
     private int inlineMaterialRowIndex = -1;
     private string cubicacionEditOriginalValue = "";
 
-    public NavigationPage Page => NavigationPage.Cubicacion;
+    public override NavigationPage Page => NavigationPage.Cubicacion;
 
-    public CubicacionPage(
-        IShellHost host,
-        Action<string, string, int, int>? onShowToast = null,
-        Action<string[]>? onMarkProjectDirty = null,
-        Action<Exception, string, bool>? onReportError = null,
-        Action<DataGridView>? onCubicacionGridCreated = null)
+    public CubicacionWorkspacePage(CubicacionPageDeps deps)
     {
-        this.host = host;
-        this.onShowToast = onShowToast;
-        this.onMarkProjectDirty = onMarkProjectDirty;
-        this.onReportError = onReportError;
-        this.onCubicacionGridCreated = onCubicacionGridCreated;
-        this.cubicacionPresenter = new CubicacionPresenter(host.Services, host.ProjectSession);
+        _deps = deps ?? throw new ArgumentNullException(nameof(deps));
+        Dock = DockStyle.Fill;
+        BackColor = AppTheme.Bg;
+        cubicacionPresenter = new CubicacionPresenter(_deps.Services, _deps.Session);
     }
 
-    // Proxy properties for code migrated from MainForm partials
-    private AppServices services => host.Services;
-    private BudgetProjectSession projectSession => host.ProjectSession;
-    private List<ZonaProyecto> ZonasProyecto => host.ProjectSession.ZonasProyecto;
-    private List<ItemizadoRow> Itemizado => host.ProjectSession.Itemizado;
-    private List<CubicacionRow> Cubicacion => host.ProjectSession.Cubicacion;
-    private List<MaterialRow> Materiales => host.ProjectSession.Materiales;
-    private List<TemplateRow> Plantillas => host.ProjectSession.Plantillas;
-    private Dictionary<string, string[]> qtyHeadersByItem => host.ProjectSession.QtyHeadersByItem;
-    private List<MeasurementLineRow> Mediciones => host.ProjectSession.Mediciones;
-
-    public void Render()
+    public override void OnNavigatedTo()
     {
-        host.ClearWorkspace();
+        _isActive = true;
+        Controls.Clear();
         ShowCubicacion();
     }
 
+    public override void OnNavigatedFrom() => _isActive = false;
+
+    protected override void Dispose(bool disposing)
+    {
+        // Instancia singleton del shell; no destruir al cambiar de ruta.
+    }
+
+    private AppServices services => _deps.Services;
+    private BudgetProjectSession projectSession => _deps.Session;
+    private List<ZonaProyecto> ZonasProyecto => projectSession.ZonasProyecto;
+    private List<ItemizadoRow> Itemizado => projectSession.Itemizado;
+    private List<CubicacionRow> Cubicacion => projectSession.Cubicacion;
+    private List<MaterialRow> Materiales => projectSession.Materiales;
+    private List<TemplateRow> Plantillas => projectSession.Plantillas;
+    private Dictionary<string, string[]> qtyHeadersByItem => projectSession.QtyHeadersByItem;
+    private List<MeasurementLineRow> Mediciones => projectSession.Mediciones;
+
     private void PushUndoPoint(string reason, bool captureUiState = true, bool markDirty = true)
     {
-        host.PushUndoPoint(reason);
+        _deps.Host.PushUndoPoint(reason);
     }
 
     private void ShowToast(string title, string message = "", int kind = 0, int visibleMilliseconds = 4200)
-    {
-        if (onShowToast != null) { onShowToast(title, message, kind, visibleMilliseconds); return; }
-    }
+        => _deps.Host.ShowToast(title, message, (global::PresupuestoElectrico.ToastKind)kind, visibleMilliseconds);
 
     private void MarkProjectDirty(params string[] scopes)
-    {
-        if (onMarkProjectDirty != null) { onMarkProjectDirty(scopes); return; }
-        host.MarkProjectDirty();
-    }
+        => _deps.Host.MarkProjectDirty(scopes);
 
     private void ReportHandledException(Exception ex, string context, bool showUser)
-    {
-        if (onReportError != null) { onReportError(ex, context, showUser); return; }
-        host.ReportError(ex, context);
-    }
+        => _deps.Host.ReportError(ex, context, showUser);
 
     private void SetContextualToolTip(Control? control, string text)
     {
@@ -259,7 +248,7 @@ public sealed partial class CubicacionPage : IAppPageRenderer, IWin32Window
     }
 
     // ── UI fields referenced from partials ──
-    private Panel workspace => host.Workspace;
+    private Control workspace => this;
     private TextBox txtCubicacionSearch = new();
     private string partidasItemFilter = "";
     private Label lblCubicacionLeftProgress = new();
@@ -276,7 +265,7 @@ public sealed partial class CubicacionPage : IAppPageRenderer, IWin32Window
     private int cubicacionGridPageSize = 50;
     private HashSet<string> collapsedTitleIds = new();
     private readonly CubicacionPresenter cubicacionPresenter;
-    private Dictionary<string, decimal> projectVariables => host.ProjectSession.ProjectInfo.Variables;
+    private Dictionary<string, decimal> projectVariables => projectSession.ProjectInfo.Variables;
 
     // ── Inline material autocomplete state ──
     private string inlineMaterialRawQuery = "";
@@ -285,32 +274,32 @@ public sealed partial class CubicacionPage : IAppPageRenderer, IWin32Window
     private FlowLayoutPanel? inlineMaterialChipBar;
 
     // ── Project info proxies ──
-    private List<CubicacionCellCommentRow> CubicacionCellComments => host.ProjectSession.ProjectInfo.CubicacionCellComments;
-    private decimal herramientasPct => host.ProjectSession.ProjectInfo.HerramientasPct;
-    private decimal mermasPct => host.ProjectSession.ProjectInfo.MermasPct;
-    private decimal riesgoPct => host.ProjectSession.ProjectInfo.RiesgoPct;
-    private decimal descuentoPct => host.ProjectSession.ProjectInfo.DescuentoPct;
-    private decimal ivaPct => host.ProjectSession.ProjectInfo.IvaPct;
+    private List<CubicacionCellCommentRow> CubicacionCellComments => projectSession.ProjectInfo.CubicacionCellComments;
+    private decimal herramientasPct => projectSession.ProjectInfo.HerramientasPct;
+    private decimal mermasPct => projectSession.ProjectInfo.MermasPct;
+    private decimal riesgoPct => projectSession.ProjectInfo.RiesgoPct;
+    private decimal descuentoPct => projectSession.ProjectInfo.DescuentoPct;
+    private decimal ivaPct => projectSession.ProjectInfo.IvaPct;
 
     // ── State from MainForm ──
-    private string currentClientName => host.ProjectSession.ProjectInfo.Cliente;
-    private string currentLocation => host.ProjectSession.ProjectInfo.Ubicacion;
-    private string currentBudgetStatus => host.ProjectSession.ProjectInfo.EstadoPresupuesto;
-    private DateTime projectCreatedAt => host.ProjectSession.ProjectInfo.FechaCreacion;
-    private DateTime projectModifiedAt => host.ProjectSession.ProjectInfo.FechaModificacion;
-    private string currentPage => host.CurrentPageKey;
-    private decimal valorUfClp => host.ProjectSession.ProjectInfo.ValorUfClp;
-    private decimal tipoCambioUsdClp => host.ProjectSession.ProjectInfo.TipoCambioUsdClp;
-    private decimal gastosGeneralesPct => host.ProjectSession.ProjectInfo.GastosGeneralesPct;
-    private decimal utilidadPct => host.ProjectSession.ProjectInfo.UtilidadPct;
-    private decimal metrosCuadrados => host.ProjectSession.ProjectInfo.MetrosCuadrados;
+    private string currentClientName => projectSession.ProjectInfo.Cliente;
+    private string currentLocation => projectSession.ProjectInfo.Ubicacion;
+    private string currentBudgetStatus => projectSession.ProjectInfo.EstadoPresupuesto;
+    private DateTime projectCreatedAt => projectSession.ProjectInfo.FechaCreacion;
+    private DateTime projectModifiedAt => projectSession.ProjectInfo.FechaModificacion;
+    private string currentPage => _isActive ? "Cubicacion" : "";
+    private decimal valorUfClp => projectSession.ProjectInfo.ValorUfClp;
+    private decimal tipoCambioUsdClp => projectSession.ProjectInfo.TipoCambioUsdClp;
+    private decimal gastosGeneralesPct => projectSession.ProjectInfo.GastosGeneralesPct;
+    private decimal utilidadPct => projectSession.ProjectInfo.UtilidadPct;
+    private decimal metrosCuadrados => projectSession.ProjectInfo.MetrosCuadrados;
 
-    IntPtr IWin32Window.Handle => (host as IWin32Window)?.Handle ?? IntPtr.Zero;
+    IntPtr IWin32Window.Handle => FindForm()?.Handle ?? IntPtr.Zero;
 
     // ── Utility methods ──
     private string ProjectCurrencyLabel()
     {
-        string label = (host.ProjectSession.ProjectInfo.MonedaPresupuesto ?? "").Trim().ToUpperInvariant();
+        string label = (projectSession.ProjectInfo.MonedaPresupuesto ?? "").Trim().ToUpperInvariant();
         return string.IsNullOrWhiteSpace(label) ? "UF" : label;
     }
 
@@ -319,19 +308,19 @@ public sealed partial class CubicacionPage : IAppPageRenderer, IWin32Window
 
     private decimal ConvertUfToProjectCurrency(decimal uf)
     {
-        var info = host.ProjectSession.ProjectInfo;
+        var info = projectSession.ProjectInfo;
         return services.CurrencyConversion.ConvertUfToCurrency(uf, ProjectCurrencyLabel(), info.ValorUfClp, info.TipoCambioUsdClp);
     }
 
     private string FormatMoneyFromUf(decimal uf)
     {
-        var info = host.ProjectSession.ProjectInfo;
+        var info = projectSession.ProjectInfo;
         return services.CurrencyConversion.FormatMoneyFromUf(uf, ProjectCurrencyLabel(), info.ValorUfClp, info.TipoCambioUsdClp);
     }
 
     private string FormatMoneyFromUfCompact(decimal uf)
     {
-        var info = host.ProjectSession.ProjectInfo;
+        var info = projectSession.ProjectInfo;
         return services.CurrencyConversion.FormatMoneyFromUfCompact(uf, ProjectCurrencyLabel(), info.ValorUfClp, info.TipoCambioUsdClp);
     }
 
@@ -393,19 +382,19 @@ public sealed partial class CubicacionPage : IAppPageRenderer, IWin32Window
 
     private string ProjectTitle()
     {
-        var name = host.ProjectSession.ProjectInfo.Nombre;
+        var name = projectSession.ProjectInfo.Nombre;
         return string.IsNullOrWhiteSpace(name) ? "Proyecto sin nombre" : name;
     }
 
     private string UserDisplayName()
     {
-        var name = host.ProjectSession.ProjectInfo.UsuarioNombre;
+        var name = projectSession.ProjectInfo.UsuarioNombre;
         return string.IsNullOrWhiteSpace(name) ? Environment.UserName : name;
     }
 
     private string UserRole()
     {
-        var role = host.ProjectSession.ProjectInfo.UsuarioRol;
+        var role = projectSession.ProjectInfo.UsuarioRol;
         return string.IsNullOrWhiteSpace(role) ? "Usuario" : role.Trim();
     }
 
@@ -533,7 +522,7 @@ public sealed partial class CubicacionPage : IAppPageRenderer, IWin32Window
 
     private void SafeBeginInvoke(Action callback)
     {
-        var ctrl = host.Workspace;
+        var ctrl = this;
         if (ctrl != null && !ctrl.IsDisposed && ctrl.IsHandleCreated)
             ctrl.BeginInvoke(callback);
         else
@@ -572,16 +561,16 @@ public sealed partial class CubicacionPage : IAppPageRenderer, IWin32Window
 
     private void UndoLastAction()
     {
-        host.PushUndoPoint("Deshacer");
+        _deps.Host.PushUndoPoint("Deshacer");
     }
 
     private void RedoLastAction()
     {
-        host.PushUndoPoint("Rehacer");
+        _deps.Host.PushUndoPoint("Rehacer");
     }
 
     private void ImportItemizadoFromExcel()
     {
-        host.Navigate(NavigationPage.Itemizado);
+        _deps.Host.Navigate(NavigationPage.Itemizado);
     }
 }

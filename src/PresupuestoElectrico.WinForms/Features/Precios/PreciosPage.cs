@@ -12,10 +12,11 @@ using System.Threading.Tasks;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class PreciosPage : IAppPageRenderer
+public sealed partial class PreciosWorkspacePage : WorkspacePageBase
 {
-    private readonly IShellHost host;
+    private readonly PreciosPageDeps _deps;
     private readonly SmoothPanel _hubContent = new();
+    private List<Button>? _materialesTabButtons;
     private string materialesActiveTab = "Catalogo";
 
     private DataGridView gridMateriales = new();
@@ -46,57 +47,73 @@ public sealed partial class PreciosPage : IAppPageRenderer
     private string pendingMaterialGridFilter = "";
     private bool pendingMaterialGridResetPage = true;
 
-    public NavigationPage Page => NavigationPage.Buscador;
+    public override NavigationPage Page => NavigationPage.Buscador;
 
-    public PreciosPage(IShellHost host)
+    public PreciosWorkspacePage(PreciosPageDeps deps)
     {
-        this.host = host ?? throw new ArgumentNullException(nameof(host));
-    }
+        _deps = deps ?? throw new ArgumentNullException(nameof(deps));
+        Dock = DockStyle.Fill;
+        BackColor = AppTheme.Bg;
 
-    private AppServices services => host.Services;
-    private BudgetProjectSession projectSession => host.ProjectSession;
-    private List<MaterialRow> Materiales => host.ProjectSession.Materiales;
-    private List<CubicacionRow> Cubicacion => host.ProjectSession.Cubicacion;
-    private List<ApuRow> Apus => host.ProjectSession.Apus;
-
-    public void Render()
-    {
         string? pendingTab = projectSession.PendingBuscadorTab;
         if (!string.IsNullOrWhiteSpace(pendingTab))
         {
             materialesActiveTab = pendingTab;
             projectSession.PendingBuscadorTab = null;
         }
-        host.ClearWorkspace();
-        var root = BuildMaterialesHub();
-        host.Workspace.Controls.Add(root);
+
+        Controls.Add(BuildMaterialesHub());
         CheckPendingMaterialSelection();
     }
 
+    public override void OnNavigatedTo()
+    {
+        string? pendingTab = projectSession.PendingBuscadorTab;
+        if (!string.IsNullOrWhiteSpace(pendingTab))
+        {
+            materialesActiveTab = pendingTab;
+            projectSession.PendingBuscadorTab = null;
+            if (_materialesTabButtons != null)
+                ActivateMaterialesTab(_materialesTabButtons, materialesActiveTab);
+        }
+
+        if (string.Equals(materialesActiveTab, "Catalogo", StringComparison.OrdinalIgnoreCase)
+            && gridMateriales != null && !gridMateriales.IsDisposed)
+            LoadMaterialesGrid(materialGridFilter, resetPage: false);
+
+        CheckPendingMaterialSelection();
+    }
+
+    private AppServices services => _deps.Services;
+    private BudgetProjectSession projectSession => _deps.Session;
+    private List<MaterialRow> Materiales => _deps.Session.Materiales;
+    private List<CubicacionRow> Cubicacion => _deps.Session.Cubicacion;
+    private List<ApuRow> Apus => _deps.Session.Apus;
+
     private void PushUndoPoint(string reason, bool captureUiState = true)
     {
-        host.PushUndoPoint(reason);
+        _deps.Host.PushUndoPoint(reason);
     }
 
     private void ShowToast(string title, string message, ToastKind kind, int visibleMilliseconds = 4200)
     {
-        host.ShowToast(title, message, kind, visibleMilliseconds);
+        _deps.Host.ShowToast(title, message, kind, visibleMilliseconds);
     }
 
     private void MarkProjectDirty(params string[] scopes)
     {
-        host.MarkProjectDirty();
+        _deps.Host.MarkProjectDirty(scopes);
     }
 
     private void ReportHandledException(Exception ex, string context, bool showUser = true)
     {
-        host.ReportError(ex, context);
+        _deps.Host.ReportError(ex, context);
     }
 
     private void Navigate(string pageKey)
     {
         if (Enum.TryParse<NavigationPage>(pageKey, out var page))
-            host.Navigate(page);
+            _deps.Host.Navigate(page);
     }
 
     private string ProjectTitle()
@@ -192,7 +209,7 @@ public sealed partial class PreciosPage : IAppPageRenderer
             gridMateriales.CurrentCell = gridMateriales.Rows[i].Cells["Mat"];
             gridMateriales.Focus();
             gridMateriales.BeginEdit(true);
-            host.SetStatus($"Completa el precio MAT/M.O. para {pending}.");
+            _deps.Host.SetStatus($"Completa el precio MAT/M.O. para {pending}.");
             return;
         }
     }
@@ -201,7 +218,7 @@ public sealed partial class PreciosPage : IAppPageRenderer
     {
         if (string.IsNullOrWhiteSpace(code)) return;
         projectSession.PendingMaterialSelectionCode = code;
-        host.Navigate(NavigationPage.Buscador);
+        _deps.Host.Navigate(NavigationPage.Buscador);
     }
 
     private sealed record PriceFeedRow(string Codigo, decimal MatUf, decimal MoUf, string? Fecha);
@@ -270,7 +287,7 @@ public sealed partial class PreciosPage : IAppPageRenderer
         InvalidateMaterialSearchIndex();
         ReloadMaterialAdvancedFilterOptions(force: true);
         LoadMaterialesGrid(materialGridFilter, resetPage: false);
-        host.SetStatus($"Material eliminado: {code}");
+        _deps.Host.SetStatus($"Material eliminado: {code}");
     }
 
     private void ClearMateriales()
@@ -286,7 +303,7 @@ public sealed partial class PreciosPage : IAppPageRenderer
         ClearMaterialAdvancedFilters();
         if (txtMaterialGridSearch != null) txtMaterialGridSearch.Text = "";
         else LoadMaterialesGrid("", resetPage: true);
-        host.SetStatus("Lista de precios vaciada.");
+        _deps.Host.SetStatus("Lista de precios vaciada.");
     }
 
     private void SaveMaterialesFromGrid()
@@ -322,7 +339,7 @@ public sealed partial class PreciosPage : IAppPageRenderer
             if (conflict != null && !string.Equals(originalCode, code, StringComparison.OrdinalIgnoreCase))
             {
                 row.DefaultCellStyle.BackColor = AppTheme.ErrorSoft;
-                host.SetStatus($"Código duplicado no guardado: {code}. Cambia el código para evitar sobrescribir otro material.");
+                _deps.Host.SetStatus($"Código duplicado no guardado: {code}. Cambia el código para evitar sobrescribir otro material.");
                 continue;
             }
             var mat = Materiales.FirstOrDefault(m =>
@@ -396,7 +413,7 @@ public sealed partial class PreciosPage : IAppPageRenderer
         if (!materialChanged) return;
         InvalidateMaterialSearchIndex();
         if (taxonomyChanged) ReloadMaterialAdvancedFilterOptions(force: true);
-        host.SetStatus(taxonomyChanged
+        _deps.Host.SetStatus(taxonomyChanged
             ? "Catálogo actualizado: filtros técnicos recalculados."
             : "Catálogo de materiales actualizado en memoria.");
     }
@@ -416,7 +433,7 @@ public sealed partial class PreciosPage : IAppPageRenderer
         // For now this is a simplified version showing the mechanism.
         btn.Enabled = false;
         btn.Text = "Sincronizando…";
-        host.SetStatus("Sincronizando banco de precios…");
+        _deps.Host.SetStatus("Sincronizando banco de precios…");
         int updated = 0;
         int errors = 0;
         try
@@ -424,7 +441,7 @@ public sealed partial class PreciosPage : IAppPageRenderer
             using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(15) };
             // URLs would come from preferences — simplified stub
             // Full implementation reads from _prefs.PriceFeedUrls
-            host.SetStatus("Configura URLs de precios en Preferencias.");
+            _deps.Host.SetStatus("Configura URLs de precios en Preferencias.");
         }
         finally
         {
@@ -436,7 +453,7 @@ public sealed partial class PreciosPage : IAppPageRenderer
             MarkProjectDirty("materiales");
             LoadMaterialesGrid(materialGridFilter, resetPage: false);
         }
-        host.SetStatus(errors > 0
+        _deps.Host.SetStatus(errors > 0
             ? $"Sincronización completada con errores: {updated} precios actualizados, {errors} URLs fallidas."
             : $"Precios actualizados: {updated} materiales sincronizados.");
     }
@@ -494,6 +511,8 @@ public sealed partial class PreciosPage : IAppPageRenderer
         tabBar.Controls.Add(btnCatalogo);
         tabBar.Controls.Add(btnCompra);
         tabBar.Controls.Add(btnAuditoria);
+
+        _materialesTabButtons = buttons;
 
         btnCatalogo.Click += (_, _) => ActivateMaterialesTab(buttons, "Catalogo");
         btnCompra.Click += (_, _) => ActivateMaterialesTab(buttons, "Compra");
@@ -1198,11 +1217,11 @@ public sealed partial class PreciosPage : IAppPageRenderer
                     ClearMaterialAdvancedFilters();
                 }));
 
-            host.SetStatus($"Catálogo: {materialGridTotalVisible:N0} materiales visibles de {Materiales.Count:N0} totales · página {materialGridPageIndex + 1:N0}/{MaterialGridPageCount():N0} · {MaterialAdvancedFilterInfo()}.");
+            _deps.Host.SetStatus($"Catálogo: {materialGridTotalVisible:N0} materiales visibles de {Materiales.Count:N0} totales · página {materialGridPageIndex + 1:N0}/{MaterialGridPageCount():N0} · {MaterialAdvancedFilterInfo()}.");
         }
         catch (Exception ex)
         {
-            host.SetStatus("No se pudo actualizar la tabla de materiales.");
+            _deps.Host.SetStatus("No se pudo actualizar la tabla de materiales.");
             ReportHandledException(ex, "Actualizar tabla de materiales", showUser: true);
         }
         finally
@@ -1325,7 +1344,7 @@ public sealed partial class PreciosPage : IAppPageRenderer
 
     private void showToast(string title, string message, ToastKind kind, int duration = 3200)
     {
-        host.ShowToast(title, message, kind, duration);
+        _deps.Host.ShowToast(title, message, kind, duration);
     }
 
     // ── Excel import ────────────────────────────────────────────────────────
@@ -1349,7 +1368,7 @@ public sealed partial class PreciosPage : IAppPageRenderer
         {
             using var wb = new ClosedXML.Excel.XLWorkbook(path);
             var ws = wb.Worksheet(1);
-            if (ws == null) { host.SetStatus("El archivo Excel no tiene hojas."); return; }
+            if (ws == null) { _deps.Host.SetStatus("El archivo Excel no tiene hojas."); return; }
 
             int imported = 0;
             int updated = 0;
@@ -1364,7 +1383,7 @@ public sealed partial class PreciosPage : IAppPageRenderer
 
             if (colCodigo < 0 || colDesc < 0)
             {
-                host.SetStatus("Formato no reconocido: no se encontraron columnas CÓDIGO y DESCRIPCIÓN.");
+                _deps.Host.SetStatus("Formato no reconocido: no se encontraron columnas CÓDIGO y DESCRIPCIÓN.");
                 MessageBox.Show("No se encontraron las columnas esperadas (CÓDIGO y DESCRIPCIÓN) en la primera fila.",
                     "Importar materiales", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
@@ -1414,19 +1433,19 @@ public sealed partial class PreciosPage : IAppPageRenderer
                 InvalidateMaterialSearchIndex();
                 ReloadMaterialAdvancedFilterOptions(force: true);
                 LoadMaterialesGrid("", resetPage: true);
-                host.SetStatus($"Importación completada: {imported} nuevo(s), {updated} actualizado(s).");
+                _deps.Host.SetStatus($"Importación completada: {imported} nuevo(s), {updated} actualizado(s).");
                 ShowToast("Importación completada", $"{imported} material(es) nuevo(s), {updated} actualizado(s).", ToastKind.Success);
                 MarkProjectDirty("materiales");
             }
             else
             {
-                host.SetStatus("No se encontraron materiales nuevos en el archivo.");
+                _deps.Host.SetStatus("No se encontraron materiales nuevos en el archivo.");
             }
         }
         catch (Exception ex)
         {
             ReportHandledException(ex, "Importar materiales desde Excel", showUser: true);
-            host.SetStatus("Error al importar materiales.");
+            _deps.Host.SetStatus("Error al importar materiales.");
         }
     }
 
@@ -1454,7 +1473,7 @@ public sealed partial class PreciosPage : IAppPageRenderer
 
         if (moneda.Equals("UF", StringComparison.OrdinalIgnoreCase) || valorUf <= 0)
         {
-            host.SetStatus("El proyecto ya está en UF. No es necesario convertir.");
+            _deps.Host.SetStatus("El proyecto ya está en UF. No es necesario convertir.");
             return;
         }
 
@@ -1475,12 +1494,12 @@ public sealed partial class PreciosPage : IAppPageRenderer
             InvalidateMaterialSearchIndex();
             LoadMaterialesGrid(materialGridFilter, resetPage: false);
             MarkProjectDirty("materiales");
-            host.SetStatus($"Conversión CLP → UF completada: {converted} material(es) convertido(s).");
+            _deps.Host.SetStatus($"Conversión CLP → UF completada: {converted} material(es) convertido(s).");
             ShowToast("Conversión completada", $"{converted} material(es) convertido(s) de CLP a UF.", ToastKind.Success);
         }
         else
         {
-            host.SetStatus("No se encontraron materiales con precio para convertir.");
+            _deps.Host.SetStatus("No se encontraron materiales con precio para convertir.");
         }
     }
 
