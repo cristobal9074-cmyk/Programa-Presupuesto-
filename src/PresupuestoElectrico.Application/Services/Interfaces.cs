@@ -136,21 +136,6 @@ public interface IBudgetKpiService
     decimal GetMetricValue(string metricKey, BudgetVersionData snapshot);
 }
 
-[System.Obsolete("Legacy. Sensibilidad fue retirada del producto estable.")]
-public interface ISensitivityAnalysisService
-{
-    SensitivityScenarioRow Calculate(IEnumerable<CubicacionRow> cubicacion, decimal materialVariationPct, decimal gastosGeneralesPct, decimal utilidadPct, decimal metrosCuadrados);
-    SensitivityScenarioRow Calculate(IEnumerable<CubicacionRow> cubicacion, decimal materialVariationPct, BudgetSettings settings);
-    SensitivityScenarioRow Calculate(IEnumerable<CubicacionRow> cubicacion, IEnumerable<ApuRow>? apus, IEnumerable<ItemizadoRow>? itemizado, decimal materialVariationPct, BudgetSettings settings);
-    SensitivityScenarioRow Calculate(IEnumerable<CubicacionRow> cubicacion, IEnumerable<ApuRow>? apus, IEnumerable<ItemizadoRow>? itemizado, SensitivityPolicy policy, BudgetSettings settings);
-    List<SensitivityScenarioRow> BuildScenarios(IEnumerable<CubicacionRow> cubicacion, IEnumerable<decimal> scenarioPcts, decimal gastosGeneralesPct, decimal utilidadPct, decimal metrosCuadrados);
-    List<SensitivityScenarioRow> BuildScenarios(IEnumerable<CubicacionRow> cubicacion, IEnumerable<decimal> scenarioPcts, BudgetSettings settings);
-    List<SensitivityScenarioRow> BuildScenarios(IEnumerable<CubicacionRow> cubicacion, IEnumerable<ApuRow>? apus, IEnumerable<ItemizadoRow>? itemizado, IEnumerable<decimal> scenarioPcts, BudgetSettings settings);
-    List<SensitivityAreaScenarioRow> BuildAreaImpact(IEnumerable<CubicacionRow> cubicacion, decimal materialVariationPct, decimal gastosGeneralesPct, decimal utilidadPct);
-    List<SensitivityAreaScenarioRow> BuildAreaImpact(IEnumerable<CubicacionRow> cubicacion, decimal materialVariationPct, BudgetSettings settings);
-    List<SensitivityAreaScenarioRow> BuildAreaImpact(IEnumerable<CubicacionRow> cubicacion, IEnumerable<ApuRow>? apus, IEnumerable<ItemizadoRow>? itemizado, decimal materialVariationPct, BudgetSettings settings);
-}
-
 public interface ICurrencyConversionService
 {
     string NormalizeCurrency(string? currency);

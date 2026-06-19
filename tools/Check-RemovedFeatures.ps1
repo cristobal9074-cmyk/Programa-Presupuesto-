@@ -49,22 +49,34 @@ $historyContent = Get-Content (Join-Path $src "PresupuestoElectrico.WinForms\For
 if ($historyContent -match 'Navigate\("Calculadora"\)') { Fail "Navigate(Calculadora) sigue en MainForm.History.cs" }
 else { Pass "Ctrl+E hacia Calculadora eliminado" }
 
-# 4. Campos legacy marcados [Obsolete]
-Section "Campos legacy con [Obsolete]"
-$legacyChecks = @(
-    "src\PresupuestoElectrico.Domain\Models\CalcCellRow.cs"
-    "src\PresupuestoElectrico.Domain\Models\EstadoPago.cs"
+# 4. Servicios experimentales eliminados
+Section "Servicios experimentales eliminados"
+$removedServices = @(
     "src\PresupuestoElectrico.Application\Services\EstadoPagoService.cs"
     "src\PresupuestoElectrico.Application\Services\SensitivityAnalysisService.cs"
+    "src\PresupuestoElectrico.Infrastructure\Crm\ClientCrmStore.cs"
+    "src\PresupuestoElectrico.Infrastructure\Security\CrmDataProtector.cs"
+    "src\PresupuestoElectrico.Domain\PriceRevision\PolynomialPriceRevision.cs"
 )
-foreach ($rel in $legacyChecks) {
+foreach ($rel in $removedServices) {
+    if (Test-Path (Join-Path $root $rel)) { Fail "Sigue existiendo: $rel" }
+    else { Pass "Eliminado: $rel" }
+}
+
+# 5. Modelos legacy con [Obsolete] para deserializacion
+Section "Modelos legacy con [Obsolete]"
+$legacyModels = @(
+    "src\PresupuestoElectrico.Domain\Models\CalcCellRow.cs"
+    "src\PresupuestoElectrico.Domain\Models\EstadoPago.cs"
+)
+foreach ($rel in $legacyModels) {
     $path = Join-Path $root $rel
     if (!(Test-Path $path)) { Fail "Archivo no encontrado: $rel"; continue }
     if ((Get-Content $path -Raw) -match '\[.*Obsolete.*\]') { Pass "[Obsolete] en: $rel" }
     else { Fail "Falta [Obsolete] en: $rel" }
 }
 
-# 5. ProjectFileData preserva campo Calculadora para compatibilidad
+# 6. ProjectFileData preserva campo Calculadora para compatibilidad
 Section "Compatibilidad apertura de proyectos antiguos"
 $pfd = Get-ChildItem -Path $src -Recurse -Filter "ProjectFileData.cs" | Select-Object -First 1
 if ($pfd) {
@@ -72,14 +84,14 @@ if ($pfd) {
     else { Fail "ProjectFileData.Calculadora no encontrado (proyectos antiguos pueden fallar al abrir)" }
 } else { Fail "ProjectFileData.cs no encontrado" }
 
-# 6. BudgetVarianceService sigue activo
+# 7. BudgetVarianceService sigue activo
 Section "Servicios activos conservados"
 $count = (Get-ChildItem -Path $src -Recurse -Filter "*.cs" |
     Select-String -Pattern 'AnalyzeVariance' -List).Count
 if ($count -ge 2) { Pass "BudgetVarianceService activo ($count archivos)" }
 else { Fail "BudgetVarianceService sin callers activos" }
 
-# 7. Build + Tests
+# 8. Build + Tests
 if (-not $SkipBuild) {
     Section "Build Release"
     $sln = Join-Path $root "PresupuestoElectrico.sln"
