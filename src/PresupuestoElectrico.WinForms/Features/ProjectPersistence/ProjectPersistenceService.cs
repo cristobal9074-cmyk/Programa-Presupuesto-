@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -12,32 +10,34 @@ namespace PresupuestoElectrico;
 internal sealed class ProjectPersistenceService
 {
     private readonly MainForm _shell;
+    private readonly ProjectAutoSaveService autoSave;
+    private readonly ProjectBackupService backup;
 
     private readonly System.Windows.Forms.Timer sqliteSaveTimer = new();
     private readonly System.Windows.Forms.Timer autoSaveTimer = new();
     private readonly System.Windows.Forms.Timer statusClockTimer = new();
-    private readonly string autoSaveSessionId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+    private readonly string sessionId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
     private readonly HashSet<string> sqliteDirtyScopes = new(StringComparer.OrdinalIgnoreCase);
 
     private const int SQLiteSaveDebounceMs = AutoSaveIntervalMs;
     internal const int AutoSaveIntervalMs = 8 * 1000;
-    private const int SQLiteBackupSlots = 10;
-    private static readonly TimeSpan SQLiteBackupMinInterval = TimeSpan.FromMinutes(5);
 
     private bool sqliteSaveInProgress;
-    private bool autoSaveInProgress;
     private bool hasUnsavedChanges;
-    private DateTime lastAutoSaveAt = DateTime.MinValue;
     private DateTime lastSQLiteSaveAt = DateTime.MinValue;
-    private DateTime lastSQLiteBackupAt = DateTime.MinValue;
     private string currentSQLiteDatabasePath = "";
 
     internal bool HasUnsavedChanges => hasUnsavedChanges;
     internal DateTime LastSQLiteSaveAt => lastSQLiteSaveAt;
-    internal DateTime LastAutoSaveAt => lastAutoSaveAt;
+    internal DateTime LastAutoSaveAt => autoSave.LastSavedAt;
     internal string CurrentSQLiteDatabasePath => currentSQLiteDatabasePath;
 
-    internal ProjectPersistenceService(MainForm shell) => _shell = shell;
+    internal ProjectPersistenceService(MainForm shell)
+    {
+        _shell = shell;
+        autoSave = new ProjectAutoSaveService(shell);
+        backup = new ProjectBackupService(shell);
+    }
 
     internal void Initialize()
     {
@@ -136,29 +136,9 @@ internal sealed class ProjectPersistenceService
         sqliteDirtyScopes.Add("meta");
     }
 
-    internal string GetCurrentAutoSavePath()
-    {
-        if (!string.IsNullOrWhiteSpace(_shell.ShellState.CurrentProjectPath))
-            return GetAutoSavePathForProject(_shell.ShellState.CurrentProjectPath);
+    internal string GetCurrentAutoSavePath() => autoSave.GetCurrentAutoSavePath();
 
-        string file = $"{_shell.ShellOps.SafeFileName(_shell.ShellOps.ProjectTitle())}_{autoSaveSessionId}.pepro.autosave";
-        return Path.Combine(AutoSaveDirectory(), file);
-    }
-
-    internal void DeleteAutoSaveFile(string? path)
-    {
-        try
-        {
-            if (string.IsNullOrWhiteSpace(path)) return;
-            if (File.Exists(path)) File.Delete(path);
-            string tmp = path + ".tmp";
-            if (File.Exists(tmp)) File.Delete(tmp);
-        }
-        catch (Exception ex)
-        {
-            _shell.ShellPresentation.ReportHandledException(ex, "Eliminar autoguardado temporal", showUser: false);
-        }
-    }
+    internal void DeleteAutoSaveFile(string? path) => autoSave.DeleteAutoSaveFile(path);
 
     internal async Task PersistProjectToSQLiteAsync(string reason, bool force, ProjectFileData? snapshotOverride = null)
     {
@@ -211,7 +191,7 @@ internal sealed class ProjectPersistenceService
                 busyScope?.Dispose();
             }
 
-            string backupInfo = await RotateSQLiteBackupIfNeededAsync(dbPath, reason, force || firstDatabaseSync);
+            string backupInfo = await backup.RotateIfNeededAsync(dbPath, reason, force || firstDatabaseSync);
             UpdateSQLiteStatusBar($"{reason}: {savedScopes}{backupInfo}", dbPath);
             ErrorReporter.Info("SQLite", $"{reason}: {savedScopes}{backupInfo}");
             MarkProjectSaved();
@@ -244,7 +224,6 @@ internal sealed class ProjectPersistenceService
                 QueueSQLiteDirtyScope(ResolveSQLiteScopeFromCurrentPage());
 
             await PersistProjectToSQLiteAsync("guardado manual desde status bar", force: true);
-            lastAutoSaveAt = DateTime.Now;
             MarkProjectSaved();
             _shell.ShellPresentation.UpdateAutoSaveStatusBar();
             _shell.ShellPresentation.ShowToast("Guardado", "Proyecto guardado desde la barra de estado.", ToastKind.Success, 1800);
@@ -256,115 +235,26 @@ internal sealed class ProjectPersistenceService
         }
     }
 
-    internal void AutoSaveProject(bool force)
-    {
-        if (autoSaveInProgress) return;
-        if (!force && !hasUnsavedChanges) return;
-        if (force && !hasUnsavedChanges) return;
-        if (!_shell.ShellOps.HasUsefulProjectContent()) return;
-
-        try
-        {
-            autoSaveInProgress = true;
-            _shell.ShellLayout.SaveCurrentUiStateSafe();
-
-            string path = GetCurrentAutoSavePath();
-            Directory.CreateDirectory(Path.GetDirectoryName(path) ?? AutoSaveDirectory());
-
-            var json = JsonSerializer.Serialize(_shell.ShellOps.CreateProjectSnapshot(), _shell.ShellOps.ProjectJsonOptions());
-            string tmp = path + ".tmp";
-            File.WriteAllText(tmp, json, Encoding.UTF8);
-            File.Copy(tmp, path, overwrite: true);
-            File.Delete(tmp);
-
-            lastAutoSaveAt = DateTime.Now;
-            _shell.ShellPresentation.UpdateAutoSaveStatusBar();
-            _shell.ShellPresentation.UpdateModernStatusBar("Autoguardado", Path.GetFileName(path), AppTheme.Green);
-        }
-        catch (Exception ex)
-        {
-            _shell.ShellPresentation.ReportHandledException(ex, "Autoguardado temporal", showUser: false);
-        }
-        finally
-        {
-            autoSaveInProgress = false;
-        }
-    }
+    internal void AutoSaveProject(bool force) => autoSave.Save(force, hasUnsavedChanges);
 
     internal void OfferRestoreLatestAutosaveOnStartup()
     {
-        try
+        autoSave.OfferRestoreLatestOnStartup(path =>
         {
-            string dir = AutoSaveDirectory();
-            if (!Directory.Exists(dir)) return;
-
-            var latest = Directory.GetFiles(dir, "*.pepro.autosave")
-                .Select(path => new FileInfo(path))
-                .Where(file => file.Exists && file.Length > 0)
-                .OrderByDescending(file => file.LastWriteTimeUtc)
-                .FirstOrDefault();
-
-            if (latest == null) return;
-            if (latest.LastWriteTimeUtc < DateTime.UtcNow.AddDays(-30)) return;
-
-            var resp = MessageBox.Show(
-                $"Se encontró un autoguardado no recuperado:\n\n{latest.Name}\nFecha: {latest.LastWriteTime:dd/MM/yyyy HH:mm}\n\n¿Quieres recuperar este trabajo?",
-                "Recuperar autoguardado",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
-
-            if (resp == DialogResult.Yes)
-            {
-                LoadProjectFromAutoSave(latest.FullName, keepProjectPath: "");
-                _shell.ShellNavigation.NavigationNavigateTo(NavigationPage.Dashboard);
-                _shell.ShellNavigation.RebuildCurrentPageAfterHistory();
-                MarkProjectDirty();
-                _shell.ShellLayout.Status.Text = $"Autoguardado recuperado: {latest.Name}";
-            }
-            else
-            {
-                DeleteAutoSaveFile(latest.FullName);
-            }
-        }
-        catch (Exception ex)
-        {
-            _shell.ShellPresentation.ReportHandledException(ex, "Buscar autoguardado al iniciar", showUser: false);
-        }
+            autoSave.LoadFromAutoSave(path, keepProjectPath: "");
+            _shell.ShellNavigation.NavigationNavigateTo(NavigationPage.Dashboard);
+            _shell.ShellNavigation.RebuildCurrentPageAfterHistory();
+            MarkProjectDirty();
+        });
     }
 
     internal bool OfferRestoreAutosaveForProject(string projectPath)
     {
-        try
-        {
-            string autosavePath = GetAutoSavePathForProject(projectPath);
-            if (!File.Exists(autosavePath)) return false;
-
-            var projectFile = new FileInfo(projectPath);
-            var autosaveFile = new FileInfo(autosavePath);
-            if (!autosaveFile.Exists || autosaveFile.Length == 0) return false;
-            if (projectFile.Exists && autosaveFile.LastWriteTimeUtc <= projectFile.LastWriteTimeUtc) return false;
-
-            var resp = MessageBox.Show(
-                $"Este proyecto tiene un autoguardado más reciente:\n\n{autosaveFile.Name}\nFecha: {autosaveFile.LastWriteTime:dd/MM/yyyy HH:mm}\n\n¿Quieres recuperar la versión autoguardada?",
-                "Recuperar autoguardado",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
-
-            if (resp != DialogResult.Yes)
-            {
-                DeleteAutoSaveFile(autosavePath);
-                return false;
-            }
-
-            LoadProjectFromAutoSave(autosavePath, keepProjectPath: projectPath);
+        bool restored = autoSave.OfferRestoreForProject(projectPath);
+        if (restored)
             MarkProjectDirty();
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _shell.ShellPresentation.ReportHandledException(ex, "Recuperar autoguardado del proyecto", showUser: false);
-            return false;
-        }
+
+        return restored;
     }
 
     internal void OfferRestoreLatestSQLiteOnStartup()
@@ -373,7 +263,7 @@ internal sealed class ProjectPersistenceService
         {
             if (_shell.ShellOps.HasUsefulProjectContent()) return;
 
-            string dir = SQLiteDirectory();
+            string dir = ProjectStoragePaths.SQLiteDirectory();
             if (!Directory.Exists(dir)) return;
 
             var latest = Directory.GetFiles(dir, "*.pepro.db")
@@ -446,32 +336,7 @@ internal sealed class ProjectPersistenceService
     }
 
     internal ProjectFileData LoadSQLiteSnapshotWithBackupFallback(string databasePath)
-    {
-        try
-        {
-            return _shell.ShellState.Services.ProjectRepository.LoadSQLiteSnapshot(databasePath);
-        }
-        catch (Exception ex)
-        {
-            string backupPath = _shell.ShellState.Services.ProjectRepository.GetLatestUsableSQLiteBackup(databasePath);
-            if (string.IsNullOrWhiteSpace(backupPath))
-                throw;
-
-            var resp = MessageBox.Show(
-                $"La base SQLite principal no se pudo abrir o parece estar dañada.\n\nBase: {Path.GetFileName(databasePath)}\nError: {ex.Message}\n\nSe encontró un backup usable:\n{Path.GetFileName(backupPath)}\nFecha: {File.GetLastWriteTime(backupPath):dd/MM/yyyy HH:mm}\n\n¿Quieres restaurar este backup y continuar?",
-                "Recuperar backup SQLite",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning);
-
-            if (resp != DialogResult.Yes)
-                throw;
-
-            if (!_shell.ShellState.Services.ProjectRepository.RestoreSQLiteBackup(backupPath, databasePath))
-                throw new InvalidDataException("No se pudo restaurar el backup SQLite seleccionado.");
-
-            return _shell.ShellState.Services.ProjectRepository.LoadSQLiteSnapshot(databasePath);
-        }
-    }
+        => backup.LoadSQLiteSnapshotWithBackupFallback(databasePath);
 
     internal void LoadProjectFromSQLite(string databasePath, string? keepProjectPath)
     {
@@ -636,7 +501,7 @@ internal sealed class ProjectPersistenceService
                 savedScopes = scopesToSave.Length == 0 ? "sin cambios pendientes" : string.Join(", ", scopesToSave);
             }
 
-            string backupInfo = RotateSQLiteBackupIfNeeded(dbPath, reason, force || firstDatabaseSync);
+            string backupInfo = backup.RotateIfNeeded(dbPath, reason, force || firstDatabaseSync);
             UpdateSQLiteStatusBar($"{reason}: {savedScopes}{backupInfo}", dbPath);
             MarkProjectSaved();
         }
@@ -652,70 +517,16 @@ internal sealed class ProjectPersistenceService
         }
     }
 
-    private async Task<string> RotateSQLiteBackupIfNeededAsync(string dbPath, string reason, bool force)
-    {
-        try
-        {
-            if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath))
-                return "";
-
-            bool dueByTime = lastSQLiteBackupAt == DateTime.MinValue || DateTime.Now - lastSQLiteBackupAt >= SQLiteBackupMinInterval;
-            if (!force && !dueByTime)
-                return "";
-
-            string backupPath;
-            using (_shell.ShellOps.BeginBusyOperation("Creando backup SQLite..."))
-            {
-                backupPath = await _shell.ShellState.Services.ProjectRepository.CreateNumberedSQLiteBackupAsync(dbPath, SQLiteBackupSlots, reason);
-            }
-
-            if (string.IsNullOrWhiteSpace(backupPath))
-                return "";
-
-            lastSQLiteBackupAt = DateTime.Now;
-            return $" · backup {Path.GetFileName(backupPath)}";
-        }
-        catch (Exception ex)
-        {
-            _shell.ShellPresentation.ReportHandledException(ex, "Rotación de backups SQLite", showUser: false);
-            return " · backup pendiente";
-        }
-    }
-
-    private string RotateSQLiteBackupIfNeeded(string dbPath, string reason, bool force)
-    {
-        try
-        {
-            if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath))
-                return "";
-
-            bool dueByTime = lastSQLiteBackupAt == DateTime.MinValue || DateTime.Now - lastSQLiteBackupAt >= SQLiteBackupMinInterval;
-            if (!force && !dueByTime)
-                return "";
-
-            string backupPath = _shell.ShellState.Services.ProjectRepository.CreateNumberedSQLiteBackup(dbPath, SQLiteBackupSlots, reason);
-            if (string.IsNullOrWhiteSpace(backupPath))
-                return "";
-
-            lastSQLiteBackupAt = DateTime.Now;
-            return $" · backup {Path.GetFileName(backupPath)}";
-        }
-        catch (Exception ex)
-        {
-            _shell.ShellPresentation.ReportHandledException(ex, "Rotación de backups SQLite", showUser: false);
-            return " · backup pendiente";
-        }
-    }
-
     private string GetCurrentSQLiteDatabasePath()
     {
         if (!string.IsNullOrWhiteSpace(_shell.ShellState.CurrentProjectPath))
         {
-            if (_shell.ShellState.CurrentProjectPath.EndsWith(".db", StringComparison.OrdinalIgnoreCase))
+            if (ProjectStoragePaths.IsSqliteProjectFile(_shell.ShellState.CurrentProjectPath))
             {
                 currentSQLiteDatabasePath = _shell.ShellState.CurrentProjectPath;
                 return currentSQLiteDatabasePath;
             }
+
             currentSQLiteDatabasePath = GetSQLiteDatabasePathForProject(_shell.ShellState.CurrentProjectPath);
             return currentSQLiteDatabasePath;
         }
@@ -723,16 +534,16 @@ internal sealed class ProjectPersistenceService
         if (!string.IsNullOrWhiteSpace(currentSQLiteDatabasePath))
             return currentSQLiteDatabasePath;
 
-        string file = $"{_shell.ShellOps.SafeFileName(_shell.ShellOps.ProjectTitle())}_{autoSaveSessionId}.db";
-        currentSQLiteDatabasePath = Path.Combine(SQLiteDirectory(), file);
+        string file = $"{_shell.ShellOps.SafeFileName(_shell.ShellOps.ProjectTitle())}_{sessionId}.db";
+        currentSQLiteDatabasePath = Path.Combine(ProjectStoragePaths.SQLiteDirectory(), file);
         return currentSQLiteDatabasePath;
     }
 
     private string GetSQLiteDatabasePathForProject(string projectPath)
     {
-        return _shell.ShellState.Services.ProjectRepository.GetSQLiteDatabasePathForProject(
+        return ProjectStoragePaths.GetSqliteSidecarPath(
+            _shell.ShellState.Services.ProjectRepository,
             projectPath,
-            SQLiteDirectory(),
             _shell.ShellOps.SafeFileName(_shell.ShellOps.ProjectTitle()));
     }
 
@@ -740,36 +551,5 @@ internal sealed class ProjectPersistenceService
     {
         lastSQLiteSaveAt = savedAt == default ? DateTime.Now : savedAt;
         _shell.ShellState.Session.SetSQLiteSavedAt(lastSQLiteSaveAt);
-    }
-
-    private static string SQLiteDirectory()
-    {
-        string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Path.Combine(root, "PresupuestoElectricoPRO", "Database");
-    }
-
-    private static string AutoSaveDirectory()
-    {
-        string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Path.Combine(root, "PresupuestoElectricoPRO", "Autosave");
-    }
-
-    private string GetAutoSavePathForProject(string projectPath)
-    {
-        string dir = Path.GetDirectoryName(projectPath) ?? AutoSaveDirectory();
-        string name = Path.GetFileNameWithoutExtension(projectPath);
-        if (string.IsNullOrWhiteSpace(name)) name = _shell.ShellOps.SafeFileName(_shell.ShellOps.ProjectTitle());
-        return Path.Combine(dir, name + ".pepro.autosave");
-    }
-
-    private void LoadProjectFromAutoSave(string autosavePath, string? keepProjectPath)
-    {
-        string json = File.ReadAllText(autosavePath, Encoding.UTF8);
-        var data = JsonSerializer.Deserialize<ProjectFileData>(json, _shell.ShellOps.ProjectJsonOptions());
-        if (data == null)
-            throw new InvalidOperationException("El archivo de autoguardado no contiene un proyecto válido.");
-
-        _shell.ShellOps.ApplyProjectSnapshot(data);
-        _shell.ShellState.CurrentProjectPath = keepProjectPath ?? "";
     }
 }

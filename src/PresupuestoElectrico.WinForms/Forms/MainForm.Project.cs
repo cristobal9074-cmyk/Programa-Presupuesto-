@@ -7,8 +7,13 @@ namespace PresupuestoElectrico;
 public sealed partial class MainForm
 {
     private ProjectLifecycleService projectLifecycle = null!;
+    private ProjectLifecycleCoordinator projectCoordinator = null!;
 
-    private void InitializeProjectLifecycle() => projectLifecycle = new ProjectLifecycleService(this);
+    private void InitializeProjectLifecycle()
+    {
+        projectLifecycle = new ProjectLifecycleService(this);
+        projectCoordinator = new ProjectLifecycleCoordinator(this, projectLifecycle);
+    }
 
     private string UserDisplayName() => projectLifecycle.UserDisplayName();
     private string UserRole() => projectLifecycle.UserRole();
@@ -18,9 +23,9 @@ public sealed partial class MainForm
     private ProjectFileData CreateProjectSnapshot() => projectLifecycle.CreateProjectSnapshot();
     private void ApplyProjectSnapshot(ProjectFileData data) => projectLifecycle.ApplyProjectSnapshot(data);
     private JsonSerializerOptions ProjectJsonOptions() => projectLifecycle.ProjectJsonOptions();
-    private void SaveProjectWithDialog(bool saveAs) => projectLifecycle.SaveProjectWithDialog(saveAs);
-    private async Task ExportToJsonAsync() => await projectLifecycle.ExportToJsonAsync();
-    private void LoadProjectWithDialog() => projectLifecycle.LoadProjectWithDialog();
+    private void SaveProjectWithDialog(bool saveAs) => projectCoordinator.SaveProjectWithDialog(saveAs);
+    private async Task ExportToJsonAsync() => await projectCoordinator.ExportToJsonAsync();
+    private void LoadProjectWithDialog() => projectCoordinator.LoadProjectWithDialog();
     private string SafeFileName(string text) => projectLifecycle.SafeFileName(text);
     private void EditProjectSettings() => projectLifecycle.EditProjectSettings();
     private void UpdateAutoSaveStatusBar() => projectLifecycle.UpdateAutoSaveStatusBar();

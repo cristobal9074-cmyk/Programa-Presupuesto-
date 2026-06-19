@@ -3,7 +3,6 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -12,9 +11,16 @@ namespace PresupuestoElectrico;
 internal sealed class ProjectHubService
 {
     private readonly MainForm _shell;
+    private readonly ProjectFileDialogService _dialogs;
+    private readonly ProjectOpenService _open;
     private Panel? _projectSwitcherFlyout;
 
-    internal ProjectHubService(MainForm shell) => _shell = shell;
+    internal ProjectHubService(MainForm shell)
+    {
+        _shell = shell;
+        _dialogs = new ProjectFileDialogService(shell);
+        _open = new ProjectOpenService(shell);
+    }
 
     internal void PopulateProjectCenter(Control host)
     {
@@ -242,45 +248,34 @@ internal sealed class ProjectHubService
 
     internal async Task LoadProjectWithProgressAsync()
     {
-        string path;
-        bool isSQLite;
-
-        using (var dialog = new OpenFileDialog
-        {
-            Title = "Cargar proyecto",
-            Filter = "Base de datos SQLite (*.db;*.pepro.db)|*.db;*.pepro.db" +
-                     "|Proyecto JSON (*.pepro;*.json)|*.pepro;*.json" +
-                     "|Todos los archivos (*.*)|*.*",
-            Multiselect = false
-        })
-        {
-            if (dialog.ShowDialog(_shell) != DialogResult.OK) return;
-            path = dialog.FileName;
-            isSQLite = path.EndsWith(".db", StringComparison.OrdinalIgnoreCase);
-        }
+        string? path = _dialogs.PromptOpenProjectPath();
+        if (path == null)
+            return;
 
         string fileName = Path.GetFileName(path);
-
         using var splash = new LoadingForm(fileName);
         splash.Show(_shell);
         splash.BringToFront();
 
         try
         {
-            if (isSQLite)
-                await LoadSQLiteWithProgressAsync(path, keepProjectPath: "", splash);
-            else
-                await LoadJsonWithProgressAsync(path, splash);
+            var result = await _open.OpenAsync(path, new ProjectOpenRequest
+            {
+                KeepProjectPath = ProjectStoragePaths.IsSqliteProjectFile(path) ? "" : null,
+                Progress = MakeProgress(splash),
+                HubNavigation = true,
+                MarkDirtyAfterSqliteLoad = true
+            });
+
+            _shell.ShellLayout.Status.Text = result.StatusMessage;
+            await Task.Delay(200);
+            splash.Close();
         }
         catch (Exception ex)
         {
             splash.Close();
             _shell.ShellPresentation.ReportHandledException(ex, "Cargar proyecto", showUser: true);
-            return;
         }
-
-        await Task.Delay(200);
-        splash.Close();
     }
 
     internal async Task LoadRecentProjectFromCenterAsync(string path)
@@ -297,11 +292,15 @@ internal sealed class ProjectHubService
 
         try
         {
-            if (path.EndsWith(".db", StringComparison.OrdinalIgnoreCase))
-                await LoadSQLiteWithProgressAsync(path, keepProjectPath: "", splash);
-            else
-                await LoadJsonWithProgressAsync(path, splash);
+            var result = await _open.OpenAsync(path, new ProjectOpenRequest
+            {
+                KeepProjectPath = ProjectStoragePaths.IsSqliteProjectFile(path) ? "" : null,
+                Progress = MakeProgress(splash),
+                HubNavigation = true,
+                MarkDirtyAfterSqliteLoad = true
+            });
 
+            _shell.ShellLayout.Status.Text = result.StatusMessage;
             await Task.Delay(160);
             splash.Close();
         }
@@ -650,111 +649,18 @@ internal sealed class ProjectHubService
         return row;
     }
 
-    private async Task LoadJsonWithProgressAsync(string path, LoadingForm splash)
-    {
-        var progress = MakeProgress(splash);
-
-        progress.Report((5f, "Leyendo archivo…"));
-        string json = await Task.Run(() => File.ReadAllText(path, System.Text.Encoding.UTF8));
-
-        progress.Report((20f, "Deserializando proyecto…"));
-        ProjectFileData data = await Task.Run(() =>
-        {
-            var opts = _shell.ShellOps.ProjectJsonOptions();
-            return JsonSerializer.Deserialize<ProjectFileData>(json, opts)
-                   ?? throw new InvalidOperationException("El archivo no contiene un proyecto válido.");
-        });
-
-        progress.Report((55f, $"Cargando {data.Materiales?.Count ?? 0} materiales…"));
-        await Task.Delay(1);
-        _shell.ShellOps.ApplyProjectSnapshot(data);
-
-        progress.Report((75f, "Reconstruyendo interfaz…"));
-        await Task.Delay(1);
-        _shell.ShellState.CurrentProjectPath = path;
-        _shell.ShellOps.AddRecentFile(path);
-        _shell.ShellOps.SaveUserPreferences();
-        _shell.ShellPersistence.MarkProjectSaved();
-
-        progress.Report((85f, "Verificando autoguardado…"));
-        bool restoredAutoSave = _shell.ShellPersistence.OfferRestoreAutosaveForProject(path);
-        bool restoredSQLite = !restoredAutoSave && await _shell.ShellPersistence.OfferRestoreSQLiteForProjectAsync(path);
-
-        progress.Report((92f, "Construyendo vistas…"));
-        await Task.Delay(1);
-        EnsureProjectWorkspaceShell();
-        _shell.ShellNavigation.NavigationNavigateTo(NavigationPage.Dashboard);
-        _shell.ShellNavigation.ClearWorkspaceControls();
-        _shell.ShellLayout.UpdateCustomTitleBarState();
-        _shell.ShellNavigation.BuildPageHeader();
-        _shell.ShellNavigation.BuildSidebar();
-        _shell.ShellNavigation.RenderPage(NavigationPage.Dashboard);
-
-        progress.Report((97f, "Sincronizando base de datos…"));
-        await Task.Delay(1);
-        _shell.ShellPersistence.QueueAllSQLiteScopes();
-        await _shell.ShellPersistence.PersistProjectToSQLiteAsync("proyecto cargado", force: true);
-
-        progress.Report((100f, "¡Listo!"));
-
-        _shell.ShellLayout.Status.Text = restoredAutoSave
-            ? $"Proyecto cargado con autoguardado recuperado: {Path.GetFileName(path)}"
-            : restoredSQLite
-                ? $"Proyecto cargado con SQLite recuperado: {Path.GetFileName(path)}"
-                : $"Proyecto cargado: {Path.GetFileName(path)}";
-    }
-
-    private async Task LoadSQLiteWithProgressAsync(string databasePath, string? keepProjectPath, LoadingForm splash)
-    {
-        var progress = MakeProgress(splash);
-
-        progress.Report((10f, "Conectando base de datos…"));
-        ProjectFileData data = await Task.Run(
-            () => _shell.ShellPersistence.LoadSQLiteSnapshotWithBackupFallback(databasePath));
-
-        progress.Report((55f, $"Cargando {data.Materiales?.Count ?? 0} materiales…"));
-        await Task.Delay(1);
-        _shell.ShellOps.ApplyProjectSnapshot(data);
-
-        progress.Report((70f, "Aplicando datos de cubicación…"));
-        await Task.Delay(1);
-        _shell.ShellState.CurrentProjectPath = keepProjectPath ?? "";
-        _shell.ShellPersistence.SetCurrentSQLiteDatabasePath(databasePath);
-        _shell.ShellOps.AddRecentFile(databasePath);
-        _shell.ShellOps.SaveUserPreferences();
-
-        try
-        {
-            _shell.ShellPersistence.SetLastSQLiteSaveAt(_shell.ShellPersistence.GetCachedSQLiteLastSavedAt(databasePath));
-        }
-        catch
-        {
-            _shell.ShellPersistence.SetLastSQLiteSaveAt(File.Exists(databasePath)
-                ? File.GetLastWriteTime(databasePath)
-                : DateTime.MinValue);
-        }
-
-        _shell.ShellPersistence.ClearSQLiteDirtyScopes();
-
-        progress.Report((85f, "Construyendo vistas…"));
-        await Task.Delay(1);
-        _shell.ShellPersistence.MarkProjectDirty();
-        EnsureProjectWorkspaceShell();
-        _shell.ShellNavigation.NavigationNavigateTo(NavigationPage.Dashboard);
-        _shell.ShellNavigation.ClearWorkspaceControls();
-        _shell.ShellLayout.UpdateCustomTitleBarState();
-        _shell.ShellNavigation.BuildPageHeader();
-        _shell.ShellNavigation.BuildSidebar();
-        _shell.ShellNavigation.RenderPage(NavigationPage.Dashboard);
-
-        progress.Report((100f, "¡Listo!"));
-        _shell.ShellPersistence.UpdateSQLiteStatusBar("recuperado", databasePath);
-        _shell.ShellLayout.Status.Text = $"Proyecto SQLite cargado: {Path.GetFileName(databasePath)}";
-    }
-
     private void FocusRecentProjectList()
     {
         _shell.ShellPresentation.ShowToast("Últimos proyectos", "Haz doble clic sobre un proyecto reciente para abrirlo.", ToastKind.Info);
+    }
+
+    private static IProgress<(float Percent, string Message)> MakeProgress(LoadingForm splash)
+    {
+        return new Progress<(float Percent, string Message)>(t =>
+        {
+            if (!splash.IsDisposed)
+                splash.Report(t.Percent, t.Message);
+        });
     }
 
     private static void BindClickRecursive(Control root, EventHandler handler)
@@ -775,14 +681,5 @@ internal sealed class ProjectHubService
         g.FillPath(fill, path);
         g.DrawPath(border, path);
         g.DrawLine(accentPen, 0, 14, 0, card.Height - 14);
-    }
-
-    private static IProgress<(float Pct, string Step)> MakeProgress(LoadingForm splash)
-    {
-        return new Progress<(float Pct, string Step)>(t =>
-        {
-            if (!splash.IsDisposed)
-                splash.Report(t.Pct, t.Step);
-        });
     }
 }
