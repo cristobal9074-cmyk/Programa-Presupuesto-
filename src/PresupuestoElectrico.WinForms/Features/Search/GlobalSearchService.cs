@@ -213,7 +213,7 @@ internal sealed class GlobalSearchService
                 WrapContents = false,
                 Padding = AppTheme.Pad(0, 6, 0, 0)
             };
-            var btnOpen = _shell.ShellPresentation.ActionButton("Abrir", AppTheme.Navy, Color.White, 92);
+            var btnOpen = _shell.ShellPresentation.ActionButton("Abrir", AppTheme.Navy, AppTheme.OnPrimary, 92);
             btnOpen.Click += (_, _) =>
             {
                 if (list.SelectedItem is BudgetAlertItem alert)
@@ -222,9 +222,9 @@ internal sealed class GlobalSearchService
                     OpenAlertTarget(alert);
                 }
             };
-            var btnReview = _shell.ShellPresentation.ActionButton("Revisión final", Color.White, AppTheme.Navy, 132);
+            var btnReview = _shell.ShellPresentation.ActionButton("Revisión final", AppTheme.Panel, AppTheme.Navy, 132);
             btnReview.Click += (_, _) => { CloseNotificationsFlyout(animated: true); _shell.ShellNavigation.Navigate(NavigationPage.RevisionFinal); };
-            var btnClearHistory = _shell.ShellPresentation.ActionButton("Limpiar historial", Color.White, AppTheme.Muted, 138);
+            var btnClearHistory = _shell.ShellPresentation.ActionButton("Limpiar historial", AppTheme.Panel, AppTheme.Muted, 138);
             btnClearHistory.Click += (_, _) => { notificationHistory.Clear(); CloseNotificationsFlyout(animated: true); _shell.ShellLayout.Status.Text = "Historial de alertas limpiado"; };
             footer.Controls.Add(btnOpen);
             footer.Controls.Add(btnReview);
@@ -290,13 +290,13 @@ internal sealed class GlobalSearchService
         EnsureDefaultProactiveAlertRules();
         var card = _shell.ShellPresentation.CleanCard("ALERTAS PROACTIVAS CONFIGURABLES", "Define umbrales propios para costo, variación y partidas pendientes de APU");
         _shell.ShellLayout.Workspace.Controls.Add(card);
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = AppTheme.Panel };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         card.Controls.Add(root);
         root.BringToFront();
-        root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Ejemplos: costo > X UF, varianza > X%, más de N partidas sin APU.", Font = AppTheme.Fonts.Body(), ForeColor = AppTheme.Muted, BackColor = Color.White }, 0, 0);
+        root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Ejemplos: costo > X UF, varianza > X%, más de N partidas sin APU.", Font = AppTheme.Fonts.Body(), ForeColor = AppTheme.Muted, BackColor = AppTheme.Panel }, 0, 0);
         var grid = _shell.ShellPresentation.MakeGrid();
         grid.Dock = DockStyle.Fill;
         grid.Columns.Add("Id", "ID");
@@ -310,9 +310,9 @@ internal sealed class GlobalSearchService
         foreach (var rule in Session.ProactiveAlertRules)
             grid.Rows.Add(rule.Id, rule.Activa ? "Sí" : "No", rule.Nombre, rule.Tipo, rule.Umbral.ToString("N2"), rule.Severidad, rule.Mensaje);
         root.Controls.Add(grid, 0, 1);
-        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White };
-        var save = _shell.ShellPresentation.ActionButton("Guardar reglas", AppTheme.Navy, Color.White, 140);
-        var eval = _shell.ShellPresentation.ActionButton("Evaluar ahora", Color.White, AppTheme.Navy, 130);
+        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
+        var save = _shell.ShellPresentation.ActionButton("Guardar reglas", AppTheme.Navy, AppTheme.OnPrimary, 140);
+        var eval = _shell.ShellPresentation.ActionButton("Evaluar ahora", AppTheme.Panel, AppTheme.Navy, 130);
         save.Click += (_, _) =>
         {
             SaveProactiveRulesFromGrid(grid);

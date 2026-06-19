@@ -486,8 +486,8 @@ internal sealed class ProjectLifecycleService
             WrapContents = false,
             Margin = Padding.Empty
         };
-        var ok = _shell.ShellPresentation.ActionButton("Guardar", AppTheme.Navy, Color.White, 110);
-        var cancel = _shell.ShellPresentation.ActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
+        var ok = _shell.ShellPresentation.ActionButton("Guardar", AppTheme.Navy, AppTheme.OnPrimary, 110);
+        var cancel = _shell.ShellPresentation.ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
         cancel.DialogResult = DialogResult.Cancel;
         ok.Click += (_, _) =>
         {
@@ -564,9 +564,9 @@ internal sealed class ProjectLifecycleService
             {
                 modernStatusBar.UpdateAutoSaveStatus(
                     "Sin guardar",
-                    Color.FromArgb(255, 248, 225),
+                    AppTheme.WarningSoft,
                     AppTheme.Orange,
-                    Color.FromArgb(115, 82, 0),
+                    AppTheme.WarningFg,
                     animatePulse: true);
                 return;
             }
@@ -579,17 +579,17 @@ internal sealed class ProjectLifecycleService
             {
                 modernStatusBar.UpdateAutoSaveStatus(
                     "Preparado",
-                    Color.FromArgb(241, 245, 249),
-                    Color.FromArgb(160, 174, 192),
-                    Color.FromArgb(71, 85, 105));
+                    AppTheme.DisabledSurface,
+                    AppTheme.Muted,
+                    AppTheme.Muted);
             }
             else
             {
                 modernStatusBar.UpdateAutoSaveStatus(
                     $"Guardado hace {FormatSavedAgo(bestSaved)}",
-                    Color.FromArgb(230, 247, 237),
+                    AppTheme.SuccessSoft,
                     AppTheme.Green,
-                    Color.FromArgb(19, 115, 51));
+                    AppTheme.SuccessFg);
             }
         }
         catch

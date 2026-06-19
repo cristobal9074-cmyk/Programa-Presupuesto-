@@ -71,7 +71,7 @@ public sealed class AppToastPanel : Panel
     {
         _timer.Stop();
         var (bg, fg, prefix) = Styles.TryGetValue(kind, out var s)
-            ? s : (AppTheme.Navy, Color.White, "•");
+            ? s : (AppTheme.Navy, AppTheme.OnPrimary, "•");
         BackColor = bg;
         _lbl.ForeColor = fg;
         _lbl.Text = $"{prefix}  {message}";

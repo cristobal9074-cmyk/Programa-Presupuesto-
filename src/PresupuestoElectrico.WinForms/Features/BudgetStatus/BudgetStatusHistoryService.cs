@@ -98,7 +98,7 @@ internal sealed class BudgetStatusHistoryService
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MinimizeBox = false,
             MaximizeBox = false,
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
 
         var layout = new TableLayoutPanel
@@ -107,7 +107,7 @@ internal sealed class BudgetStatusHistoryService
             ColumnCount = 1,
             RowCount = 6,
             Padding = AppTheme.Pad(AppTheme.SpaceMD),
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
@@ -168,12 +168,12 @@ internal sealed class BudgetStatusHistoryService
         {
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.RightToLeft,
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             Padding = AppTheme.Pad(0, 8, 0, 0),
             WrapContents = false
         };
-        var ok = _shell.ShellPresentation.ActionButton("Guardar estado", AppTheme.Navy, Color.White, 140);
-        var cancel = _shell.ShellPresentation.ActionButton("Cancelar", Color.White, AppTheme.Navy, 110);
+        var ok = _shell.ShellPresentation.ActionButton("Guardar estado", AppTheme.Navy, AppTheme.OnPrimary, 140);
+        var cancel = _shell.ShellPresentation.ActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
         ok.Click += (_, _) =>
         {
             form.DialogResult = DialogResult.OK;
@@ -232,7 +232,7 @@ internal sealed class BudgetStatusHistoryService
             StartPosition = FormStartPosition.CenterParent,
             Size = new Size(880, 520),
             MinimumSize = new Size(760, 420),
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
 
         var layout = new TableLayoutPanel
@@ -241,7 +241,7 @@ internal sealed class BudgetStatusHistoryService
             ColumnCount = 1,
             RowCount = 3,
             Padding = AppTheme.Pad(AppTheme.SpaceMD),
-            BackColor = Color.White
+            BackColor = AppTheme.Panel
         };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
@@ -291,10 +291,10 @@ internal sealed class BudgetStatusHistoryService
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             Padding = AppTheme.Pad(0, 8, 0, 0)
         };
-        var close = _shell.ShellPresentation.ActionButton("Cerrar", AppTheme.Navy, Color.White, 110);
+        var close = _shell.ShellPresentation.ActionButton("Cerrar", AppTheme.Navy, AppTheme.OnPrimary, 110);
         close.Click += (_, _) => form.Close();
         bottom.Controls.Add(close);
         layout.Controls.Add(bottom, 0, 2);

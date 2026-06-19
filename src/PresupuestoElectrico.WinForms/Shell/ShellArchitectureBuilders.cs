@@ -40,7 +40,7 @@ internal sealed class ShellLayoutBuilder
         {
             Dock = DockStyle.Top,
             Height = AppTheme.Metrics.NavigationBarHeight,
-            BackColor = Color.White,
+            BackColor = AppTheme.Panel,
             Name = "sidebar"
         };
 

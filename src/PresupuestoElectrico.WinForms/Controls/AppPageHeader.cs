@@ -213,8 +213,8 @@ public sealed class AppPageHeader : UserControl
         };
         bool hover = false;
         Color bg = primary ? AppTheme.Navy : AppTheme.Panel;
-        Color fg = primary ? Color.White : AppTheme.Navy;
-        Color hoverBg = primary ? AppTheme.Blue : Color.FromArgb(239, 246, 255);
+        Color fg = primary ? AppTheme.OnPrimary : AppTheme.Navy;
+        Color hoverBg = primary ? AppTheme.Blue : AppTheme.InfoSoft;
         btn.FlatStyle = FlatStyle.Flat;
         btn.FlatAppearance.BorderSize = 1;
         btn.BackColor = bg;

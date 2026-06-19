@@ -47,7 +47,7 @@ public static class GridConditionalFormatter
             return Default(rowIndex);
 
         if (item.EsTitulo)
-            return new GridSemanticStyle(AppTheme.Navy, Color.White, "TÍTULO", "Capítulo o título de itemizado.");
+            return new GridSemanticStyle(AppTheme.Navy, AppTheme.OnPrimary, "TÍTULO", "Capítulo o título de itemizado.");
 
         if (!hasCubicacion)
             return new GridSemanticStyle(AppTheme.ErrorSoft, AppTheme.TextDark, "SIN CUBICAR", "Partida sin líneas de cubicación valorizadas.");
@@ -96,8 +96,8 @@ public static class GridConditionalFormatter
         float ratio = (float)Math.Max(0m, Math.Min(1m, value / safeMax));
         Color color = ratio >= 0.80f ? AppTheme.Red : ratio >= 0.55f ? AppTheme.Orange : AppTheme.Green;
 
-        using var bg = new SolidBrush(Mix(color, Color.White, 0.84F));
-        using var fill = new LinearGradientBrush(bounds, Mix(color, Color.White, 0.32F), color, LinearGradientMode.Horizontal);
+        using var bg = new SolidBrush(Mix(color, AppTheme.Panel, 0.84F));
+        using var fill = new LinearGradientBrush(bounds, Mix(color, AppTheme.Panel, 0.32F), color, LinearGradientMode.Horizontal);
         using var border = new Pen(Mix(color, Color.Black, 0.18F));
 
         var track = new Rectangle(bounds.Left, bounds.Top + Math.Max(0, bounds.Height / 2 - 4), bounds.Width, 8);

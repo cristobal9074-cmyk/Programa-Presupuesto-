@@ -474,7 +474,7 @@ internal sealed class ProjectHistoryService
             BackColor = AppTheme.Panel,
             Padding = AppTheme.Pad(0, 6, 0, 0)
         };
-        var close = _shell.ShellPresentation.ActionButton("Cerrar", AppTheme.Navy, Color.White, 110);
+        var close = _shell.ShellPresentation.ActionButton("Cerrar", AppTheme.Navy, AppTheme.OnPrimary, 110);
         close.Click += (_, _) => form.Close();
         buttons.Controls.Add(close);
         root.Controls.Add(buttons, 0, 3);

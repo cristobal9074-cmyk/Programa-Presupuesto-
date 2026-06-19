@@ -429,7 +429,7 @@ internal sealed class UserPreferencesController
             Text        = string.Join(Environment.NewLine, _prefs.PriceFeedUrls ?? new()),
             Font        = AppTheme.Fonts.Micro(),
             ForeColor   = AppTheme.TextDark,
-            BackColor   = Color.White,
+            BackColor   = AppTheme.Panel,
             BorderStyle = BorderStyle.None,
             Height      = 72,
         };
@@ -466,7 +466,7 @@ internal sealed class UserPreferencesController
             WrapContents  = false,
             Margin        = Padding.Empty
         };
-        var btnOk     = _shell.ShellPresentation.ActionButton("Guardar", Color.White, AppTheme.Navy, 100);
+        var btnOk     = _shell.ShellPresentation.ActionButton("Guardar", AppTheme.Panel, AppTheme.Navy, 100);
         var btnCancel = MakeDialogBtn("Cancelar", 90);
         btnPanel.Controls.AddRange(new Control[] { btnOk, btnCancel });
 

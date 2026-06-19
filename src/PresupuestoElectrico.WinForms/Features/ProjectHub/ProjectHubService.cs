@@ -182,8 +182,8 @@ internal sealed class ProjectHubService
                 Font = AppTheme.Fonts.Table(FontStyle.Bold),
                 Margin = AppTheme.Pad(4, 2, 0, 2)
             };
-            btnAbrir.Configure(AppTheme.Navy, Color.White, AppTheme.Navy,
-                AppTheme.Blue, AppTheme.Blue, Color.FromArgb(0, 65, 135), ghost: false);
+            btnAbrir.Configure(AppTheme.Navy, AppTheme.OnPrimary, AppTheme.Navy,
+                AppTheme.Blue, AppTheme.Blue, AppTheme.Navy, ghost: false);
             btnAbrir.Click += (_, _) =>
             {
                 _projectSwitcherFlyout?.Dispose();
@@ -200,7 +200,7 @@ internal sealed class ProjectHubService
                 Margin = AppTheme.Pad(4, 2, 0, 2)
             };
             btnNuevo.Configure(AppTheme.Panel, AppTheme.Navy, AppTheme.Border,
-                AppTheme.PanelSoft, AppTheme.Blue, Color.FromArgb(226, 238, 252), ghost: true);
+                AppTheme.PanelSoft, AppTheme.Blue, AppTheme.InfoSoft, ghost: true);
             btnNuevo.Click += (_, _) =>
             {
                 _projectSwitcherFlyout?.Dispose();
@@ -375,7 +375,7 @@ internal sealed class ProjectHubService
         grid.Controls.Add(BuildProjectCenterActionCard("Abrir proyecto", "Cargar .pepro o SQLite", "Continúa un presupuesto existente sin buscar en menús.", AppTheme.Navy, () => _ = LoadProjectWithProgressAsync()), 1, 0);
         grid.Controls.Add(BuildProjectCenterActionCard("Últimos proyectos", "Ver accesos recientes", "Abre rápido archivos usados recientemente.", AppTheme.Green, FocusRecentProjectList), 2, 0);
         grid.Controls.Add(BuildProjectCenterActionCard("Plantillas", "Biblioteca de partidas", "Gestiona plantillas reutilizables para cubicación.", AppTheme.Orange, () => _shell.ShellNavigation.Navigate(NavigationPage.Plantillas)), 3, 0);
-        grid.Controls.Add(BuildProjectCenterActionCard("Base de precios", "Materiales y tarifas", "Importa, revisa o busca códigos de materiales.", Color.FromArgb(90, 72, 166), () => _shell.ShellNavigation.Navigate(NavigationPage.Buscador)), 4, 0);
+        grid.Controls.Add(BuildProjectCenterActionCard("Base de precios", "Materiales y tarifas", "Importa, revisa o busca códigos de materiales.", AppTheme.Navy, () => _shell.ShellNavigation.Navigate(NavigationPage.Buscador)), 4, 0);
         grid.Controls.Add(BuildProjectCenterActionCard("Importar Excel", "Itemizado de constructora", "Pega o carga partidas para iniciar el flujo.", AppTheme.Red, _shell.ShellOps.ImportItemizadoFromExcel), 5, 0);
 
         return grid;

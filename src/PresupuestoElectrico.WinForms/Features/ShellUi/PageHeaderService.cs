@@ -212,7 +212,7 @@ internal sealed class PageHeaderService
         var button = _shell.ShellPresentation.ActionButton(
             text,
             primary ? AppTheme.Navy : AppTheme.Panel,
-            primary ? Color.White : AppTheme.Navy,
+            primary ? AppTheme.OnPrimary : AppTheme.Navy,
             width);
         button.Height = AppTheme.Metrics.ButtonHeight;
         button.MinimumSize = new Size(0, AppTheme.Metrics.ButtonHeight);

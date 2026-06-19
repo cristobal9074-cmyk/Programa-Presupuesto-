@@ -1139,12 +1139,12 @@ public sealed class SearchBox : UserControl
     {
         base.OnPaint(e);
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        e.Graphics.Clear(Parent?.BackColor ?? Color.White);
+        e.Graphics.Clear(Parent?.BackColor ?? AppTheme.Panel);
 
         Rectangle rect = new Rectangle(0, 0, Width - 1, Height - 1);
         bool active = input.Focused || input.TextLength > 0;
         Color border = input.Focused ? Color.FromArgb(0, 120, 212) : Color.FromArgb(205, 215, 228);
-        Color fill = Color.White;
+        Color fill = AppTheme.Panel;
 
         using (GraphicsPath path = RoundedRect(rect, 12))
         using (SolidBrush brush = new SolidBrush(fill))
@@ -1290,7 +1290,7 @@ public sealed class StatusPill : Label
     protected override void OnPaint(PaintEventArgs e)
     {
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        e.Graphics.Clear(Parent?.BackColor ?? Color.White);
+        e.Graphics.Clear(Parent?.BackColor ?? AppTheme.Panel);
 
         Rectangle rect = new Rectangle(0, 1, Width - 1, Height - 3);
         using GraphicsPath path = RoundedRect(rect, CornerRadius);
@@ -1425,7 +1425,7 @@ public sealed class AnimatedStatusPill : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        e.Graphics.Clear(Parent?.BackColor ?? Color.White);
+        e.Graphics.Clear(Parent?.BackColor ?? AppTheme.Panel);
 
         Rectangle rect = new Rectangle(1, 2, Math.Max(1, Width - 3), Math.Max(1, Height - 5));
 
@@ -1549,7 +1549,7 @@ public sealed class LoadingSkeletonPanel : Control
     private static void DrawSkeletonCard(Graphics g, Rectangle rect, Color fill, Color line)
     {
         using var path = RoundedRect(rect, AppTheme.Radius.Lg);
-        using var brush = new SolidBrush(Color.White);
+        using var brush = new SolidBrush(AppTheme.Panel);
         using var pen = new Pen(AppTheme.BorderSoft, 1F);
         g.FillPath(brush, path);
         g.DrawPath(pen, path);

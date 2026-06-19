@@ -110,7 +110,7 @@ internal sealed class WorkflowUiService
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true
         };
-        var btn = _shell.ShellPresentation.ActionButton("Ver revisión final", Color.White, AppTheme.Navy, 145);
+        var btn = _shell.ShellPresentation.ActionButton("Ver revisión final", AppTheme.Panel, AppTheme.Navy, 145);
         btn.Dock = DockStyle.Right;
         btn.Click += (_, _) => _shell.ShellNavigation.Navigate(NavigationPage.RevisionFinal);
 
@@ -124,7 +124,7 @@ internal sealed class WorkflowUiService
         EnsureDefaultPartidaWorkflow();
         var card = _shell.ShellPresentation.CleanCard("KANBAN DEL WORKFLOW", "Arrastra partidas entre Borrador / En revisión / Aprobado para cambiar el estado operativo");
         _shell.ShellLayout.Workspace.Controls.Add(card);
-        var board = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = Color.White };
+        var board = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = AppTheme.Panel };
         for (int i = 0; i < 3; i++) board.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333F));
         card.Controls.Add(board);
         board.BringToFront();
@@ -176,7 +176,7 @@ internal sealed class WorkflowUiService
 
     private Control BuildKanbanColumn(string estado)
     {
-        var root = new SmoothPanel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(248, 250, 253), Margin = AppTheme.Pad(AppTheme.SpaceSM), Padding = AppTheme.Pad(10) };
+        var root = new SmoothPanel { Dock = DockStyle.Fill, BackColor = AppTheme.PanelSoft, Margin = AppTheme.Pad(AppTheme.SpaceSM), Padding = AppTheme.Pad(10) };
         root.Paint += (_, e) => _shell.ShellPresentation.DrawBorder(root, e.Graphics);
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = root.BackColor };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
@@ -186,7 +186,7 @@ internal sealed class WorkflowUiService
         var itemizado = _shell.ShellState.Session.Itemizado;
         int count = workflow.Count(x => WorkflowEquals(x.Estado, estado));
         layout.Controls.Add(new Label { Dock = DockStyle.Fill, Text = $"{estado.ToUpperInvariant()}  ·  {count}", Font = AppTheme.Fonts.Body(FontStyle.Bold), ForeColor = WorkflowColor(estado), BackColor = root.BackColor, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
-        var list = new ListBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = Color.White, Font = AppTheme.Fonts.Table(), IntegralHeight = false, AllowDrop = true, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 54, Tag = estado };
+        var list = new ListBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = AppTheme.Panel, Font = AppTheme.Fonts.Table(), IntegralHeight = false, AllowDrop = true, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 54, Tag = estado };
         list.DrawItem += DrawKanbanItem;
         list.MouseDown += (s, e) => { if (list.SelectedItem is KanbanItem k) list.DoDragDrop(k.ItemId, DragDropEffects.Move); };
         list.DragEnter += (_, e) => { if (e.Data?.GetDataPresent(typeof(string)) == true) e.Effect = DragDropEffects.Move; };
@@ -217,7 +217,7 @@ internal sealed class WorkflowUiService
         if (sender is not ListBox list || e.Index < 0 || e.Index >= list.Items.Count) return;
         var item = (KanbanItem)list.Items[e.Index];
         bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
-        using var b = new SolidBrush(selected ? Color.FromArgb(229, 241, 255) : Color.White);
+        using var b = new SolidBrush(selected ? AppTheme.InfoSoft : AppTheme.Panel);
         e.Graphics.FillRectangle(b, e.Bounds);
         var title = new Rectangle(e.Bounds.Left + 10, e.Bounds.Top + 6, e.Bounds.Width - 20, 18);
         var desc = new Rectangle(e.Bounds.Left + 10, e.Bounds.Top + 25, e.Bounds.Width - 20, 18);

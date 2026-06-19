@@ -180,7 +180,7 @@ internal sealed class ProfessionalErgonomicsService
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true
         };
-        var close = _shell.ShellPresentation.ActionButton("Salir F11", Color.White, AppTheme.Navy, 96);
+        var close = _shell.ShellPresentation.ActionButton("Salir F11", AppTheme.Panel, AppTheme.Navy, 96);
         close.Dock = DockStyle.Right;
         close.Click += (_, _) => RestoreFullScreenGrid();
         top.Controls.Add(title);

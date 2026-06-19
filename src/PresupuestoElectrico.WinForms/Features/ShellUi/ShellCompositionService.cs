@@ -177,7 +177,7 @@ internal sealed class ShellCompositionService
 
     internal Button ActionButton(string text, Color bg, Color fg, int width)
     {
-        bool isGhost = bg.ToArgb() == Color.White.ToArgb() || bg.ToArgb() == AppTheme.Panel.ToArgb() || bg.A > 0 && bg.R > 245 && bg.G > 245 && bg.B > 245;
+        bool isGhost = bg == AppTheme.Panel || (bg.A > 0 && bg.R > 245 && bg.G > 245 && bg.B > 245);
         bool isDanger = fg.ToArgb() == AppTheme.Red.ToArgb() || text.Contains("Eliminar", StringComparison.OrdinalIgnoreCase) || text.Contains("Cerrar", StringComparison.OrdinalIgnoreCase);
 
         Color solid = isDanger ? AppTheme.Red : (bg.ToArgb() == AppTheme.Green.ToArgb() ? AppTheme.Green : AppTheme.Blue);
@@ -189,10 +189,8 @@ internal sealed class ShellCompositionService
             : (bg.ToArgb() == AppTheme.Green.ToArgb() ? Color.FromArgb(5, 78, 42) : Color.FromArgb(0, 65, 135));
 
         Color ghostText = isDanger ? AppTheme.Red : AppTheme.Navy;
-        Color ghostBorder = isDanger ? Color.FromArgb(220, 120, 120) : AppTheme.Border;
-        Color ghostHoverBack = isDanger
-            ? (AppTheme.IsDarkMode ? Color.FromArgb(54, 34, 42) : Color.FromArgb(255, 245, 245))
-            : (AppTheme.IsDarkMode ? Color.FromArgb(42, 47, 64) : Color.FromArgb(239, 246, 255));
+        Color ghostBorder = isDanger ? AppTheme.State.Error.Border : AppTheme.Border;
+        Color ghostHoverBack = isDanger ? AppTheme.ErrorSoft : AppTheme.InfoSoft;
         Color ghostHoverBorder = isDanger ? AppTheme.Red : AppTheme.Blue;
 
         var b = new ModernActionButton
