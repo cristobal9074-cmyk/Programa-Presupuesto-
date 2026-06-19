@@ -420,7 +420,7 @@ internal sealed class ProjectLifecycleService
             else
             {
                 modernStatusBar.UpdateAutoSaveStatus(
-                    $"Guardado hace {FormatSavedAgo(bestSaved)}",
+                    LastSaveStatusFormatter.FormatSavedOkLabel(bestSaved),
                     AppTheme.SuccessSoft,
                     AppTheme.Green,
                     AppTheme.SuccessFg);
@@ -429,15 +429,6 @@ internal sealed class ProjectLifecycleService
         catch
         {
         }
-    }
-
-    private static string FormatSavedAgo(DateTime savedAt)
-    {
-        var elapsed = DateTime.Now - savedAt;
-        if (elapsed.TotalSeconds < 10) return "ahora";
-        if (elapsed.TotalSeconds < 60) return $"{(int)elapsed.TotalSeconds}s";
-        if (elapsed.TotalMinutes < 60) return $"{(int)elapsed.TotalMinutes} min";
-        return savedAt.ToString("HH:mm");
     }
 
     internal string NormalizeBudgetStatus(string status)
@@ -521,7 +512,7 @@ internal sealed class ProjectLifecycleService
             : _shell.ShellPersistence.LastAutoSaveAt;
         string detail = bestSaved == DateTime.MinValue
             ? "Guardado"
-            : $"Guardado hace {FormatSavedAgo(bestSaved)}";
+            : LastSaveStatusFormatter.FormatSavedOkLabel(bestSaved);
         appNavigationBar.UpdateSaveState(unsaved: false, detail);
     }
 

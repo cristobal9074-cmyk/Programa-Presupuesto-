@@ -195,6 +195,7 @@ public sealed class AppStatusBar : UserControl
 
     public void UpdateAutoSaveStatus(string text, Color backgroundColor, Color dotColor, Color textColor, bool animatePulse = false)
     {
+        _statusLabel.Text = text;
         _statusLabel.ForeColor = textColor;
     }
 

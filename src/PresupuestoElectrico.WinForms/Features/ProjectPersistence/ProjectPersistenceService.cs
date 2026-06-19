@@ -416,9 +416,12 @@ internal sealed class ProjectPersistenceService
         try
         {
             string file = Path.GetFileName(dbPath);
+            string savedLabel = LastSaveStatusFormatter.FormatSavedOkLabel(lastSQLiteSaveAt);
 
             if (_shell.ShellLayout.Status != null && !_shell.ShellLayout.Status.IsDisposed)
-                _shell.ShellLayout.Status.Text = $"SQLite incremental · {file} · {_shell.ShellOps.ProjectTitle()}";
+                _shell.ShellLayout.Status.Text = $"SQLite · {file} · {savedLabel} · {_shell.ShellOps.ProjectTitle()}";
+
+            _shell.ShellPresentation.UpdateAutoSaveStatusBar();
         }
         catch
         {
