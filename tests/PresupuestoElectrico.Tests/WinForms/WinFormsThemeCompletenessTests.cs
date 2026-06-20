@@ -9,6 +9,9 @@ public sealed class WinFormsThemeCompletenessTests
     private static readonly HashSet<string> AllowedWhiteFiles = new(StringComparer.OrdinalIgnoreCase)
     {
         "AppTheme.cs",
+        "AppTheme.ThemeManagement.cs",
+        "AppTheme.Drawing.cs",
+        "AppTheme.Fonts.cs",
         "ExportOrchestrator.cs",
         "AppLogo.cs",
     };
