@@ -96,20 +96,20 @@ internal static class NavigationPageCatalog
 
 internal static class ShellNavigationCatalog
 {
-    internal static readonly IReadOnlyList<(string Text, AppRoute Route)> SecondaryTools =
+    // Grupos de sub-páginas por etapa. null en Header = separador sin título.
+    internal static readonly IReadOnlyList<(string? Header, string Text, AppRoute Route)> StageSubPages =
     [
-        ("Centro de proyectos", AppRoute.Inicio),
-        ("Cubicación S.C.", AppRoute.CubicacionSC),
-        ("Plantillas de cubicación", AppRoute.Plantillas),
-        ("Conjuntos eléctricos", AppRoute.ConjuntosElectricos),
-        ("Configuración", AppRoute.Preferencias)
-    ];
-
-    internal static readonly IReadOnlyList<(string Text, AppRoute Route)> ExperimentalTools =
-    [
-        ("Resumen / Dashboard", AppRoute.Dashboard),
-        ("Lista de compra", AppRoute.ListaCompra),
-        ("Auditoría de precios", AppRoute.AuditoriaPrecios),
-        ("Monedas (pantalla separada)", AppRoute.Monedas)
+        ("Proyecto",  "Centro de proyectos",     AppRoute.Inicio),
+        ("Proyecto",  "Datos del proyecto",       AppRoute.Proyecto),
+        ("Proyecto",  "Resumen / Dashboard",      AppRoute.Dashboard),
+        ("Cubicación", "Buscador de precios",     AppRoute.Buscador),
+        ("Cubicación", "Plantillas de cubicación", AppRoute.Plantillas),
+        ("Cubicación", "Conjuntos eléctricos",    AppRoute.ConjuntosElectricos),
+        ("Cubicación", "Servicios comunes (C.SC)", AppRoute.CubicacionSC),
+        ("Costo",     "Lista de compra",          AppRoute.ListaCompra),
+        ("Costo",     "Monedas y tipo de cambio", AppRoute.Monedas),
+        ("Costo",     "Auditoría de precios",     AppRoute.AuditoriaPrecios),
+        ("Revisión",  "Exportar",                 AppRoute.Exportar),
+        (null,        "Configuración y preferencias", AppRoute.Preferencias),
     ];
 }

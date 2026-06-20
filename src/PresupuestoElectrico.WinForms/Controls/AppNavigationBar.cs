@@ -39,10 +39,20 @@ public sealed class AppNavigationBar : UserControl
 
     public void SetActivePage(string page)
     {
-        _activePage = page ?? "";
+        _activePage = PageToStageKey(page ?? "");
         foreach (var kv in _tabs)
             kv.Value.Invalidate(true);
     }
+
+    private static string PageToStageKey(string page) => page.ToLowerInvariant() switch
+    {
+        "inicio" or "proyecto" or "dashboard" => "Dashboard",
+        "itemizado" => "Itemizado",
+        "cubicacion" or "cubicacionsc" or "plantillas" or "conjuntoselectricos" or "buscador" or "listacompra" => "Cubicacion",
+        "hojacosto" or "monedas" or "auditoriaprecios" => "HojaCosto",
+        "revisionfinal" or "exportar" => "RevisionFinal",
+        _ => page
+    };
 
     public void UpdateTotal(decimal ventaUf)
     {
@@ -149,12 +159,11 @@ public sealed class AppNavigationBar : UserControl
             Padding = AppTheme.Pad(4, 0, 4, 0),
             Margin = AppTheme.Pad(0)
         };
-        AddTab(tabs, "Proyecto",   "", "Proyecto",      100);
+        AddTab(tabs, "Proyecto",   "", "Dashboard",     100);
         AddTab(tabs, "Itemizado",  "", "Itemizado",     108);
-        AddTab(tabs, "CubicaciÃ³n", "", "Cubicacion",    120);
-        AddTab(tabs, "Precios",    "", "Buscador",      96);
-        AddTab(tabs, "RevisiÃ³n",   "", "RevisionFinal", 100);
-        AddTab(tabs, "Exportar",   "", "Exportar",      100);
+        AddTab(tabs, "Cubicación", "", "Cubicacion",    120);
+        AddTab(tabs, "Costo",      "", "HojaCosto",      90);
+        AddTab(tabs, "Revisión",   "", "RevisionFinal", 100);
         return tabs;
     }
 
