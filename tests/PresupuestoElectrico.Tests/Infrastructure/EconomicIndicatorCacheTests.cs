@@ -13,7 +13,7 @@ public sealed class EconomicIndicatorCacheTests
     [Fact]
     public void TryRead_WhenFileNotExists_ReturnsNull()
     {
-        // Usamos una ruta que no existe
+        using var scope = EconomicIndicatorCache.UseCachePathForTests(TempPath());
         Assert.Null(EconomicIndicatorCache.TryRead());
     }
 

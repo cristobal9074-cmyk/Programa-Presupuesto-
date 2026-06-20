@@ -107,7 +107,7 @@ public sealed class ImportarCotizacionDialog : Form
             Height = 26,
             Margin = new Padding(0, 3, 0, 0),
             BackColor = AppTheme.Navy,
-            ForeColor = Color.White,
+            ForeColor = AppTheme.OnPrimary,
             FlatStyle = FlatStyle.Flat
         };
         btnSeleccionar.FlatAppearance.BorderSize = 0;
@@ -201,7 +201,7 @@ public sealed class ImportarCotizacionDialog : Form
         gridPreview.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         gridPreview.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.AllCells;
         gridPreview.ColumnHeadersDefaultCellStyle.BackColor = AppTheme.Navy;
-        gridPreview.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+        gridPreview.ColumnHeadersDefaultCellStyle.ForeColor = AppTheme.OnPrimary;
         gridPreview.EnableHeadersVisualStyles = false;
         gridPreview.DefaultCellStyle.BackColor = AppTheme.Panel;
         gridPreview.DefaultCellStyle.ForeColor = AppTheme.TextDark;
@@ -237,7 +237,7 @@ public sealed class ImportarCotizacionDialog : Form
         btnImportar.Height = 30;
         btnImportar.Enabled = false;
         btnImportar.BackColor = AppTheme.Green;
-        btnImportar.ForeColor = Color.White;
+        btnImportar.ForeColor = AppTheme.OnPrimary;
         btnImportar.FlatStyle = FlatStyle.Flat;
         btnImportar.FlatAppearance.BorderSize = 0;
         btnImportar.Margin = new Padding(8, 3, 0, 0);

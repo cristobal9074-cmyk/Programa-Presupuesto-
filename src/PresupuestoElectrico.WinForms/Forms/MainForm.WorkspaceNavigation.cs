@@ -25,7 +25,6 @@ public sealed partial class MainForm
         workspacePageFactory.Register(NavigationPage.Inicio, () => new InicioWorkspacePage(host => projectHub.PopulateProjectCenter(host)));
         workspacePageFactory.Register(NavigationPage.Preferencias, () => new PreferenciasWorkspacePage(CreatePreferenciasPageDeps()));
         workspacePageFactory.Register(NavigationPage.Versiones, () => new VersionesWorkspacePage(CreateVersionesPageDeps()));
-        workspacePageFactory.Register(NavigationPage.OrdenesCambio, () => new OrdenesCambioWorkspacePage(CreateOrdenesCambioPageDeps()));
     }
 
     private MonedasPageDeps CreateMonedasPageDeps() => new(

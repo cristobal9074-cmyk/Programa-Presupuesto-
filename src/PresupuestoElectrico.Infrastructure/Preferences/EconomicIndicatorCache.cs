@@ -14,6 +14,7 @@ public static class EconomicIndicatorCache
 
     private const string AppFolder = "PresupuestoElectricoPRO";
     private const string FileName  = "indicators_cache.json";
+    private static string? cachePathOverride;
 
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
@@ -27,8 +28,15 @@ public static class EconomicIndicatorCache
         {
             string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             if (string.IsNullOrWhiteSpace(root)) root = AppContext.BaseDirectory;
-            return Path.Combine(root, AppFolder, FileName);
+            return cachePathOverride ?? Path.Combine(root, AppFolder, FileName);
         }
+    }
+
+    public static IDisposable UseCachePathForTests(string path)
+    {
+        string? previous = cachePathOverride;
+        cachePathOverride = path;
+        return new CachePathScope(previous);
     }
 
     public sealed class CachedIndicators
@@ -85,5 +93,10 @@ public static class EconomicIndicatorCache
     {
         if (fetchedAt == DateTime.MinValue) return true;
         return (DateTime.UtcNow - fetchedAt.ToUniversalTime()).TotalHours >= StaleHours;
+    }
+
+    private sealed class CachePathScope(string? previous) : IDisposable
+    {
+        public void Dispose() => cachePathOverride = previous;
     }
 }

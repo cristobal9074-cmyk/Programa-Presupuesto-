@@ -14,6 +14,7 @@ public sealed class WorkspaceNavigationRegistrationTests
         NavigationPage.Cubicacion,
         NavigationPage.CubicacionSC,
         NavigationPage.Buscador,
+        NavigationPage.ListaCompra,
         NavigationPage.Plantillas,
         NavigationPage.ConjuntosElectricos,
         NavigationPage.HojaCosto,
