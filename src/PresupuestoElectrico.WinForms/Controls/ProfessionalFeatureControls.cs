@@ -23,24 +23,26 @@ public sealed class GlobalCommandPalette : Form
     private readonly List<GlobalSearchItem> allItems;
     private readonly List<string> commandHistory;
     private readonly Action<GlobalSearchItem> activate;
+    private readonly Control? anchorControl;
     private readonly TextBox searchBox = new();
     private readonly ListBox results = new();
 
-    public GlobalCommandPalette(IEnumerable<GlobalSearchItem> items, Action<GlobalSearchItem> activate, IEnumerable<string>? recentCommands = null)
+    public GlobalCommandPalette(IEnumerable<GlobalSearchItem> items, Action<GlobalSearchItem> activate, Control? anchorControl = null, IEnumerable<string>? recentCommands = null)
     {
         allItems = items?.ToList() ?? new List<GlobalSearchItem>();
         commandHistory = recentCommands?.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).Take(8).ToList() ?? new List<string>();
         this.activate = activate ?? (_ => { });
+        this.anchorControl = anchorControl;
 
-        Text = "Búsqueda global";
-        StartPosition = FormStartPosition.CenterParent;
+        Text = "B\u00fasqueda global";
+        StartPosition = FormStartPosition.Manual;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         KeyPreview = true;
-        Width = 560;
-        Height = 520;
-        BackColor = AppTheme.Bg;
-        Padding = AppTheme.Pad(AppTheme.SpaceMD);
+        Width = 480;
+        Height = 332;
+        BackColor = AppTheme.SidebarDark;
+        Padding = AppTheme.Pad(8);
 
         var root = new TableLayoutPanel
         {
@@ -50,15 +52,15 @@ public sealed class GlobalCommandPalette : Form
             BackColor = BackColor,
             Padding = AppTheme.Pad(0)
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         Controls.Add(root);
 
         searchBox.Dock = DockStyle.Fill;
         searchBox.BorderStyle = BorderStyle.FixedSingle;
-        searchBox.Font = AppTheme.Fonts.Title(FontStyle.Regular);
-        searchBox.PlaceholderText = "Buscar partidas, materiales, APU, configuración...";
+        searchBox.Font = AppTheme.Fonts.Body(FontStyle.Regular);
+        searchBox.PlaceholderText = "Buscar partidas, materiales, APU, configuraci\u00f3n...";
         searchBox.BackColor = AppTheme.PanelSoft;
         searchBox.ForeColor = AppTheme.TextDark;
         searchBox.TextChanged += (_, _) => RefreshResults();
@@ -67,7 +69,7 @@ public sealed class GlobalCommandPalette : Form
         var hint = new Label
         {
             Dock = DockStyle.Fill,
-            Text = "Ctrl+K · Enter abrir · Esc cerrar · ↑↓ navegar · historial y shortcuts visibles",
+            Text = "Ctrl+K \u00b7 Enter abrir \u00b7 Esc cerrar \u00b7 \u2191\u2193 navegar",
             Font = AppTheme.Fonts.Table(),
             ForeColor = AppTheme.Muted,
             BackColor = BackColor,
@@ -78,7 +80,7 @@ public sealed class GlobalCommandPalette : Form
         results.Dock = DockStyle.Fill;
         results.BorderStyle = BorderStyle.None;
         results.DrawMode = DrawMode.OwnerDrawFixed;
-        results.ItemHeight = 58;
+        results.ItemHeight = 52;
         results.Font = AppTheme.Fonts.Body();
         results.BackColor = AppTheme.PanelSoft;
         results.ForeColor = AppTheme.TextDark;
@@ -111,15 +113,52 @@ public sealed class GlobalCommandPalette : Form
         };
 
         Deactivate += (_, _) => Close();
-        Shown += (_, _) => { RefreshResults(); searchBox.Focus(); };
+        Shown += (_, _) =>
+        {
+            RefreshResults();
+            searchBox.Focus();
+            AlignNearAnchor();
+        };
     }
 
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        using var pen = new Pen(AppTheme.Border, 1);
+        using var pen = new Pen(AppTheme.Surfaces.TitleBarDivider, 1);
         e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        AlignNearAnchor();
+    }
+
+
+    public void PositionNearAnchor()
+    {
+        AlignNearAnchor();
+    }
+
+    private void AlignNearAnchor()
+    {
+        if (anchorControl == null || anchorControl.IsDisposed || !anchorControl.IsHandleCreated)
+        {
+            CenterToParent();
+            return;
+        }
+
+        var origin = anchorControl.PointToScreen(new Point(0, anchorControl.Height + 6));
+        var working = Screen.FromControl(anchorControl).WorkingArea;
+
+        int x = Math.Max(working.Left + 12, Math.Min(origin.X, working.Right - Width - 12));
+        int y = origin.Y;
+
+        if (y + Height > working.Bottom - 12)
+            y = Math.Max(working.Top + 12, anchorControl.PointToScreen(Point.Empty).Y - Height - 6);
+
+        Location = new Point(x, y);
     }
 
     private void RefreshResults()
@@ -133,7 +172,7 @@ public sealed class GlobalCommandPalette : Form
                 .Select(x => new GlobalSearchItem
                 {
                     Title = x.Title,
-                    Subtitle = "Acción reciente · " + x.Subtitle,
+                    Subtitle = "Acci\u00f3n reciente \u00b7 " + x.Subtitle,
                     Module = x.Module,
                     Page = x.Page,
                     TargetId = x.TargetId,
@@ -186,7 +225,7 @@ public sealed class GlobalCommandPalette : Form
     private static int FuzzyTokenScore(string haystack, string token)
     {
         if (string.IsNullOrWhiteSpace(haystack) || string.IsNullOrWhiteSpace(token) || token.Length < 3) return 0;
-        var words = haystack.Split(new[] { ' ', '|', '/', '-', '·', '.', '_' }, StringSplitOptions.RemoveEmptyEntries);
+        var words = haystack.Split(new[] { ' ', '|', '/', '-', '\u00b7', '.', '_' }, StringSplitOptions.RemoveEmptyEntries);
         int best = words.Select(w => LevenshteinDistance(w, token)).DefaultIfEmpty(99).Min();
         return best <= 1 ? 55 : best == 2 && token.Length >= 5 ? 35 : 0;
     }
@@ -229,7 +268,7 @@ public sealed class GlobalCommandPalette : Form
         var subRect = new Rectangle(e.Bounds.Left + 14, e.Bounds.Top + 31, e.Bounds.Width - 130, 20);
         var moduleColor = item.IsRecentCommand ? AppTheme.Green : AppTheme.Muted;
         TextRenderer.DrawText(e.Graphics, item.Title, AppTheme.Fonts.Body(FontStyle.Bold), titleRect, AppTheme.TextDark, TextFormatFlags.EndEllipsis | TextFormatFlags.Left);
-        TextRenderer.DrawText(e.Graphics, $"{(item.IsRecentCommand ? "Reciente · " : "")}{item.Module} · {item.Subtitle}", AppTheme.Fonts.Table(), subRect, moduleColor, TextFormatFlags.EndEllipsis | TextFormatFlags.Left);
+        TextRenderer.DrawText(e.Graphics, $"{(item.IsRecentCommand ? "Reciente \u00b7 " : "")}{item.Module} \u00b7 {item.Subtitle}", AppTheme.Fonts.Table(), subRect, moduleColor, TextFormatFlags.EndEllipsis | TextFormatFlags.Left);
 
         string shortcut = string.IsNullOrWhiteSpace(item.Shortcut) ? item.Page : item.Shortcut;
         var pillRect = new Rectangle(e.Bounds.Right - 108, e.Bounds.Top + 18, 92, 22);

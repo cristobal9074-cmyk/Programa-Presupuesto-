@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -8,7 +8,7 @@ namespace PresupuestoElectrico;
 
 internal sealed class GlobalSearchService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
 
     private Panel? alertsFlyout;
     private System.Windows.Forms.Timer? alertsFlyoutTimer;
@@ -18,7 +18,7 @@ internal sealed class GlobalSearchService
     private int cachedAlertStateVersion = -1;
     private DateTime cachedAlertUtc = DateTime.MinValue;
 
-    internal GlobalSearchService(MainForm shell) => _shell = shell;
+    internal GlobalSearchService(IProjectLifecycleShell shell) => _shell = shell;
 
     private BudgetProjectSession Session => _shell.ShellState.Session;
 
@@ -41,17 +41,18 @@ internal sealed class GlobalSearchService
         public DateTime Timestamp { get; set; } = AppClock.Now;
     }
 
-    internal void ShowGlobalCommandPalette()
+    internal void ShowGlobalCommandPalette(Control? anchor = null)
     {
         try
         {
             var items = BuildGlobalSearchItems();
-            using var palette = new GlobalCommandPalette(items, ActivateGlobalSearchItem, _shell._prefs.CommandHistory);
-            palette.ShowDialog(_shell);
+            using var palette = new GlobalCommandPalette(items, ActivateGlobalSearchItem, anchor, _shell.Preferences.CommandHistory);
+            palette.PositionNearAnchor();
+            palette.ShowDialog(_shell.ShellForm);
         }
         catch (Exception ex)
         {
-            _shell.ShellPresentation.ReportHandledException(ex, "Búsqueda global Ctrl+K", showUser: true);
+            _shell.ShellPresentation.ReportHandledException(ex, "B\u00fasqueda global Ctrl+K", showUser: true);
         }
     }
 
@@ -61,8 +62,6 @@ internal sealed class GlobalSearchService
         {
             int count = GetCachedActiveAlertCount();
             string text = count > 99 ? "99+" : count.ToString("N0");
-
-            _shell.ShellLayout.AppNavigationBar?.UpdateAlertBadge(count, text);
 
             var btnStatusAlerts = _shell.ShellLayout.BtnStatusAlerts;
             if (btnStatusAlerts != null && !btnStatusAlerts.IsDisposed)
@@ -96,7 +95,7 @@ internal sealed class GlobalSearchService
             int width = Math.Min(460, Math.Max(360, _shell.ShellLayout.ClientSize.Width / 3));
             var appTitleBar = _shell.ShellLayout.AppTitleBar;
             int top = (appTitleBar != null && !appTitleBar.IsDisposed ? appTitleBar.Height : 0)
-                + AppTheme.Metrics.NavigationBarHeight;
+                + AppNavigationBar.TotalHeight;
             var panel = new SmoothPanel
             {
                 Width = width,
@@ -316,7 +315,7 @@ internal sealed class GlobalSearchService
         save.Click += (_, _) =>
         {
             SaveProactiveRulesFromGrid(grid);
-            UserPreferencesStore.Save(_shell._prefs);
+            UserPreferencesStore.Save(_shell.Preferences);
             _shell.ShellPersistence.MarkProjectDirty("project_info");
             AppToast.ShowSuccess("Reglas de alerta guardadas.");
         };
@@ -401,7 +400,7 @@ internal sealed class GlobalSearchService
             new GlobalSearchItem { Module = "Cubicación", Page = "Cubicacion", TargetId = "__clone_cubicacion", Title = "Copiar cubicación entre partidas", Subtitle = "clonar la cubicación completa de una partida a otra similar", Shortcut = "Ctrl+Shift+D" }
         });
 
-        if (!(_shell._prefs?.ExperimentalFeaturesEnabled ?? false))
+        if (!(_shell.Preferences?.ExperimentalFeaturesEnabled ?? false))
         {
             var experimentalPages = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -531,13 +530,13 @@ internal sealed class GlobalSearchService
             string key = CommandPaletteKey(item);
             if (string.IsNullOrWhiteSpace(key)) return;
 
-            _shell._prefs.CommandHistory ??= new();
-            _shell._prefs.CommandHistory.RemoveAll(x => string.Equals(x, key, StringComparison.OrdinalIgnoreCase));
-            _shell._prefs.CommandHistory.Insert(0, key);
-            while (_shell._prefs.CommandHistory.Count > 18)
-                _shell._prefs.CommandHistory.RemoveAt(_shell._prefs.CommandHistory.Count - 1);
+            _shell.Preferences.CommandHistory ??= new();
+            _shell.Preferences.CommandHistory.RemoveAll(x => string.Equals(x, key, StringComparison.OrdinalIgnoreCase));
+            _shell.Preferences.CommandHistory.Insert(0, key);
+            while (_shell.Preferences.CommandHistory.Count > 18)
+                _shell.Preferences.CommandHistory.RemoveAt(_shell.Preferences.CommandHistory.Count - 1);
 
-            UserPreferencesStore.Save(_shell._prefs);
+            UserPreferencesStore.Save(_shell.Preferences);
         }
         catch
         {

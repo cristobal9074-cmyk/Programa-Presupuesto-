@@ -8,15 +8,22 @@ namespace PresupuestoElectrico;
 /// </summary>
 public sealed class PriceBankRepository : IPriceBankRepository
 {
-    public IReadOnlyList<PriceBankEntry> GetAll() => PriceBankStore.GetAll();
+    private readonly IPriceBankStore store;
 
-    public PriceBankEntry? GetByCodigo(string codigo) => PriceBankStore.GetByCodigo(codigo);
+    public PriceBankRepository(IPriceBankStore? store = null)
+    {
+        this.store = store ?? new PriceBankStore();
+    }
 
-    public IReadOnlyList<PriceBankEntry> Search(string text) => PriceBankStore.Search(text);
+    public IReadOnlyList<PriceBankEntry> GetAll() => store.GetAll();
 
-    public void Upsert(PriceBankEntry entry) => PriceBankStore.Upsert(entry);
+    public PriceBankEntry? GetByCodigo(string codigo) => store.GetByCodigo(codigo);
 
-    public int UpsertMany(IEnumerable<PriceBankEntry> entries) => PriceBankStore.UpsertMany(entries);
+    public IReadOnlyList<PriceBankEntry> Search(string text) => store.Search(text);
 
-    public int Count() => PriceBankStore.Count();
+    public void Upsert(PriceBankEntry entry) => store.Upsert(entry);
+
+    public int UpsertMany(IEnumerable<PriceBankEntry> entries) => store.UpsertMany(entries);
+
+    public int Count() => store.Count();
 }

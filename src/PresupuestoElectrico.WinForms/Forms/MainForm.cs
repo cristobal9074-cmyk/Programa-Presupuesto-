@@ -16,7 +16,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class MainForm : Form
+public sealed partial class MainForm : Form, IProjectHubShell, IProjectLifecycleShell
 {
     private readonly AppServices services;
     private readonly ShellServices shell;

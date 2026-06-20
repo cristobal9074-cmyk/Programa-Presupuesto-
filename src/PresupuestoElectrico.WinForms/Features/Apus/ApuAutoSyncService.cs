@@ -14,10 +14,10 @@ namespace PresupuestoElectrico;
 // La cubicación C.SC queda fuera a propósito: su resumen se reparte en varias partidas.
 internal sealed class ApuAutoSyncService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
     private bool syncingAutoApus;
 
-    internal ApuAutoSyncService(MainForm shell) => _shell = shell;
+    internal ApuAutoSyncService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal bool SyncingAutoApus => syncingAutoApus;
 

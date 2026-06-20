@@ -41,9 +41,9 @@ internal sealed class WindowChromeService
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
 
-    internal WindowChromeService(MainForm shell) => _shell = shell;
+    internal WindowChromeService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal void SaveCurrentUiStateSafe()
     {
@@ -137,19 +137,19 @@ internal sealed class WindowChromeService
         {
             int sc = m.WParam.ToInt32() & 0xFFF0;
             if (sc == SC_MAXIMIZE || sc == SC_RESTORE) { _shell.ShellLayout.ToggleCustomWindowState(); return; }
-            if (sc == SC_MINIMIZE) { _shell.WindowState = FormWindowState.Minimized; return; }
+            if (sc == SC_MINIMIZE) { _shell.ShellForm.WindowState = FormWindowState.Minimized; return; }
         }
 
         baseWndProc(ref m);
 
-        if (m.Msg != WM_NCHITTEST || _shell.WindowState == FormWindowState.Maximized)
+        if (m.Msg != WM_NCHITTEST || _shell.ShellForm.WindowState == FormWindowState.Maximized)
             return;
 
         const int resizeBorder = 8;
         long lParam = m.LParam.ToInt64();
         int x = (short)(lParam & 0xFFFF);
         int y = (short)((lParam >> 16) & 0xFFFF);
-        Point point = _shell.PointToClient(new Point(x, y));
+        Point point = _shell.ShellForm.PointToClient(new Point(x, y));
 
         bool left = point.X <= resizeBorder;
         bool right = point.X >= _shell.ShellLayout.ClientSize.Width - resizeBorder;
@@ -170,7 +170,7 @@ internal sealed class WindowChromeService
     {
         try
         {
-            Screen screen = Screen.FromHandle(_shell.Handle);
+            Screen screen = Screen.FromHandle(_shell.ShellForm.Handle);
             Rectangle workingArea = screen.WorkingArea;
             Rectangle bounds = screen.Bounds;
 

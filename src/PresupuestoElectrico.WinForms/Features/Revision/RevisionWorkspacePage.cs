@@ -704,7 +704,12 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
         {
             if (e.RowIndex == -1)
             {
-                e.Graphics.FillRectangle(new SolidBrush(AppTheme.Navy), e.CellBounds);
+                var graphics = e.Graphics;
+                if (graphics == null)
+                    return;
+
+                using var brush = new SolidBrush(AppTheme.Navy);
+                graphics.FillRectangle(brush, e.CellBounds);
                 e.PaintContent(e.CellBounds);
                 e.Handled = true;
             }
@@ -721,13 +726,17 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
 
         grid.CellFormatting += (_, e) =>
         {
-            if (e.RowIndex >= 0 && grid.Columns[e.ColumnIndex] is DataGridViewButtonColumn && e.Value is string sv)
-                e.CellStyle.Font = AppTheme.Fonts.BodySmall(FontStyle.Underline);
+            var style = e.CellStyle;
+            if (style == null || e.RowIndex < 0 || e.ColumnIndex < 0)
+                return;
 
-            if (grid.Columns[e.ColumnIndex].Name == "Icon" && e.RowIndex >= 0)
+            if (grid.Columns[e.ColumnIndex] is DataGridViewButtonColumn && e.Value is string)
+                style.Font = AppTheme.Fonts.BodySmall(FontStyle.Underline);
+
+            if (grid.Columns[e.ColumnIndex].Name == "Icon")
             {
-                e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-                e.CellStyle.Font = AppTheme.Fonts.Caption(FontStyle.Bold);
+                style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                style.Font = AppTheme.Fonts.Caption(FontStyle.Bold);
             }
         };
 

@@ -14,6 +14,7 @@ public sealed partial class MainForm
         internal ShellPersistenceAccessor(MainForm form) => _form = form;
 
         internal bool HasUnsavedChanges => _form.projectPersistence.HasUnsavedChanges;
+        internal bool AutoSaveEnabled => _form.projectPersistence.AutoSaveEnabled;
         internal DateTime LastSQLiteSaveAt => _form.projectPersistence.LastSQLiteSaveAt;
         internal DateTime LastAutoSaveAt => _form.projectPersistence.LastAutoSaveAt;
         internal string CurrentSQLiteDatabasePath => _form.projectPersistence.CurrentSQLiteDatabasePath;
@@ -29,6 +30,7 @@ public sealed partial class MainForm
         internal void SetCurrentSQLiteDatabasePath(string path) => _form.projectPersistence.SetCurrentSQLiteDatabasePath(path);
         internal void ClearSQLiteDirtyScopes() => _form.projectPersistence.ClearSQLiteDirtyScopes();
         internal void SetLastSQLiteSaveAt(DateTime savedAt) => _form.projectPersistence.SetLastSQLiteSaveAt(savedAt);
+        internal void ToggleAutoSaveEnabled() => _form.projectPersistence.ToggleAutoSaveEnabled();
 
         internal Task PersistProjectToSQLiteAsync(string reason, bool force, ProjectFileData? snapshotOverride = null)
             => _form.projectPersistence.PersistProjectToSQLiteAsync(reason, force, snapshotOverride);

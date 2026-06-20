@@ -35,6 +35,7 @@ public sealed class AppServicesBuilder
     private Lazy<ICubicacionReportExcelExporter>? cubicacionReportExcelExporter;
     private Lazy<ICubicacionReportPdfExporter>? cubicacionReportPdfExporter;
     private BudgetVarianceService? budgetVariance;
+    private IPriceBankStore? priceBankStore;
     private PriceBankApplicationService? priceBank;
 
     public AppServicesBuilder WithBudgetCalculation(IBudgetCalculationService value)
@@ -217,6 +218,12 @@ public sealed class AppServicesBuilder
         return this;
     }
 
+    public AppServicesBuilder WithPriceBankStore(IPriceBankStore value)
+    {
+        priceBankStore = value;
+        return this;
+    }
+
     public AppServicesBuilder WithPriceBank(PriceBankApplicationService value)
     {
         priceBank = value;
@@ -250,7 +257,8 @@ public sealed class AppServicesBuilder
         var resolvedFinalReview = finalReview ?? new FinalReviewService();
         var resolvedPriceTraceability = priceTraceability ?? new PriceTraceabilityService();
         var resolvedBudgetVariance = budgetVariance ?? new BudgetVarianceService();
-        var resolvedPriceBank = priceBank ?? new PriceBankApplicationService(new PriceBankRepository());
+        var resolvedPriceBankStore = priceBankStore ?? new PriceBankStore();
+        var resolvedPriceBank = priceBank ?? new PriceBankApplicationService(new PriceBankRepository(resolvedPriceBankStore));
 
         var resolvedExcelExporter = excelExporter ?? new Lazy<IExcelProjectExporter>(
             () => new ExcelExportInfrastructure(resolvedBudgetCalculation, resolvedFinalReview, resolvedPriceTraceability, resolvedCurrencyConversion),

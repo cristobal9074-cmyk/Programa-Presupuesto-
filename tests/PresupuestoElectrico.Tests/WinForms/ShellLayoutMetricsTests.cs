@@ -18,16 +18,16 @@ public sealed class ShellLayoutMetricsTests
   }
 
   [Fact]
-  public void ShellChrome_At768Height_Leaves650ForWorkspace()
+  public void ShellChrome_At768Height_LeavesEnoughWorkspace()
   {
     int chrome = AppTheme.Metrics.TitleBarHeight
-                 + AppTheme.Metrics.NavigationBarHeight
+                 + AppNavigationBar.TotalHeight
                  + AppTheme.Metrics.StatusBarHeight
                  + AppTheme.Metrics.PageHeaderHeight;
 
     int usable = HdReadyHeight - chrome;
-    Assert.Equal(650, usable);
-    Assert.True(usable >= 640, "El área útil debe alcanzar al menos 640 px en 768 px de alto.");
+    Assert.Equal(614, usable);
+    Assert.True(usable >= 600, "El area util debe alcanzar al menos 600 px en 768 px de alto.");
   }
 
   [Fact]
@@ -36,6 +36,6 @@ public sealed class ShellLayoutMetricsTests
     const int exportActionColumn = 270;
     const int horizontalPadding = AppTheme.SpaceMD * 2;
     int gridWidth = HdReadyWidth - exportActionColumn - horizontalPadding;
-    Assert.True(gridWidth >= 900, "La grilla de exportación debe conservar al menos 900 px de ancho.");
+    Assert.True(gridWidth >= 900, "La grilla de exportacion debe conservar al menos 900 px de ancho.");
   }
 }

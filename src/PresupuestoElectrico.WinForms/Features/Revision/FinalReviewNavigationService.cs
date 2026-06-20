@@ -6,7 +6,7 @@ namespace PresupuestoElectrico;
 
 internal sealed class FinalReviewNavigationService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
     private bool exportAllowedFromFinalReview;
     private string pendingFinalReviewExport = "";
 
@@ -21,7 +21,7 @@ internal sealed class FinalReviewNavigationService
         set => exportAllowedFromFinalReview = value;
     }
 
-    internal FinalReviewNavigationService(MainForm shell) => _shell = shell;
+    internal FinalReviewNavigationService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal void CorrectFinalReviewIssue(FinalReviewIssue issue)
     {

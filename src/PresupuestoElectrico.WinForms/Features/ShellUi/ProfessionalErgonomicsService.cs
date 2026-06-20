@@ -7,7 +7,7 @@ namespace PresupuestoElectrico;
 
 internal sealed class ProfessionalErgonomicsService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
 
     private Panel? fullGridOverlay;
     private Control? fullGridControl;
@@ -17,7 +17,7 @@ internal sealed class ProfessionalErgonomicsService
     private AnchorStyles fullGridOriginalAnchor;
     private Rectangle fullGridOriginalBounds;
 
-    internal ProfessionalErgonomicsService(MainForm shell) => _shell = shell;
+    internal ProfessionalErgonomicsService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal bool HandleGlobalShortcuts(KeyEventArgs e)
     {
@@ -58,7 +58,7 @@ internal sealed class ProfessionalErgonomicsService
             if (page.HasValue)
             {
                 _shell.ShellNavigation.Navigate(page.Value);
-                _shell.ShellPresentation.ShowToast("Navegación rápida", $"Módulo abierto: {_shell.PageTitle(page.Value)}", ToastKind.Info, 1800);
+                _shell.ShellPresentation.ShowToast("Navegación rápida", $"Módulo abierto: {NavigationPageCatalog.Title(page.Value)}", ToastKind.Info, 1800);
                 e.SuppressKeyPress = true;
                 e.Handled = true;
                 return true;
@@ -100,7 +100,7 @@ internal sealed class ProfessionalErgonomicsService
             closed = true;
         }
 
-        if (_shell.ShellToastHost != null)
+        if (_shell.ShellLayout.ToastHost != null)
         {
             _shell.ShellPresentation.CloseAllToasts();
             closed = true;
@@ -138,7 +138,7 @@ internal sealed class ProfessionalErgonomicsService
         }
 
         var gridFixed = _shell.ShellNavigation.CubicacionPage.GridFixed;
-        var activeGrid = _shell.ActiveControl as DataGridView
+        var activeGrid = _shell.ShellForm.ActiveControl as DataGridView
             ?? (gridFixed != null && !gridFixed.IsDisposed && ContainsFocusSafe(gridFixed) ? gridFixed : null);
 
         if (activeGrid == null || activeGrid.IsDisposed)
@@ -171,7 +171,11 @@ internal sealed class ProfessionalErgonomicsService
             BackColor = AppTheme.Panel,
             Padding = AppTheme.Pad(12, 6, 8, 6)
         };
-        top.Paint += (_, e) => _shell.ShellDrawBottomLine(top, e.Graphics);
+        top.Paint += (_, e) =>
+        {
+            using var pen = new Pen(AppTheme.BorderSoft);
+            e.Graphics.DrawLine(pen, 0, top.Height - 1, top.Width, top.Height - 1);
+        };
         var title = new Label
         {
             Dock = DockStyle.Fill,

@@ -8,7 +8,7 @@ public sealed partial class MainForm
 
     private void InitializeGlobalSearch() => globalSearch = new GlobalSearchService(this);
 
-    private void ShowGlobalCommandPalette() => globalSearch.ShowGlobalCommandPalette();
+    private void ShowGlobalCommandPalette(Control? anchor = null) => globalSearch.ShowGlobalCommandPalette(anchor);
     private void UpdateAlertIndicators() => globalSearch.UpdateAlertIndicators();
     private void ShowAlertsPanel() => globalSearch.ShowAlertsPanel();
     private void ShowNotificationsFlyout() => globalSearch.ShowNotificationsFlyout();

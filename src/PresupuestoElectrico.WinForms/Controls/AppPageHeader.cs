@@ -211,7 +211,6 @@ public sealed class AppPageHeader : UserControl
             Font = AppTheme.Fonts.Table(FontStyle.Bold),
             AutoEllipsis = true
         };
-        bool hover = false;
         Color bg = primary ? AppTheme.Navy : AppTheme.Panel;
         Color fg = primary ? AppTheme.OnPrimary : AppTheme.Navy;
         Color hoverBg = primary ? AppTheme.Blue : AppTheme.InfoSoft;
@@ -221,8 +220,8 @@ public sealed class AppPageHeader : UserControl
         btn.ForeColor = fg;
         btn.FlatAppearance.BorderColor = primary ? AppTheme.Navy : AppTheme.Border;
         btn.Click += (_, _) => onClick();
-        btn.MouseEnter += (_, _) => { hover = true; btn.BackColor = hoverBg; };
-        btn.MouseLeave += (_, _) => { hover = false; btn.BackColor = bg; };
+        btn.MouseEnter += (_, _) => { btn.BackColor = hoverBg; };
+        btn.MouseLeave += (_, _) => { btn.BackColor = bg; };
         return btn;
     }
 

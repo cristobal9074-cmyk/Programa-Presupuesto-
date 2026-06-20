@@ -14,6 +14,10 @@ public sealed class SearchBox : UserControl
     private float placeholderProgress = 0F;
     private bool hoveringClear = false;
     private string placeholder = "Buscar...";
+    private bool chromeStyle = false;
+    private bool commandPaletteMode = false;
+
+    public event EventHandler? SearchRequested;
 
     public SearchBox()
     {
@@ -62,12 +66,41 @@ public sealed class SearchBox : UserControl
         input.TextChanged += HandleInputTextChanged;
         input.GotFocus += HandleInputFocusChanged;
         input.LostFocus += HandleInputFocusChanged;
+        input.KeyDown += HandleInputKeyDown;
+        input.Click += HandleInputClick;
+        input.MouseDown += (_, _) => input.Focus();
 
         animationTimer = new System.Windows.Forms.Timer { Interval = 15 };
         animationTimer.Tick += HandleAnimationTimerTick;
 
+        ApplyStyle();
+
         Controls.Add(input);
         Controls.Add(clearButton);
+    }
+
+    public bool ChromeStyle
+    {
+        get => chromeStyle;
+        set
+        {
+            if (chromeStyle == value) return;
+            chromeStyle = value;
+            ApplyStyle();
+            Invalidate();
+        }
+    }
+
+    public bool CommandPaletteMode
+    {
+        get => commandPaletteMode;
+        set
+        {
+            if (commandPaletteMode == value) return;
+            commandPaletteMode = value;
+            ApplyStyle();
+            Invalidate();
+        }
     }
 
     private void HandleClearMouseEnter(object? sender, EventArgs e)
@@ -98,6 +131,36 @@ public sealed class SearchBox : UserControl
         clearButton.Visible = input.TextLength > 0;
         StartPlaceholderAnimation();
         Invalidate();
+    }
+
+    private void HandleInputKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (commandPaletteMode)
+        {
+            if (e.KeyCode is Keys.Enter or Keys.Space)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                SearchRequested?.Invoke(this, EventArgs.Empty);
+            }
+            return;
+        }
+
+        if (e.KeyCode != Keys.Enter) return;
+        e.Handled = true;
+        e.SuppressKeyPress = true;
+        SearchRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void HandleInputClick(object? sender, EventArgs e)
+    {
+        if (commandPaletteMode)
+        {
+            SearchRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        input.Focus();
     }
 
     private void HandleInputFocusChanged(object? sender, EventArgs e)
@@ -180,6 +243,12 @@ public sealed class SearchBox : UserControl
     protected override void OnClick(EventArgs e)
     {
         base.OnClick(e);
+        if (commandPaletteMode)
+        {
+            SearchRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         input.Focus();
     }
 
@@ -194,12 +263,16 @@ public sealed class SearchBox : UserControl
     {
         base.OnPaint(e);
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        e.Graphics.Clear(Parent?.BackColor ?? AppTheme.Panel);
+        e.Graphics.Clear(Parent?.BackColor ?? (chromeStyle ? AppTheme.SidebarDark : AppTheme.Panel));
 
         Rectangle rect = new Rectangle(0, 0, Width - 1, Height - 1);
         bool active = input.Focused || input.TextLength > 0;
-        Color border = input.Focused ? AppTheme.Blue : AppTheme.Border;
-        Color fill = AppTheme.Panel;
+        Color border = input.Focused
+            ? AppTheme.Blue
+            : chromeStyle ? AppTheme.Surfaces.TitleBarDivider : AppTheme.Border;
+        Color fill = chromeStyle ? AppTheme.SidebarDark : AppTheme.Panel;
+        Color chipFill = AppTheme.Darken(AppTheme.SidebarDark, 0.10F);
+        Color chipBorder = AppTheme.Surfaces.TitleBarDivider;
 
         using (GraphicsPath path = RoundedRect(rect, 12))
         using (SolidBrush brush = new SolidBrush(fill))
@@ -209,24 +282,43 @@ public sealed class SearchBox : UserControl
             e.Graphics.DrawPath(pen, path);
         }
 
-        DrawSearchIcon(e.Graphics, input.Focused ? AppTheme.Blue : AppTheme.Muted);
+        DrawSearchIcon(e.Graphics, input.Focused ? AppTheme.Blue : chromeStyle ? AppTheme.SidebarText : AppTheme.Muted);
 
         if (input.TextLength == 0)
         {
-            int normalY = 12;
-            int floatingY = 3;
+            int normalY = commandPaletteMode ? 7 : chromeStyle ? 8 : 12;
+            int floatingY = commandPaletteMode ? 1 : chromeStyle ? 2 : 3;
             int y = (int)(normalY - ((normalY - floatingY) * placeholderProgress));
-            float fontSize = 9.2F - (1.5F * placeholderProgress);
-            Color color = input.Focused ? AppTheme.Blue : AppTheme.InkSecondary;
+            float fontSize = commandPaletteMode
+                ? (8.8F - (0.8F * placeholderProgress))
+                : chromeStyle ? (8.8F - (1.1F * placeholderProgress)) : (9.2F - (1.5F * placeholderProgress));
+            Color color = input.Focused ? AppTheme.Blue : chromeStyle ? AppTheme.SidebarText : AppTheme.InkSecondary;
 
             using var font = AppTheme.Fonts.Segoe(fontSize, FontStyle.Regular);
             using var brush = new SolidBrush(color);
-            e.Graphics.DrawString(placeholder, font, brush, 40, y);
+            e.Graphics.DrawString(placeholder, font, brush, commandPaletteMode ? 32 : chromeStyle ? 34 : 40, y);
+        }
+
+        if (chromeStyle && commandPaletteMode)
+        {
+            Rectangle chipRect = new Rectangle(Math.Max(Width - 72, 40), 5, 58, Height - 10);
+            using var chipPath = RoundedRect(chipRect, 9);
+            using var chipBrush = new SolidBrush(chipFill);
+            using var chipPen = new Pen(chipBorder, 1F);
+            e.Graphics.FillPath(chipBrush, chipPath);
+            e.Graphics.DrawPath(chipPen, chipPath);
+            TextRenderer.DrawText(
+                e.Graphics,
+                "Ctrl+K",
+                AppTheme.Fonts.Micro(FontStyle.Bold),
+                chipRect,
+                AppTheme.SidebarText,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         }
 
         if (clearButton.Visible && hoveringClear)
         {
-            Rectangle clearRect = new Rectangle(Width - 31, 7, 22, 22);
+            Rectangle clearRect = chromeStyle ? new Rectangle(Width - (commandPaletteMode ? 74 : 24), 5, 18, 18) : new Rectangle(Width - 31, 7, 22, 22);
             using var brush = new SolidBrush(AppTheme.ErrorSoft);
             e.Graphics.FillEllipse(brush, clearRect);
         }
@@ -243,15 +335,58 @@ public sealed class SearchBox : UserControl
         animationTimer.Start();
     }
 
+    private void ApplyStyle()
+    {
+        if (chromeStyle)
+        {
+            if (commandPaletteMode)
+            {
+                Height = 28;
+                MinimumSize = new Size(220, 28);
+                BackColor = AppTheme.SidebarDark;
+                Padding = AppTheme.Pad(30, 3, 58, 3);
+                input.BackColor = AppTheme.SidebarDark;
+                input.ForeColor = AppTheme.SidebarText;
+                input.ReadOnly = true;
+                clearButton.ForeColor = AppTheme.SidebarText;
+            }
+            else
+            {
+                Height = 30;
+                MinimumSize = new Size(208, 30);
+                BackColor = AppTheme.SidebarDark;
+                Padding = AppTheme.Pad(32, 5, 26, 5);
+                input.BackColor = AppTheme.SidebarDark;
+                input.ForeColor = AppTheme.SidebarText;
+                input.ReadOnly = false;
+                clearButton.ForeColor = AppTheme.SidebarText;
+            }
+        }
+        else
+        {
+            Height = 42;
+            MinimumSize = new Size(180, 42);
+            BackColor = AppTheme.Panel;
+            Padding = AppTheme.Pad(40, 10, 36, 7);
+            input.BackColor = AppTheme.Panel;
+            input.ForeColor = AppTheme.TextDark;
+            input.ReadOnly = false;
+            clearButton.ForeColor = AppTheme.Muted;
+        }
+    }
+
     private void DrawSearchIcon(Graphics g, Color color)
     {
         using var pen = new Pen(color, 1.8F);
         pen.StartCap = LineCap.Round;
         pen.EndCap = LineCap.Round;
 
-        Rectangle circle = new Rectangle(17, 13, 13, 13);
+        Rectangle circle = chromeStyle ? new Rectangle(11, 7, 12, 12) : new Rectangle(17, 13, 13, 13);
         g.DrawEllipse(pen, circle);
-        g.DrawLine(pen, 28, 24, 33, 29);
+        if (chromeStyle)
+            g.DrawLine(pen, 20, 18, 24, 22);
+        else
+            g.DrawLine(pen, 28, 24, 33, 29);
     }
 
     private static GraphicsPath RoundedRect(Rectangle bounds, int radius)

@@ -30,7 +30,6 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
     private int cubicacionGridTotalRows;
     private int cubicacionGridPageIndex;
     private Label lblCubicacionPageInfo = new();
-    private Control? txtMaterialGridSearch;
     private readonly List<(MaterialRow Material, string CodigoKey, string DescripcionKey, string SearchKey)> materialSearchIndex = new();
 
     // Fields referenced across cubicacion partials but not declared in any single partial
@@ -274,7 +273,6 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
     private Label lblCubicacionProgress = new();
     private Button btnPrevPartida = new();
     private Button btnNextPartida = new();
-    private ComboBox cboCubicacionPageSize = new();
     private Label lblKpiMat = new();
     private Label lblKpiMo = new();
     private Label lblKpiTotal = new();

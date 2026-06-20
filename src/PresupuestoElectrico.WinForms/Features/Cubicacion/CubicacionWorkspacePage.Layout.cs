@@ -191,8 +191,6 @@ partial class CubicacionWorkspacePage
 
         // Grilla unificada: identidad congelada, zonas y costos.
         // Los botones de paginacion legacy ya no existen: el modo virtual muestra todo con scroll.
-        cboCubicacionPageSize = null;
-
         gridFixed = MakeCubicacionGrid();
         gridFixed.Dock = DockStyle.Fill;
         gridFixed.ScrollBars = ScrollBars.Both;
@@ -230,10 +228,10 @@ partial class CubicacionWorkspacePage
             // Esto hace que hacer clic y moverse por la grilla sea instantáneo.
             if (string.Equals(newValue, cubicacionEditOriginalValue, StringComparison.Ordinal))
             {
-                cubicacionEditOriginalValue = null;
+                cubicacionEditOriginalValue = "";
                 return;
             }
-            cubicacionEditOriginalValue = null;
+            cubicacionEditOriginalValue = "";
 
             PushUndoPoint(qtyCell ? "Editar cantidad de cubicación" : "Editar cubicación",
                 captureUiState: false, markDirty: false);
@@ -422,19 +420,19 @@ partial class CubicacionWorkspacePage
         };
 
         var add = ActionButton("+ Material", AppTheme.Navy, AppTheme.OnPrimary, 110);
-        var apply = ActionButton("Plantilla", AppTheme.Blue, AppTheme.OnPrimary, 96);
-        var conjunto = ActionButton("Conjunto", AppTheme.Orange, AppTheme.OnPrimary, 96);
-        var dup = ActionButton("Duplicar", AppTheme.Panel, AppTheme.Navy, 92);
+        var apply = ActionButton("Plantilla", AppTheme.Panel, AppTheme.Navy, 88);
+        var conjunto = ActionButton("Conjunto", AppTheme.Panel, AppTheme.Navy, 88);
+        var dup = ActionButton("Duplicar", AppTheme.Panel, AppTheme.Navy, 88);
         var dupOnly = ActionButton("Solo material", AppTheme.Panel, AppTheme.Navy, 108);
         var repeat = ActionButton("Repetir", AppTheme.Panel, AppTheme.Navy, 82);
-        var del = ActionButton("Eliminar", AppTheme.Red, AppTheme.OnPrimary, 90);
-        var undoBtn = ActionButton("Deshacer", AppTheme.Panel, AppTheme.Navy, 82);
-        var redoBtn = ActionButton("Rehacer", AppTheme.Panel, AppTheme.Navy, 78);
+        var del = ActionButton("Eliminar", AppTheme.Panel, AppTheme.Red, 88);
+        var undoBtn = ActionButton("↩", AppTheme.Panel, AppTheme.Navy, 42);
+        var redoBtn = ActionButton("↪", AppTheme.Panel, AppTheme.Navy, 42);
         var variables = ActionButton("Variables", AppTheme.Panel, AppTheme.Navy, 92);
         btnCubicacionFocusMode = ActionButton("Foco", AppTheme.Panel, AppTheme.Navy, 72);
         btnCubicacionZonesMode = ActionButton("Vista zonas", AppTheme.Panel, AppTheme.Navy, 104);
         var goZone = ActionButton("Ir zona", AppTheme.Panel, AppTheme.Navy, 78);
-        var btnZonasProyecto = ActionButton("⊞ Zonas", AppTheme.Blue, AppTheme.OnPrimary, 88);
+        var btnZonasProyecto = ActionButton("⊞ Zonas", AppTheme.Panel, AppTheme.Navy, 88);
         var btnMatrizZonas = ActionButton("Matriz", AppTheme.Panel, AppTheme.Navy, 74);
 
         add.Click += (_, _) => { PushUndoPoint("Agregar material a cubicación"); AddEmptyMaterialToCurrent(); };
@@ -460,6 +458,7 @@ partial class CubicacionWorkspacePage
         SetContextualToolTip(btnMatrizZonas, "Vista cruzada Partidas × Zonas — ver costo por zona de un vistazo");
 
         actionsFlow.Controls.Add(add);
+        actionsFlow.Controls.Add(CubicacionToolbarSeparator());
         actionsFlow.Controls.Add(conjunto);
         actionsFlow.Controls.Add(dup);
         actionsFlow.Controls.Add(del);
@@ -493,7 +492,7 @@ partial class CubicacionWorkspacePage
         actions.Controls.Add(txtCubicacionObservacion, 1, 0);
 
         // Menu overflow: acciones secundarias que antes saturaban la barra.
-        var overflow = ActionButton("Más ▾", AppTheme.Panel, AppTheme.Navy, 72);
+        var overflow = ActionButton("···", AppTheme.Panel, AppTheme.Navy, 46);
         SetContextualToolTip(overflow, "Plantilla, Zonas, Matriz, Repetir, Modo foco, Copiar zona…");
         var overflowMenu = new ContextMenuStrip { Font = AppTheme.Fonts.Body() };
         overflowMenu.Items.Add("Aplicar plantilla", null, (_, _) => ShowApplyTemplateDialog());
@@ -515,7 +514,7 @@ partial class CubicacionWorkspacePage
         {
             if (string.IsNullOrEmpty(currentItemId)) return;
             if (cubicacionMedicionPanel?.Visible == true && medicionItemId == currentItemId)
-            { medicionPanelUserClosed = true; HideMedicionPanel(); }
+            { HideMedicionPanel(); }
             else
                 ShowMedicionPanel(currentItemId);
         });

@@ -8,9 +8,9 @@ namespace PresupuestoElectrico;
 
 internal sealed class ProjectSaveService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
 
-    internal ProjectSaveService(MainForm shell) => _shell = shell;
+    internal ProjectSaveService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal async Task<bool> SaveToPathAsync(string path, ProjectFileData snapshot, string previousAutoSavePath)
     {

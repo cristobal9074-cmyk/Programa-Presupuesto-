@@ -9,7 +9,7 @@ namespace PresupuestoElectrico;
 
 internal sealed class ProjectAutoSaveService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
     private readonly string sessionId = AppClock.Now.ToString("yyyyMMdd_HHmmss");
 
     private bool saveInProgress;
@@ -17,7 +17,7 @@ internal sealed class ProjectAutoSaveService
 
     internal DateTime LastSavedAt => lastSavedAt;
 
-    internal ProjectAutoSaveService(MainForm shell) => _shell = shell;
+    internal ProjectAutoSaveService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal string GetCurrentAutoSavePath()
     {

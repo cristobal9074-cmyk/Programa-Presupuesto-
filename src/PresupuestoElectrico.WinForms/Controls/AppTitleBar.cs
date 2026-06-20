@@ -19,12 +19,27 @@ public sealed class AppTitleBar : UserControl
     public event EventHandler? CloseClicked;
     public event EventHandler? MinimizeClicked;
     public event EventHandler? MaximizeRestoreClicked;
-    public event EventHandler? NotificationsClicked;
+    public event EventHandler? SaveClicked;
+    public event EventHandler? UndoClicked;
+    public event EventHandler? RedoClicked;
+    public event EventHandler? ExportClicked;
+    public event EventHandler? MoreClicked;
 
     private Label? lblMaximize;
     private Label? lblProjectLabel;
+    private FlowLayoutPanel? _quickActions;
+    private Panel? _logoHost;
+    private Control? _logoControl;
 
-    public Control? LogoControl { get; set; }
+    public Control? LogoControl
+    {
+        get => _logoControl;
+        set
+        {
+            _logoControl = value;
+            ApplyLogoControl();
+        }
+    }
 
     public string ProjectText
     {
@@ -68,11 +83,48 @@ public sealed class AppTitleBar : UserControl
         controls.Controls.Add(lblMaximize);
         controls.Controls.Add(btnMinimize);
 
-        var titleArea = new Panel
+        var titleArea = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            BackColor = AppTheme.SidebarDark
+            BackColor = AppTheme.SidebarDark,
+            ColumnCount = 4,
+            RowCount = 1,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
         };
+        titleArea.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AppTheme.Metrics.SidebarCompactWidth));
+        titleArea.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
+        titleArea.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        titleArea.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+
+        var quickActionsHost = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = AppTheme.SidebarDark,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink
+        };
+
+        _quickActions = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            BackColor = AppTheme.SidebarDark,
+            Margin = Padding.Empty,
+            Padding = AppTheme.Pad(0, 2, 0, 2),
+            WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight
+        };
+
+        _quickActions.Controls.Add(BuildActionButton("\uE74E", "Guardar", AppTheme.SidebarDark, AppTheme.OnPrimary, 30, () => SaveClicked?.Invoke(this, EventArgs.Empty), "Guardar proyecto (Ctrl+S)", solid: false));
+        _quickActions.Controls.Add(BuildActionButton("\uE7A7", "Deshacer", AppTheme.SidebarDark, AppTheme.SidebarText, 30, () => UndoClicked?.Invoke(this, EventArgs.Empty), "Deshacer (Ctrl+Z)"));
+        _quickActions.Controls.Add(BuildActionButton("\uE7A6", "Rehacer", AppTheme.SidebarDark, AppTheme.SidebarText, 30, () => RedoClicked?.Invoke(this, EventArgs.Empty), "Rehacer (Ctrl+Y)"));
+        _quickActions.Controls.Add(BuildActionButton("\uE74A", "Exportar", AppTheme.SidebarDark, AppTheme.SidebarText, 30, () => ExportClicked?.Invoke(this, EventArgs.Empty), "Exportar (Excel / PDF / Word)"));
+        _quickActions.Controls.Add(BuildActionButton("\uE712", "Más", AppTheme.SidebarDark, AppTheme.SidebarText, 30, () => MoreClicked?.Invoke(this, EventArgs.Empty), "Más acciones"));
+        quickActionsHost.Controls.Add(_quickActions);
 
         lblProjectLabel = new Label
         {
@@ -86,10 +138,32 @@ public sealed class AppTitleBar : UserControl
             AutoEllipsis = true
         };
 
-        titleArea.Controls.Add(lblProjectLabel);
+        _logoHost = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = AppTheme.SidebarDark,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        ApplyLogoControl();
+        AttachDrag(_logoHost);
+
+        var titleHost = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = AppTheme.SidebarDark,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        titleHost.Controls.Add(lblProjectLabel);
+        AttachDrag(titleHost);
+        AttachDrag(lblProjectLabel);
+
+        titleArea.Controls.Add(_logoHost, 0, 0);
+        titleArea.Controls.Add(titleHost, 1, 0);
+        titleArea.Controls.Add(quickActionsHost, 2, 0);
 
         AttachDrag(titleArea);
-        AttachDrag(lblProjectLabel);
 
         Controls.Add(titleArea);
         Controls.Add(controls);
@@ -115,8 +189,17 @@ public sealed class AppTitleBar : UserControl
         Height = height;
     }
 
-    public void UpdateAlertsBadge(int count)
+    private void ApplyLogoControl()
     {
+        if (_logoHost == null)
+            return;
+
+        _logoHost.Controls.Clear();
+        if (_logoControl == null)
+            return;
+
+        _logoControl.Dock = DockStyle.Left;
+        _logoHost.Controls.Add(_logoControl);
     }
 
     private Label TitleBarButton(string glyph, string accessibleName)
@@ -148,6 +231,35 @@ public sealed class AppTitleBar : UserControl
         return btn;
     }
 
+    private ModernActionButton BuildActionButton(string glyph, string accessibleName, Color back, Color fore, int width, Action onClick, string tooltip, bool solid = false)
+    {
+        var button = new ModernActionButton
+        {
+            Text = string.Empty,
+            IconGlyph = glyph,
+            IconOnly = true,
+            DrawBorder = false,
+            Width = width,
+            Height = 22,
+            MinimumSize = new Size(width, 22),
+            CornerRadius = 5,
+            Margin = AppTheme.Pad(2, 1, 0, 1),
+            Cursor = Cursors.Hand,
+            AccessibleName = accessibleName
+        };
+
+        button.Configure(
+            back,
+            fore,
+            solid ? back : AppTheme.SidebarDark,
+            solid ? AppTheme.Darken(AppTheme.Blue, 0.08F) : AppTheme.SidebarHover,
+            solid ? AppTheme.Blue : AppTheme.SidebarHover,
+            solid ? AppTheme.Darken(AppTheme.Blue, 0.18F) : AppTheme.SidebarHover,
+            ghost: !solid);
+        button.Click += (_, _) => onClick();
+        return button;
+    }
+
     private void AttachDrag(Control control)
     {
         control.MouseDown += (_, e) =>
@@ -164,8 +276,11 @@ public sealed class AppTitleBar : UserControl
         };
     }
 
-    private void AttachChildDragRecursive(Control parent)
+    private void AttachChildDragRecursive(Control? parent)
     {
+        if (parent == null)
+            return;
+
         AttachDrag(parent);
         foreach (Control child in parent.Controls)
             AttachChildDragRecursive(child);

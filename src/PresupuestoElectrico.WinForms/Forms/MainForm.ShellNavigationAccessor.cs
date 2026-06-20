@@ -44,7 +44,7 @@ public sealed partial class MainForm
             => NavigationPageCatalog.TryFromKey(page, out NavigationPage target)
                 ? NavigationPageCatalog.Title(target)
                 : page;
-        internal void ShowGlobalCommandPalette() => _form.ShowGlobalCommandPalette();
+        internal void ShowGlobalCommandPalette(Control? anchor = null) => _form.ShowGlobalCommandPalette(anchor);
         internal void ShowSecondaryToolsMenu() => _form.ShowSecondaryToolsMenu();
         internal bool HandleProfessionalGlobalShortcuts(KeyEventArgs e) => _form.HandleProfessionalGlobalShortcuts(e);
         internal bool HandleCubicacionItemNavigationShortcut(KeyEventArgs e)

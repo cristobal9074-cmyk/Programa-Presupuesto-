@@ -9,16 +9,16 @@ namespace PresupuestoElectrico;
 
 internal sealed class ShellUiService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
     private readonly HashSet<IntPtr> _readableLayoutAppliedHandles = new();
 
-    internal ShellUiService(MainForm shell) => _shell = shell;
+    internal ShellUiService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal void SafeBeginInvoke(Action action, Control? owner = null)
     {
         if (action == null) return;
 
-        Control target = owner ?? _shell;
+        Control target = owner ?? _shell.ShellForm;
         if (target.IsDisposed || target.Disposing) return;
 
         void RunSafely()
@@ -77,7 +77,7 @@ internal sealed class ShellUiService
         {
             foreach (Form form in Application.OpenForms.Cast<Form>().ToArray())
             {
-                if (form == _shell) continue;
+                if (form == _shell.ShellForm) continue;
                 if (!form.IsHandleCreated || form.IsDisposed) continue;
                 if (!_readableLayoutAppliedHandles.Add(form.Handle)) continue;
 
@@ -183,8 +183,8 @@ internal sealed class ShellUiService
             }
             label.UseMnemonic = false;
 
-            bool compactChromeLabel = label.FindForm() is MainForm &&
-                (label.Parent is FlowLayoutPanel || string.Equals(label.Name, "lblTitleBarProject", StringComparison.OrdinalIgnoreCase));
+            bool compactChromeLabel = label.Parent is FlowLayoutPanel ||
+                string.Equals(label.Name, "lblTitleBarProject", StringComparison.OrdinalIgnoreCase);
 
             if (!label.AutoSize)
                 label.AutoEllipsis = compactChromeLabel;
@@ -707,7 +707,7 @@ internal sealed class ShellUiService
 
     internal int ScDpi(int px)
     {
-        int dpi = _shell.DeviceDpi;
+        int dpi = _shell.ShellForm.DeviceDpi;
         return dpi == 96 ? px : (int)Math.Round(px * dpi / 96.0);
     }
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -15,8 +15,6 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
     private Label lblItemizadoCubicacionPreviewTitle = new();
     private Label lblItemizadoCubicacionPreviewTotals = new();
     private int itemizadoDragRowIndex = -1;
-    private int itemizadoDropTargetIndex = -1;
-    private System.Windows.Forms.Timer? itemizadoDragScrollTimer;
 
     public override NavigationPage Page => NavigationPage.Itemizado;
 
@@ -163,17 +161,17 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
             Margin = AppTheme.Pad(0)
         };
 
-        var importar = ActionButtonWithIcon("Importar", "", AppTheme.Green, AppTheme.OnPrimary, 114);
-        var pegar = ActionButtonWithIcon("Pegar", "", AppTheme.Blue, AppTheme.OnPrimary, 90);
-        var add = ActionButtonWithIcon("Partida", "", AppTheme.Navy, AppTheme.OnPrimary, 104);
-        var titulo = ActionButtonWithIcon("Título", "", AppTheme.Panel, AppTheme.Navy, 92);
-        var otros = ActionButtonWithIcon("Otros", "", AppTheme.Panel, AppTheme.Navy, 88);
+        var importar = ActionButton("Importar Excel", AppTheme.Green, AppTheme.OnPrimary, 148);
+        var pegar = ActionButton("Pegar", AppTheme.Blue, AppTheme.OnPrimary, 90);
+        var add = ActionButton("+ Partida", AppTheme.Navy, AppTheme.OnPrimary, 110);
+        var titulo = ActionButton("+ Titulo", AppTheme.Panel, AppTheme.Navy, 96);
+        var otros = ActionButton("+ Otros", AppTheme.Panel, AppTheme.Navy, 90);
         var sep1 = ToolbarSeparator();
-        var up = ActionButtonWithIcon("Subir", "", AppTheme.Panel, AppTheme.Navy, 80);
-        var down = ActionButtonWithIcon("Bajar", "", AppTheme.Panel, AppTheme.Navy, 80);
+        var up = ActionButton("Subir", AppTheme.Panel, AppTheme.Navy, 86);
+        var down = ActionButton("Bajar", AppTheme.Panel, AppTheme.Navy, 86);
         var sep2 = ToolbarSeparator();
-        var del = ActionButtonWithIcon("Eliminar", "", AppTheme.Red, AppTheme.OnPrimary, 100);
-        var clear = ActionButtonWithIcon("Vaciar", "", AppTheme.Panel, AppTheme.Red, 86);
+        var del = ActionButton("Eliminar fila", AppTheme.Red, AppTheme.OnPrimary, 116);
+        var clear = ActionButton("Vaciar todo", AppTheme.Panel, AppTheme.Red, 110);
 
         SetContextualToolTip(importar, "Importar partidas desde Excel (Ctrl+O)");
         SetContextualToolTip(pegar, "Pegar itemizado desde portapapeles (Ctrl+V) — detecta columnas automáticamente");
@@ -218,6 +216,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
                 GoToCubicacionFromItemizadoRow(e.RowIndex);
         };
         gridItemizado.MouseDown += GridItemizado_MouseDownForDragDrop;
+        gridItemizado.MouseDown += GridItemizado_ShowContextMenu;
         gridItemizado.MouseMove += GridItemizado_MouseMoveForDragDrop;
         gridItemizado.DragOver += GridItemizado_DragOver;
         gridItemizado.DragDrop += GridItemizado_DragDrop;
@@ -309,10 +308,10 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
         {
             var state = completion.GetState(x.Id);
             var detail = completion.GetDetail(x.Id);
-            int r = gridItemizado.Rows.Add(x.Id, x.Item, x.Descripcion, x.Unidad, FormatCompletionBadge(state, detail, x.EsTitulo), x.EsTitulo ? "" : "Cubicar");
-            gridItemizado.Rows[r].Cells["Estado"].ToolTipText = FormatCompletionTooltip(state, detail, x.EsTitulo);
+            int r = gridItemizado.Rows.Add(x.Id, x.Item, x.Descripcion, x.Unidad, FormatCompletionBadge(state, detail, x.EsTitulo, x.ExcluidoCubicacion), x.EsTitulo ? "" : "Cubicar");
+            gridItemizado.Rows[r].Cells["Estado"].ToolTipText = FormatCompletionTooltip(state, detail, x.EsTitulo, x.ExcluidoCubicacion);
             if (x.EsTitulo) MarkTitleRow(gridItemizado.Rows[r]);
-            ApplyPartidaStatusCellStyle(gridItemizado.Rows[r].Cells["Estado"], state);
+            if (!x.EsTitulo) ApplyPartidaStatusCellStyle(gridItemizado.Rows[r].Cells["Estado"], state, x.ExcluidoCubicacion);
         }
 
         UpdateGridEmptyState(
@@ -500,6 +499,29 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
         itemizadoDragRowIndex = gridItemizado.HitTest(e.X, e.Y).RowIndex;
     }
 
+    private void GridItemizado_ShowContextMenu(object? sender, MouseEventArgs e)
+    {
+        if (e.Button != MouseButtons.Right) return;
+        var hit = gridItemizado.HitTest(e.X, e.Y);
+        if (hit.RowIndex < 0) return;
+        gridItemizado.ClearSelection();
+        gridItemizado.Rows[hit.RowIndex].Selected = true;
+        gridItemizado.CurrentCell = gridItemizado.Rows[hit.RowIndex].Cells[1];
+
+        string? rowId = gridItemizado.Rows[hit.RowIndex].Cells["Id"].Value?.ToString();
+        var row = projectSession.Itemizado.FirstOrDefault(r => r.Id == rowId);
+        if (row == null || row.EsTitulo) return;
+
+        var menu = new ContextMenuStrip();
+        string label = row.ExcluidoCubicacion ? "Incluir en cubicación" : "Excluir de cubicación";
+        menu.Items.Add(label, null, (_, _) =>
+        {
+            row.ExcluidoCubicacion = !row.ExcluidoCubicacion;
+            LoadItemizadoGrid();
+        });
+        menu.Show(gridItemizado, e.Location);
+    }
+
     private void GridItemizado_MouseMoveForDragDrop(object? sender, MouseEventArgs e)
     {
         if (e.Button != MouseButtons.Left || itemizadoDragRowIndex < 0 || itemizadoDragRowIndex >= gridItemizado.Rows.Count) return;
@@ -645,39 +667,45 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
         row.DefaultCellStyle.Font = AppTheme.Fonts.BodySmall(FontStyle.Bold);
     }
 
-    private static void ApplyPartidaStatusCellStyle(DataGridViewCell cell, PartidaCompletionState state)
+    private static void ApplyPartidaStatusCellStyle(DataGridViewCell cell, PartidaCompletionState state, bool excluido = false)
     {
         cell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
         cell.Style.Font = AppTheme.Fonts.Micro(System.Drawing.FontStyle.Bold);
+        if (excluido)
+        {
+            cell.Style.BackColor = AppTheme.PanelSoft;
+            cell.Style.ForeColor = AppTheme.Muted;
+            return;
+        }
         cell.Style.BackColor = state switch
         {
             PartidaCompletionState.Completed => AppTheme.SuccessSoft,
             PartidaCompletionState.Incomplete => AppTheme.WarningSoft,
-            _ => AppTheme.ErrorSoft
+            _ => AppTheme.PanelSoft
         };
         cell.Style.ForeColor = state switch
         {
             PartidaCompletionState.Completed => AppTheme.Green,
             PartidaCompletionState.Incomplete => AppTheme.Amber,
-            _ => AppTheme.Red
+            _ => AppTheme.Muted
         };
     }
 
-    private static string FormatCompletionBadge(PartidaCompletionState state, PartidaCompletionDetail detail, bool isGroup)
+    private static string FormatCompletionBadge(PartidaCompletionState state, PartidaCompletionDetail detail, bool isGroup, bool excluido = false)
     {
-        string icon = isGroup ? "▣" : "●";
-        if (state == PartidaCompletionState.Empty && detail.TotalPartidas > 0)
-            return $"{icon} {detail.CompletedPct:F0}%";
+        if (isGroup) return "";
+        if (excluido) return "N/A";
         return state switch
         {
-            PartidaCompletionState.Completed => $"{icon} {detail.CompletedPct:F0}%",
-            PartidaCompletionState.Incomplete => $"{icon} {detail.CompletedPct:F0}%",
-            _ => $"{icon} —"
+            PartidaCompletionState.Completed => "Listo",
+            PartidaCompletionState.Incomplete => $"{detail.CompletedPct:F0}%",
+            _ => "Pendiente"
         };
     }
 
-    private static string FormatCompletionTooltip(PartidaCompletionState state, PartidaCompletionDetail detail, bool isGroup)
+    private static string FormatCompletionTooltip(PartidaCompletionState state, PartidaCompletionDetail detail, bool isGroup, bool excluido = false)
     {
+        if (excluido) return "Partida excluida de cubicacion.";
         string prefix = isGroup ? "Sección" : "Partida";
         return state switch
         {
@@ -686,7 +714,6 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
             _ => $"{prefix} sin cubicación todavía."
         };
     }
-
     // ─── UI Helpers ───────────────────────────────────────────────────────
 
     private static Panel CleanCard(string title, string subtitle = "")

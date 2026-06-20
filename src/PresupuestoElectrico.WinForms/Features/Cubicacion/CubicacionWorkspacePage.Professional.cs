@@ -335,7 +335,6 @@ partial class CubicacionWorkspacePage
         InvalidateMaterialSearchIndex();
         ReloadMaterialAdvancedFilterOptions(force: true);
         MarkProjectDirty("materiales");
-        if (txtMaterialGridSearch != null) txtMaterialGridSearch.Text = "";
         LoadMaterialesGrid("", resetPage: true);
         ShowToast("Base eléctrica cargada", $"Se agregaron {added:N0} materiales eléctricos editables. Completa precios reales antes de ofertar.", ToastKind.Success);
     }

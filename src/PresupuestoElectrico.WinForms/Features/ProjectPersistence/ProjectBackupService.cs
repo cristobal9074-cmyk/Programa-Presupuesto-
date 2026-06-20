@@ -11,10 +11,10 @@ internal sealed class ProjectBackupService
     private const int BackupSlots = 10;
     private static readonly TimeSpan BackupMinInterval = TimeSpan.FromMinutes(5);
 
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
     private DateTime lastBackupAt = DateTime.MinValue;
 
-    internal ProjectBackupService(MainForm shell) => _shell = shell;
+    internal ProjectBackupService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal ProjectFileData LoadSQLiteSnapshotWithBackupFallback(string databasePath)
     {

@@ -6,9 +6,9 @@ namespace PresupuestoElectrico;
 
 internal sealed class ShellCompositionService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
 
-    internal ShellCompositionService(MainForm shell) => _shell = shell;
+    internal ShellCompositionService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal void BuildShell()
     {
@@ -18,12 +18,20 @@ internal sealed class ShellCompositionService
         _shell.ShellLayout.AssignMain(layout.Main);
         _shell.ShellLayout.AssignSidebar(layout.Sidebar);
 
-        var titleBar = new AppTitleBar();
+        var titleBar = new AppTitleBar
+        {
+            Dock = DockStyle.Top,
+            Height = AppTheme.Metrics.TitleBarHeight
+        };
         titleBar.LogoControl = _shell.ShellLayout.BuildCorporateTitleBarLogoControl();
         titleBar.CloseClicked += (_, _) => _shell.ShellLayout.CloseForm();
         titleBar.MinimizeClicked += (_, _) => _shell.ShellLayout.WindowState = FormWindowState.Minimized;
         titleBar.MaximizeRestoreClicked += (_, _) => ToggleCustomWindowState();
-        titleBar.NotificationsClicked += (_, _) => _shell.ShellPresentation.ShowNotificationsFlyout();
+        titleBar.SaveClicked += (_, _) => _shell.ShellOps.SaveProjectWithDialog(false);
+        titleBar.UndoClicked += (_, _) => _shell.ShellOps.UndoLastAction();
+        titleBar.RedoClicked += (_, _) => _shell.ShellOps.RedoLastAction();
+        titleBar.ExportClicked += (_, _) => _shell.ShellNavigation.Navigate(NavigationPage.Exportar);
+        titleBar.MoreClicked += (_, _) => ShowTitleBarMoreMenu(titleBar);
         _shell.ShellLayout.AssignAppTitleBar(titleBar);
 
         _shell.ShellLayout.Controls.Add(layout.Body);
@@ -49,7 +57,7 @@ internal sealed class ShellCompositionService
     {
         try
         {
-            _shell.ShellLayout.MaximizedBounds = Screen.FromControl(_shell).WorkingArea;
+            _shell.ShellLayout.MaximizedBounds = Screen.FromControl(_shell.ShellForm).WorkingArea;
         }
         catch
         {
@@ -63,6 +71,19 @@ internal sealed class ShellCompositionService
         // Se desactiva dwmapi.dll. En algunos equipos/SDK el uso de DwmSetWindowAttribute
         // puede provocar System.AccessViolationException al abrir o redimensionar la ventana.
         // El diseño sigue siendo moderno porque los paneles internos conservan esquinas redondeadas.
+    }
+
+    private void ShowTitleBarMoreMenu(Control anchor)
+    {
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Buscar / Ctrl+K", null, (_, _) => _shell.ShellNavigation.ShowGlobalCommandPalette());
+        menu.Items.Add("Nuevo proyecto", null, (_, _) => _shell.ShellOps.StartNewProjectWizardFromCenter());
+        menu.Items.Add("Abrir proyecto", null, (_, _) => _shell.ShellOps.LoadProjectWithDialog());
+        menu.Items.Add("Proyectos recientes", null, (_, _) => _shell.ShellOps.ShowProjectSwitcherFlyout());
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Configuración", null, (_, _) => _shell.ShellNavigation.Navigate(NavigationPage.Preferencias));
+        menu.Items.Add("Alertas", null, (_, _) => _shell.ShellPresentation.ShowAlertsPanel());
+        menu.Show(anchor, new Point(anchor.Width - 96, anchor.Height));
     }
 
     internal void UpdateCustomTitleBarState()
@@ -103,7 +124,7 @@ internal sealed class ShellCompositionService
     {
         var sidebar = _shell.ShellLayout.Sidebar;
         sidebar.BackColor = AppTheme.Panel;
-        sidebar.Height = AppTheme.Metrics.NavigationBarHeight;
+        sidebar.Height = AppNavigationBar.TotalHeight;
 
         var navBar = new AppNavigationBar();
         navBar.NavigationRequested += (_, page) =>
@@ -119,11 +140,11 @@ internal sealed class ShellCompositionService
         navBar.RecentProjectsRequested += (_, _) => _shell.ShellOps.ShowProjectSwitcherFlyout();
         navBar.ExportRequested += (_, _) => _shell.ShellNavigation.Navigate(NavigationPage.Exportar);
         navBar.RecalculateRequested += (_, _) => _shell.ShellOps.RecalculateBudgetNow();
-        navBar.SearchRequested += (_, _) => _shell.ShellNavigation.ShowGlobalCommandPalette();
+        navBar.SearchRequested += (sender, _) => _shell.ShellNavigation.ShowGlobalCommandPalette(sender as Control);
         navBar.SettingsRequested += (_, _) => _shell.ShellNavigation.Navigate(NavigationPage.Preferencias);
+        navBar.AutoSaveToggleRequested += (_, _) => _shell.ShellPersistence.ToggleAutoSaveEnabled();
         navBar.UndoRequested += (_, _) => _shell.ShellOps.UndoLastAction();
         navBar.RedoRequested += (_, _) => _shell.ShellOps.RedoLastAction();
-        navBar.AlertsClicked += (_, _) => _shell.ShellPresentation.ShowAlertsPanel();
         _shell.ShellPresentation.UpdateNavBarData();
         _shell.ShellLayout.AssignAppNavigationBar(navBar);
         sidebar.Controls.Add(navBar);
@@ -140,11 +161,7 @@ internal sealed class ShellCompositionService
         // con partials antiguos, pero no se agrega al árbol visual.
         _shell.ShellLayout.AssignToolbar(shellBuilder.BuildHiddenToolbarCompatibilityPanel());
         _shell.ShellLayout.AssignWorkspace(shellBuilder.BuildWorkspace());
-        _shell.RebindWorkspacePageNavigator();
-        var statusBar = BuildModernStatusBar();
-        _shell.ShellLayout.AssignModernStatusBar(statusBar);
-
-        main.Controls.Add(_shell.ShellLayout.ModernStatusBar!);
+        _shell.ShellLayout.RebindWorkspacePageNavigator();
         main.Controls.Add(_shell.ShellLayout.Workspace);
 
         // Registra AppToast para que cualquier capa de la app pueda disparar notificaciones
@@ -159,26 +176,18 @@ internal sealed class ShellCompositionService
                 AppToastKind.Error => AppToastHostKind.Error,
                 _ => AppToastHostKind.Info
             };
-            void Show() => _shell.ShellToastHost!.Show(msg, kind: toastKind);
+            void Show() => _shell.ShellLayout.ToastHost!.Show(msg, kind: toastKind);
             if (main.InvokeRequired) main.BeginInvoke(Show);
             else Show();
         });
 
         var toastHost = new AppToastHost(main);
         _shell.ShellLayout.AssignToastHost(toastHost);
-        main.Resize += (_, _) => _shell.ShellToastHost?.Layout();
+        main.Resize += (_, _) => _shell.ShellLayout.ToastHost?.Layout();
 
         _shell.ShellNavigation.BuildPageHeader();
         _shell.ShellPresentation.ApplyCurrentVisualTheme(main);
         _shell.ShellPresentation.UpdateModernStatusBar("Listo", "Sistema preparado");
-    }
-
-    internal AppStatusBar BuildModernStatusBar()
-    {
-        var statusBar = new AppStatusBar();
-        statusBar.AlertsClicked += (_, _) => _shell.ShellPresentation.ShowAlertsPanel();
-        statusBar.BudgetStatusClicked += (_, _) => _shell.ShellOps.ShowBudgetStatusMenu(statusBar);
-        return statusBar;
     }
 
     internal Button ActionButton(string text, Color bg, Color fg, int width)

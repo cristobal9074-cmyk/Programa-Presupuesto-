@@ -93,6 +93,16 @@ public interface IPriceBankRepository
     int Count();
 }
 
+public interface IPriceBankStore
+{
+    System.Collections.Generic.IReadOnlyList<PriceBankEntry> GetAll();
+    PriceBankEntry? GetByCodigo(string codigo);
+    System.Collections.Generic.IReadOnlyList<PriceBankEntry> Search(string text);
+    void Upsert(PriceBankEntry entry);
+    int UpsertMany(System.Collections.Generic.IEnumerable<PriceBankEntry> entries);
+    int Count();
+}
+
 public interface IPartidaCompletionService
 {
     PartidaCompletionSummary Build(IEnumerable<ItemizadoRow> itemizado, IEnumerable<CubicacionRow> cubicacion);

@@ -7,9 +7,9 @@ namespace PresupuestoElectrico;
 
 internal sealed class ProjectOpenService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
 
-    internal ProjectOpenService(MainForm shell) => _shell = shell;
+    internal ProjectOpenService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal async Task<ProjectOpenResult> OpenAsync(string path, ProjectOpenRequest request)
     {

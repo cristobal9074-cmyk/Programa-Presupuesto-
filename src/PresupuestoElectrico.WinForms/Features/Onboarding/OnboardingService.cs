@@ -9,26 +9,26 @@ internal sealed class OnboardingService
 {
     internal const string CurrentOnboardingVersion = "0.1";
 
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
 
-    internal OnboardingService(MainForm shell) => _shell = shell;
+    internal OnboardingService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal void MaybeShowCompanySetup()
     {
         try
         {
-            if (!string.IsNullOrWhiteSpace(_shell._prefs.LetterheadCompanyName)) return;
+            if (!string.IsNullOrWhiteSpace(_shell.Preferences.LetterheadCompanyName)) return;
 
             using var form = new CompanySetupForm();
-            if (form.ShowDialog(_shell) != DialogResult.OK) return;
+            if (form.ShowDialog(_shell.ShellForm) != DialogResult.OK) return;
 
-            _shell._prefs.LetterheadCompanyName = form.CompanyName;
-            _shell._prefs.LetterheadRut = form.Rut;
-            _shell._prefs.LetterheadAddress = form.Address;
-            _shell._prefs.LetterheadPhone = form.Phone;
-            _shell._prefs.LetterheadEmail = form.Email;
-            _shell._prefs.LetterheadWebsite = form.Website;
-            _shell._prefs.CorporateTheme.CompanyName = form.CompanyName;
+            _shell.Preferences.LetterheadCompanyName = form.CompanyName;
+            _shell.Preferences.LetterheadRut = form.Rut;
+            _shell.Preferences.LetterheadAddress = form.Address;
+            _shell.Preferences.LetterheadPhone = form.Phone;
+            _shell.Preferences.LetterheadEmail = form.Email;
+            _shell.Preferences.LetterheadWebsite = form.Website;
+            _shell.Preferences.CorporateTheme.CompanyName = form.CompanyName;
             _shell.ShellOps.SaveUserPreferences();
         }
         catch (Exception ex)
@@ -41,12 +41,12 @@ internal sealed class OnboardingService
     {
         try
         {
-            if (_shell._prefs.OnboardingCompleted) return;
+            if (_shell.Preferences.OnboardingCompleted) return;
             if (!string.IsNullOrWhiteSpace(_shell.ShellState.CurrentProjectPath) && File.Exists(_shell.ShellState.CurrentProjectPath)) return;
             if (_shell.ShellState.ItemizadoCount > 0 || _shell.ShellState.MaterialesCount > 0 || _shell.ShellState.Cubicacion.Count > 0) return;
 
             using var wizard = new NewProjectWizardForm();
-            var result = wizard.ShowDialog(_shell);
+            var result = wizard.ShowDialog(_shell.ShellForm);
 
             if (result == DialogResult.OK)
             {
@@ -120,8 +120,8 @@ internal sealed class OnboardingService
 
     internal void MarkOnboardingCompleted()
     {
-        _shell._prefs.OnboardingCompleted = true;
-        _shell._prefs.OnboardingVersion = CurrentOnboardingVersion;
+        _shell.Preferences.OnboardingCompleted = true;
+        _shell.Preferences.OnboardingVersion = CurrentOnboardingVersion;
     }
 
     private void SeedMinimalElectricalCatalog()

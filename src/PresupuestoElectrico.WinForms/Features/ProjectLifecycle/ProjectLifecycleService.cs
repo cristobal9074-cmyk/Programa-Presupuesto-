@@ -14,7 +14,7 @@ namespace PresupuestoElectrico;
 
 internal sealed class ProjectLifecycleService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
 
     private static readonly JsonSerializerOptions SharedJsonOptions = new()
     {
@@ -22,7 +22,7 @@ internal sealed class ProjectLifecycleService
         PropertyNameCaseInsensitive = true
     };
 
-    internal ProjectLifecycleService(MainForm shell) => _shell = shell;
+    internal ProjectLifecycleService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal string UserDisplayName()
     {
@@ -221,6 +221,11 @@ internal sealed class ProjectLifecycleService
         if (_shell.ShellPersistence.HasUnsavedChanges)
         {
             appNavigationBar.UpdateSaveState(unsaved: true);
+            appNavigationBar.UpdateAutoSaveState(
+                _shell.ShellPersistence.AutoSaveEnabled,
+                _shell.ShellPersistence.AutoSaveEnabled
+                    ? "Autoguardado activo cada 30 minutos"
+                    : "Autoguardado desactivado");
             return;
         }
 
@@ -231,6 +236,11 @@ internal sealed class ProjectLifecycleService
             ? "Guardado"
             : LastSaveStatusFormatter.FormatSavedOkLabel(bestSaved);
         appNavigationBar.UpdateSaveState(unsaved: false, detail);
+        appNavigationBar.UpdateAutoSaveState(
+            _shell.ShellPersistence.AutoSaveEnabled,
+            _shell.ShellPersistence.AutoSaveEnabled
+                ? "Autoguardado activo cada 30 minutos"
+                : "Autoguardado desactivado");
     }
 
     internal void ShowBudgetStatusMenu(Control anchor)

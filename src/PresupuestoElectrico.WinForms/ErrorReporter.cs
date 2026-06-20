@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Security;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -122,8 +123,6 @@ internal static class ErrorReporter
     {
         if (level < MinimumLevel) return string.Empty;
 
-        Directory.CreateDirectory(LogDirectory);
-
         var entry = new AppLogEntry
         {
             Timestamp = DateTimeOffset.Now,
@@ -143,14 +142,36 @@ internal static class ErrorReporter
                 entry.Properties[kv.Key] = kv.Value;
         }
 
-        string path = CurrentLogPath;
         string line = JsonSerializer.Serialize(entry, LogJsonOptions);
+        string[] targets =
+        [
+            CurrentLogPath,
+            Path.Combine(Path.GetTempPath(), "PresupuestoElectricoPRO", "Logs", $"presupuesto_electrico_{AppClock.Now:yyyyMMdd}.jsonl")
+        ];
+
         lock (Sync)
         {
-            File.AppendAllText(path, line + Environment.NewLine, Encoding.UTF8);
+            foreach (string path in targets)
+            {
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    File.AppendAllText(path, line + Environment.NewLine, Encoding.UTF8);
+                    return path;
+                }
+                catch (UnauthorizedAccessException)
+                {
+                }
+                catch (SecurityException)
+                {
+                }
+                catch (IOException)
+                {
+                }
+            }
         }
 
-        return path;
+        return string.Empty;
     }
 
     public static string Write(Exception ex, string context)

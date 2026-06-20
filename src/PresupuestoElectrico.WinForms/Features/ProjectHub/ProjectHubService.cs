@@ -10,15 +10,15 @@ namespace PresupuestoElectrico;
 
 internal sealed class ProjectHubService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectHubShell _shell;
     private readonly ProjectFileDialogService _dialogs;
     private readonly ProjectOpenService _open;
     private Panel? _projectSwitcherFlyout;
 
-    internal ProjectHubService(MainForm shell)
+    internal ProjectHubService(IProjectHubShell shell)
     {
         _shell = shell;
-        _dialogs = new ProjectFileDialogService(shell);
+        _dialogs = new ProjectFileDialogService(shell.ShellForm);
         _open = new ProjectOpenService(shell);
     }
 
@@ -228,15 +228,15 @@ internal sealed class ProjectHubService
             void CloseOnClick(object? s, EventArgs _)
             {
                 if (_projectSwitcherFlyout == null || _projectSwitcherFlyout.IsDisposed) return;
-                var pt = _shell.PointToClient(Control.MousePosition);
+                var pt = _shell.ShellForm.PointToClient(Control.MousePosition);
                 if (!_projectSwitcherFlyout.Bounds.Contains(pt))
                 {
                     _projectSwitcherFlyout.Dispose();
                     _projectSwitcherFlyout = null;
-                    _shell.MouseDown -= CloseOnClick;
+                    _shell.ShellForm.MouseDown -= CloseOnClick;
                 }
             }
-            _shell.MouseDown += CloseOnClick;
+            _shell.ShellForm.MouseDown += CloseOnClick;
         }
         catch (Exception ex)
         {
@@ -254,7 +254,7 @@ internal sealed class ProjectHubService
 
         string fileName = Path.GetFileName(path);
         using var splash = new LoadingForm(fileName);
-        splash.Show(_shell);
+        splash.Show(_shell.ShellForm);
         splash.BringToFront();
 
         try
@@ -287,7 +287,7 @@ internal sealed class ProjectHubService
         }
 
         using var splash = new LoadingForm(Path.GetFileName(path));
-        splash.Show(_shell);
+        splash.Show(_shell.ShellForm);
         splash.BringToFront();
 
         try
@@ -314,7 +314,7 @@ internal sealed class ProjectHubService
     internal void StartNewProjectWizardFromCenter()
     {
         using var wizard = new NewProjectWizardForm();
-        if (wizard.ShowDialog(_shell) != DialogResult.OK) return;
+        if (wizard.ShowDialog(_shell.ShellForm) != DialogResult.OK) return;
 
         _shell.ShellOps.PushUndoPoint("Nuevo proyecto");
         _shell.ShellOps.ApplyOnboardingProject(wizard.Result);

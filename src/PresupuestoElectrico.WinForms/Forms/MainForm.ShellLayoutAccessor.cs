@@ -22,6 +22,7 @@ public sealed partial class MainForm
         internal AppStatusBar? ModernStatusBar => _form.modernStatusBar;
         internal AppNavigationBar? AppNavigationBar => _form.appNavigationBar;
         internal AppTitleBar AppTitleBar => _form.appTitleBar;
+        internal AppToastHost? ToastHost => _form.toastHost;
         internal Button? BtnUndo => _form.btnUndo;
         internal Button? BtnRedo => _form.btnRedo;
         internal Button? BtnStatusAlerts => _form.btnStatusAlerts;
@@ -57,6 +58,7 @@ public sealed partial class MainForm
         internal void AssignWorkspace(WorkspaceHostControl panel) => _form.workspace = panel;
         internal void AssignModernStatusBar(AppStatusBar? bar) => _form.modernStatusBar = bar;
         internal void AssignToastHost(AppToastHost host) => _form.toastHost = host;
+        internal void RebindWorkspacePageNavigator() => _form.RebindWorkspacePageNavigator();
         internal void DisposeRootControls() => _form.DisposeRootControls();
         internal Control BuildCorporateTitleBarLogoControl() => _form.BuildCorporateTitleBarLogoControl();
         internal void CloseForm() => _form.Close();

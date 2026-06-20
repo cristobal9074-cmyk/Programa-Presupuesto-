@@ -8,10 +8,10 @@ namespace PresupuestoElectrico;
 
 internal sealed class ContextualTooltipsService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
     private readonly Dictionary<string, ToolTip> _floatingToolTips = new(StringComparer.OrdinalIgnoreCase);
 
-    internal ContextualTooltipsService(MainForm shell) => _shell = shell;
+    internal ContextualTooltipsService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal static ToolTip CreateShellToolTip(string title)
     {
@@ -255,7 +255,7 @@ internal sealed class ContextualTooltipsService
             return _shell.ShellLayout.HeaderTip;
         if (IsControlInside(control, _shell.ShellLayout.Workspace)) return _shell.ShellLayout.WorkspaceTip;
 
-        string scope = control.FindForm() == _shell ? "Main" : "Floating";
+        string scope = control.FindForm() == _shell.ShellForm ? "Main" : "Floating";
         if (_floatingToolTips.TryGetValue(scope, out ToolTip? tip))
             return tip;
 

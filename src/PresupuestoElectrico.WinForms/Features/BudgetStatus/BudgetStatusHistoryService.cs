@@ -7,9 +7,9 @@ namespace PresupuestoElectrico;
 
 internal sealed class BudgetStatusHistoryService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
 
-    internal BudgetStatusHistoryService(MainForm shell) => _shell = shell;
+    internal BudgetStatusHistoryService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal void EnsureBudgetStatusHistoryInitialized()
     {
@@ -190,7 +190,7 @@ internal sealed class BudgetStatusHistoryService
         form.AcceptButton = ok;
         form.CancelButton = cancel;
 
-        if (form.ShowDialog(_shell) != DialogResult.OK) return;
+        if (form.ShowDialog(_shell.ShellForm) != DialogResult.OK) return;
 
         if (next is "Aprobado" or "Adjudicado" or "Ejecutado")
         {
@@ -298,7 +298,7 @@ internal sealed class BudgetStatusHistoryService
         bottom.Controls.Add(close);
         layout.Controls.Add(bottom, 0, 2);
 
-        form.ShowDialog(_shell);
+        form.ShowDialog(_shell.ShellForm);
     }
 
     internal Color BudgetStatusColor(string status)

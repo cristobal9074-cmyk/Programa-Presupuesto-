@@ -8,6 +8,7 @@ public sealed partial class MainForm
     private UserPreferencesController userPreferences = null!;
 
     internal UserPreferences _prefs => userPreferences.Current;
+    UserPreferences IProjectLifecycleShell.Preferences => _prefs;
 
     private void InitializeUserPreferences() => userPreferences = new UserPreferencesController(this);
 

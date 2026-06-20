@@ -12,7 +12,7 @@ namespace PresupuestoElectrico;
 
 internal sealed class ExportShellService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
     private ExportOrchestrator _exportOrchestrator = null!;
 
     private List<(string Area, decimal Total)>? _areaTotalsCache;
@@ -20,7 +20,7 @@ internal sealed class ExportShellService
     private List<(string Codigo, string Descripcion, string Unidad, decimal Cantidad, decimal Total)>? _materialTotalsCache;
     private int _materialTotalsCacheCubicacionVersion = -1;
 
-    internal ExportShellService(MainForm shell) => _shell = shell;
+    internal ExportShellService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal void Initialize()
     {
@@ -36,7 +36,7 @@ internal sealed class ExportShellService
             Navigate: page => _shell.ShellNavigation.Navigate(page),
             PushUndoPoint: _shell.ShellOps.PushUndoPoint,
             MarkProjectDirty: _shell.ShellPersistence.MarkProjectDirty,
-            OwnerForm: _shell,
+            OwnerForm: _shell.ShellForm,
             BuildExportContext: BuildExportContext,
             GetOfferNetAmount: OfferNetAmountUf,
             GetCostBreakdown: () => _shell.ShellOps.GetCachedBudgetCostBreakdown(),
@@ -114,7 +114,7 @@ internal sealed class ExportShellService
                 OverwritePrompt = true
             };
 
-            if (dialog.ShowDialog(_shell) != DialogResult.OK) return;
+            if (dialog.ShowDialog(_shell.ShellForm) != DialogResult.OK) return;
             var exportContext = BuildExportContext();
             using (_shell.ShellOps.BeginBusyOperation("Exportando carta DOCX..."))
             {
@@ -224,7 +224,7 @@ internal sealed class ExportShellService
         form.AcceptButton = ok;
         form.CancelButton = cancel;
 
-        return form.ShowDialog(_shell) == DialogResult.OK ? _shell.ShellOps.ParseDecimal(txt.Text) : 0;
+        return form.ShowDialog(_shell.ShellForm) == DialogResult.OK ? _shell.ShellOps.ParseDecimal(txt.Text) : 0;
     }
 
     internal OfferPdfSettings CloneOfferPdfSettings(OfferPdfSettings source)
@@ -274,9 +274,9 @@ internal sealed class ExportShellService
 
     internal string DefaultPresentationLetterText()
     {
-        string company = string.IsNullOrWhiteSpace(_shell._prefs.LetterheadCompanyName)
+        string company = string.IsNullOrWhiteSpace(_shell.Preferences.LetterheadCompanyName)
             ? "_____"
-            : _shell._prefs.LetterheadCompanyName.Trim();
+            : _shell.Preferences.LetterheadCompanyName.Trim();
         return $"Mediante la presente, {company} viene en presentar la siguiente oferta económica por el proyecto \"{_shell.ShellOps.ProjectTitle()}\", según los alcances, especificaciones técnicas y condiciones comerciales descritas en las páginas siguientes.";
     }
 

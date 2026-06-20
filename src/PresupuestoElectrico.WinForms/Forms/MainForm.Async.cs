@@ -8,7 +8,6 @@ namespace PresupuestoElectrico;
 public sealed partial class MainForm
 {
     private int busyOperationDepth = 0;
-    private int materialGridSearchRequestId = 0;
 
     private IDisposable BeginBusyOperation(string message)
     {

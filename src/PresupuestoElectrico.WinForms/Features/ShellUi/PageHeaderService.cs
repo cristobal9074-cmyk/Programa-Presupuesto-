@@ -8,10 +8,9 @@ namespace PresupuestoElectrico;
 
 internal sealed class PageHeaderService
 {
-    private readonly MainForm _shell;
-    private AppPageHeader? _pageHeader;
+    private readonly IProjectLifecycleShell _shell;
 
-    internal PageHeaderService(MainForm shell) => _shell = shell;
+    internal PageHeaderService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal void BuildPageHeader()
     {
@@ -21,7 +20,6 @@ internal sealed class PageHeaderService
         header.Height = 0;
         header.Visible = false;
         header.Dock = DockStyle.None;
-        _pageHeader = null;
     }
 
     internal string PageTitle(NavigationPage page) => NavigationPageCatalog.Title(page);

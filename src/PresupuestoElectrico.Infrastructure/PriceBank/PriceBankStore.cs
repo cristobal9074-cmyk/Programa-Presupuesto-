@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -11,21 +11,19 @@ namespace PresupuestoElectrico;
 /// Vive fuera de cada .pepro en %LOCALAPPDATA%\PresupuestoElectricoPRO\banco_precios.db,
 /// igual que el CRM. La clave es el código de material normalizado.
 /// </summary>
-public static class PriceBankStore
+public sealed class PriceBankStore : IPriceBankStore
 {
     private const int LatestSchemaVersion = 1;
+    private readonly string databasePath;
 
-    public static string DatabasePath
+    public PriceBankStore(string? databasePath = null)
     {
-        get
-        {
-            string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            if (string.IsNullOrWhiteSpace(root)) root = AppContext.BaseDirectory;
-            return Path.Combine(root, "PresupuestoElectricoPRO", "banco_precios.db");
-        }
+        this.databasePath = string.IsNullOrWhiteSpace(databasePath) ? GetDefaultDatabasePath() : databasePath;
     }
 
-    public static IReadOnlyList<PriceBankEntry> GetAll()
+    public string DatabasePath => databasePath;
+
+    public IReadOnlyList<PriceBankEntry> GetAll()
     {
         using var cn = Open();
         using var cmd = cn.CreateCommand();
@@ -33,7 +31,7 @@ public static class PriceBankStore
         return ReadAll(cmd);
     }
 
-    public static PriceBankEntry? GetByCodigo(string codigo)
+    public PriceBankEntry? GetByCodigo(string codigo)
     {
         string code = (codigo ?? "").Trim().ToUpperInvariant();
         if (string.IsNullOrEmpty(code)) return null;
@@ -46,7 +44,7 @@ public static class PriceBankStore
         return reader.Read() ? Map(reader) : null;
     }
 
-    public static IReadOnlyList<PriceBankEntry> Search(string text)
+    public IReadOnlyList<PriceBankEntry> Search(string text)
     {
         string q = (text ?? "").Trim();
         if (string.IsNullOrEmpty(q)) return GetAll();
@@ -59,7 +57,7 @@ public static class PriceBankStore
     }
 
     /// <summary>Inserta o actualiza una entrada (upsert por código).</summary>
-    public static void Upsert(PriceBankEntry entry)
+    public void Upsert(PriceBankEntry entry)
     {
         if (entry == null) return;
         using var cn = Open();
@@ -78,7 +76,7 @@ public static class PriceBankStore
     }
 
     /// <summary>Upsert masivo en una sola transacción (importar un proyecto al banco).</summary>
-    public static int UpsertMany(IEnumerable<PriceBankEntry> entries)
+    public int UpsertMany(IEnumerable<PriceBankEntry> entries)
     {
         if (entries == null) return 0;
         using var cn = Open();
@@ -103,7 +101,7 @@ public static class PriceBankStore
         }
     }
 
-    public static int Count()
+    public int Count()
     {
         using var cn = Open();
         using var cmd = cn.CreateCommand();
@@ -111,7 +109,7 @@ public static class PriceBankStore
         return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
-    private static void UpsertCore(SqliteConnection cn, SqliteTransaction tx, PriceBankEntry entry)
+    private void UpsertCore(SqliteConnection cn, SqliteTransaction tx, PriceBankEntry entry)
     {
         using var cmd = cn.CreateCommand();
         cmd.Transaction = tx;
@@ -173,13 +171,20 @@ public static class PriceBankStore
         ActualizadoEn = ReadDate(r, 12)
     };
 
-    private static SqliteConnection Open()
+    private SqliteConnection Open()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
         var cn = new SqliteConnection($"Data Source={DatabasePath}");
         cn.Open();
         EnsureSchema(cn);
         return cn;
+    }
+
+    private static string GetDefaultDatabasePath()
+    {
+        string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrWhiteSpace(root)) root = AppContext.BaseDirectory;
+        return Path.Combine(root, "PresupuestoElectricoPRO", "banco_precios.db");
     }
 
     private static void EnsureSchema(SqliteConnection cn)

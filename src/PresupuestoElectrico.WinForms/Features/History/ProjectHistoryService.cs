@@ -10,14 +10,14 @@ namespace PresupuestoElectrico;
 
 internal sealed class ProjectHistoryService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
     private readonly Stack<ProjectFileData> _undoStack = new();
     private readonly Stack<ProjectFileData> _redoStack = new();
     private bool _applyingHistory;
     private bool _isCreatingUndoPoint;
     private const int MaxHistorySteps = 60;
 
-    internal ProjectHistoryService(MainForm shell) => _shell = shell;
+    internal ProjectHistoryService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal void PushUndoPoint(string reason, bool captureUiState = true, bool markDirty = true)
     {
@@ -214,7 +214,7 @@ internal sealed class ProjectHistoryService
             {
                 try
                 {
-                    var runtimeIssues = ThemeColorAudit.AuditControlTree(_shell);
+                    var runtimeIssues = ThemeColorAudit.AuditControlTree(_shell.ShellForm);
                     string report = ThemeColorAudit.BuildMarkdownReport(runtimeIssues);
                     string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PresupuestoElectricoPRO", "Diagnostics");
                     Directory.CreateDirectory(dir);
@@ -300,7 +300,7 @@ internal sealed class ProjectHistoryService
                 return;
             }
 
-            if (e.KeyCode == Keys.F1 || (e.Shift && e.KeyCode == Keys.OemQuestion && _shell.ActiveControl is not TextBoxBase))
+            if (e.KeyCode == Keys.F1 || (e.Shift && e.KeyCode == Keys.OemQuestion && _shell.ShellForm.ActiveControl is not TextBoxBase))
             {
                 ShowKeyboardShortcutsHelp();
                 e.SuppressKeyPress = true;
@@ -486,7 +486,7 @@ internal sealed class ProjectHistoryService
             }
         };
 
-        form.ShowDialog(_shell);
+        form.ShowDialog(_shell.ShellForm);
     }
 
     private ProjectFileData CaptureHistorySnapshot()

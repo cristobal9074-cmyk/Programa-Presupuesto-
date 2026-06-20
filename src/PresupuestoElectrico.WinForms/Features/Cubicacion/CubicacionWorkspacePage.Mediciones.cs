@@ -14,7 +14,6 @@ partial class CubicacionWorkspacePage
     private Label? lblMedicionTitulo;
     private Label? lblMedicionTotal;
     private string medicionItemId = "";
-    private bool medicionPanelUserClosed = false;
 
     private void BuildMedicionPanel(TableLayoutPanel parentLayout)
     {
@@ -63,7 +62,6 @@ partial class CubicacionWorkspacePage
         btnCerrar.FlatAppearance.BorderSize = 0;
         btnCerrar.Click += (_, _) =>
         {
-            medicionPanelUserClosed = true;
             HideMedicionPanel();
         };
         headerPanel.Controls.Add(lblMedicionTitulo);
@@ -181,7 +179,6 @@ partial class CubicacionWorkspacePage
         if (cubicacionDetailLayout == null || string.IsNullOrEmpty(itemId)) return;
 
         medicionItemId = itemId;
-        medicionPanelUserClosed = false;
 
         RefreshMedicionZonaCombo();
 

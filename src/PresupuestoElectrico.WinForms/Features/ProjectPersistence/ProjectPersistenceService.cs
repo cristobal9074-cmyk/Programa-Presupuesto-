@@ -9,7 +9,7 @@ namespace PresupuestoElectrico;
 
 internal sealed class ProjectPersistenceService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
     private readonly ProjectAutoSaveService autoSave;
     private readonly ProjectBackupService backup;
 
@@ -19,20 +19,22 @@ internal sealed class ProjectPersistenceService
     private readonly string sessionId = AppClock.Now.ToString("yyyyMMdd_HHmmss");
     private readonly HashSet<string> sqliteDirtyScopes = new(StringComparer.OrdinalIgnoreCase);
 
-    private const int SQLiteSaveDebounceMs = AutoSaveIntervalMs;
-    internal const int AutoSaveIntervalMs = 8 * 1000;
+    private const int SQLiteSaveDebounceMs = 8 * 1000;
+    internal const int AutoSaveIntervalMs = 30 * 60 * 1000;
 
     private bool sqliteSaveInProgress;
     private bool hasUnsavedChanges;
+    private bool autoSaveEnabled = true;
     private DateTime lastSQLiteSaveAt = DateTime.MinValue;
     private string currentSQLiteDatabasePath = "";
 
     internal bool HasUnsavedChanges => hasUnsavedChanges;
+    internal bool AutoSaveEnabled => autoSaveEnabled;
     internal DateTime LastSQLiteSaveAt => lastSQLiteSaveAt;
     internal DateTime LastAutoSaveAt => autoSave.LastSavedAt;
     internal string CurrentSQLiteDatabasePath => currentSQLiteDatabasePath;
 
-    internal ProjectPersistenceService(MainForm shell)
+    internal ProjectPersistenceService(IProjectLifecycleShell shell)
     {
         _shell = shell;
         autoSave = new ProjectAutoSaveService(shell);
@@ -42,6 +44,13 @@ internal sealed class ProjectPersistenceService
     internal void Initialize()
     {
         autoSaveTimer.Interval = AutoSaveIntervalMs;
+        autoSaveTimer.Tick += (_, _) =>
+        {
+            autoSaveTimer.Stop();
+            AutoSaveProject(force: false);
+            if (autoSaveEnabled && hasUnsavedChanges)
+                autoSaveTimer.Start();
+        };
 
         sqliteSaveTimer.Interval = SQLiteSaveDebounceMs;
         sqliteSaveTimer.Tick += async (_, _) =>
@@ -54,11 +63,12 @@ internal sealed class ProjectPersistenceService
         statusClockTimer.Tick += (_, _) => _shell.ShellPresentation.UpdateAutoSaveStatusBar();
         statusClockTimer.Start();
 
-        _shell.FormClosing += (_, _) =>
+        _shell.ShellForm.FormClosing += (_, _) =>
         {
             autoSaveTimer.Stop();
             statusClockTimer.Stop();
             sqliteSaveTimer.Stop();
+            AutoSaveProject(force: true);
             PersistProjectToSQLite("cierre incremental", force: true);
         };
     }
@@ -72,6 +82,7 @@ internal sealed class ProjectPersistenceService
         _shell.ShellPresentation.UpdateAlertIndicators();
 
         ScheduleSQLiteIncrementalSave();
+        StartAutoSaveTimer();
     }
 
     internal void MarkProjectDirty(params string[] scopes)
@@ -95,6 +106,7 @@ internal sealed class ProjectPersistenceService
         }
 
         StartSQLiteAutoSaveTimer();
+        StartAutoSaveTimer();
 
         if (!_shell.ShellOps.SyncingAutoApus && scopes != null)
         {
@@ -112,6 +124,25 @@ internal sealed class ProjectPersistenceService
         _shell.ShellState.Session.MarkSaved();
         _shell.ShellPresentation.UpdateBudgetStatusBar();
         _shell.ShellPresentation.UpdateAlertIndicators();
+        autoSaveTimer.Stop();
+    }
+
+    internal void ToggleAutoSaveEnabled()
+    {
+        autoSaveEnabled = !autoSaveEnabled;
+        if (autoSaveEnabled)
+        {
+            StartAutoSaveTimer();
+            _shell.ShellPresentation.ShowToast("Autoguardado", "Autoguardado activado cada 30 minutos.", ToastKind.Success, 1800);
+        }
+        else
+        {
+            autoSaveTimer.Stop();
+            _shell.ShellPresentation.ShowToast("Autoguardado", "Autoguardado desactivado. Usa Guardar para conservar cambios.", ToastKind.Warning, 2200);
+        }
+
+        _shell.ShellPresentation.UpdateAutoSaveStatusBar();
+        _shell.ShellPresentation.UpdateNavBarData();
     }
 
     internal void ClearSQLiteDirtyScopes() => sqliteDirtyScopes.Clear();
@@ -249,7 +280,13 @@ internal sealed class ProjectPersistenceService
         }
     }
 
-    internal void AutoSaveProject(bool force) => autoSave.Save(force, hasUnsavedChanges);
+    internal void AutoSaveProject(bool force)
+    {
+        if (!autoSaveEnabled && !force)
+            return;
+
+        autoSave.Save(force, hasUnsavedChanges);
+    }
 
     internal void OfferRestoreLatestAutosaveOnStartup()
     {
@@ -436,6 +473,12 @@ internal sealed class ProjectPersistenceService
     {
         if (sqliteSaveInProgress || sqliteSaveTimer.Enabled) return;
         sqliteSaveTimer.Start();
+    }
+
+    private void StartAutoSaveTimer()
+    {
+        if (!autoSaveEnabled || autoSaveTimer.Enabled || !hasUnsavedChanges) return;
+        autoSaveTimer.Start();
     }
 
     private void QueueSQLiteDirtyScope(string scope)

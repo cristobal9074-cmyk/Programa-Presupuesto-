@@ -245,9 +245,16 @@ partial class CubicacionWorkspacePage
 
         if (isCurrent)
         {
+            var graphics = e.Graphics;
+            if (graphics == null)
+            {
+                e.Handled = true;
+                return;
+            }
+
             using var pen = new Pen(AppTheme.Blue, 4);
             int x = e.CellBounds.Left + 2;
-            e.Graphics.DrawLine(pen, x, e.CellBounds.Top, x, e.CellBounds.Bottom - 1);
+            graphics.DrawLine(pen, x, e.CellBounds.Top, x, e.CellBounds.Bottom - 1);
         }
 
         e.Handled = true;

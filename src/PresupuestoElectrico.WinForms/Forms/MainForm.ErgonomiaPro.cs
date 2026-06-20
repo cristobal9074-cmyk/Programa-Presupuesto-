@@ -17,6 +17,5 @@ public sealed partial class MainForm
         => professionalErgonomics.ToggleActiveGridFullScreen();
 
     internal GlobalSearchService ShellGlobalSearch => globalSearch;
-    internal AppToastHost? ShellToastHost => toastHost;
-    internal void ShellDrawBottomLine(Control c, Graphics g) => DrawBottomLine(c, g);
+    GlobalSearchService IProjectLifecycleShell.ShellGlobalSearch => globalSearch;
 }

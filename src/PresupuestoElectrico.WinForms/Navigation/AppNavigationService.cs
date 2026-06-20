@@ -18,7 +18,9 @@ internal sealed class AppNavigationService : IAppNavigationService
     internal AppNavigationService()
     {
         _entries = BuildEntries();
-        Current = ResolveEntry(AppRoute.Inicio);
+        // Current starts null so que la primera llamada Navigate(Inicio) dispare Navigated
+        // y WorkspaceNavigationCoordinator renderice la página inicial.
+        // CurrentPage/CurrentKey/CurrentRoute son null-safe y devuelven Inicio por defecto.
     }
 
     public void NavigateTo(AppRoute route, NavigationContext? context = null, bool addToHistory = true)

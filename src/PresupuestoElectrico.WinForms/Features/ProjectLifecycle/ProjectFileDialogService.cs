@@ -5,9 +5,9 @@ namespace PresupuestoElectrico;
 
 internal sealed class ProjectFileDialogService
 {
-    private readonly MainForm _owner;
+    private readonly IWin32Window _owner;
 
-    internal ProjectFileDialogService(MainForm owner) => _owner = owner;
+    internal ProjectFileDialogService(IWin32Window owner) => _owner = owner;
 
     internal const string OpenProjectFilter =
         "Proyecto Presupuesto Eléctrico PRO (*.pepro)|*.pepro" +

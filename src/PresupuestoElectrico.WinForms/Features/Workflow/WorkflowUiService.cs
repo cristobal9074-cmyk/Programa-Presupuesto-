@@ -8,9 +8,9 @@ namespace PresupuestoElectrico;
 
 internal sealed class WorkflowUiService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
 
-    internal WorkflowUiService(MainForm shell) => _shell = shell;
+    internal WorkflowUiService(IProjectLifecycleShell shell) => _shell = shell;
 
     internal Control BuildWorkflowBar()
     {

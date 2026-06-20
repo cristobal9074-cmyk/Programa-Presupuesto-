@@ -19,6 +19,8 @@ public sealed class ModernActionButton : Button
     public int CornerRadius { get; set; } = 6;
     public bool Ghost { get; set; }
     public string IconGlyph { get; set; } = "";
+    public bool IconOnly { get; set; }
+    public bool DrawBorder { get; set; } = true;
 
     public ModernActionButton()
     {
@@ -85,30 +87,54 @@ public sealed class ModernActionButton : Button
     protected override void OnPaint(PaintEventArgs pevent)
     {
         pevent.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        pevent.Graphics.Clear(Parent?.BackColor ?? AppTheme.Bg);
+        pevent.Graphics.Clear(ResolveBackgroundColor());
 
         Rectangle rect = new Rectangle(0, 0, Width - 1, Height - 1);
         Color fill = isPressed ? pressedBack : isHover ? hoverBack : normalBack;
         Color border = isHover ? hoverBorder : normalBorder;
 
-        using GraphicsPath path = RoundedRect(rect, CornerRadius);
         using SolidBrush brush = new SolidBrush(fill);
-        using Pen pen = new Pen(border, Ghost ? 1.4F : 1F);
-
-        pevent.Graphics.FillPath(brush, path);
-        pevent.Graphics.DrawPath(pen, path);
+        if (DrawBorder)
+        {
+            using GraphicsPath path = RoundedRect(rect, CornerRadius);
+            pevent.Graphics.FillPath(brush, path);
+            using Pen pen = new Pen(border, Ghost ? 1.4F : 1F);
+            pevent.Graphics.DrawPath(pen, path);
+        }
+        else if (!IconOnly)
+        {
+            pevent.Graphics.FillRectangle(brush, rect);
+        }
+        else if (isHover || isPressed)
+        {
+            using var hoverBrush = new SolidBrush(isPressed ? pressedBack : hoverBack);
+            pevent.Graphics.FillRectangle(hoverBrush, rect);
+        }
 
         if (!string.IsNullOrEmpty(IconGlyph))
         {
-            const int IconW = 22;
-            const int IconPad = 7;
             using var iconFont = new Font(AppTheme.Fonts.IconFamily, 10f, FontStyle.Regular, GraphicsUnit.Point);
-            var iconRect = new Rectangle(IconPad, 0, IconW, Height - 1);
-            var textRect = new Rectangle(IconPad + IconW + 2, 0, Width - IconPad - IconW - 6, Height - 1);
-            TextRenderer.DrawText(pevent.Graphics, IconGlyph, iconFont, iconRect, normalText,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            TextRenderer.DrawText(pevent.Graphics, Text, Font, textRect, normalText,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            if (IconOnly || string.IsNullOrWhiteSpace(Text))
+            {
+                TextRenderer.DrawText(
+                    pevent.Graphics,
+                    IconGlyph,
+                    iconFont,
+                    rect,
+                    normalText,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            }
+            else
+            {
+                const int IconW = 22;
+                const int IconPad = 7;
+                var iconRect = new Rectangle(IconPad, 0, IconW, Height - 1);
+                var textRect = new Rectangle(IconPad + IconW + 2, 0, Width - IconPad - IconW - 6, Height - 1);
+                TextRenderer.DrawText(pevent.Graphics, IconGlyph, iconFont, iconRect, normalText,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                TextRenderer.DrawText(pevent.Graphics, Text, Font, textRect, normalText,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            }
         }
         else
         {
@@ -124,4 +150,17 @@ public sealed class ModernActionButton : Button
 
     private static GraphicsPath RoundedRect(Rectangle bounds, int radius)
         => AppTheme.RoundedRect(bounds, radius);
+
+    private Color ResolveBackgroundColor()
+    {
+        Control? current = Parent;
+        while (current != null)
+        {
+            if (current.BackColor.A == 255)
+                return current.BackColor;
+            current = current.Parent;
+        }
+
+        return AppTheme.SidebarDark;
+    }
 }

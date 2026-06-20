@@ -8,10 +8,10 @@ namespace PresupuestoElectrico;
 
 internal sealed class ProjectSettingsDialogService
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
     private readonly ProjectLifecycleService _lifecycle;
 
-    internal ProjectSettingsDialogService(MainForm shell, ProjectLifecycleService lifecycle)
+    internal ProjectSettingsDialogService(IProjectLifecycleShell shell, ProjectLifecycleService lifecycle)
     {
         _shell = shell;
         _lifecycle = lifecycle;
@@ -254,7 +254,7 @@ internal sealed class ProjectSettingsDialogService
         ValidateDialog(showMessage: false);
         _shell.ShellPresentation.ApplyReadableTextLayoutTo(form);
 
-        if (form.ShowDialog(_shell) != DialogResult.OK) return;
+        if (form.ShowDialog(_shell.ShellForm) != DialogResult.OK) return;
 
         _shell.ShellOps.PushUndoPoint("Editar datos del proyecto");
 

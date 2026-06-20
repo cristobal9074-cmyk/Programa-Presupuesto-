@@ -33,7 +33,7 @@ public sealed partial class MainForm
 
         Point location;
         try { location = PointToClient(Cursor.Position); }
-        catch { location = new Point(Width / 2, AppTheme.Metrics.TitleBarHeight + AppTheme.Metrics.NavigationBarHeight); }
+        catch { location = new Point(Width / 2, AppTheme.Metrics.TitleBarHeight + AppNavigationBar.TotalHeight); }
 
         menu.Show(this, location);
     }

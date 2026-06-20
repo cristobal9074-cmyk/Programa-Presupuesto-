@@ -65,6 +65,7 @@ partial class CubicacionWorkspacePage
                 tb.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
                 tb.AutoCompleteSource = AutoCompleteSource.CustomSource;
                 tb.AutoCompleteCustomSource = GetCubicacionCodeAutoCompleteSource();
+                tb.TextChanged += CubicacionCodeTextBox_TextChanged;
             }
             else
             {
@@ -136,7 +137,7 @@ partial class CubicacionWorkspacePage
             return;
         }
 
-        // Código exacto: no abrir lista, se completa con Enter/Tab o al salir.
+        // Código exacto: pre-rellenar descripción en tiempo real sin esperar a Enter.
         EnsureMaterialSearchIndex();
         var exact = materialSearchIndex.FirstOrDefault(m =>
             m.CodigoKey.Equals(query, StringComparison.OrdinalIgnoreCase)).Material;
@@ -144,6 +145,17 @@ partial class CubicacionWorkspacePage
         if (exact != null)
         {
             HideInlineMaterialSuggest();
+            int rowIdx = inlineMaterialRowIndex;
+            if (rowIdx >= 0 && !string.IsNullOrWhiteSpace(currentItemId))
+            {
+                int absRow = ToAbsoluteCubicacionRowIndex(rowIdx);
+                var rowData = services.Cubicacion.GetOrCreateVisualRow(Cubicacion, currentItemId, absRow);
+                if (string.IsNullOrWhiteSpace(rowData.Descripcion) || !string.Equals(rowData.Codigo, exact.Codigo, StringComparison.OrdinalIgnoreCase))
+                {
+                    services.Cubicacion.ApplyMaterial(rowData, exact);
+                    InvalidateCubicacionVirtualRows(rowIdx);
+                }
+            }
             return;
         }
 
@@ -332,7 +344,7 @@ partial class CubicacionWorkspacePage
         inlineMaterialChipBar.SuspendLayout();
         inlineMaterialChipBar.Controls.Clear();
 
-        if (!inlineMaterialActiveFilter.IsEmpty)
+        if (inlineMaterialActiveFilter is { IsEmpty: false })
         {
             var clear = BuildInlineMaterialChip("Todos", "Limpiar filtro", active: true);
             clear.Click += (_, _) =>
@@ -346,6 +358,7 @@ partial class CubicacionWorkspacePage
         var baseMatches = FindMaterialMatches(inlineMaterialRawQuery, new MaterialCatalogFilter(), 60);
         foreach (var chip in services.MaterialSearch.BuildQuickFilters(baseMatches, 9))
         {
+            var activeFilter = inlineMaterialActiveFilter ?? new MaterialCatalogFilter();
             bool active = services.MaterialSearch.MatchesFilter(new MaterialRow
             {
                 Categoria = chip.Filter.Categoria,
@@ -353,7 +366,7 @@ partial class CubicacionWorkspacePage
                 Subcategoria2 = chip.Filter.Subcategoria2,
                 TipoInstalacion = chip.Filter.TipoInstalacion,
                 EspecificacionTecnica = chip.Filter.EspecificacionTecnica
-            }, inlineMaterialActiveFilter) && !inlineMaterialActiveFilter.IsEmpty;
+            }, activeFilter) && !activeFilter.IsEmpty;
 
             var button = BuildInlineMaterialChip(chip.Label, chip.Hint, active: active);
             button.Click += (_, _) =>

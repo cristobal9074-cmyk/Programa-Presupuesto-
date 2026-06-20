@@ -18,13 +18,13 @@ public sealed class AppServices
     public IValidationService Validation { get; }
     public ICubicacionService Cubicacion { get; }
     public IItemizadoService Itemizado { get; }
-    public IItemizadoSpreadsheetReader ItemizadoSpreadsheet { get; }
-    public IMaterialSpreadsheetImporter MaterialSpreadsheet { get; }
-    public ITemplateSpreadsheetService TemplateSpreadsheet { get; }
-    public IPurchaseListExcelExporter PurchaseListExcel { get; }
-    public ICubicacionSCExcelExporter CubicacionSCExcel { get; }
-    public ImportarItemizadoUseCase ImportItemizado { get; }
-    public PegarItemizadoUseCase PasteItemizado { get; }
+    public IItemizadoSpreadsheetReader ItemizadoSpreadsheet { get; } = null!;
+    public IMaterialSpreadsheetImporter MaterialSpreadsheet { get; } = null!;
+    public ITemplateSpreadsheetService TemplateSpreadsheet { get; } = null!;
+    public IPurchaseListExcelExporter PurchaseListExcel { get; } = null!;
+    public ICubicacionSCExcelExporter CubicacionSCExcel { get; } = null!;
+    public ImportarItemizadoUseCase ImportItemizado { get; } = null!;
+    public PegarItemizadoUseCase PasteItemizado { get; } = null!;
     public IProjectRepository ProjectRepository { get; }
     public IPartidaCompletionService PartidaCompletion { get; }
     public IFinalReviewService FinalReview { get; }

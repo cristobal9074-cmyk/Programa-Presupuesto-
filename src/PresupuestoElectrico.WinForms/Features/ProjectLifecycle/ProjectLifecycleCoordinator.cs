@@ -6,17 +6,17 @@ namespace PresupuestoElectrico;
 
 internal sealed class ProjectLifecycleCoordinator
 {
-    private readonly MainForm _shell;
+    private readonly IProjectLifecycleShell _shell;
     private readonly ProjectLifecycleService _lifecycle;
     private readonly ProjectFileDialogService _dialogs;
     private readonly ProjectOpenService _open;
     private readonly ProjectSaveService _save;
 
-    internal ProjectLifecycleCoordinator(MainForm shell, ProjectLifecycleService lifecycle)
+    internal ProjectLifecycleCoordinator(IProjectLifecycleShell shell, ProjectLifecycleService lifecycle)
     {
         _shell = shell;
         _lifecycle = lifecycle;
-        _dialogs = new ProjectFileDialogService(shell);
+        _dialogs = new ProjectFileDialogService(shell.ShellForm);
         _open = new ProjectOpenService(shell);
         _save = new ProjectSaveService(shell);
     }
@@ -59,9 +59,11 @@ internal sealed class ProjectLifecycleCoordinator
 
             if (needDialog)
             {
-                path = _dialogs.PromptSaveProjectPath(_lifecycle.SafeFileName(_lifecycle.ProjectTitle()) + ".db");
-                if (path == null)
+                string? selectedPath = _dialogs.PromptSaveProjectPath(_lifecycle.SafeFileName(_lifecycle.ProjectTitle()) + ".db");
+                if (selectedPath == null)
                     return;
+
+                path = selectedPath;
             }
 
             var snapshot = _lifecycle.CreateProjectSnapshot();

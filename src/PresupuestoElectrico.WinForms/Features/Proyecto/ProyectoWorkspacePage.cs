@@ -49,8 +49,8 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         string avance = partidas == 0 ? "0%" : ((decimal)partidasConAvance / partidas).ToString("P0", CultureInfo.CurrentCulture);
 
         var page = BudgetUi.PageShell(2);
-        page.Padding = AppTheme.Pad(16, 16, 16, 10);
-        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 108));
+        page.Padding = AppTheme.Pad(16, 10, 16, 8);
+        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 80));
         page.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         Controls.Add(page);
 
@@ -70,18 +70,22 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         kpis.Controls.Add(BudgetUi.Kpi("Alertas pendientes", review.TotalIssues.ToString("N0"), review.TotalIssues == 0 ? "Sin hallazgos activos" : "Revisar antes de exportar", review.TotalIssues == 0 ? AppTheme.Green : AppTheme.Red), 3, 0);
         page.Controls.Add(kpis, 0, 0);
 
-        var body = new Panel
+        var body = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 3,
             BackColor = BudgetUi.Surface,
             Margin = AppTheme.Pad(0),
             Padding = Padding.Empty
         };
+        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 110));
+        body.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));
         page.Controls.Add(body, 0, 1);
 
+        var contextStrip = BuildProjectHeroCard(project, proyectoVm, review);
         var quickAccess = BuildQuickAccessPanel(partidas, materiales, review);
-        quickAccess.Dock = DockStyle.Bottom;
-        quickAccess.Height = 92;
 
         var content = new TableLayoutPanel
         {
@@ -94,24 +98,100 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66F));
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
 
-        var policy = BuildPricePolicyCard(project);
-        policy.Dock = DockStyle.Top;
-        policy.Height = 96;
-
-        var antecedentes = BuildAntecedentesCard(project);
-        antecedentes.Dock = DockStyle.Top;
-        antecedentes.Height = 96;
-
-        body.Controls.Add(quickAccess);
-        body.Controls.Add(antecedentes);
-        body.Controls.Add(policy);
-        body.Controls.Add(content);
+        body.Controls.Add(contextStrip, 0, 0);
+        body.Controls.Add(content, 0, 1);
+        body.Controls.Add(quickAccess, 0, 2);
 
         content.Controls.Add(BuildProjectDetailsCard(proyectoVm, cost), 0, 0);
         content.Controls.Add(BuildOperationalSummaryCard(partidas, materiales, review, cost, proyectoVm), 1, 0);
 
         page.SizeChanged += (_, _) => ApplyResponsiveFonts(page);
         ApplyResponsiveFonts(page);
+    }
+
+    private Control BuildProjectHeroCard(ProjectInfoRow project, ProyectoViewModel vm, FinalReviewSummary review)
+    {
+        var statusText = review.TotalIssues == 0 ? "Listo para exportar" : $"{review.TotalIssues:N0} alertas activas";
+        var card = BudgetUi.Panel(
+            "Proyecto",
+            $"{vm.Nombre} · {vm.Cliente} · {CurrencyLabel(project)} {project.ValorUfClp:N2} · {vm.EstadoPresupuesto} · {statusText}");
+        card.Padding = AppTheme.Pad(16, 36, 16, 8);
+
+        var layout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = Color.Transparent,
+            Margin = AppTheme.Pad(0)
+        };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66F));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
+
+        var info = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 2,
+            BackColor = Color.Transparent,
+            Margin = AppTheme.Pad(0)
+        };
+        info.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        info.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        info.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+        info.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+        info.Controls.Add(BudgetUi.InfoPair("Proyecto", vm.Nombre), 0, 0);
+        info.Controls.Add(BudgetUi.InfoPair("Cliente", vm.Cliente), 1, 0);
+        info.Controls.Add(BudgetUi.InfoPair("Ubicación", vm.Ubicacion), 0, 1);
+        info.Controls.Add(BudgetUi.InfoPair("Responsable", $"{vm.UsuarioNombre} / {vm.UsuarioRol}"), 1, 1);
+
+        var actions = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Margin = AppTheme.Pad(0),
+            Padding = AppTheme.Pad(0, 0, 0, 0)
+        };
+        actions.Controls.Add(new Label
+        {
+            AutoSize = true,
+            Text = vm.EstadoPresupuesto,
+            ForeColor = review.TotalIssues == 0 ? AppTheme.Green : AppTheme.Orange,
+            Font = AppTheme.Fonts.Title(FontStyle.Bold),
+            Margin = AppTheme.Pad(0, 0, 0, 2)
+        });
+        actions.Controls.Add(new Label
+        {
+            AutoSize = true,
+            Text = project.PreciosCongelados
+                ? $"Precios congelados · UF {project.ValorUfClpCongelado:N0}"
+                : "Precios vivos · banco y catálogo activos",
+            ForeColor = AppTheme.Muted,
+            Margin = AppTheme.Pad(0, 0, 0, 8)
+        });
+
+        var buttons = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = true,
+            BackColor = Color.Transparent,
+            Margin = AppTheme.Pad(0)
+        };
+        buttons.Controls.Add(BudgetUi.QuickButton("Gestionar antecedentes", OpenAntecedentesDialog, primary: review.TotalIssues == 0, width: 170));
+        buttons.Controls.Add(project.PreciosCongelados
+            ? BudgetUi.QuickButton("Descongelar precios", UnfreezeProjectPrices, width: 150)
+            : BudgetUi.QuickButton("Congelar precios", FreezeProjectPrices, width: 150));
+        buttons.Controls.Add(BudgetUi.QuickButton("Revisar alertas", () => _deps.Navigation.Navigate(NavigationPage.RevisionFinal), width: 140));
+        actions.Controls.Add(buttons);
+
+        layout.Controls.Add(info, 0, 0);
+        layout.Controls.Add(actions, 1, 0);
+        card.Controls.Add(layout);
+        layout.BringToFront();
+        return card;
     }
 
     private Control BuildAntecedentesCard(ProjectInfoRow project)
@@ -127,7 +207,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         var card = BudgetUi.Panel(
             "Antecedentes técnicos",
             "Registro central de planos, revisiones, especificaciones, addendas, exclusiones, supuestos y pendientes.");
-        card.Padding = AppTheme.Pad(16, 58, 16, 12);
+        card.Padding = AppTheme.Pad(14, 46, 14, 10);
 
         var actions = new FlowLayoutPanel
         {
@@ -187,8 +267,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
             project.PreciosCongelados
                 ? "Los precios quedaron fijados con proveedor, fecha, moneda y UF usada. El banco no los cambia sin tu confirmación."
                 : "Los precios siguen al catálogo y al banco. Congélalos antes de cerrar la oferta.");
-        card.Padding = AppTheme.Pad(16, 58, 16, 12);
-        card.Dock = DockStyle.Top;
+        card.Padding = AppTheme.Pad(14, 46, 14, 10);
 
         var actions = new FlowLayoutPanel
         {
@@ -264,7 +343,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
     private Control BuildProjectDetailsCard(ProyectoViewModel vm, CostBreakdown cost)
     {
         var card = BudgetUi.Panel("Datos principales del proyecto", "Informaci\u00f3n usada por itemizado, APU, resumen y exportaci\u00f3n.");
-        card.Padding = AppTheme.Pad(16, 62, 16, 16);
+        card.Padding = AppTheme.Pad(16, 54, 16, 14);
 
         var grid = new TableLayoutPanel
         {
@@ -299,7 +378,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
     private Control BuildOperationalSummaryCard(int partidas, int materiales, FinalReviewSummary review, CostBreakdown cost, ProyectoViewModel vm)
     {
         var card = BudgetUi.Panel("Resumen operativo", "Indicadores de trabajo sin informaci\u00f3n repetida.");
-        card.Padding = AppTheme.Pad(16, 58, 16, 12);
+        card.Padding = AppTheme.Pad(16, 54, 16, 12);
 
         var list = new TableLayoutPanel
         {
@@ -344,7 +423,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
             RowCount = 1,
             BackColor = BudgetUi.Surface,
             Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0, 4, 0, 0)
+            Padding = AppTheme.Pad(0, 2, 0, 0)
         };
         for (int i = 0; i < 6; i++)
             panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6F));
@@ -364,7 +443,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         {
             Dock = DockStyle.Fill,
             BackColor = AppTheme.Surfaces.Card,
-            Padding = AppTheme.Pad(10, 8, 10, 8),
+            Padding = AppTheme.Pad(10, 6, 10, 6),
             Margin = AppTheme.Pad(3, 0, 3, 0),
             Cursor = Cursors.Hand
         };
