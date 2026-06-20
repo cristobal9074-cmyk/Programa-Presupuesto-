@@ -360,10 +360,11 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
         btnDesdeCub.Click += (_, _) =>
         {
             PushUndoPoint("Crear APU profesional desde cubicacion");
-            var nuevo = BuildApuDesdeCubicacion(item);
+            var nuevo = ApuFromCubicacionService.BuildFromCubicacion(item, Project.Cubicacion, Services.Apu);
             Project.Apus.RemoveAll(x => string.Equals(x.ItemId, item.Id, StringComparison.OrdinalIgnoreCase));
             Project.Apus.Add(nuevo);
-            RefreshApuPricesFromCatalogCore();
+            ApuFromCubicacionService.RefreshPricesFromCatalog(
+                Project.Apus, Project.Materiales, Project.ProjectInfo.PreciosCongelados);
             MarkProjectDirty("apu");
             refreshPartidas();
             ShowApuEditorForItem(hostPanel, item.Id, refreshPartidas, forceRefresh: true);
@@ -400,136 +401,13 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
 
     // ── Auto methods ────────────────────────────────────────────────────────
 
-    private static bool IsAutoManagedApu(ApuRow apu) =>
-        apu.FuentePrecio.StartsWith("Cubicacion", StringComparison.OrdinalIgnoreCase) ||
-        apu.FuentePrecio.StartsWith("Cubicación", StringComparison.OrdinalIgnoreCase);
-
-    private ApuRow BuildApuDesdeCubicacion(ItemizadoRow item)
-    {
-        var nuevo = _deps.Services.Apu.CrearDesdeItem(item);
-        nuevo.CantidadPartida = item.Cantidad <= 0m ? 1m : item.Cantidad;
-        nuevo.FuentePrecio = "Cubicacion valorizada";
-        nuevo.FechaPrecio = DateTime.Today;
-        nuevo.Recursos.Clear();
-
-        foreach (var row in Project.Cubicacion.Where(x => string.Equals(x.ItemId, item.Id, StringComparison.OrdinalIgnoreCase)))
-        {
-            if (row.Cantidad <= 0m && row.MatUf <= 0m && row.MoUf <= 0m) continue;
-            decimal rendimiento = nuevo.CantidadPartida > 0m ? row.Cantidad / nuevo.CantidadPartida : row.Cantidad;
-
-            nuevo.Recursos.Add(new ApuRecursoRow
-            {
-                Tipo = ApuTipoRecurso.MAT,
-                CodigoMaterial = row.Codigo,
-                Descripcion = row.Descripcion,
-                Unidad = row.Unidad,
-                Rendimiento = rendimiento,
-                PrecioUf = row.MatUf,
-                FuentePrecio = "Cubicacion",
-                FechaPrecio = DateTime.Today,
-                Estado = row.MatUf > 0m ? "OK" : "Falta precio"
-            });
-
-            if (row.MoUf > 0m)
-            {
-                nuevo.Recursos.Add(new ApuRecursoRow
-                {
-                    Tipo = ApuTipoRecurso.MO,
-                    CodigoMaterial = row.Codigo,
-                    Descripcion = "Instalacion " + row.Descripcion,
-                    Unidad = "HH",
-                    Rendimiento = rendimiento,
-                    PrecioUf = row.MoUf,
-                    ValorHHUf = row.MoUf,
-                    FuentePrecio = "Cubicacion",
-                    FechaPrecio = DateTime.Today,
-                    Estado = "Revisar rendimiento"
-                });
-            }
-        }
-
-        nuevo.Estado = GetApuProfessionalStatus(nuevo);
-        return nuevo;
-    }
-
     private (int Creados, int Regenerados, int Omitidos) GenerateApusFromCubicacionBulk()
     {
-        var itemsConCubicacion = new HashSet<string>(
-            Project.Cubicacion.Where(c => !string.IsNullOrWhiteSpace(c.ItemId)).Select(c => c.ItemId),
-            StringComparer.OrdinalIgnoreCase);
-
-        int creados = 0, regenerados = 0, omitidos = 0;
-        foreach (var item in Project.Itemizado.Where(i => !i.EsTitulo && !string.IsNullOrWhiteSpace(i.Id)))
-        {
-            if (!itemsConCubicacion.Contains(item.Id)) continue;
-
-            var existente = Project.Apus.FirstOrDefault(a => string.Equals(a.ItemId, item.Id, StringComparison.OrdinalIgnoreCase));
-            if (existente == null)
-            {
-                Project.Apus.Add(BuildApuDesdeCubicacion(item));
-                creados++;
-            }
-            else if (IsAutoManagedApu(existente))
-            {
-                Project.Apus.Remove(existente);
-                Project.Apus.Add(BuildApuDesdeCubicacion(item));
-                regenerados++;
-            }
-            else
-            {
-                omitidos++;
-            }
-        }
-
-        RefreshApuPricesFromCatalogCore();
-        return (creados, regenerados, omitidos);
-    }
-
-    private int RefreshApuPricesFromCatalogCore()
-    {
-        if (Project.ProjectInfo.PreciosCongelados)
-            return 0;
-
-        var catalogo = Project.Materiales
-            .Where(m => !string.IsNullOrWhiteSpace(m.Codigo))
-            .GroupBy(m => m.Codigo, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-        if (catalogo.Count == 0) return 0;
-
-        int cambios = 0;
-        foreach (var apu in Project.Apus)
-        {
-            bool apuCambio = false;
-            foreach (var recurso in apu.Recursos)
-            {
-                if (string.IsNullOrWhiteSpace(recurso.CodigoMaterial)) continue;
-                if (!catalogo.TryGetValue(recurso.CodigoMaterial, out var mat)) continue;
-
-                bool esManoObra = recurso.Tipo is ApuTipoRecurso.MO or ApuTipoRecurso.HH;
-                decimal precioCatalogo = esManoObra ? mat.MoUf : mat.MatUf;
-                if (precioCatalogo <= 0m) continue;
-
-                decimal precioActual = esManoObra && recurso.ValorHHUf > 0m ? recurso.ValorHHUf : recurso.PrecioUf;
-                if (precioActual == precioCatalogo) continue;
-
-                recurso.PrecioUf = precioCatalogo;
-                if (esManoObra) recurso.ValorHHUf = precioCatalogo;
-                recurso.FuentePrecio = "Catalogo de materiales";
-                recurso.FechaPrecio = mat.FechaPrecio == default ? DateTime.Today : mat.FechaPrecio;
-                if (string.Equals(recurso.Estado, "Falta precio", StringComparison.OrdinalIgnoreCase))
-                    recurso.Estado = "OK";
-                cambios++;
-                apuCambio = true;
-            }
-
-            if (apuCambio)
-            {
-                apu.FechaPrecio = DateTime.Today;
-                apu.Estado = GetApuProfessionalStatus(apu);
-            }
-        }
-
-        return cambios;
+        var result = ApuFromCubicacionService.GenerateBulk(
+            Project.Itemizado, Project.Apus, Project.Cubicacion, Services.Apu);
+        ApuFromCubicacionService.RefreshPricesFromCatalog(
+            Project.Apus, Project.Materiales, Project.ProjectInfo.PreciosCongelados);
+        return result;
     }
 
     private void RefreshApuPricesFromCatalog(bool notify)
@@ -537,16 +415,14 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
         if (Project.ProjectInfo.PreciosCongelados)
         {
             if (notify)
-            {
-                ShowToast(
-                    "Precios congelados",
+                ShowToast("Precios congelados",
                     "Este presupuesto tiene precios congelados. Actualiza desde Materiales con revisión antes/después.",
                     ToastKind.Warning);
-            }
             return;
         }
 
-        int cambios = RefreshApuPricesFromCatalogCore();
+        int cambios = ApuFromCubicacionService.RefreshPricesFromCatalog(
+            Project.Apus, Project.Materiales, preciosCongelados: false);
         if (notify)
             ShowToast(
                 cambios > 0 ? "Precios de APU actualizados" : "APUs ya al dia",
@@ -899,23 +775,13 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
     }
 
     private decimal CalculateApuSaleUnitUf(ApuRow apu)
-    {
-        decimal gastosGeneralesPct = Project.ProjectInfo.GastosGeneralesPct;
-        decimal utilidadPct = Project.ProjectInfo.UtilidadPct;
-        decimal directo = apu.CostoDirectoUf;
-        decimal gg = directo * gastosGeneralesPct / 100m;
-        decimal utilidad = (directo + gg) * utilidadPct / 100m;
-        return directo + gg + utilidad;
-    }
+        => ApuFromCubicacionService.CalculateSaleUnitUf(
+            apu,
+            Project.ProjectInfo.GastosGeneralesPct,
+            Project.ProjectInfo.UtilidadPct);
 
     private string GetApuProfessionalStatus(ApuRow? apu)
-    {
-        if (apu == null || apu.Recursos == null || apu.Recursos.Count == 0) return "Falta precio";
-        if (apu.Recursos.Any(r => r.PrecioBaseUf <= 0m || string.Equals(r.Estado, "Falta precio", StringComparison.OrdinalIgnoreCase))) return "Falta precio";
-        if (ApuLaborEngine.RequiereRevisionRendimiento(apu.CondicionesLaborales)) return "Revisar rendimiento";
-        if (apu.Recursos.Any(r => r.Rendimiento <= 0m || string.Equals(r.Estado, "Revisar rendimiento", StringComparison.OrdinalIgnoreCase))) return "Revisar rendimiento";
-        return "OK";
-    }
+        => ApuFromCubicacionService.GetProfessionalStatus(apu);
 
     // ── Formatting ──────────────────────────────────────────────────────────
 
