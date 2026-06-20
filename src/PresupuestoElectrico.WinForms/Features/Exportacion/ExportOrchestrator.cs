@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -19,7 +19,7 @@ internal sealed class ExportOrchestrator
 
     public ExportOrchestratorDeps Deps => _deps;
 
-    // ── Excel export ────────────────────────────────────────────────────────
+    // â"€â"€ Excel export â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     public async void ExportExcelWithDialog()
     {
@@ -54,7 +54,7 @@ internal sealed class ExportOrchestrator
         }
     }
 
-    // ── PDF export ──────────────────────────────────────────────────────────
+    // â"€â"€ PDF export â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     public async void ExportPdfWithDialog()
     {
@@ -90,7 +90,7 @@ internal sealed class ExportOrchestrator
         }
     }
 
-    // ── Cubicacion report exports ───────────────────────────────────────────
+    // â"€â"€ Cubicacion report exports â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     public async void ExportCubicacionReportExcelWithDialog()
     {
@@ -99,23 +99,23 @@ internal sealed class ExportOrchestrator
             _deps.SaveUiState();
             using var dialog = new SaveFileDialog
             {
-                Title = "Exportar memoria de cubicación Excel",
+                Title = "Exportar memoria de cubicaciÃ³n Excel",
                 Filter = "Excel (*.xlsx)|*.xlsx",
                 FileName = _deps.SafeFileName(_deps.GetProjectTitle()) + "_Memoria_Cubicacion.xlsx",
                 OverwritePrompt = true
             };
             if (dialog.ShowDialog(_deps.OwnerForm) != DialogResult.OK) return;
             var exportContext = _deps.BuildExportContext();
-            using (_deps.BeginBusyOperation("Exportando memoria de cubicación Excel..."))
+            using (_deps.BeginBusyOperation("Exportando memoria de cubicaciÃ³n Excel..."))
             {
-                await _deps.RunBackgroundAsync("Exportar memoria cubicación Excel", () => { _deps.Services.CubicacionReportExcelExporter.Export(exportContext, dialog.FileName); return true; }, true);
+                await _deps.RunBackgroundAsync("Exportar memoria cubicaciÃ³n Excel", () => { _deps.Services.CubicacionReportExcelExporter.Export(exportContext, dialog.FileName); return true; }, true);
             }
-            _deps.SetStatus($"Memoria de cubicación Excel exportada: {Path.GetFileName(dialog.FileName)}");
+            _deps.SetStatus($"Memoria de cubicaciÃ³n Excel exportada: {Path.GetFileName(dialog.FileName)}");
             _deps.ShowToast("Memoria Excel exportada", Path.GetFileName(dialog.FileName), ToastKind.Success);
         }
         catch (Exception ex)
         {
-            ReportExportFailure(ex, "Memoria cubicación Excel", "No se pudo exportar memoria Excel");
+            ReportExportFailure(ex, "Memoria cubicaciÃ³n Excel", "No se pudo exportar memoria Excel");
         }
     }
 
@@ -126,27 +126,27 @@ internal sealed class ExportOrchestrator
             _deps.SaveUiState();
             using var dialog = new SaveFileDialog
             {
-                Title = "Exportar memoria de cubicación PDF",
+                Title = "Exportar memoria de cubicaciÃ³n PDF",
                 Filter = "PDF (*.pdf)|*.pdf",
                 FileName = _deps.SafeFileName(_deps.GetProjectTitle()) + "_Memoria_Cubicacion.pdf",
                 OverwritePrompt = true
             };
             if (dialog.ShowDialog(_deps.OwnerForm) != DialogResult.OK) return;
             var exportContext = _deps.BuildExportContext();
-            using (_deps.BeginBusyOperation("Exportando memoria de cubicación PDF..."))
+            using (_deps.BeginBusyOperation("Exportando memoria de cubicaciÃ³n PDF..."))
             {
-                await _deps.RunBackgroundAsync("Exportar memoria cubicación PDF", () => { _deps.Services.CubicacionReportPdfExporter.Export(exportContext, dialog.FileName); return true; }, true);
+                await _deps.RunBackgroundAsync("Exportar memoria cubicaciÃ³n PDF", () => { _deps.Services.CubicacionReportPdfExporter.Export(exportContext, dialog.FileName); return true; }, true);
             }
-            _deps.SetStatus($"Memoria de cubicación PDF exportada: {Path.GetFileName(dialog.FileName)}");
+            _deps.SetStatus($"Memoria de cubicaciÃ³n PDF exportada: {Path.GetFileName(dialog.FileName)}");
             _deps.ShowToast("Memoria PDF exportada", Path.GetFileName(dialog.FileName), ToastKind.Success);
         }
         catch (Exception ex)
         {
-            ReportExportFailure(ex, "Memoria cubicación PDF", "No se pudo exportar memoria PDF");
+            ReportExportFailure(ex, "Memoria cubicaciÃ³n PDF", "No se pudo exportar memoria PDF");
         }
     }
 
-    // ── Project-level export wrappers ───────────────────────────────────────
+    // â"€â"€ Project-level export wrappers â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     public void ExportProjectToXlsx(string path)
     {
@@ -158,7 +158,7 @@ internal sealed class ExportOrchestrator
         _deps.Services.PdfExporter.Export(_deps.BuildExportContext(), path);
     }
 
-    // ── Offer rows for client ───────────────────────────────────────────────
+    // â"€â"€ Offer rows for client â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     public List<(string Item, string Descripcion, string Unidad, decimal Cantidad, decimal TotalUf)> BuildOfferItemizadoClienteRows()
     {
@@ -170,19 +170,19 @@ internal sealed class ExportOrchestrator
             .ToList();
     }
 
-    // ── Reporte ejecutivo ───────────────────────────────────────────────────
+    // â"€â"€ Reporte ejecutivo â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     public void ShowExecutiveReportPage()
     {
         _deps.ClearWorkspace();
-        var card = _deps.CreateCleanCard("REPORTE EJECUTIVO AUTOMÁTICO", "PDF de una página con KPIs, workflow, varianza y firma digital");
+        var card = _deps.CreateCleanCard("REPORTE EJECUTIVO AUTOMÃTICO", "PDF de una pÃ¡gina con KPIs, workflow, varianza y firma digital");
         _deps.Workspace.Controls.Add(card);
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = AppTheme.Panel };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 80));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
         card.Controls.Add(root); root.BringToFront();
-        root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Genera un PDF ejecutivo de una página para cliente: total venta, margen, estado de workflow, alertas y firma/hash.", Font = AppTheme.Fonts.Body(FontStyle.Bold), ForeColor = AppTheme.TextDark, BackColor = AppTheme.Panel }, 0, 0);
+        root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Genera un PDF ejecutivo de una pÃ¡gina para cliente: total venta, margen, estado de workflow, alertas y firma/hash.", Font = AppTheme.Fonts.Body(FontStyle.Bold), ForeColor = AppTheme.TextDark, BackColor = AppTheme.Panel }, 0, 0);
         root.Controls.Add(BuildExecutiveReportPreview(), 0, 1);
         var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = AppTheme.Panel };
         var export = _deps.CreateActionButton("Exportar PDF ejecutivo", AppTheme.Navy, AppTheme.OnPrimary, 190);
@@ -224,7 +224,7 @@ internal sealed class ExportOrchestrator
             var sb = new StringBuilder();
             AppendTextPdf(sb, 48, 790, "REPORTE EJECUTIVO", 18, true, AppTheme.Navy);
             AppendTextPdf(sb, 48, 762, _deps.GetProjectTitle(), 13, true, AppTheme.TextDark);
-            AppendTextPdf(sb, 48, 742, "Cliente: " + _deps.GetClientName() + " · Fecha: " + DateTime.Today.ToString("dd/MM/yyyy"), 9, false, AppTheme.Muted);
+            AppendTextPdf(sb, 48, 742, "Cliente: " + _deps.GetClientName() + " Â· Fecha: " + DateTime.Today.ToString("dd/MM/yyyy"), 9, false, AppTheme.Muted);
             AppendTextPdf(sb, 48, 700, "Total venta", 9, true, AppTheme.Muted);
             AppendTextPdf(sb, 48, 674, _deps.FormatMoneyFromUf(cost.TotalVentaUf), 20, true, AppTheme.Blue);
             AppendTextPdf(sb, 260, 700, "Margen real", 9, true, AppTheme.Muted);
@@ -236,20 +236,20 @@ internal sealed class ExportOrchestrator
             int draft = _deps.PartidaWorkflow.Count(x => _deps.WorkflowEquals(x.Estado, _deps.WorkflowDraftConst));
             int review = _deps.PartidaWorkflow.Count(x => _deps.WorkflowEquals(x.Estado, _deps.WorkflowReviewConst));
             int approved = _deps.PartidaWorkflow.Count(x => _deps.WorkflowEquals(x.Estado, _deps.WorkflowApprovedConst));
-            AppendTextPdf(sb, 48, 572, $"Borrador: {draft} · En revisión: {review} · Aprobado: {approved}", 10, false, AppTheme.TextDark);
+            AppendTextPdf(sb, 48, 572, $"Borrador: {draft} Â· En revisiÃ³n: {review} Â· Aprobado: {approved}", 10, false, AppTheme.TextDark);
             AppendTextPdf(sb, 48, 532, "Alertas", 12, true, AppTheme.Navy);
             int y = 510;
-            foreach (string alert in alerts.Take(6)) { AppendTextPdf(sb, 58, y, "• " + alert, 9, false, AppTheme.Red, 480); y -= 18; }
+            foreach (string alert in alerts.Take(6)) { AppendTextPdf(sb, 58, y, "â€¢ " + alert, 9, false, AppTheme.Red, 480); y -= 18; }
             if (alerts.Count == 0) AppendTextPdf(sb, 58, y, "Sin alertas activas.", 9, false, AppTheme.Green);
             string hash = BuildExecutiveSignatureHash(cost.TotalVentaUf, variance.DeltaActualVsBaseUf);
             AppendTextPdf(sb, 48, 86, "Firma digital/hash: " + hash, 8, false, AppTheme.Muted, 500);
-            AppendTextPdf(sb, 48, 66, "Generado por Presupuesto Eléctrico PRO · " + _deps.GetUserDisplayName(), 8, false, AppTheme.Muted, 500);
+            AppendTextPdf(sb, 48, 66, "Generado por Presupuesto ElÃ©ctrico PRO Â· " + _deps.GetUserDisplayName(), 8, false, AppTheme.Muted, 500);
             WritePdf(dialog.FileName, new List<string> { sb.ToString() }, logo: null);
             _deps.SetStatus("Reporte ejecutivo PDF exportado.");
         }
         catch (Exception ex)
         {
-            ReportExportFailure(ex, "Reporte ejecutivo automático", "No se pudo exportar reporte ejecutivo");
+            ReportExportFailure(ex, "Reporte ejecutivo automÃ¡tico", "No se pudo exportar reporte ejecutivo");
         }
     }
 
@@ -260,7 +260,7 @@ internal sealed class ExportOrchestrator
         return Convert.ToHexString(sha.ComputeHash(Encoding.UTF8.GetBytes(raw)))[..20];
     }
 
-    // ── UF helpers ──────────────────────────────────────────────────────────
+    // â"€â"€ UF helpers â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     public bool EnsureUfValueConfigured()
     {
@@ -269,7 +269,7 @@ internal sealed class ExportOrchestrator
         decimal value = PromptDecimal("Valor UF", "Ingresa el valor de 1 UF en CLP para convertir precios en pesos a UF:", "");
         if (value <= 0)
         {
-            _deps.ShowToast("CLP → UF", "Ingresa un valor UF válido para convertir.", ToastKind.Warning);
+            _deps.ShowToast("CLP â†' UF", "Ingresa un valor UF vÃ¡lido para convertir.", ToastKind.Warning);
             return false;
         }
 
@@ -308,498 +308,19 @@ internal sealed class ExportOrchestrator
         return form.ShowDialog(_deps.OwnerForm) == DialogResult.OK ? _deps.ParseDecimal(txt.Text) : 0;
     }
 
-    // ── Area/material totals ────────────────────────────────────────────────
+    // â"€â"€ Area/material totals â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     public List<(string Area, decimal Total)> GetAreaTotals() => _deps.GetAreaTotals();
     public List<(string Codigo, string Descripcion, string Unidad, decimal Cantidad, decimal Total)> GetMaterialTotals() => _deps.GetMaterialTotals();
 
-    // ── OfferPdf settings dialog ────────────────────────────────────────────
+    // â"€â"€ OfferPdf settings dialog â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     public bool ShowOfferPdfSettingsDialog(bool exportAfterSave)
     {
         try
         {
-            _deps.EnsureDefaultOfferPdfData();
-            var working = _deps.CloneOfferPdfSettings(_deps.GetOfferPdfSettings());
-            _deps.ApplyUserLetterheadTo(working);
-
-            using var form = new Form
-            {
-                Text = "PDF de oferta - datos editables",
-                StartPosition = FormStartPosition.CenterParent,
-                Size = new Size(1080, 760),
-                MinimumSize = new Size(980, 680),
-                BackColor = AppTheme.Panel,
-                FormBorderStyle = FormBorderStyle.Sizable,
-                MinimizeBox = false,
-                MaximizeBox = true
-            };
-
-            var root = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                RowCount = 3,
-                ColumnCount = 1,
-                BackColor = AppTheme.Panel,
-                Padding = AppTheme.Pad(AppTheme.SpaceMD)
-            };
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 74));
-            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
-            form.Controls.Add(root);
-
-            var headerPanel = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Panel };
-            var title = new Label
-            {
-                Dock = DockStyle.Top,
-                Height = 34,
-                Text = "PDF de oferta con portada profesional",
-                Font = AppTheme.Fonts.DisplaySmall(FontStyle.Bold),
-                ForeColor = AppTheme.TextDark,
-                TextAlign = ContentAlignment.MiddleLeft
-            };
-            var subtitle = new Label
-            {
-                Dock = DockStyle.Top,
-                Height = 28,
-                Text = "Todo lo que se edite aquí queda guardado en el proyecto: portada, monto, duración, condiciones, productos/marcas y listado de planos.",
-                Font = AppTheme.Fonts.Body(),
-                ForeColor = AppTheme.Muted,
-                TextAlign = ContentAlignment.MiddleLeft
-            };
-            headerPanel.Controls.Add(subtitle);
-            headerPanel.Controls.Add(title);
-            root.Controls.Add(headerPanel, 0, 0);
-
-            var tabs = new TabControl
-            {
-                Dock = DockStyle.Fill,
-                Font = AppTheme.Fonts.Body(),
-                Padding = new Point(12, 5)
-            };
-            root.Controls.Add(tabs, 0, 1);
-
-            TextBox Txt(string value, int maxLength = 500) => new MaterialTextBox
-            {
-                Dock = DockStyle.Fill,
-                Text = value ?? "",
-                BorderStyle = BorderStyle.None,
-                MaxLength = maxLength,
-                Font = AppTheme.Fonts.Body()
-            };
-
-            TextBox Multi(string value) => new TextBox
-            {
-                Dock = DockStyle.Fill,
-                Text = value ?? "",
-                Multiline = true,
-                ScrollBars = ScrollBars.Vertical,
-                BorderStyle = BorderStyle.FixedSingle,
-                Font = AppTheme.Fonts.Body(),
-                AcceptsReturn = true,
-                AcceptsTab = true
-            };
-
-            Label Lbl(string text) => new Label
-            {
-                Dock = DockStyle.Fill,
-                Text = text,
-                TextAlign = ContentAlignment.MiddleLeft,
-                ForeColor = AppTheme.TextDark,
-                Font = AppTheme.Fonts.Body(FontStyle.Bold)
-            };
-
-            TableLayoutPanel MakeTable(int rows)
-            {
-                var t = new TableLayoutPanel
-                {
-                    Dock = DockStyle.Fill,
-                    ColumnCount = 2,
-                    RowCount = rows,
-                    Padding = AppTheme.Pad(AppTheme.SpaceMD),
-                    BackColor = AppTheme.Panel
-                };
-                t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 180));
-                t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-                for (int i = 0; i < rows; i++) t.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
-                return t;
-            }
-
-            var tabPortada = new TabPage("Portada");
-            var portada = MakeTable(15);
-            tabPortada.Controls.Add(portada);
-            tabs.TabPages.Add(tabPortada);
-
-            var txtCompany = Txt(working.CompanyName, 120);
-            var txtRut = Txt(working.CompanyRut, 30);
-            var txtAddress = Txt(working.CompanyAddress, 160);
-            var txtPhone = Txt(working.CompanyPhone, 80);
-            var txtEmail = Txt(working.CompanyEmail, 100);
-            var txtWeb = Txt(working.CompanyWebsite, 100);
-            var txtLogo = Txt(working.LogoPath, 260);
-            var logoPanel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = AppTheme.Panel };
-            logoPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            logoPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
-            var btnLogo = _deps.CreateActionButton("Buscar...", AppTheme.Panel, AppTheme.Navy, 96);
-            btnLogo.Click += (_, _) =>
-            {
-                using var dlg = new OpenFileDialog
-                {
-                    Title = "Seleccionar logo",
-                    Filter = "Imagen (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg|Todos los archivos (*.*)|*.*",
-                    Multiselect = false
-                };
-                if (dlg.ShowDialog(form) == DialogResult.OK)
-                    txtLogo.Text = dlg.FileName;
-            };
-            logoPanel.Controls.Add(txtLogo, 0, 0);
-            logoPanel.Controls.Add(btnLogo, 1, 0);
-
-            var txtOfferTitle = Txt(working.OfferTitle, 120);
-            var txtOfferNumber = Txt(working.OfferNumber, 80);
-            var txtRevisionTag = Txt(working.RevisionTag, 20);
-            var dtOfferDate = new DateTimePicker { Dock = DockStyle.Fill, Value = working.OfferDate == default ? DateTime.Today : working.OfferDate, Format = DateTimePickerFormat.Long };
-            var txtRecipient = Txt(working.RecipientName, 100);
-            var txtRecipientCompany = Txt(working.RecipientCompany, 120);
-            var txtReference = Txt(working.Reference, 140);
-
-            void AddRow(TableLayoutPanel table, int row, string label, Control control)
-            {
-                table.Controls.Add(Lbl(label), 0, row);
-                table.Controls.Add(control, 1, row);
-            }
-
-            AddRow(portada, 0, "Empresa", txtCompany);
-            AddRow(portada, 1, "RUT", txtRut);
-            AddRow(portada, 2, "Dirección", txtAddress);
-            AddRow(portada, 3, "Teléfono", txtPhone);
-            AddRow(portada, 4, "Correo", txtEmail);
-            AddRow(portada, 5, "Web", txtWeb);
-            AddRow(portada, 6, "Logo", logoPanel);
-            AddRow(portada, 7, "Título oferta", txtOfferTitle);
-            AddRow(portada, 8, "N° oferta", txtOfferNumber);
-            AddRow(portada, 9, "Revisión", txtRevisionTag);
-            AddRow(portada, 10, "Fecha", dtOfferDate);
-            AddRow(portada, 11, "Destinatario", txtRecipient);
-            AddRow(portada, 12, "Empresa cliente", txtRecipientCompany);
-            AddRow(portada, 13, "Referencia", txtReference);
-
-            var tabComercial = new TabPage("Comercial");
-            var comercial = MakeTable(9);
-            tabComercial.Controls.Add(comercial);
-            tabs.TabPages.Add(tabComercial);
-
-            var txtDuration = Txt(working.ProjectDuration, 80);
-            var numValidity = new NumericUpDown { Dock = DockStyle.Left, Width = 120, Minimum = 1, Maximum = 365, Value = Math.Max(1, Math.Min(365, working.ValidityDays)) };
-            var chkIva = new CheckBox { Dock = DockStyle.Fill, Text = "Indicar que se debe agregar 19% IVA cuando corresponda", Checked = working.IncludeIvaNote, ForeColor = AppTheme.TextDark };
-            var chkManual = new CheckBox { Dock = DockStyle.Fill, Text = "Usar monto manual en vez del total calculado", Checked = working.UseManualNetAmountUf, ForeColor = AppTheme.TextDark };
-            var txtManualAmount = Txt(working.ManualNetAmountUf > 0 ? working.ManualNetAmountUf.ToString("N3") : "", 30);
-            var txtSignatureName = Txt(working.SignatureName, 100);
-            var txtSignatureRole = Txt(working.SignatureRole, 80);
-            var txtSignaturePhone = Txt(working.SignaturePhone, 60);
-            var txtSignatureEmail = Txt(working.SignatureEmail, 100);
-
-            AddRow(comercial, 0, "Duración proyecto", txtDuration);
-            AddRow(comercial, 1, "Validez oferta", numValidity);
-            AddRow(comercial, 2, "IVA", chkIva);
-            AddRow(comercial, 3, "Monto", chkManual);
-            AddRow(comercial, 4, "Monto manual UF", txtManualAmount);
-            AddRow(comercial, 5, "Firma nombre", txtSignatureName);
-            AddRow(comercial, 6, "Firma cargo", txtSignatureRole);
-            AddRow(comercial, 7, "Firma teléfono", txtSignaturePhone);
-            AddRow(comercial, 8, "Firma correo", txtSignatureEmail);
-
-            var tabCarta = new TabPage("Carta presentación");
-            var cartaLayout = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 3,
-                Padding = AppTheme.Pad(AppTheme.SpaceMD),
-                BackColor = AppTheme.Panel
-            };
-            cartaLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-            cartaLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-            cartaLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            var chkLetterInclude = new CheckBox
-            {
-                Dock = DockStyle.Fill,
-                Text = "Incluir esta carta como primera hoja de contenido del PDF de oferta",
-                Checked = working.IncludePresentationLetter,
-                Font = AppTheme.Fonts.Body(FontStyle.Bold),
-                ForeColor = AppTheme.TextDark
-            };
-            var txtLetterTitle = Txt(working.PresentationLetterTitle, 120);
-            var txtLetterText = Multi(working.PresentationLetterText);
-            cartaLayout.Controls.Add(chkLetterInclude, 0, 0);
-            cartaLayout.Controls.Add(txtLetterTitle, 0, 1);
-            cartaLayout.Controls.Add(TextBoxCard("Texto libre de presentación, alcance de oferta, exclusiones y condiciones de pago", txtLetterText), 0, 2);
-            tabCarta.Controls.Add(cartaLayout);
-            tabs.TabPages.Add(tabCarta);
-
-            var tabTextos = new TabPage("Alcances / condiciones");
-            var textLayout = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 2,
-                RowCount = 3,
-                Padding = AppTheme.Pad(AppTheme.SpaceMD),
-                BackColor = AppTheme.Panel
-            };
-            textLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            textLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            textLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-            textLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-            textLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-            tabTextos.Controls.Add(textLayout);
-            tabs.TabPages.Add(tabTextos);
-
-            Panel TextBoxCard(string label, TextBox box)
-            {
-                var panel = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(6, 28, 6, 6) };
-                panel.Paint += (_, e) =>
-                {
-                    using var p = new Pen(AppTheme.Border);
-                    e.Graphics.DrawRectangle(p, 0, 0, panel.Width - 1, panel.Height - 1);
-                };
-                var lbl = new Label { Text = label, AutoSize = true, Location = new Point(10, 7), ForeColor = AppTheme.TextDark, Font = AppTheme.Fonts.Body(FontStyle.Bold), BackColor = AppTheme.Panel };
-                panel.Controls.Add(box);
-                panel.Controls.Add(lbl);
-                return panel;
-            }
-
-            var txtScope = Multi(working.ScopeText);
-            var txtExclusions = Multi(working.ExclusionsText);
-            var txtConditions = Multi(working.CommercialConditionsText);
-            var txtObservations = Multi(working.ObservationsText);
-            textLayout.Controls.Add(TextBoxCard("Alcances incluidos", txtScope), 0, 0);
-            textLayout.Controls.Add(TextBoxCard("Exclusiones", txtExclusions), 1, 0);
-            textLayout.Controls.Add(TextBoxCard("Condiciones comerciales", txtConditions), 0, 1);
-            textLayout.Controls.Add(TextBoxCard("Observaciones / notas técnicas", txtObservations), 1, 1);
-
-            var antBar = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.LeftToRight,
-                Padding = AppTheme.Pad(0, 0, 0, 6),
-                BackColor = AppTheme.Panel
-            };
-            var btnExclusionsFromAnt = _deps.CreateActionButton("Completar exclusiones desde antecedentes", AppTheme.Panel, AppTheme.Navy, 280);
-            btnExclusionsFromAnt.Click += (_, _) =>
-            {
-                string draft = new AntecedentesTecnicosService().BuildExclusionsDraft(_deps.ProjectSession.ProjectInfo.AntecedentesTecnicos);
-                if (string.IsNullOrWhiteSpace(draft))
-                {
-                    AppToast.ShowInfo("No hay exclusiones marcadas en antecedentes técnicos.");
-                    return;
-                }
-                if (string.IsNullOrWhiteSpace(txtExclusions.Text.Trim()))
-                    txtExclusions.Text = draft;
-                else
-                    txtExclusions.Text = txtExclusions.Text.TrimEnd() + Environment.NewLine + draft;
-            };
-            antBar.Controls.Add(btnExclusionsFromAnt);
-            textLayout.Controls.Add(antBar, 0, 2);
-            textLayout.SetColumnSpan(antBar, 2);
-
-            var tabProductos = new TabPage("Productos y marcas");
-            var gridProducts = _deps.CreateGrid();
-            gridProducts.Dock = DockStyle.Fill;
-            gridProducts.AllowUserToAddRows = true;
-            gridProducts.AllowUserToDeleteRows = true;
-            gridProducts.SelectionMode = DataGridViewSelectionMode.CellSelect;
-            gridProducts.Columns.Add("Categoria", "CATEGORÍA");
-            gridProducts.Columns.Add("Marca", "MARCA / FABRICANTE");
-            gridProducts.Columns.Add("Especificacion", "ESPECIFICACIÓN / EQUIVALENTE TÉCNICO");
-            gridProducts.Columns[0].Width = 210;
-            gridProducts.Columns[1].Width = 220;
-            gridProducts.Columns[2].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            foreach (var row in working.Productos)
-                gridProducts.Rows.Add(row.Categoria, row.Marca, row.Especificacion);
-            tabProductos.Controls.Add(gridProducts);
-            tabs.TabPages.Add(tabProductos);
-
-            var tabPlanos = new TabPage("Listado de planos");
-            var planosLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
-            planosLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-            planosLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            var gridPlans = _deps.CreateGrid();
-            gridPlans.Dock = DockStyle.Fill;
-            gridPlans.AllowUserToAddRows = true;
-            gridPlans.AllowUserToDeleteRows = true;
-            gridPlans.SelectionMode = DataGridViewSelectionMode.CellSelect;
-            gridPlans.Columns.Add("Revision", "REV.");
-            gridPlans.Columns.Add("Codigo", "CÓDIGO / LÁMINA");
-            gridPlans.Columns.Add("Descripcion", "DESCRIPCIÓN");
-            gridPlans.Columns.Add("Disciplina", "DISCIPLINA");
-            gridPlans.Columns[0].Width = 80;
-            gridPlans.Columns[1].Width = 210;
-            gridPlans.Columns[2].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            gridPlans.Columns[3].Width = 160;
-            foreach (var row in working.Planos)
-                gridPlans.Rows.Add(row.Revision, row.Codigo, row.Descripcion, row.Disciplina);
-
-            var planosBar = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.LeftToRight,
-                Padding = AppTheme.Pad(8, 6, 8, 0),
-                BackColor = AppTheme.Panel
-            };
-            var btnImportPlanos = _deps.CreateActionButton("Importar planos vigentes desde antecedentes", AppTheme.Panel, AppTheme.Navy, 290);
-            btnImportPlanos.Click += (_, _) =>
-            {
-                var svc = new AntecedentesTecnicosService();
-                foreach (var plano in svc.GetPlanosVigentesParaOferta(_deps.ProjectSession.ProjectInfo.AntecedentesTecnicos))
-                {
-                    bool exists = false;
-                    foreach (DataGridViewRow existing in gridPlans.Rows)
-                    {
-                        if (existing.IsNewRow) continue;
-                        string c = Convert.ToString(existing.Cells["Codigo"].Value) ?? "";
-                        string r = Convert.ToString(existing.Cells["Revision"].Value) ?? "";
-                        if (string.Equals(c.Trim(), plano.Codigo, StringComparison.OrdinalIgnoreCase)
-                            && string.Equals(r.Trim(), plano.Revision, StringComparison.OrdinalIgnoreCase))
-                        {
-                            exists = true;
-                            break;
-                        }
-                    }
-                    if (!exists)
-                        gridPlans.Rows.Add(plano.Revision, plano.Codigo, plano.Descripcion, plano.Disciplina);
-                }
-            };
-            planosBar.Controls.Add(btnImportPlanos);
-            planosLayout.Controls.Add(planosBar, 0, 0);
-            planosLayout.Controls.Add(gridPlans, 0, 1);
-            tabPlanos.Controls.Add(planosLayout);
-            tabs.TabPages.Add(tabPlanos);
-
-            var footer = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.RightToLeft,
-                BackColor = AppTheme.Panel,
-                Padding = AppTheme.Pad(0, 8, 0, 0)
-            };
-            var ok = _deps.CreateActionButton("Guardar", AppTheme.Navy, AppTheme.OnPrimary, 110);
-            var cancel = _deps.CreateActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
-            var preview = _deps.CreateActionButton("Vista previa PDF", AppTheme.Panel, AppTheme.Navy, 150);
-            cancel.DialogResult = DialogResult.Cancel;
-            ok.Click += (_, _) =>
-            {
-                ApplyOfferDialogValues();
-                form.DialogResult = DialogResult.OK;
-                form.Close();
-            };
-            preview.Click += (_, _) =>
-            {
-                try
-                {
-                    ApplyOfferDialogValues(toWorkingOnly: true);
-                    var previous = _deps.GetOfferPdfSettings();
-                    string previewPath = Path.Combine(Path.GetTempPath(), _deps.SafeFileName(_deps.GetProjectTitle()) + "_VistaPreviaOferta.pdf");
-                    try
-                    {
-                        _deps.SetOfferPdfSettings(_deps.CloneOfferPdfSettings(working));
-                        ExportOfferPdf(previewPath);
-                    }
-                    finally
-                    {
-                        _deps.SetOfferPdfSettings(previous);
-                    }
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(previewPath) { UseShellExecute = true });
-                }
-                catch (Exception ex)
-                {
-                    ReportExportFailure(ex, "Vista previa PDF oferta", "No se pudo generar vista previa");
-                }
-            };
-            footer.Controls.Add(ok);
-            footer.Controls.Add(cancel);
-            footer.Controls.Add(preview);
-            root.Controls.Add(footer, 0, 2);
-            form.AcceptButton = ok;
-            form.CancelButton = cancel;
-
-            void ApplyOfferDialogValues(bool toWorkingOnly = false)
-            {
-                working.CompanyName = AppTextValidator.NormalizeText(txtCompany.Text, "", 120);
-                working.CompanyRut = AppTextValidator.NormalizeText(txtRut.Text, "", 30);
-                working.CompanyAddress = AppTextValidator.NormalizeText(txtAddress.Text, "", 160);
-                working.CompanyPhone = AppTextValidator.NormalizeText(txtPhone.Text, "", 80);
-                working.CompanyEmail = AppTextValidator.NormalizeText(txtEmail.Text, "", 100);
-                working.CompanyWebsite = AppTextValidator.NormalizeText(txtWeb.Text, "", 100);
-                working.LogoPath = txtLogo.Text.Trim();
-                working.OfferTitle = AppTextValidator.NormalizeText(txtOfferTitle.Text, "PRESUPUESTO INSTALACIONES ELÉCTRICAS", 120);
-                working.OfferNumber = AppTextValidator.NormalizeText(txtOfferNumber.Text, DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture), 80);
-                working.RevisionTag = AppTextValidator.NormalizeText(txtRevisionTag.Text, "Rev 0", 20);
-                working.OfferDate = dtOfferDate.Value.Date;
-                working.RecipientName = AppTextValidator.NormalizeText(txtRecipient.Text, "Sr.", 100);
-                working.RecipientCompany = AppTextValidator.NormalizeText(txtRecipientCompany.Text, "", 120);
-                working.Reference = AppTextValidator.NormalizeText(txtReference.Text, "Presupuesto Instalaciones Eléctricas", 140);
-                working.ProjectDuration = AppTextValidator.NormalizeText(txtDuration.Text, "", 80);
-                working.ValidityDays = (int)numValidity.Value;
-                working.IncludeIvaNote = chkIva.Checked;
-                working.UseManualNetAmountUf = chkManual.Checked;
-                working.ManualNetAmountUf = _deps.ParseDecimal(txtManualAmount.Text);
-                working.SignatureName = AppTextValidator.NormalizeText(txtSignatureName.Text, "", 100);
-                working.SignatureRole = AppTextValidator.NormalizeText(txtSignatureRole.Text, "", 80);
-                working.SignaturePhone = AppTextValidator.NormalizeText(txtSignaturePhone.Text, "", 60);
-                working.SignatureEmail = AppTextValidator.NormalizeText(txtSignatureEmail.Text, "", 100);
-                working.ScopeText = txtScope.Text.Trim();
-                working.ExclusionsText = txtExclusions.Text.Trim();
-                working.CommercialConditionsText = txtConditions.Text.Trim();
-                working.ObservationsText = txtObservations.Text.Trim();
-                working.IncludePresentationLetter = chkLetterInclude.Checked;
-                working.PresentationLetterTitle = AppTextValidator.NormalizeText(txtLetterTitle.Text, "CARTA DE PRESENTACIÓN", 120);
-                working.PresentationLetterText = txtLetterText.Text.Trim();
-
-                // El membrete es global: queda en UserPreferences para que el próximo
-                // proyecto use la misma razón social, RUT, contacto y logo.
-                var prefs = UserPreferencesStore.Load();
-                prefs.LetterheadCompanyName = working.CompanyName;
-                prefs.LetterheadRut = working.CompanyRut;
-                prefs.LetterheadAddress = working.CompanyAddress;
-                prefs.LetterheadPhone = working.CompanyPhone;
-                prefs.LetterheadEmail = working.CompanyEmail;
-                prefs.LetterheadWebsite = working.CompanyWebsite;
-                prefs.LetterheadLogoPath = working.LogoPath;
-                if (!toWorkingOnly)
-                    UserPreferencesStore.Save(prefs);
-
-                working.Productos = new List<OfferProductSpecificationRow>();
-                foreach (DataGridViewRow row in gridProducts.Rows)
-                {
-                    if (row.IsNewRow) continue;
-                    string categoria = Convert.ToString(row.Cells[0].Value)?.Trim() ?? "";
-                    string marca = Convert.ToString(row.Cells[1].Value)?.Trim() ?? "";
-                    string especificacion = Convert.ToString(row.Cells[2].Value)?.Trim() ?? "";
-                    if (string.IsNullOrWhiteSpace(categoria + marca + especificacion)) continue;
-                    working.Productos.Add(new OfferProductSpecificationRow { Categoria = categoria, Marca = marca, Especificacion = especificacion });
-                }
-
-                working.Planos = new List<OfferPlanReferenceRow>();
-                foreach (DataGridViewRow row in gridPlans.Rows)
-                {
-                    if (row.IsNewRow) continue;
-                    string revision = Convert.ToString(row.Cells[0].Value)?.Trim() ?? "";
-                    string codigo = Convert.ToString(row.Cells[1].Value)?.Trim() ?? "";
-                    string descripcion = Convert.ToString(row.Cells[2].Value)?.Trim() ?? "";
-                    string disciplina = Convert.ToString(row.Cells[3].Value)?.Trim() ?? "";
-                    if (string.IsNullOrWhiteSpace(revision + codigo + descripcion + disciplina)) continue;
-                    working.Planos.Add(new OfferPlanReferenceRow { Revision = revision, Codigo = codigo, Descripcion = descripcion, Disciplina = string.IsNullOrWhiteSpace(disciplina) ? "Electricidad" : disciplina });
-                }
-
-                if (!toWorkingOnly)
-                {
-                    _deps.SetOfferPdfSettings(_deps.CloneOfferPdfSettings(working));
-                    _deps.EnsureDefaultOfferPdfData();
-                    _deps.MarkProjectDirty();
-                }
-            }
-
-            bool accepted = form.ShowDialog(_deps.OwnerForm) == DialogResult.OK;
+            using var dialog = new ExportOfferPdfSettingsDialog(_deps, ExportOfferPdf);
+            bool accepted = dialog.ShowDialog(_deps.OwnerForm) == DialogResult.OK;
             if (accepted)
                 _deps.SetStatus("Datos de oferta PDF actualizados.");
             return accepted;
@@ -826,107 +347,23 @@ internal sealed class ExportOrchestrator
         ExportProjectToPdf(path);
     }
 
-    // ── Presentation Letter ─────────────────────────────────────────────────
+    // â"€â"€ Presentation Letter â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     public void ShowPresentationLetterDialog()
     {
         try
         {
-            _deps.EnsureDefaultOfferPdfData();
-            var working = _deps.CloneOfferPdfSettings(_deps.GetOfferPdfSettings());
-
-            using var form = new Form
-            {
-                Text = "Carta de presentación",
-                StartPosition = FormStartPosition.CenterParent,
-                Size = new Size(800, 600),
-                MinimumSize = new Size(700, 500),
-                BackColor = AppTheme.Panel,
-                FormBorderStyle = FormBorderStyle.Sizable
-            };
-
-            var root = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                RowCount = 4,
-                ColumnCount = 1,
-                Padding = AppTheme.Pad(AppTheme.SpaceMD),
-                BackColor = AppTheme.Panel
-            };
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-            form.Controls.Add(root);
-
-            root.Controls.Add(new Label
-            {
-                Dock = DockStyle.Fill,
-                Text = "CARTA DE PRESENTACIÓN",
-                Font = AppTheme.Fonts.DisplaySmall(FontStyle.Bold),
-                ForeColor = AppTheme.TextDark,
-                TextAlign = ContentAlignment.MiddleLeft
-            }, 0, 0);
-
-            var chkInclude = new CheckBox
-            {
-                Dock = DockStyle.Fill,
-                Text = "Incluir carta en el PDF de oferta",
-                Checked = working.IncludePresentationLetter,
-                Font = AppTheme.Fonts.Body(FontStyle.Bold),
-                ForeColor = AppTheme.TextDark
-            };
-            root.Controls.Add(chkInclude, 0, 1);
-
-            var txtContent = new TextBox
-            {
-                Dock = DockStyle.Fill,
-                Text = string.IsNullOrWhiteSpace(working.PresentationLetterText) ? _deps.GetDefaultPresentationLetterText() : working.PresentationLetterText,
-                Multiline = true,
-                ScrollBars = ScrollBars.Vertical,
-                BorderStyle = BorderStyle.FixedSingle,
-                Font = AppTheme.Fonts.Body(),
-                AcceptsReturn = true,
-                AcceptsTab = true
-            };
-            root.Controls.Add(txtContent, 0, 2);
-
-            var footer = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.RightToLeft,
-                BackColor = AppTheme.Panel
-            };
-            var ok = _deps.CreateActionButton("Guardar", AppTheme.Navy, AppTheme.OnPrimary, 110);
-            var cancel = _deps.CreateActionButton("Cancelar", AppTheme.Panel, AppTheme.Navy, 110);
-            ok.Click += (_, _) =>
-            {
-                working.IncludePresentationLetter = chkInclude.Checked;
-                working.PresentationLetterText = txtContent.Text.Trim();
-                working.PresentationLetterTitle = "CARTA DE PRESENTACIÓN";
-                _deps.SetOfferPdfSettings(_deps.CloneOfferPdfSettings(working));
-                _deps.EnsureDefaultOfferPdfData();
-                _deps.MarkProjectDirty();
-                form.DialogResult = DialogResult.OK;
-                form.Close();
-            };
-            cancel.Click += (_, _) => form.Close();
-            footer.Controls.Add(ok);
-            footer.Controls.Add(cancel);
-            root.Controls.Add(footer, 0, 3);
-            form.AcceptButton = ok;
-            form.CancelButton = cancel;
-
-            form.ShowDialog(_deps.OwnerForm);
+            using var dialog = new PresentationLetterDialog(_deps);
+            dialog.ShowDialog(_deps.OwnerForm);
         }
         catch (Exception ex)
         {
-            ReportExportFailure(ex, "Carta de presentación", "No se pudo editar carta de presentación");
+            ReportExportFailure(ex, "Carta de presentaciu00f3n", "No se pudo editar carta de presentaciu00f3n");
         }
     }
 
 
-    // ── BC3 format ──────────────────────────────────────────────────────────
+    // â"€â"€ BC3 format â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     public void ExportProjectToBc3WithDialog()
     {
@@ -966,16 +403,16 @@ internal sealed class ExportOrchestrator
             var result = Fiebdc3ProjectExchange.Import(dialog.FileName);
             if (result.Itemizado.Count == 0)
             {
-                _deps.ShowToast("Importación BC3", "El archivo no contiene partidas importables.", ToastKind.Warning);
+                _deps.ShowToast("ImportaciÃ³n BC3", "El archivo no contiene partidas importables.", ToastKind.Warning);
                 return;
             }
 
             var choice = MessageBox.Show(_deps.OwnerForm,
-                $"Se encontraron {result.Itemizado.Count} partidas/capítulos, {result.Materiales.Count} recursos " +
-                $"y {result.Cubicacion.Count} líneas de descomposición en \"{result.ProjectName}\".\n\n" +
-                "SÍ: reemplazar el presupuesto actual.\n" +
+                $"Se encontraron {result.Itemizado.Count} partidas/capÃ­tulos, {result.Materiales.Count} recursos " +
+                $"y {result.Cubicacion.Count} lÃ­neas de descomposiciÃ³n en \"{result.ProjectName}\".\n\n" +
+                "SÃ: reemplazar el presupuesto actual.\n" +
                 "NO: agregar al final del presupuesto actual.",
-                "Importación BC3", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                "ImportaciÃ³n BC3", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (choice == DialogResult.Cancel) return;
 
             var data = _deps.GetProjectData();
@@ -1001,9 +438,9 @@ internal sealed class ExportOrchestrator
 
             _deps.MarkProjectDirty();
             _deps.Navigate(NavigationPage.Cubicacion);
-            string warningSuffix = result.Warnings.Count > 0 ? $" · {result.Warnings.Count} advertencias" : "";
-            _deps.ShowToast("Importación BC3",
-                $"{result.Itemizado.Count} partidas · {newMaterials} materiales nuevos · {result.Cubicacion.Count} líneas{warningSuffix}",
+            string warningSuffix = result.Warnings.Count > 0 ? $" Â· {result.Warnings.Count} advertencias" : "";
+            _deps.ShowToast("ImportaciÃ³n BC3",
+                $"{result.Itemizado.Count} partidas Â· {newMaterials} materiales nuevos Â· {result.Cubicacion.Count} lÃ­neas{warningSuffix}",
                 ToastKind.Success);
         }
         catch (Exception ex)
@@ -1020,7 +457,7 @@ internal sealed class ExportOrchestrator
         return name.Trim().Length == 0 ? "Proyecto" : name.Trim();
     }
 
-    // ── Excel import ────────────────────────────────────────────────────────
+    // â"€â"€ Excel import â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     private readonly ImportarItemizadoUseCase _importarItemizadoUseCase = new();
 
@@ -1055,7 +492,7 @@ internal sealed class ExportOrchestrator
             if (data.Itemizado.Count > 0)
             {
                 var resp = MessageBox.Show(
-                    "Esto reemplazará el itemizado actual y borrará la cubicación asociada.\n\n¿Continuar?",
+                    "Esto reemplazarÃ¡ el itemizado actual y borrarÃ¡ la cubicaciÃ³n asociada.\n\nÂ¿Continuar?",
                     "Importar itemizado",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question);
@@ -1076,7 +513,7 @@ internal sealed class ExportOrchestrator
         }
         catch (OperationCanceledException)
         {
-            _deps.SetStatus("Importación de itemizado cancelada.");
+            _deps.SetStatus("ImportaciÃ³n de itemizado cancelada.");
         }
         catch (Exception ex)
         {
@@ -1088,7 +525,7 @@ internal sealed class ExportOrchestrator
     {
         try
         {
-            using var dialog = new OpenFileDialog { Title = "Importación Excel inteligente", Filter = "Excel (*.xlsx;*.xlsm)|*.xlsx;*.xlsm" };
+            using var dialog = new OpenFileDialog { Title = "ImportaciÃ³n Excel inteligente", Filter = "Excel (*.xlsx;*.xlsm)|*.xlsx;*.xlsm" };
             if (dialog.ShowDialog(_deps.OwnerForm) != DialogResult.OK) return;
 
             var sheetRows = _deps.Services.ItemizadoSpreadsheet.ReadFirstWorksheet(dialog.FileName);
@@ -1099,7 +536,7 @@ internal sealed class ExportOrchestrator
 
             var headers = rows.First().Select(c => (c ?? "").Trim()).ToList();
             var map = BuildExcelColumnMap(headers);
-            using var preview = new Form { Text = "Preview de importación inteligente", StartPosition = FormStartPosition.CenterParent, Size = new Size(1100, 720), BackColor = AppTheme.Panel };
+            using var preview = new Form { Text = "Preview de importaciÃ³n inteligente", StartPosition = FormStartPosition.CenterParent, Size = new Size(1100, 720), BackColor = AppTheme.Panel };
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = AppTheme.Pad(AppTheme.SpaceMD), BackColor = AppTheme.Panel };
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -1130,7 +567,7 @@ internal sealed class ExportOrchestrator
         }
         catch (Exception ex)
         {
-            ReportExportFailure(ex, "Importación Excel inteligente", "No se pudo importar desde Excel");
+            ReportExportFailure(ex, "ImportaciÃ³n Excel inteligente", "No se pudo importar desde Excel");
         }
     }
 
@@ -1140,11 +577,11 @@ internal sealed class ExportOrchestrator
         for (int i = 0; i < headers.Count; i++)
         {
             string h = (headers[i] ?? "").ToLowerInvariant();
-            if (!map.ContainsKey("item") && (h.Contains("item") || h.Contains("ítem") || h.Contains("wbs"))) map["item"] = i;
+            if (!map.ContainsKey("item") && (h.Contains("item") || h.Contains("Ã­tem") || h.Contains("wbs"))) map["item"] = i;
             if (!map.ContainsKey("descripcion") && (h.Contains("desc") || h.Contains("glosa") || h.Contains("partida"))) map["descripcion"] = i;
             if (!map.ContainsKey("unidad") && (h.Contains("unidad") || h == "ud" || h == "u")) map["unidad"] = i;
             if (!map.ContainsKey("cantidad") && h.Contains("cant")) map["cantidad"] = i;
-            if (!map.ContainsKey("codigo") && (h.Contains("codigo") || h.Contains("código") || h == "cod")) map["codigo"] = i;
+            if (!map.ContainsKey("codigo") && (h.Contains("codigo") || h.Contains("cÃ³digo") || h == "cod")) map["codigo"] = i;
             if (!map.ContainsKey("precio") && (h.Contains("precio") || h.Contains("uf") || h.Contains("valor"))) map["precio"] = i;
         }
         return map;
@@ -1174,7 +611,7 @@ internal sealed class ExportOrchestrator
             imported++;
         }
         _deps.MarkProjectDirty();
-        _deps.SetStatus($"Importación inteligente: {imported:N0} partidas agregadas.");
+        _deps.SetStatus($"ImportaciÃ³n inteligente: {imported:N0} partidas agregadas.");
         AppToast.ShowSuccess($"Se importaron {imported:N0} partidas nuevas. Duplicados omitidos.");
     }
 
@@ -1205,7 +642,7 @@ internal sealed class ExportOrchestrator
                     Unidad = string.IsNullOrWhiteSpace(CellString(r, map, "unidad")) ? "UN" : CellString(r, map, "unidad").ToUpperInvariant(),
                     MatUf = price,
                     FechaPrecio = DateTime.Today,
-                    OrigenPrecio = "Importación inteligente"
+                    OrigenPrecio = "ImportaciÃ³n inteligente"
                 });
                 added++;
             }
@@ -1224,7 +661,7 @@ internal sealed class ExportOrchestrator
     private static string CellString(IReadOnlyList<string> row, Dictionary<string, int> map, string key)
         => map.TryGetValue(key, out int col) && col >= 0 && col < row.Count ? (row[col] ?? "").Trim() : "";
 
-    // ── XLSX raw parsing (zip-based, no ClosedXML dependency) ───────────────
+    // â"€â"€ XLSX raw parsing (zip-based, no ClosedXML dependency) â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     private static bool TryParseMaterialDate(string value, out DateTime date)
     {
@@ -1247,14 +684,14 @@ internal sealed class ExportOrchestrator
         var sheets = GetWorksheetInfos(archive);
 
         if (sheets.Count == 0)
-            throw new InvalidOperationException("No se encontró ninguna hoja en el Excel.");
+            throw new InvalidOperationException("No se encontrÃ³ ninguna hoja en el Excel.");
 
         var selectedSheet = sheets.Count == 1
             ? sheets[0]
             : SelectWorksheet(filePath, sheets);
 
         var sheetEntry = archive.GetEntry(selectedSheet.Path)
-            ?? throw new InvalidOperationException($"No se encontró la hoja: {selectedSheet.Path}");
+            ?? throw new InvalidOperationException($"No se encontrÃ³ la hoja: {selectedSheet.Path}");
 
         using var stream = sheetEntry.Open();
         var doc = System.Xml.Linq.XDocument.Load(stream);
@@ -1290,7 +727,7 @@ internal sealed class ExportOrchestrator
             output.Add(line);
         }
 
-        _deps.SetStatus($"Excel leído · hoja: {selectedSheet.Name}");
+        _deps.SetStatus($"Excel leÃ­do Â· hoja: {selectedSheet.Name}");
         return output;
     }
 
@@ -1305,10 +742,10 @@ internal sealed class ExportOrchestrator
     private List<XlsxSheetInfo> GetWorksheetInfos(System.IO.Compression.ZipArchive archive)
     {
         var workbookEntry = archive.GetEntry("xl/workbook.xml")
-            ?? throw new InvalidOperationException("No se encontró xl/workbook.xml.");
+            ?? throw new InvalidOperationException("No se encontrÃ³ xl/workbook.xml.");
 
         var relsEntry = archive.GetEntry("xl/_rels/workbook.xml.rels")
-            ?? throw new InvalidOperationException("No se encontró xl/_rels/workbook.xml.rels.");
+            ?? throw new InvalidOperationException("No se encontrÃ³ xl/_rels/workbook.xml.rels.");
 
         System.Xml.Linq.XDocument workbook;
         System.Xml.Linq.XDocument rels;
@@ -1416,7 +853,7 @@ internal sealed class ExportOrchestrator
         list.DoubleClick += (_, _) => form.DialogResult = DialogResult.OK;
 
         if (form.ShowDialog(_deps.OwnerForm) != DialogResult.OK || list.SelectedItem is not XlsxSheetInfo selected)
-            throw new OperationCanceledException("Importación cancelada por el usuario.");
+            throw new OperationCanceledException("ImportaciÃ³n cancelada por el usuario.");
 
         return selected;
     }
@@ -1480,7 +917,7 @@ internal sealed class ExportOrchestrator
         return letters == 0 ? -1 : result - 1;
     }
 
-    // ── PDF helpers ─────────────────────────────────────────────────────────
+    // â"€â"€ PDF helpers â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     private static string EscapePdf(string value)
     {
@@ -1507,7 +944,7 @@ internal sealed class ExportOrchestrator
     {
         if (string.IsNullOrWhiteSpace(text)) return "General";
         text = text.Trim();
-        return text.Length <= max ? text : text.Substring(0, Math.Max(0, max - 1)) + "…";
+        return text.Length <= max ? text : text.Substring(0, Math.Max(0, max - 1)) + "â€¦";
     }
 
     private static bool ColumnLooksClp(List<string> headers, int column)
@@ -1518,7 +955,7 @@ internal sealed class ExportOrchestrator
         return h.Contains("CLP") || h.Contains("PESO") || h.Contains("PESOS") || h.Contains("CHILE");
     }
 
-    // ── PDF generation primitives ───────────────────────────────────────────
+    // â"€â"€ PDF generation primitives â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     private sealed class PdfEmbeddedImage
     {
@@ -1556,7 +993,7 @@ internal sealed class ExportOrchestrator
         AppendLine(sb, 50, 48, 545, 48, AppTheme.Border, 0.7m);
         AppendTextPdf(sb, 50, 31, s.CompanyName, 8, true, AppTheme.Muted, 230);
         AppendTextPdf(sb, 250, 31, string.Join(" | ", new[] { string.IsNullOrWhiteSpace(s.CompanyRut) ? "" : $"RUT: {s.CompanyRut}", s.CompanyPhone, s.CompanyEmail, s.CompanyWebsite }.Where(x => !string.IsNullOrWhiteSpace(x))), 7.5m, false, AppTheme.Muted, 220);
-        AppendTextPdf(sb, 495, 31, $"Página {pageNumber} de __TOTAL_PAGES__", 7.5m, false, AppTheme.Muted, 50, alignRight: true);
+        AppendTextPdf(sb, 495, 31, $"PÃ¡gina {pageNumber} de __TOTAL_PAGES__", 7.5m, false, AppTheme.Muted, 50, alignRight: true);
     }
 
     private void AppendBudgetStatusPillPdf(StringBuilder sb, int x, int y, string statusText)
@@ -1566,7 +1003,7 @@ internal sealed class ExportOrchestrator
             "Aprobado" => AppTheme.SuccessSoft,
             "Rechazado" => AppTheme.ErrorSoft,
             "Enviado" => AppTheme.InfoSoft,
-            "En revisión" => AppTheme.WarningSoft,
+            "En revisiÃ³n" => AppTheme.WarningSoft,
             _ => AppTheme.DisabledSurface
         };
         Color text = statusText switch
@@ -1574,7 +1011,7 @@ internal sealed class ExportOrchestrator
             "Aprobado" => AppTheme.Green,
             "Rechazado" => AppTheme.Red,
             "Enviado" => AppTheme.Blue,
-            "En revisión" => AppTheme.Orange,
+            "En revisiÃ³n" => AppTheme.Orange,
             _ => AppTheme.Muted
         };
         AppendRect(sb, x, y - 10, 120, 28, fill, fill: true);
