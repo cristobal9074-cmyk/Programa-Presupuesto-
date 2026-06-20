@@ -2,6 +2,14 @@
 
 Las versiones siguen el formato `MAJOR.MINOR.PATCH` y corresponden a `VersionPrefix` en `Directory.Build.props`.
 
+## 3.140.2
+
+### Entrega reproducible
+- NavegaciÃ³n pÃºblica limpia: `OrdenesCambio` deja de registrarse como ruta activa sin borrar datos legacy.
+- Tests de indicadores econÃ³micos aislados del cache real de usuario.
+- Controles de importaciÃ³n de cotizaciones usan tokens de tema en vez de `Color.White` directo.
+- Suite Release validada localmente: 749 pruebas correctas.
+
 ## 3.140.1
 
 ### Calidad técnica

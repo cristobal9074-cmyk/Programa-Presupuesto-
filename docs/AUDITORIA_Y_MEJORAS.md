@@ -1,6 +1,6 @@
 # Estado funcional y mejoras pendientes - Presupuesto Electrico PRO
 
-Version de referencia: 3.140.1 - DB segun `ProductVersionInfo.DatabaseSchemaVersion` - Formato segun `ProductVersionInfo.ProjectFormatVersion` - Motor 2.
+Version de referencia: 3.140.2 - DB segun `ProductVersionInfo.DatabaseSchemaVersion` - Formato segun `ProductVersionInfo.ProjectFormatVersion` - Motor 2.
 
 ## Producto comercial actual
 
