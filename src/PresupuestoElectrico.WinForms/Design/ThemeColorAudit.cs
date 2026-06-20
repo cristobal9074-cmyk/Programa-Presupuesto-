@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -113,7 +113,7 @@ public static class ThemeColorAudit
         var sb = new StringBuilder();
         sb.AppendLine("# Auditoría de tema y contraste");
         sb.AppendLine();
-        sb.AppendLine($"Generado: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        sb.AppendLine($"Generado: {AppClock.Now:yyyy-MM-dd HH:mm:ss}");
         sb.AppendLine();
         sb.AppendLine($"Total hallazgos: **{list.Count:N0}**");
         sb.AppendLine();

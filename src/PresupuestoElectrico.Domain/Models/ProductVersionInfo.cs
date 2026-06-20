@@ -5,7 +5,7 @@ namespace PresupuestoElectrico;
 
 public static class ProductVersionInfo
 {
-    public static int DatabaseSchemaVersion => ReadMetadataInt(nameof(DatabaseSchemaVersion), 17);
+    public static int DatabaseSchemaVersion => ReadMetadataInt(nameof(DatabaseSchemaVersion), 20);
     public static int ProjectFormatVersion => ReadMetadataInt(nameof(ProjectFormatVersion), 6);
     public static int CalculationEngineVersion => ReadMetadataInt(nameof(CalculationEngineVersion), 2);
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -81,8 +81,8 @@ internal sealed class OnboardingService
         _shell.ShellState.CurrentLocation = result.Location;
         _shell.ShellState.CurrentUserName = Environment.UserName;
         _shell.ShellState.CurrentUserRole = "Presupuestista";
-        _shell.ShellState.ProjectCreatedAt = DateTime.Now;
-        _shell.ShellState.ProjectModifiedAt = DateTime.Now;
+        _shell.ShellState.ProjectCreatedAt = AppClock.Now;
+        _shell.ShellState.ProjectModifiedAt = AppClock.Now;
         _shell.ShellState.ProjectCurrency = "UF";
         _shell.ShellState.GastosGeneralesPct = 14m;
         _shell.ShellState.UtilidadPct = 18m;
@@ -168,7 +168,7 @@ internal sealed class OnboardingService
             MonedaPrecio = "UF",
             OrigenPrecio = "Wizard inicial",
             FechaPrecio = DateTime.Today,
-            UltimaActualizacionPrecio = DateTime.Now,
+            UltimaActualizacionPrecio = AppClock.Now,
             EstadoPrecio = "Pendiente precio"
         };
     }

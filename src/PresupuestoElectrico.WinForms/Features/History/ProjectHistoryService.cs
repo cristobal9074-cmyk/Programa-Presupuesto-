@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -218,7 +218,7 @@ internal sealed class ProjectHistoryService
                     string report = ThemeColorAudit.BuildMarkdownReport(runtimeIssues);
                     string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PresupuestoElectricoPRO", "Diagnostics");
                     Directory.CreateDirectory(dir);
-                    string path = Path.Combine(dir, $"theme-audit-{DateTime.Now:yyyyMMdd-HHmmss}.md");
+                    string path = Path.Combine(dir, $"theme-audit-{AppClock.Now:yyyyMMdd-HHmmss}.md");
                     File.WriteAllText(path, report);
                     int errors = runtimeIssues.Count(x => string.Equals(x.Severity, "Error", StringComparison.OrdinalIgnoreCase));
                     int warnings = runtimeIssues.Count(x => string.Equals(x.Severity, "Warning", StringComparison.OrdinalIgnoreCase));
@@ -314,13 +314,11 @@ internal sealed class ProjectHistoryService
 
     internal void NewProjectWithConfirmation()
     {
-        var resp = MessageBox.Show(
-            "¿Crear un proyecto nuevo?\n\nEsto limpiará itemizado, materiales, cubicación, calculadora y plantillas de la pantalla actual. Guarda antes si necesitas conservarlo.",
+        bool resp = _shell.ShellPresentation.Confirm(
             "Nuevo proyecto",
-            MessageBoxButtons.YesNo,
-            MessageBoxIcon.Question);
+            "¿Crear un proyecto nuevo?\n\nEsto limpiará itemizado, materiales, cubicación, calculadora y plantillas de la pantalla actual. Guarda antes si necesitas conservarlo.");
 
-        if (resp != DialogResult.Yes) return;
+        if (!resp) return;
 
         PushUndoPoint("Nuevo proyecto");
         _shell.ShellState.CurrentProjectPath = "";
@@ -330,8 +328,8 @@ internal sealed class ProjectHistoryService
         _shell.ShellState.CurrentLocation = "Sin ubicación";
         _shell.ShellState.CurrentUserName = Environment.UserName;
         _shell.ShellState.CurrentUserRole = "Usuario";
-        _shell.ShellState.ProjectCreatedAt = DateTime.Now;
-        _shell.ShellState.ProjectModifiedAt = DateTime.Now;
+        _shell.ShellState.ProjectCreatedAt = AppClock.Now;
+        _shell.ShellState.ProjectModifiedAt = AppClock.Now;
         _shell.ShellState.ValorUfClp = 0m;
         _shell.ShellState.ProjectCurrency = "UF";
         _shell.ShellState.TipoCambioUsdClp = 0m;

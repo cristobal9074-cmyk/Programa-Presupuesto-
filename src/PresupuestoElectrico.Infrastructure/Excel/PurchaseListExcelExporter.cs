@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -32,7 +32,7 @@ public sealed class PurchaseListExcelExporter : IPurchaseListExcelExporter
         ws.Cell(2, 5).SetValue(ClosedXmlExportStyler.ToDouble(request.ToleranciaPct / 100m));
         ws.Cell(2, 5).Style.NumberFormat.Format = "0.00%";
         ws.Cell(2, 7).Value = "Fecha";
-        ws.Cell(2, 8).SetValue(DateTime.Now);
+        ws.Cell(2, 8).SetValue(AppClock.Now);
         ws.Cell(2, 8).Style.NumberFormat.Format = "dd-mm-yyyy hh:mm";
         ws.Range(2, 1, 2, 8).Style.Font.Bold = true;
 

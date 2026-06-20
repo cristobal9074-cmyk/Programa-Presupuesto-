@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -188,7 +188,7 @@ public sealed class CubicacionService : ICubicacionService
 
         if (options.CopyCellComments && cellComments != null)
         {
-            var now = DateTime.Now;
+            var now = AppClock.Now;
             var comments = cellComments
                 .Where(x => string.Equals(x.ItemId, sourceItemId, StringComparison.OrdinalIgnoreCase))
                 .Select(x => new CubicacionCellCommentRow

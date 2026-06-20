@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -29,7 +29,7 @@ internal sealed class GlobalSearchService
         public string Severity { get; set; } = "Media";
         public string Page { get; set; } = "RevisionFinal";
         public string TargetId { get; set; } = "";
-        public DateTime Timestamp { get; set; } = DateTime.Now;
+        public DateTime Timestamp { get; set; } = AppClock.Now;
     }
 
     private sealed class NotificationHistoryItem
@@ -38,7 +38,7 @@ internal sealed class GlobalSearchService
         public string Severity { get; set; } = "Media";
         public string Title { get; set; } = "";
         public string Detail { get; set; } = "";
-        public DateTime Timestamp { get; set; } = DateTime.Now;
+        public DateTime Timestamp { get; set; } = AppClock.Now;
     }
 
     internal void ShowGlobalCommandPalette()
@@ -690,7 +690,7 @@ internal sealed class GlobalSearchService
                 StringComparer.OrdinalIgnoreCase);
             cubicacionPendiente = itemIds.Count > 0 && itemIds.Any(id => !cubIds.Contains(id));
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warning("GlobalSearchService", "UpdateNavTabSyncBadges/cubicacion", ex); }
 
         bool preciosVencidos = false;
         try
@@ -698,7 +698,7 @@ internal sealed class GlobalSearchService
             int critDays = Session.ProjectInfo.PriceExpiryCriticalDays <= 0 ? 180 : Session.ProjectInfo.PriceExpiryCriticalDays;
             preciosVencidos = Session.Materiales.Any(m => m.PrecioAntiguedadDias >= critDays);
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warning("GlobalSearchService", "UpdateNavTabSyncBadges/precios", ex); }
 
         appNavigationBar.SetTabBadge("Cubicacion", cubicacionPendiente, AppTheme.Orange);
         appNavigationBar.SetTabBadge("CubicacionSC", false, AppTheme.Orange);
@@ -792,7 +792,7 @@ internal sealed class GlobalSearchService
                 Severity = alert.Severity,
                 Title = alert.Title,
                 Detail = alert.Detail,
-                Timestamp = DateTime.Now
+                Timestamp = AppClock.Now
             });
         }
 

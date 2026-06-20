@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
@@ -148,7 +148,7 @@ public sealed partial class PreciosWorkspacePage
 
         materialGridVirtualDirty = true;
         materialGridVirtualTaxonomyDirty |= taxonomyChanged;
-        material.UltimaActualizacionPrecio = DateTime.Now;
+        material.UltimaActualizacionPrecio = AppClock.Now;
         material.EstadoPrecio = "OK";
     }
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -90,7 +90,7 @@ public sealed class PriceBankApplicationService
             else if (update.UfUsadaClpNuevo > 0m)
                 material.UfUsadaClp = update.UfUsadaClpNuevo;
             material.OrigenPrecio = "Banco de precios";
-            material.UltimaActualizacionPrecio = DateTime.Now;
+            material.UltimaActualizacionPrecio = AppClock.Now;
             if (_freeze.IsFrozen(proyecto))
                 material.PrecioCongelado = _freeze.SnapshotMaterial(material, proyecto!);
             applied++;

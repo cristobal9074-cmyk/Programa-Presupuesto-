@@ -33,7 +33,9 @@ internal static class NavigationPageCatalog
             ["Preferencias"] = NavigationPage.Preferencias,
             ["RevisionFinal"] = NavigationPage.RevisionFinal,
             ["RevisiónFinal"] = NavigationPage.RevisionFinal,
-            ["Exportar"] = NavigationPage.Exportar
+            ["Exportar"] = NavigationPage.Exportar,
+            ["Versiones"] = NavigationPage.Versiones,
+            ["VersionesPresupuesto"] = NavigationPage.Versiones
         };
 
     private static readonly IReadOnlyDictionary<NavigationPage, string> PageToKey = new Dictionary<NavigationPage, string>
@@ -53,7 +55,8 @@ internal static class NavigationPageCatalog
         [NavigationPage.Monedas] = "Monedas",
         [NavigationPage.Preferencias] = "Preferencias",
         [NavigationPage.RevisionFinal] = "RevisionFinal",
-        [NavigationPage.Exportar] = "Exportar"
+        [NavigationPage.Exportar] = "Exportar",
+        [NavigationPage.Versiones] = "Versiones"
     };
 
     private static readonly IReadOnlyDictionary<NavigationPage, string> PageToTitle = new Dictionary<NavigationPage, string>
@@ -73,7 +76,8 @@ internal static class NavigationPageCatalog
         [NavigationPage.Monedas] = "Datos del proyecto",
         [NavigationPage.Preferencias] = "Preferencias",
         [NavigationPage.RevisionFinal] = "Revisión",
-        [NavigationPage.Exportar] = "Exportación Excel / PDF / Word"
+        [NavigationPage.Exportar] = "Exportación Excel / PDF / Word",
+        [NavigationPage.Versiones] = "Versiones de presupuesto"
     };
 
     internal static bool TryFromKey(string? pageKey, out NavigationPage page)
@@ -109,6 +113,7 @@ internal static class ShellNavigationCatalog
         ("Costo",     "Lista de compra",          AppRoute.ListaCompra),
         ("Costo",     "Monedas y tipo de cambio", AppRoute.Monedas),
         ("Costo",     "Auditoría de precios",     AppRoute.AuditoriaPrecios),
+        ("Revisión",  "Versiones de presupuesto",  AppRoute.Versiones),
         ("Revisión",  "Exportar",                 AppRoute.Exportar),
         (null,        "Configuración y preferencias", AppRoute.Preferencias),
     ];

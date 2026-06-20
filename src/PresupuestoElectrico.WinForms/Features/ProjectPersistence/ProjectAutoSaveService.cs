@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -10,7 +10,7 @@ namespace PresupuestoElectrico;
 internal sealed class ProjectAutoSaveService
 {
     private readonly MainForm _shell;
-    private readonly string sessionId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+    private readonly string sessionId = AppClock.Now.ToString("yyyyMMdd_HHmmss");
 
     private bool saveInProgress;
     private DateTime lastSavedAt = DateTime.MinValue;
@@ -85,7 +85,7 @@ internal sealed class ProjectAutoSaveService
             File.Copy(tmp, path, overwrite: true);
             File.Delete(tmp);
 
-            lastSavedAt = DateTime.Now;
+            lastSavedAt = AppClock.Now;
             _shell.ShellPresentation.UpdateAutoSaveStatusBar();
             _shell.ShellPresentation.UpdateModernStatusBar("Autoguardado", Path.GetFileName(path), AppTheme.Green);
         }
@@ -120,13 +120,11 @@ internal sealed class ProjectAutoSaveService
             if (latest.LastWriteTimeUtc < DateTime.UtcNow.AddDays(-30))
                 return;
 
-            var resp = MessageBox.Show(
-                $"Se encontró un autoguardado no recuperado:\n\n{latest.Name}\nFecha: {latest.LastWriteTime:dd/MM/yyyy HH:mm}\n\n¿Quieres recuperar este trabajo?",
+            bool resp = _shell.ShellPresentation.Confirm(
                 "Recuperar autoguardado",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
+                $"Se encontró un autoguardado no recuperado:\n\n{latest.Name}\nFecha: {latest.LastWriteTime:dd/MM/yyyy HH:mm}\n\n¿Quieres recuperar este trabajo?");
 
-            if (resp == DialogResult.Yes)
+            if (resp)
             {
                 onRestore(latest.FullName);
                 _shell.ShellLayout.Status.Text = $"Autoguardado recuperado: {latest.Name}";
@@ -158,13 +156,11 @@ internal sealed class ProjectAutoSaveService
             if (projectFile.Exists && autosaveFile.LastWriteTimeUtc <= projectFile.LastWriteTimeUtc)
                 return false;
 
-            var resp = MessageBox.Show(
-                $"Este proyecto tiene un autoguardado más reciente:\n\n{autosaveFile.Name}\nFecha: {autosaveFile.LastWriteTime:dd/MM/yyyy HH:mm}\n\n¿Quieres recuperar la versión autoguardada?",
+            bool resp = _shell.ShellPresentation.Confirm(
                 "Recuperar autoguardado",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
+                $"Este proyecto tiene un autoguardado más reciente:\n\n{autosaveFile.Name}\nFecha: {autosaveFile.LastWriteTime:dd/MM/yyyy HH:mm}\n\n¿Quieres recuperar la versión autoguardada?");
 
-            if (resp != DialogResult.Yes)
+            if (!resp)
             {
                 DeleteAutoSaveFile(autosavePath);
                 return false;

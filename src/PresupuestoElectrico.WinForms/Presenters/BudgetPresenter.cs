@@ -27,8 +27,7 @@ public sealed class BudgetPresenter
             data.Cubicacion,
             BudgetSettings.FromProject(data.Proyecto),
             data.Apus,
-            data.Itemizado,
-            data.OrdenesCambio);
+            data.Itemizado);
     }
 
     public IReadOnlyList<BudgetValidationIssue> Validate()

@@ -23,6 +23,7 @@ public sealed partial class MainForm
         workspacePageFactory.Register(NavigationPage.CubicacionSC, () => new CubicacionSCWorkspacePage(CreateCubicacionSCPageDeps()));
         workspacePageFactory.Register(NavigationPage.Inicio, () => new InicioWorkspacePage(host => projectHub.PopulateProjectCenter(host)));
         workspacePageFactory.Register(NavigationPage.Preferencias, () => new PreferenciasWorkspacePage(CreatePreferenciasPageDeps()));
+        workspacePageFactory.Register(NavigationPage.Versiones, () => new VersionesWorkspacePage(CreateVersionesPageDeps()));
     }
 
     private MonedasPageDeps CreateMonedasPageDeps() => new(
@@ -99,6 +100,8 @@ public sealed partial class MainForm
 
     private CubicacionSCPageDeps CreateCubicacionSCPageDeps() => new(projectSession, CubicacionSCPageServices.From(services), pageHosts);
 
+    private VersionesPageDeps CreateVersionesPageDeps() => new(projectSession, pageHosts);
+
     internal bool TryRenderWorkspacePage(NavigationPage page)
     {
         if (!workspacePageFactory.IsRegistered(page))
@@ -117,7 +120,7 @@ public sealed partial class MainForm
         workspaceNavigationCoordinator = new WorkspaceNavigationCoordinator(appNavigation, pageNavigator);
     }
 
-    private sealed class MainFormPageHostAdapter : IMonedasPageHost, IItemizadoPageHost, IPreciosPageHost, IPlantillasPageHost, IConjuntosPageHost, IRevisionPageHost, IApuPageHost, IDashboardPageHost, IProyectoPageHost, ICubicacionPageHost, ICubicacionSCPageHost, IPreferenciasPageHost
+    private sealed class MainFormPageHostAdapter : IMonedasPageHost, IItemizadoPageHost, IPreciosPageHost, IPlantillasPageHost, IConjuntosPageHost, IRevisionPageHost, IApuPageHost, IDashboardPageHost, IProyectoPageHost, ICubicacionPageHost, ICubicacionSCPageHost, IPreferenciasPageHost, IVersionesPageHost
     {
         private readonly MainForm _form;
 
@@ -221,5 +224,13 @@ public sealed partial class MainForm
         void IPreferenciasPageHost.ShowReportDesignerDialog() => _form.ShowReportDesignerDialog();
         void IPreferenciasPageHost.ShowProjectAlertRules() => _form.ShowProactiveAlertsConfig();
         void IPreferenciasPageHost.SetStatus(string text) => _form.status.Text = text;
+
+        Form IVersionesPageHost.OwnerForm => _form;
+        void IVersionesPageHost.PushUndoPoint(string description) => _form.PushUndoPoint(description);
+        void IVersionesPageHost.SetStatus(string text) => _form.status.Text = text;
+        void IVersionesPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs) => _form.ShowToast(title, message, kind, durationMs);
+        void IVersionesPageHost.ReportError(Exception ex, string context, bool showUser) => _form.ReportHandledException(ex, context, showUser);
+        void IVersionesPageHost.MarkProjectDirty(params string[] scopes) => _form.MarkProjectDirty(scopes);
+        string IVersionesPageHost.UserDisplayName() => _form.UserDisplayName();
     }
 }

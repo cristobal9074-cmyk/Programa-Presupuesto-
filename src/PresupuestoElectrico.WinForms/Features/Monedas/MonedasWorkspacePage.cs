@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -156,7 +156,7 @@ public sealed class MonedasWorkspacePage : WorkspacePageBase
         info.ValorUfClp = newUf;
         info.TipoCambioUsdClp = newUsd;
         info.AutoActualizarIndicadores = _chkAuto.Checked;
-        if (info.FechaTipoCambio == DateTime.MinValue) info.FechaTipoCambio = DateTime.Now;
+        if (info.FechaTipoCambio == DateTime.MinValue) info.FechaTipoCambio = AppClock.Now;
         _deps.Host.MarkProjectDirty();
         _deps.Host.RefreshChrome();
         BindFromProject();

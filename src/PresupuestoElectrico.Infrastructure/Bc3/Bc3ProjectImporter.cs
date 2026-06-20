@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 
 namespace PresupuestoElectrico;
 
@@ -14,8 +14,8 @@ public sealed class Bc3ProjectImporter : IProjectImporter
             {
                 Nombre = result.ProjectName,
                 Cliente = "Importado BC3",
-                FechaCreacion = DateTime.Now,
-                FechaModificacion = DateTime.Now
+                FechaCreacion = AppClock.Now,
+                FechaModificacion = AppClock.Now
             },
             Itemizado = result.Itemizado,
             Materiales = result.Materiales,

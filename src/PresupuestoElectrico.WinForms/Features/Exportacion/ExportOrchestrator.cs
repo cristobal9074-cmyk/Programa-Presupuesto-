@@ -21,16 +21,15 @@ internal sealed class ExportOrchestrator
 
     // â"€â"€ Excel export â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
-    public async void ExportExcelWithDialog()
+    public async Task ExportExcelWithDialog()
     {
-        if (!_deps.IsExportAllowed())
-        {
-            _deps.RequestExportThroughFinalReview("Excel");
-            return;
-        }
-
         try
         {
+            if (!_deps.IsExportAllowed())
+            {
+                _deps.RequestExportThroughFinalReview("Excel");
+                return;
+            }
             _deps.SaveUiState();
             using var dialog = new SaveFileDialog
             {
@@ -56,16 +55,15 @@ internal sealed class ExportOrchestrator
 
     // â"€â"€ PDF export â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
-    public async void ExportPdfWithDialog()
+    public async Task ExportPdfWithDialog()
     {
-        if (!_deps.IsExportAllowed())
-        {
-            _deps.RequestExportThroughFinalReview("PDF");
-            return;
-        }
-
         try
         {
+            if (!_deps.IsExportAllowed())
+            {
+                _deps.RequestExportThroughFinalReview("PDF");
+                return;
+            }
             _deps.SaveUiState();
             using var dialog = new SaveFileDialog
             {
@@ -92,7 +90,7 @@ internal sealed class ExportOrchestrator
 
     // â"€â"€ Cubicacion report exports â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
-    public async void ExportCubicacionReportExcelWithDialog()
+    public async Task ExportCubicacionReportExcelWithDialog()
     {
         try
         {
@@ -119,7 +117,7 @@ internal sealed class ExportOrchestrator
         }
     }
 
-    public async void ExportCubicacionReportPdfWithDialog()
+    public async Task ExportCubicacionReportPdfWithDialog()
     {
         try
         {

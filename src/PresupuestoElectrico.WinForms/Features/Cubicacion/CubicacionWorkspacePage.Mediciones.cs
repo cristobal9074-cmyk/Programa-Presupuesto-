@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -303,7 +303,7 @@ partial class CubicacionWorkspacePage
             cubRowIds.Contains(m.CubicacionRowId));
 
         string user = UserDisplayName();
-        var now = DateTime.Now;
+        var now = AppClock.Now;
         int orden = 0;
         var newLines = new List<MeasurementLineRow>();
 

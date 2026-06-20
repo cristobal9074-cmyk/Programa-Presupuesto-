@@ -1,4 +1,4 @@
-namespace PresupuestoElectrico;
+﻿namespace PresupuestoElectrico;
 
 public interface IProjectExporter
 {
@@ -35,7 +35,7 @@ public sealed class ExportProjectContext
     public ProjectFileData Data { get; set; } = new();
     public string CurrentProjectPath { get; set; } = "";
     public string ExportedBy { get; set; } = "";
-    public DateTime ExportedAt { get; set; } = DateTime.Now;
+    public DateTime ExportedAt { get; set; } = AppClock.Now;
     public decimal SensitivityMaterialPct { get; set; }
     public decimal OfferNetAmountUf { get; set; }
     public FinalReviewSummary? ReviewSummary { get; set; }

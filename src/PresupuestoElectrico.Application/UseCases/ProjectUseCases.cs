@@ -20,6 +20,6 @@ public sealed class ProjectUseCases
     public CostBreakdown Calculate(ProjectFileData data)
     {
         data ??= new ProjectFileData();
-        return new BudgetEngine().Calculate(data.Cubicacion, BudgetSettings.FromProject(data.Proyecto), data.Apus, data.Itemizado, data.OrdenesCambio);
+        return new BudgetEngine().Calculate(data.Cubicacion, BudgetSettings.FromProject(data.Proyecto), data.Apus, data.Itemizado);
     }
 }

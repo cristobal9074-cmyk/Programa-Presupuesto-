@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -339,7 +339,7 @@ internal sealed class ExportOfferPdfSettingsDialog : Form
         _working.CompanyWebsite = AppTextValidator.NormalizeText(txtWeb!.Text, "", 100);
         _working.LogoPath = txtLogo!.Text.Trim();
         _working.OfferTitle = AppTextValidator.NormalizeText(txtOfferTitle!.Text, "PRESUPUESTO INSTALACIONES ELÉCTRICAS", 120);
-        _working.OfferNumber = AppTextValidator.NormalizeText(txtOfferNumber!.Text, DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture), 80);
+        _working.OfferNumber = AppTextValidator.NormalizeText(txtOfferNumber!.Text, AppClock.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture), 80);
         _working.RevisionTag = AppTextValidator.NormalizeText(txtRevisionTag!.Text, "Rev 0", 20);
         _working.OfferDate = dtOfferDate!.Value.Date;
         _working.RecipientName = AppTextValidator.NormalizeText(txtRecipient!.Text, "Sr.", 100);

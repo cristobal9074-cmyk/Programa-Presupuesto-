@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -6,18 +6,18 @@ using Microsoft.Data.Sqlite;
 
 namespace PresupuestoElectrico;
 
-public static partial class SQLiteProjectStore
+internal static class SqliteProjectInfoStore
 {
-    private static ProjectInfoRow PrepareProjectInfoForSave(ProjectFileData data, string savedAtUtc)
+    internal static ProjectInfoRow Prepare(ProjectFileData data, string savedAtUtc)
     {
         data.Proyecto ??= new ProjectInfoRow();
         data.Proyecto.LastSQLiteSavedAt = DateTime.TryParse(savedAtUtc, out var savedAt)
             ? savedAt.ToLocalTime()
-            : DateTime.Now;
+            : AppClock.Now;
         return data.Proyecto;
     }
 
-    private static void InsertProjectInfo(SqliteConnection connection, SqliteTransaction transaction, ProjectInfoRow row, string now)
+    internal static void Save(SqliteConnection connection, SqliteTransaction transaction, ProjectInfoRow row, string now)
     {
         using var cmd = connection.CreateCommand();
         cmd.Transaction = transaction;
@@ -43,7 +43,7 @@ public static partial class SQLiteProjectStore
                 json = excluded.json,
                 updated_at = excluded.updated_at;
             """;
-        string fechaModificacion = row.FechaModificacion == DateTime.MinValue
+        string fechaMod = row.FechaModificacion == DateTime.MinValue
             ? now
             : row.FechaModificacion.ToUniversalTime().ToString("O");
 
@@ -52,7 +52,7 @@ public static partial class SQLiteProjectStore
         cmd.Parameters.AddWithValue("$moneda", row.MonedaPresupuesto ?? Moneda.UF);
         cmd.Parameters.AddWithValue("$estado", row.EstadoPresupuesto ?? EstadoPartida.Borrador);
         cmd.Parameters.AddWithValue("$ubicacion", row.Ubicacion ?? "");
-        cmd.Parameters.AddWithValue("$fecha_modificacion", fechaModificacion);
+        cmd.Parameters.AddWithValue("$fecha_modificacion", fechaMod);
         cmd.Parameters.AddWithValue("$carta_presentacion_titulo", row.OfertaPdf?.PresentationLetterTitle ?? "");
         cmd.Parameters.AddWithValue("$carta_presentacion_incluida", (row.OfertaPdf?.IncludePresentationLetter ?? true) ? 1 : 0);
         cmd.Parameters.AddWithValue("$herramientas_pct", (double)row.HerramientasPct);
@@ -62,30 +62,30 @@ public static partial class SQLiteProjectStore
         cmd.Parameters.AddWithValue("$descuento_pct", (double)row.DescuentoPct);
         cmd.Parameters.AddWithValue("$iva_pct", (double)row.IvaPct);
         cmd.Parameters.AddWithValue("$incluir_iva_en_total", row.IncluirIvaEnTotal ? 1 : 0);
-        cmd.Parameters.AddWithValue("$json", JsonSerializer.Serialize(row, JsonOptions));
+        cmd.Parameters.AddWithValue("$json", JsonSerializer.Serialize(row, SqliteStoreHelpers.JsonOptions));
         cmd.Parameters.AddWithValue("$updated_at", now);
         cmd.ExecuteNonQuery();
     }
 
-    private static void UpsertCollections(SqliteConnection connection, SqliteTransaction transaction, ProjectInfoRow row, string now)
+    internal static void SaveCollections(SqliteConnection connection, SqliteTransaction transaction, ProjectInfoRow row, string now)
     {
-        UpsertJsonCollection(connection, transaction, "cubicacion_cell_comments",   "id",      row.CubicacionCellComments,   x => x.Id,     now);
-        UpsertJsonCollection(connection, transaction, "technical_validation_rules", "id",      row.TechnicalValidationRules, x => x.Id,     now);
-        UpsertJsonCollection(connection, transaction, "real_costs",                 "id",      row.RealCosts,                x => x.Id,     now);
-        UpsertJsonCollection(connection, transaction, "partida_workflow",           "item_id", row.PartidaWorkflow,          x => x.ItemId, now);
-        UpsertJsonCollection(connection, transaction, "partida_timeline",           "id",      row.PartidaTimeline,          x => x.Id,     now);
-        UpsertJsonCollection(connection, transaction, "proactive_alert_rules",      "id",      row.ProactiveAlertRules,      x => x.Id,     now);
-        UpsertJsonCollection(connection, transaction, "estados_pago",               "id",      row.EstadosPago,              x => x.Id,     now);
-        UpsertJsonCollection(connection, transaction, "antecedentes_tecnicos",      "id",      row.AntecedentesTecnicos,     x => x.Id,     now);
+        UpsertCollection(connection, transaction, "cubicacion_cell_comments",   "id",      row.CubicacionCellComments,   x => x.Id,     now);
+        UpsertCollection(connection, transaction, "technical_validation_rules", "id",      row.TechnicalValidationRules, x => x.Id,     now);
+        UpsertCollection(connection, transaction, "real_costs",                 "id",      row.RealCosts,                x => x.Id,     now);
+        UpsertCollection(connection, transaction, "partida_workflow",           "item_id", row.PartidaWorkflow,          x => x.ItemId, now);
+        UpsertCollection(connection, transaction, "partida_timeline",           "id",      row.PartidaTimeline,          x => x.Id,     now);
+        UpsertCollection(connection, transaction, "proactive_alert_rules",      "id",      row.ProactiveAlertRules,      x => x.Id,     now);
+        UpsertCollection(connection, transaction, "estados_pago",               "id",      row.EstadosPago,              x => x.Id,     now);
+        UpsertCollection(connection, transaction, "antecedentes_tecnicos",      "id",      row.AntecedentesTecnicos,     x => x.Id,     now);
     }
 
-    private static void UpsertJsonCollection<T>(
+    private static void UpsertCollection<T>(
         SqliteConnection connection, SqliteTransaction transaction,
         string table, string pkColumn, List<T> rows, Func<T, string> getKey, string now)
     {
         if (rows.Count == 0)
         {
-            DeleteMissingKeys(connection, transaction, table, pkColumn, Enumerable.Empty<string>());
+            SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, table, pkColumn, Enumerable.Empty<string>());
             return;
         }
 
@@ -110,23 +110,31 @@ public static partial class SQLiteProjectStore
             if (string.IsNullOrWhiteSpace(key)) continue;
             keys.Add(key);
             cmd.Parameters["$pk"].Value = key;
-            cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, JsonOptions);
+            cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, SqliteStoreHelpers.JsonOptions);
             cmd.Parameters["$updated_at"].Value = now;
             cmd.ExecuteNonQuery();
         }
-
-        DeleteMissingKeys(connection, transaction, table, pkColumn, keys);
+        SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, table, pkColumn, keys);
     }
 
-    private static void ReadCollections(SqliteConnection connection, ProjectInfoRow row)
+    internal static ProjectInfoRow? Load(SqliteConnection connection)
     {
-        row.CubicacionCellComments   = ReadJsonRows<CubicacionCellCommentRow>(connection, "SELECT json FROM cubicacion_cell_comments;");
-        row.TechnicalValidationRules = ReadJsonRows<TechnicalValidationRuleRow>(connection, "SELECT json FROM technical_validation_rules;");
-        row.RealCosts                = ReadJsonRows<RealCostRow>(connection, "SELECT json FROM real_costs;");
-        row.PartidaWorkflow          = ReadJsonRows<PartidaWorkflowRow>(connection, "SELECT json FROM partida_workflow;");
-        row.PartidaTimeline          = ReadJsonRows<PartidaChangeTimelineRow>(connection, "SELECT json FROM partida_timeline;");
-        row.ProactiveAlertRules      = ReadJsonRows<ProactiveAlertRuleRow>(connection, "SELECT json FROM proactive_alert_rules;");
-        row.EstadosPago              = ReadJsonRows<EstadoPagoRow>(connection, "SELECT json FROM estados_pago;");
-        row.AntecedentesTecnicos     = ReadJsonRows<AntecedenteTecnicoRow>(connection, "SELECT json FROM antecedentes_tecnicos;");
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT json FROM project_info WHERE id = 1;";
+        object? value = cmd.ExecuteScalar();
+        if (value == null || value == DBNull.Value) return null;
+        return JsonSerializer.Deserialize<ProjectInfoRow>(Convert.ToString(value) ?? "{}", SqliteStoreHelpers.JsonOptions);
+    }
+
+    internal static void LoadCollections(SqliteConnection connection, ProjectInfoRow row)
+    {
+        row.CubicacionCellComments   = SqliteStoreHelpers.ReadJsonRows<CubicacionCellCommentRow>(connection, "SELECT json FROM cubicacion_cell_comments;");
+        row.TechnicalValidationRules = SqliteStoreHelpers.ReadJsonRows<TechnicalValidationRuleRow>(connection, "SELECT json FROM technical_validation_rules;");
+        row.RealCosts                = SqliteStoreHelpers.ReadJsonRows<RealCostRow>(connection, "SELECT json FROM real_costs;");
+        row.PartidaWorkflow          = SqliteStoreHelpers.ReadJsonRows<PartidaWorkflowRow>(connection, "SELECT json FROM partida_workflow;");
+        row.PartidaTimeline          = SqliteStoreHelpers.ReadJsonRows<PartidaChangeTimelineRow>(connection, "SELECT json FROM partida_timeline;");
+        row.ProactiveAlertRules      = SqliteStoreHelpers.ReadJsonRows<ProactiveAlertRuleRow>(connection, "SELECT json FROM proactive_alert_rules;");
+        row.EstadosPago              = SqliteStoreHelpers.ReadJsonRows<EstadoPagoRow>(connection, "SELECT json FROM estados_pago;");
+        row.AntecedentesTecnicos     = SqliteStoreHelpers.ReadJsonRows<AntecedenteTecnicoRow>(connection, "SELECT json FROM antecedentes_tecnicos;");
     }
 }

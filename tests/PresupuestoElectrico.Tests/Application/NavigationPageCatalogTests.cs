@@ -47,6 +47,7 @@ public sealed class NavigationPageCatalogTests
     [InlineData("Preferencias", NavigationPage.Preferencias)]
     [InlineData("RevisionFinal", NavigationPage.RevisionFinal)]
     [InlineData("Exportar", NavigationPage.Exportar)]
+    [InlineData("Versiones", NavigationPage.Versiones)]
     public void TryFromKey_AllActiveKeys_ResolveCorrectly(string key, NavigationPage expected)
     {
         bool ok = NavigationPageCatalog.TryFromKey(key, out NavigationPage page);
@@ -59,7 +60,6 @@ public sealed class NavigationPageCatalogTests
     [InlineData("Varianza")]
     [InlineData("ManoObraJornada")]
     [InlineData("PreciosVencidos")]
-    [InlineData("Versiones")]
     [InlineData("Comparador")]
     [InlineData("OrdenesCambio")]
     [InlineData("EstadosPago")]

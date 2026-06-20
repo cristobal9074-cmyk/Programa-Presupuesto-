@@ -223,7 +223,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
         gridItemizado.DragDrop += GridItemizado_DragDrop;
         InstallItemizadoSmartPasteHook();
         root.Controls.Add(gridItemizado, 0, 1);
-
+        ConfigureItemizadoColumns();
         LoadItemizadoGrid();
         UpdateGridEmptyState(
             gridItemizado,
@@ -271,35 +271,36 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
         }
     }
 
-    private void LoadItemizadoGrid()
+    private void ConfigureItemizadoColumns()
     {
-        if (!IsItemizadoGridReady()) return;
-
-        gridItemizado.Columns.Clear();
-        gridItemizado.Rows.Clear();
         gridItemizado.Columns.Add("Id", "ID");
         gridItemizado.Columns.Add("Item", "Item");
         gridItemizado.Columns.Add("Descripcion", "Descripción");
         gridItemizado.Columns.Add("Unidad", "Ud.");
         gridItemizado.Columns.Add("Estado", "Estado");
-        var cubicarColumn = new DataGridViewButtonColumn
+        gridItemizado.Columns.Add(new DataGridViewButtonColumn
         {
             Name = "Cubicar",
             HeaderText = "Acción",
             Text = "Cubicar",
             UseColumnTextForButtonValue = true,
             FlatStyle = FlatStyle.Flat
-        };
-        gridItemizado.Columns.Add(cubicarColumn);
+        });
         gridItemizado.Columns["Estado"].ReadOnly = true;
         gridItemizado.Columns["Estado"].ToolTipText = "Estado de completitud: correcto, en proceso, incompleto o vacio";
         gridItemizado.Columns["Estado"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
         gridItemizado.Columns["Estado"].DefaultCellStyle.Font = AppTheme.Fonts.Body(FontStyle.Bold);
         gridItemizado.Columns["Cubicar"].ReadOnly = true;
         gridItemizado.Columns["Cubicar"].ToolTipText = "Ir directo a Cubicación para esta partida";
-
         ProfessionalUiStyles.ApplyTableGrid(gridItemizado);
         ApplyFixedItemizadoGridLayout();
+    }
+
+    private void LoadItemizadoGrid()
+    {
+        if (!IsItemizadoGridReady()) return;
+
+        gridItemizado.Rows.Clear();
 
         var gridState = _presenter.BuildGridState();
         var completion = gridState.Completion;

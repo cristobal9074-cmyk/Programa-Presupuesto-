@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -150,7 +150,7 @@ internal sealed class WorkflowUiService
         foreach (var item in itemizado.Where(x => !x.EsTitulo))
         {
             if (workflow.Any(x => string.Equals(x.ItemId, item.Id, StringComparison.OrdinalIgnoreCase))) continue;
-            workflow.Add(new PartidaWorkflowRow { ItemId = item.Id, Estado = _shell.ShellOps.WorkflowDraft, Responsable = _shell.ShellOps.UserDisplayName(), FechaCambio = DateTime.Now });
+            workflow.Add(new PartidaWorkflowRow { ItemId = item.Id, Estado = _shell.ShellOps.WorkflowDraft, Responsable = _shell.ShellOps.UserDisplayName(), FechaCambio = AppClock.Now });
         }
         workflow.RemoveAll(x => !itemizado.Any(i => string.Equals(i.Id, x.ItemId, StringComparison.OrdinalIgnoreCase)));
     }
@@ -166,11 +166,11 @@ internal sealed class WorkflowUiService
         if (WorkflowEquals(previous, next)) return;
         wf.Estado = next;
         wf.Responsable = _shell.ShellOps.UserDisplayName();
-        wf.FechaCambio = DateTime.Now;
+        wf.FechaCambio = AppClock.Now;
         _shell.ShellState.Session.PartidaTimeline.Add(new PartidaChangeTimelineRow
         {
             ItemId = itemId,
-            Fecha = DateTime.Now,
+            Fecha = AppClock.Now,
             Usuario = _shell.ShellOps.UserDisplayName(),
             Campo = "Workflow",
             ValorAnterior = previous,

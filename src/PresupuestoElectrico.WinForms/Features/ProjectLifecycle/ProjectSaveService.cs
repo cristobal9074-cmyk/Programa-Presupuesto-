@@ -18,13 +18,12 @@ internal sealed class ProjectSaveService
         if (technicalIssues.Count > 0)
         {
             string preview = string.Join(Environment.NewLine, technicalIssues.Select(x => $"• {x.Severity}: {x.Message}"));
-            var response = MessageBox.Show(
-                $"La validación técnica detectó {technicalIssues.Count} observación(es):{Environment.NewLine}{Environment.NewLine}{preview}{Environment.NewLine}{Environment.NewLine}¿Quieres guardar de todos modos?",
+            bool response = _shell.ShellPresentation.Confirm(
                 "Validación técnica",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning);
+                $"La validación técnica detectó {technicalIssues.Count} observación(es):{Environment.NewLine}{Environment.NewLine}{preview}{Environment.NewLine}{Environment.NewLine}¿Quieres guardar de todos modos?",
+                isWarning: true);
 
-            if (response != DialogResult.Yes)
+            if (!response)
             {
                 _shell.ShellLayout.Status.Text = "Guardado cancelado por validación técnica.";
                 return false;
@@ -46,13 +45,12 @@ internal sealed class ProjectSaveService
                 .Take(8)
                 .Select(x => $"• {x.Code}: {x.Message}"));
 
-            var response = MessageBox.Show(
-                $"El auditor de presupuesto detectó {validation.Summary}.\n\n{preview}\n\n¿Quieres guardar de todos modos?",
+            bool response = _shell.ShellPresentation.Confirm(
                 "Validación de presupuesto",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning);
+                $"El auditor de presupuesto detectó {validation.Summary}.\n\n{preview}\n\n¿Quieres guardar de todos modos?",
+                isWarning: true);
 
-            if (response != DialogResult.Yes)
+            if (!response)
             {
                 _shell.ShellLayout.Status.Text = $"Guardado cancelado · Validación: {validation.Summary}";
                 return false;

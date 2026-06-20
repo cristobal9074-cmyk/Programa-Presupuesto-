@@ -1,4 +1,4 @@
-namespace PresupuestoElectrico;
+﻿namespace PresupuestoElectrico;
 
 public static class CubicacionZoneLimits
 {
@@ -55,5 +55,5 @@ public sealed class PartidaApuVinculoRow
     public string ItemId { get; set; } = "";
     public string ApuId { get; set; } = "";
     public string Modo { get; set; } = "Principal";
-    public DateTime ActualizadoEn { get; set; } = DateTime.Now;
+    public DateTime ActualizadoEn { get; set; } = AppClock.Now;
 }

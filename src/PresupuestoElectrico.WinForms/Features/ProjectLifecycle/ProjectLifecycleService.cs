@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -75,7 +75,7 @@ internal sealed class ProjectLifecycleService
 
     internal ProjectFileData CreateProjectSnapshot()
     {
-        _shell.ShellState.ProjectModifiedAt = DateTime.Now;
+        _shell.ShellState.ProjectModifiedAt = AppClock.Now;
         _shell.ShellOps.EnsureBudgetStatusHistoryInitialized();
         return _shell.ShellState.Session.CreateSnapshot();
     }

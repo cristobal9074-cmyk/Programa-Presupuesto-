@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -27,6 +27,8 @@ public sealed class ConjuntosWorkspacePage : WorkspacePageBase
         Dock = DockStyle.Fill;
         BackColor = AppTheme.Bg;
         BuildUi();
+        ConfigureConjuntosColumns();
+        ConfigureRecursosColumns();
         RefreshGrids();
     }
 
@@ -106,16 +108,19 @@ public sealed class ConjuntosWorkspacePage : WorkspacePageBase
         return bar;
     }
 
-    private void RefreshGrids()
+    private void ConfigureConjuntosColumns()
     {
-        _gridConjuntos.Columns.Clear();
-        _gridConjuntos.Rows.Clear();
         _gridConjuntos.Columns.Add("Codigo", "CÓDIGO");
         _gridConjuntos.Columns.Add("Nombre", "NOMBRE");
         _gridConjuntos.Columns.Add("Tipo", "TIPO");
         _gridConjuntos.Columns.Add("Version", "VER.");
         _gridConjuntos.Columns.Add("Recursos", "REC.");
         _gridConjuntos.Columns.Add("Unidad", "UNI");
+    }
+
+    private void RefreshGrids()
+    {
+        _gridConjuntos.Rows.Clear();
         foreach (var c in Conjuntos.OrderBy(x => x.Codigo, StringComparer.OrdinalIgnoreCase))
         {
             int idx = _gridConjuntos.Rows.Add(c.Codigo, c.Nombre, c.TipoConjunto, c.Version, c.Recursos.Count, c.Unidad);
@@ -157,16 +162,19 @@ public sealed class ConjuntosWorkspacePage : WorkspacePageBase
     private ConjuntoElectricoRow? CurrentConjunto()
         => Conjuntos.FirstOrDefault(c => string.Equals(c.Id, _currentId, StringComparison.OrdinalIgnoreCase));
 
-    private void LoadRecursosGrid()
+    private void ConfigureRecursosColumns()
     {
-        _gridRecursos.Columns.Clear();
-        _gridRecursos.Rows.Clear();
         _gridRecursos.Columns.Add("Tipo", "TIPO");
         _gridRecursos.Columns.Add("Codigo", "CÓDIGO");
         _gridRecursos.Columns.Add("Descripcion", "DESCRIPCIÓN");
         _gridRecursos.Columns.Add("Rend", "REND.");
         _gridRecursos.Columns.Add("Factor", "FACTOR");
         _gridRecursos.Columns.Add("Merma", "MERMA %");
+    }
+
+    private void LoadRecursosGrid()
+    {
+        _gridRecursos.Rows.Clear();
 
         var conjunto = CurrentConjunto();
         if (conjunto == null) return;
@@ -332,7 +340,7 @@ public sealed class ConjuntosWorkspacePage : WorkspacePageBase
         if (dlg.ShowDialog(_deps.Host.OwnerForm) != DialogResult.OK) return;
         var file = new ConjuntoLibraryFile
         {
-            ExportedAt = DateTime.Now,
+            ExportedAt = AppClock.Now,
             SourceProject = _deps.Session.ProjectInfo.Nombre,
             Conjuntos = Conjuntos.Select(c => JsonSerializer.Deserialize<ConjuntoElectricoRow>(JsonSerializer.Serialize(c))!).ToList()
         };
@@ -448,7 +456,7 @@ public sealed class ConjuntosWorkspacePage : WorkspacePageBase
     {
         public string Format { get; set; } = "PresupuestoElectrico.ConjuntoLibrary";
         public int Version { get; set; } = 1;
-        public DateTime ExportedAt { get; set; } = DateTime.Now;
+        public DateTime ExportedAt { get; set; } = AppClock.Now;
         public string SourceProject { get; set; } = "";
         public List<ConjuntoElectricoRow> Conjuntos { get; set; } = new();
     }

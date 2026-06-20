@@ -145,6 +145,7 @@ partial class CubicacionWorkspacePage
                 AdjustPartidasColumnWidths();
         };
         leftLayout.Controls.Add(gridPartidas, 0, 2);
+        ConfigurePartidasColumns();
 
         lblCubicacionLeftProgress = new Label
         {

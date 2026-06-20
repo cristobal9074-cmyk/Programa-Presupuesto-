@@ -98,8 +98,8 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
     private string ProjectFmt => ClosedXmlExportStyler.ProjectCurrencyExcelFormat(Currency);
     private static double D(decimal value) => ClosedXmlExportStyler.ToDouble(value);
 
-    private CostBreakdown Cost() => budgetCalculation.CalculateBudget(ctx.Cubicacion, Settings, ctx.Apus, ctx.Itemizado, ctx.OrdenesCambio);
-    private FinalReviewSummary Review() => ctx.ReviewSummary ?? finalReview.Build(ctx.Itemizado, ctx.Materiales, ctx.Cubicacion, ctx.Apus, Project, Settings, ctx.OrdenesCambio);
+    private CostBreakdown Cost() => budgetCalculation.CalculateBudget(ctx.Cubicacion, Settings, ctx.Apus, ctx.Itemizado);
+    private FinalReviewSummary Review() => ctx.ReviewSummary ?? finalReview.Build(ctx.Itemizado, ctx.Materiales, ctx.Cubicacion, ctx.Apus, Project, Settings);
     private decimal ToCurrency(decimal uf) => currencyConversion.ConvertUfToCurrency(uf, Currency, Project.ValorUfClp, Project.TipoCambioUsdClp);
     private string Money(decimal uf) => currencyConversion.FormatMoneyFromUf(uf, Currency, Project.ValorUfClp, Project.TipoCambioUsdClp);
     private string FormulaCurrency(string ufCell) => string.Equals(Currency, CurrencyConversionService.CurrencyClp, StringComparison.OrdinalIgnoreCase)

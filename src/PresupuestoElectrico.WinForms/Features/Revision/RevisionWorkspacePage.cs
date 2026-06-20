@@ -93,6 +93,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
         gridRevisionFinal.ReadOnly = true;
         gridRevisionFinal.AllowUserToAddRows = false;
         gridRevisionFinal.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        ConfigureRevisionColumns();
         gridRevisionFinal.CellContentClick += (_, e) => HandleFinalReviewGridClick(e);
         gridRevisionFinal.CellDoubleClick += (_, e) =>
         {
@@ -265,12 +266,9 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
         };
     }
 
-    private void LoadGrid(FinalReviewSummary summary)
+    private void ConfigureRevisionColumns()
     {
-        gridRevisionFinal!.Columns.Clear();
-        gridRevisionFinal.Rows.Clear();
-
-        gridRevisionFinal.Columns.Add("Icon", "TIPO");
+        gridRevisionFinal!.Columns.Add("Icon", "TIPO");
         gridRevisionFinal.Columns.Add("Nivel", "NIVEL");
         gridRevisionFinal.Columns.Add("Categoria", "CHECKLIST");
         gridRevisionFinal.Columns.Add("Item", "ITEM");
@@ -278,15 +276,13 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
         gridRevisionFinal.Columns.Add("Codigo", "CODIGO");
         gridRevisionFinal.Columns.Add("Problema", "PROBLEMA");
         gridRevisionFinal.Columns.Add("Recomendacion", "RECOMENDACION");
-        var btn = new DataGridViewButtonColumn
+        gridRevisionFinal.Columns.Add(new DataGridViewButtonColumn
         {
             Name = "Accion",
             HeaderText = "ACCION",
             Text = "Corregir",
             UseColumnTextForButtonValue = true
-        };
-        gridRevisionFinal.Columns.Add(btn);
-
+        });
         gridRevisionFinal.Columns["Icon"].Width = 54;
         gridRevisionFinal.Columns["Nivel"].Width = 92;
         gridRevisionFinal.Columns["Categoria"].Width = 140;
@@ -296,22 +292,24 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
         gridRevisionFinal.Columns["Problema"].Width = 320;
         gridRevisionFinal.Columns["Recomendacion"].Width = 360;
         gridRevisionFinal.Columns["Accion"].Width = 95;
-
         foreach (DataGridViewColumn col in gridRevisionFinal.Columns)
         {
             col.SortMode = DataGridViewColumnSortMode.NotSortable;
             col.HeaderCell.SortGlyphDirection = SortOrder.None;
         }
-
         gridRevisionFinal.Columns["Nivel"].ToolTipText = "Criticidad del hallazgo: critico, advertencia u OK.";
         gridRevisionFinal.Columns["Categoria"].ToolTipText = "Tipo de revision: precio, area, APU, partida vacia u otro control.";
         gridRevisionFinal.Columns["Problema"].ToolTipText = "Que detecto el checklist y por que puede afectar el presupuesto.";
         gridRevisionFinal.Columns["Recomendacion"].ToolTipText = "Accion sugerida para corregir el hallazgo antes de exportar.";
         gridRevisionFinal.Columns["Accion"].ToolTipText = "Un clic lleva directo a la pantalla donde se corrige el problema.";
-
         gridRevisionFinal.Columns["Partida"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
         gridRevisionFinal.Columns["Problema"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
         gridRevisionFinal.Columns["Recomendacion"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+    }
+
+    private void LoadGrid(FinalReviewSummary summary)
+    {
+        gridRevisionFinal!.Rows.Clear();
 
         var visibleIssues = FilterFinalReviewIssues(summary.Issues).ToList();
         foreach (var issue in visibleIssues)

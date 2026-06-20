@@ -18,37 +18,7 @@ partial class CubicacionWorkspacePage
         {
             // PERF Hist.: el buscador de partidas puede llamar esta carga por tecla.
             // Se suspende layout/redibujado para que Rows.Add() no repinte fila por fila.
-            gridPartidas.Columns.Clear();
             gridPartidas.Rows.Clear();
-
-            gridPartidas.Columns.Add("Id", "ID");
-        gridPartidas.Columns.Add("Descripcion", "DESCRIPCIÓN");
-        gridPartidas.Columns.Add("Unidad", "UD");
-
-        gridPartidas.Columns["Id"].Visible = false;
-
-        foreach (DataGridViewColumn col in gridPartidas.Columns)
-        {
-            col.SortMode = DataGridViewColumnSortMode.NotSortable;
-            col.HeaderCell.SortGlyphDirection = SortOrder.None;
-        }
-
-        gridPartidas.EnableHeadersVisualStyles = false;
-        gridPartidas.ColumnHeadersDefaultCellStyle.BackColor = AppTheme.GridHeaderSoft;
-        gridPartidas.ColumnHeadersDefaultCellStyle.ForeColor = AppTheme.TextDark;
-        gridPartidas.ColumnHeadersDefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Bold);
-        gridPartidas.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-
-        gridPartidas.Font = AppTheme.Fonts.Micro(FontStyle.Regular);
-        gridPartidas.DefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Regular);
-        gridPartidas.AlternatingRowsDefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Regular);
-        gridPartidas.RowTemplate.Height = 26;
-        gridPartidas.ColumnHeadersHeight = 28;
-
-        AdjustPartidasColumnWidths();
-
-        gridPartidas.Columns["Unidad"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        AppTheme.ApplyGridHeaderTypography(gridPartidas);
 
         var data = services.Itemizado.FilterForCubicacion(Itemizado, filter, partidasItemFilter).ToList();
         var completion = cubicacionPresenter.GetCompletion(Itemizado, Cubicacion);
@@ -148,6 +118,31 @@ partial class CubicacionWorkspacePage
         cubicacionCompletionRefreshTimer.Start();
     }
 
+    private void ConfigurePartidasColumns()
+    {
+        gridPartidas.Columns.Add("Id", "ID");
+        gridPartidas.Columns.Add("Descripcion", "DESCRIPCIÓN");
+        gridPartidas.Columns.Add("Unidad", "UD");
+        gridPartidas.Columns["Id"].Visible = false;
+        foreach (DataGridViewColumn col in gridPartidas.Columns)
+        {
+            col.SortMode = DataGridViewColumnSortMode.NotSortable;
+            col.HeaderCell.SortGlyphDirection = SortOrder.None;
+        }
+        gridPartidas.EnableHeadersVisualStyles = false;
+        gridPartidas.ColumnHeadersDefaultCellStyle.BackColor = AppTheme.GridHeaderSoft;
+        gridPartidas.ColumnHeadersDefaultCellStyle.ForeColor = AppTheme.TextDark;
+        gridPartidas.ColumnHeadersDefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Bold);
+        gridPartidas.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        gridPartidas.Font = AppTheme.Fonts.Micro(FontStyle.Regular);
+        gridPartidas.DefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Regular);
+        gridPartidas.AlternatingRowsDefaultCellStyle.Font = AppTheme.Fonts.Micro(FontStyle.Regular);
+        gridPartidas.RowTemplate.Height = 26;
+        gridPartidas.ColumnHeadersHeight = 28;
+        AdjustPartidasColumnWidths();
+        gridPartidas.Columns["Unidad"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        AppTheme.ApplyGridHeaderTypography(gridPartidas);
+    }
 
     private void RefreshCubicacionCompletionIndicators()
     {

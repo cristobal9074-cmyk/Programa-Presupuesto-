@@ -10,8 +10,9 @@ internal sealed class ProjectFileDialogService
     internal ProjectFileDialogService(MainForm owner) => _owner = owner;
 
     internal const string OpenProjectFilter =
-        "Base de datos SQLite (*.db;*.pepro.db)|*.db;*.pepro.db" +
-        "|Proyecto JSON (*.pepro;*.json)|*.pepro;*.json" +
+        "Proyecto Presupuesto Eléctrico PRO (*.pepro)|*.pepro" +
+        "|Base de datos SQLite — legado (*.db;*.pepro.db)|*.db;*.pepro.db" +
+        "|JSON — diagnóstico (*.json)|*.json" +
         "|Todos los archivos (*.*)|*.*";
 
     internal string? PromptOpenProjectPath()
@@ -33,7 +34,7 @@ internal sealed class ProjectFileDialogService
         using var dialog = new SaveFileDialog
         {
             Title = "Guardar proyecto",
-            Filter = "Base de datos SQLite (*.db)|*.db",
+            Filter = "Proyecto Presupuesto Eléctrico PRO (*.pepro)|*.pepro",
             FileName = defaultFileName,
             OverwritePrompt = true
         };
@@ -48,7 +49,7 @@ internal sealed class ProjectFileDialogService
         using var dialog = new SaveFileDialog
         {
             Title = "Exportar proyecto como JSON",
-            Filter = "Proyecto Presupuesto PRO (*.pepro)|*.pepro|JSON (*.json)|*.json",
+            Filter = "JSON (*.json)|*.json",
             FileName = defaultFileName,
             OverwritePrompt = true
         };

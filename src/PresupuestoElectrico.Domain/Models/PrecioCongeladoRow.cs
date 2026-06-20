@@ -1,4 +1,4 @@
-namespace PresupuestoElectrico;
+﻿namespace PresupuestoElectrico;
 
 /// <summary>
 /// Snapshot del precio usado en un presupuesto cuando se congela la política de precios.
@@ -12,5 +12,5 @@ public sealed class PrecioCongeladoRow
     public string MonedaPrecio { get; set; } = Moneda.UF;
     public decimal UfUsadaClp { get; set; }
     public decimal TipoCambioUsdClp { get; set; }
-    public DateTime CongeladoEn { get; set; } = DateTime.Now;
+    public DateTime CongeladoEn { get; set; } = AppClock.Now;
 }

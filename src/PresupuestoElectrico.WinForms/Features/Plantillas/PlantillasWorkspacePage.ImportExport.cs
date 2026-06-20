@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -17,13 +17,13 @@ public sealed partial class PlantillasWorkspacePage
     {
         public string Format { get; set; } = "PresupuestoElectrico.TemplateLibrary";
         public int Version { get; set; } = 1;
-        public DateTime ExportedAt { get; set; } = DateTime.Now;
+        public DateTime ExportedAt { get; set; } = AppClock.Now;
         public string SourceProject { get; set; } = "";
         public string SourceClient { get; set; } = "";
         public List<TemplateRow> Plantillas { get; set; } = new();
     }
 
-    private async void ExportTemplatesWithDialog()
+    private async Task ExportTemplatesWithDialog()
     {
         try
         {
@@ -160,7 +160,7 @@ public sealed partial class PlantillasWorkspacePage
     {
         var file = new TemplateLibraryFile
         {
-            ExportedAt = DateTime.Now,
+            ExportedAt = AppClock.Now,
             SourceProject = sourceProject,
             SourceClient = sourceClient,
             Plantillas = templates.Select(CloneTemplate).ToList()

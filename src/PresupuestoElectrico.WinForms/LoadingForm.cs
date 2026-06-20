@@ -161,14 +161,14 @@ public sealed class LoadingForm : Form
         if (IsDisposed) return;
         if (InvokeRequired)
         {
-            try { Invoke((Action)(() => Report(pct, step))); } catch { }
+            try { Invoke((Action)(() => Report(pct, step))); } catch (Exception ex) { AppLog.Warning("LoadingForm", "Report/Invoke", ex); }
             return;
         }
 
         _targetPct    = Math.Max(0, Math.Min(pct, 100));
         _lblStep.Text = step;
+        _lblStep.Update();
         if (!_smoothTimer.Enabled) _smoothTimer.Start();
-        Application.DoEvents(); // mantiene la UI responsiva durante pasos síncronos
     }
 
     // ── Ayudas ─────────────────────────────────────────────────────────────

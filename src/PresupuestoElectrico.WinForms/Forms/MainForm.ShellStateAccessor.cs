@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -76,13 +76,13 @@ public sealed partial class MainForm
         internal DateTime ProjectModifiedAt
         {
             get => _form.projectSession.ProjectInfo.FechaModificacion;
-            set => _form.projectSession.ProjectInfo.FechaModificacion = value == default ? DateTime.Now : value;
+            set => _form.projectSession.ProjectInfo.FechaModificacion = value == default ? AppClock.Now : value;
         }
 
         internal DateTime ProjectCreatedAt
         {
             get => _form.projectSession.ProjectInfo.FechaCreacion;
-            set => _form.projectSession.ProjectInfo.FechaCreacion = value == default ? DateTime.Now : value;
+            set => _form.projectSession.ProjectInfo.FechaCreacion = value == default ? AppClock.Now : value;
         }
 
         internal DateTime FechaTipoCambio

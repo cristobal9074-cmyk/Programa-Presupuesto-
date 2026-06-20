@@ -1,4 +1,4 @@
-namespace PresupuestoElectrico;
+﻿namespace PresupuestoElectrico;
 
 public static class AntecedenteTecnicoTipo
 {
@@ -35,5 +35,5 @@ public sealed class AntecedenteTecnicoRow
     public string ResponsableRevision { get; set; } = "";
     public string Notas { get; set; } = "";
     public string RutaArchivo { get; set; } = "";
-    public DateTime RegistradoEn { get; set; } = DateTime.Now;
+    public DateTime RegistradoEn { get; set; } = AppClock.Now;
 }

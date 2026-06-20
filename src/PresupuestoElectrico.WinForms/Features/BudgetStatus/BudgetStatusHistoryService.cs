@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -20,7 +20,7 @@ internal sealed class BudgetStatusHistoryService
         {
             row.EstadoAnterior = string.IsNullOrWhiteSpace(row.EstadoAnterior) ? "" : _shell.ShellOps.NormalizeBudgetStatus(row.EstadoAnterior);
             row.EstadoNuevo = _shell.ShellOps.NormalizeBudgetStatus(row.EstadoNuevo);
-            if (row.Fecha == default) row.Fecha = _shell.ShellState.ProjectCreatedAt == default ? DateTime.Now : _shell.ShellState.ProjectCreatedAt;
+            if (row.Fecha == default) row.Fecha = _shell.ShellState.ProjectCreatedAt == default ? AppClock.Now : _shell.ShellState.ProjectCreatedAt;
             if (string.IsNullOrWhiteSpace(row.Usuario)) row.Usuario = _shell.ShellOps.UserDisplayName();
             if (row.Nota == null) row.Nota = "";
             if (string.IsNullOrWhiteSpace(row.Id)) row.Id = Guid.NewGuid().ToString("N");
@@ -32,7 +32,7 @@ internal sealed class BudgetStatusHistoryService
             {
                 EstadoAnterior = "",
                 EstadoNuevo = _shell.ShellState.CurrentBudgetStatus,
-                Fecha = _shell.ShellState.ProjectCreatedAt == default ? DateTime.Now : _shell.ShellState.ProjectCreatedAt,
+                Fecha = _shell.ShellState.ProjectCreatedAt == default ? AppClock.Now : _shell.ShellState.ProjectCreatedAt,
                 Usuario = _shell.ShellOps.UserDisplayName(),
                 Nota = "Estado inicial del presupuesto."
             });
@@ -72,7 +72,7 @@ internal sealed class BudgetStatusHistoryService
         {
             EstadoAnterior = string.IsNullOrWhiteSpace(previousStatus) ? "" : _shell.ShellOps.NormalizeBudgetStatus(previousStatus),
             EstadoNuevo = _shell.ShellOps.NormalizeBudgetStatus(nextStatus),
-            Fecha = DateTime.Now,
+            Fecha = AppClock.Now,
             Usuario = _shell.ShellOps.UserDisplayName(),
             Nota = string.IsNullOrWhiteSpace(note) ? "Sin nota registrada." : note.Trim()
         });
@@ -129,7 +129,7 @@ internal sealed class BudgetStatusHistoryService
         layout.Controls.Add(new Label
         {
             Dock = DockStyle.Fill,
-            Text = $"{previous}  →  {next}\nFecha: {DateTime.Now:dd/MM/yyyy HH:mm} · Usuario: {_shell.ShellOps.UserDisplayName()}",
+            Text = $"{previous}  →  {next}\nFecha: {AppClock.Now:dd/MM/yyyy HH:mm} · Usuario: {_shell.ShellOps.UserDisplayName()}",
             ForeColor = AppTheme.TextDark,
             Font = AppTheme.Fonts.Subtitle(FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleLeft
@@ -202,13 +202,12 @@ internal sealed class BudgetStatusHistoryService
             if (technicalIssues.Count > 0)
             {
                 string preview = string.Join(Environment.NewLine, technicalIssues.Select(x => $"• {x.Severity}: {x.Message}"));
-                var continueApproval = MessageBox.Show(
-                    $"Antes de aprobar se detectaron reglas técnicas por revisar:{Environment.NewLine}{Environment.NewLine}{preview}{Environment.NewLine}{Environment.NewLine}¿Quieres continuar con el cambio de estado de todos modos?",
+                bool continueApproval = _shell.ShellPresentation.Confirm(
                     "Validación técnica antes de aprobación",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Warning);
+                    $"Antes de aprobar se detectaron reglas técnicas por revisar:{Environment.NewLine}{Environment.NewLine}{preview}{Environment.NewLine}{Environment.NewLine}¿Quieres continuar con el cambio de estado de todos modos?",
+                    isWarning: true);
 
-                if (continueApproval != DialogResult.Yes) return;
+                if (!continueApproval) return;
             }
         }
 

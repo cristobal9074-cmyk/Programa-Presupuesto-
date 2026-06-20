@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -384,7 +384,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
             mat.FechaPrecio = fechaPrecio;
             mat.MatUf = matUf;
             mat.MoUf = moUf;
-            if (rowChanged) mat.UltimaActualizacionPrecio = DateTime.Now;
+            if (rowChanged) mat.UltimaActualizacionPrecio = AppClock.Now;
             if (rowChanged) materialChanged = true;
             if (rowTaxonomyChanged) taxonomyChanged = true;
             row.Tag = mat.Codigo;
@@ -1176,7 +1176,12 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         LoadMaterialesGrid(filter, resetPage: true);
     }
 
-    private async void LoadMaterialesGrid(string filter, bool resetPage)
+    private void LoadMaterialesGrid(string filter, bool resetPage)
+    {
+        _ = LoadMaterialesGridAsync(filter, resetPage);
+    }
+
+    private async Task LoadMaterialesGridAsync(string filter, bool resetPage)
     {
         if (gridMateriales == null) return;
 

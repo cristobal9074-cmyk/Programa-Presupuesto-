@@ -1,4 +1,4 @@
-namespace PresupuestoElectrico;
+﻿namespace PresupuestoElectrico;
 
 public sealed class MaterialRow
 {
@@ -22,7 +22,7 @@ public sealed class MaterialRow
     [System.Text.Json.Serialization.JsonIgnore]
     public int PrecioAntiguedadDias => FechaPrecio == default ? 0 : Math.Max(0, (DateTime.Today - FechaPrecio.Date).Days);
     public string UsuarioPrecio { get; set; } = "";
-    public DateTime UltimaActualizacionPrecio { get; set; } = DateTime.Now;
+    public DateTime UltimaActualizacionPrecio { get; set; } = AppClock.Now;
     public string EstadoPrecio { get; set; } = EstadoRecurso.OK;
     public PrecioCongeladoRow? PrecioCongelado { get; set; }
 }

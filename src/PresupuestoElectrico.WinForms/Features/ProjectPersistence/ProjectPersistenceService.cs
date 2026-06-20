@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -16,7 +16,7 @@ internal sealed class ProjectPersistenceService
     private readonly System.Windows.Forms.Timer sqliteSaveTimer = new();
     private readonly System.Windows.Forms.Timer autoSaveTimer = new();
     private readonly System.Windows.Forms.Timer statusClockTimer = new();
-    private readonly string sessionId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+    private readonly string sessionId = AppClock.Now.ToString("yyyyMMdd_HHmmss");
     private readonly HashSet<string> sqliteDirtyScopes = new(StringComparer.OrdinalIgnoreCase);
 
     private const int SQLiteSaveDebounceMs = AutoSaveIntervalMs;
@@ -193,7 +193,7 @@ internal sealed class ProjectPersistenceService
                 busyScope?.Dispose();
             }
 
-            SetSQLiteSavedAt(DateTime.Now);
+            SetSQLiteSavedAt(AppClock.Now);
             string backupInfo = await backup.RotateIfNeededAsync(dbPath, reason, force || firstDatabaseSync);
             UpdateSQLiteStatusBar($"{reason}: {savedScopes}{backupInfo}", dbPath);
             ErrorReporter.Info("SQLite", $"{reason}: {savedScopes}{backupInfo}");
@@ -289,13 +289,11 @@ internal sealed class ProjectPersistenceService
             if (latest == null) return;
             if (latest.LastWriteTimeUtc < DateTime.UtcNow.AddDays(-30)) return;
 
-            var resp = MessageBox.Show(
-                $"Se encontró una base SQLite incremental no recuperada:\n\n{latest.Name}\nFecha: {latest.LastWriteTime:dd/MM/yyyy HH:mm}\n\n¿Quieres recuperar este trabajo?",
+            bool resp = _shell.ShellPresentation.Confirm(
                 "Recuperar SQLite incremental",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
+                $"Se encontró una base SQLite incremental no recuperada:\n\n{latest.Name}\nFecha: {latest.LastWriteTime:dd/MM/yyyy HH:mm}\n\n¿Quieres recuperar este trabajo?");
 
-            if (resp != DialogResult.Yes) return;
+            if (!resp) return;
 
             LoadProjectFromSQLite(latest.FullName, keepProjectPath: "");
             MarkProjectDirty();
@@ -330,13 +328,11 @@ internal sealed class ProjectPersistenceService
                 savedAt = dbFile.LastWriteTime;
             }
 
-            var resp = MessageBox.Show(
-                $"Este proyecto tiene una base SQLite incremental más reciente:\n\n{dbFile.Name}\nFecha: {savedAt:dd/MM/yyyy HH:mm:ss}\n\n¿Quieres recuperar la versión SQLite?",
+            bool resp = _shell.ShellPresentation.Confirm(
                 "Recuperar SQLite incremental",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
+                $"Este proyecto tiene una base SQLite incremental más reciente:\n\n{dbFile.Name}\nFecha: {savedAt:dd/MM/yyyy HH:mm:ss}\n\n¿Quieres recuperar la versión SQLite?");
 
-            if (resp != DialogResult.Yes) return false;
+            if (!resp) return false;
 
             await LoadProjectFromSQLiteAsync(dbPath, keepProjectPath: projectPath);
             MarkProjectDirty();
@@ -517,7 +513,7 @@ internal sealed class ProjectPersistenceService
                 savedScopes = scopesAttempted.Length == 0 ? "sin cambios pendientes" : string.Join(", ", scopesAttempted);
             }
 
-            SetSQLiteSavedAt(DateTime.Now);
+            SetSQLiteSavedAt(AppClock.Now);
             string backupInfo = backup.RotateIfNeeded(dbPath, reason, force || firstDatabaseSync);
             UpdateSQLiteStatusBar($"{reason}: {savedScopes}{backupInfo}", dbPath);
             MarkProjectSaved();
@@ -577,7 +573,7 @@ internal sealed class ProjectPersistenceService
 
     private void SetSQLiteSavedAt(DateTime savedAt)
     {
-        lastSQLiteSaveAt = savedAt == default ? DateTime.Now : savedAt;
+        lastSQLiteSaveAt = savedAt == default ? AppClock.Now : savedAt;
         _shell.ShellState.Session.SetSQLiteSavedAt(lastSQLiteSaveAt);
     }
 }

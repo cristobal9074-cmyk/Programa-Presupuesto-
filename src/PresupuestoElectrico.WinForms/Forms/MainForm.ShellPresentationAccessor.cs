@@ -57,5 +57,16 @@ public sealed partial class MainForm
             => _form.ShowToast(title, message, kind, visibleMilliseconds);
         internal void ReportHandledException(Exception ex, string context, bool showUser)
             => _form.ReportHandledException(ex, context, showUser);
+
+        internal bool Confirm(string title, string message, bool isWarning = false)
+            => MessageBox.Show(_form, message, title, MessageBoxButtons.YesNo,
+                isWarning ? MessageBoxIcon.Warning : MessageBoxIcon.Question) == DialogResult.Yes;
+
+        internal DialogResult ConfirmYesNoCancel(string title, string message)
+            => MessageBox.Show(_form, message, title, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+
+        internal void Alert(string title, string message, bool isError = false)
+            => MessageBox.Show(_form, message, title, MessageBoxButtons.OK,
+                isError ? MessageBoxIcon.Error : MessageBoxIcon.Warning);
     }
 }

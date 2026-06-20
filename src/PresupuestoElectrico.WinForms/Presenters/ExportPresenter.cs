@@ -30,8 +30,7 @@ public sealed class ExportPresenter
             data.Cubicacion,
             data.Apus,
             data.Proyecto,
-            BudgetSettings.FromProject(data.Proyecto),
-            data.OrdenesCambio);
+            BudgetSettings.FromProject(data.Proyecto));
     }
 
     public ExportReadinessState BuildReadiness()
@@ -45,8 +44,7 @@ public sealed class ExportPresenter
             data.Cubicacion,
             BudgetSettings.FromProject(data.Proyecto),
             data.Apus,
-            data.Itemizado,
-            data.OrdenesCambio);
+            data.Itemizado);
         string message = review.ReadyToExport
             ? "Presupuesto listo para exportar."
             : "Revisión final pendiente antes de enviar al cliente.";

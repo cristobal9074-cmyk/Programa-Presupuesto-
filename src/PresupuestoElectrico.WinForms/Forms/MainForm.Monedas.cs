@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -11,6 +11,8 @@ namespace PresupuestoElectrico;
 
 public sealed partial class MainForm
 {
+    private static readonly HttpClient _httpClientMonedas = new() { Timeout = TimeSpan.FromSeconds(12) };
+
     private const string CurrencyUf = "UF";
     private const string CurrencyClp = "CLP";
     private const string CurrencyUsd = "USD";
@@ -102,14 +104,14 @@ public sealed partial class MainForm
         }
 
         ProjectInfo.TipoCambioUsdClp = value;
-        ProjectInfo.FechaTipoCambio = DateTime.Now;
+        ProjectInfo.FechaTipoCambio = AppClock.Now;
         return true;
     }
 
     private async Task RefreshIndicatorsOnStartupAsync()
     {
         if (!ProjectInfo.AutoActualizarIndicadores) return;
-        if (ProjectInfo.FechaTipoCambio.Date == DateTime.Now.Date && ProjectInfo.ValorUfClp > 0 && ProjectInfo.TipoCambioUsdClp > 0) return;
+        if (ProjectInfo.FechaTipoCambio.Date == AppClock.Now.Date && ProjectInfo.ValorUfClp > 0 && ProjectInfo.TipoCambioUsdClp > 0) return;
         await FetchDailyIndicatorsAsync(showUser: false);
     }
 
@@ -117,8 +119,7 @@ public sealed partial class MainForm
     {
         try
         {
-            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
-            using var response = await client.GetAsync("https://mindicador.cl/api");
+            using var response = await _httpClientMonedas.GetAsync("https://mindicador.cl/api");
             response.EnsureSuccessStatusCode();
             string json = await response.Content.ReadAsStringAsync();
             using var doc = JsonDocument.Parse(json);
@@ -132,7 +133,7 @@ public sealed partial class MainForm
 
             ProjectInfo.ValorUfClp = uf;
             ProjectInfo.TipoCambioUsdClp = usd;
-            ProjectInfo.FechaTipoCambio = DateTime.Now;
+            ProjectInfo.FechaTipoCambio = AppClock.Now;
             ProjectInfo.AutoActualizarIndicadores = true;
             MarkProjectDirty();
 

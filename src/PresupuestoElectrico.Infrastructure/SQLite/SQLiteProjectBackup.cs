@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using Microsoft.Data.Sqlite;
@@ -63,7 +63,7 @@ public static class SQLiteProjectBackup
 
         File.WriteAllText(
             Path.Combine(dir, "backup_manifest.txt"),
-            $"Último backup: {DateTime.Now:yyyy-MM-dd HH:mm:ss}\nBase: {Path.GetFileName(databasePath)}\nBackup: {Path.GetFileName(latest)}\nMotivo: {reason}\nBackups máximos: {maxBackups}\n",
+            $"Último backup: {AppClock.Now:yyyy-MM-dd HH:mm:ss}\nBase: {Path.GetFileName(databasePath)}\nBackup: {Path.GetFileName(latest)}\nMotivo: {reason}\nBackups máximos: {maxBackups}\n",
             System.Text.Encoding.UTF8);
 
         return latest;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -54,7 +54,7 @@ internal static class ErrorReporter
         }
     }
 
-    public static string CurrentLogPath => Path.Combine(LogDirectory, $"presupuesto_electrico_{DateTime.Now:yyyyMMdd}.jsonl");
+    public static string CurrentLogPath => Path.Combine(LogDirectory, $"presupuesto_electrico_{AppClock.Now:yyyyMMdd}.jsonl");
 
     /// <summary>Nivel mínimo que se persiste. Por debajo de este, las llamadas se descartan.</summary>
     public static AppLogLevel MinimumLevel { get; set; } = AppLogLevel.Info;
@@ -87,7 +87,7 @@ internal static class ErrorReporter
         try
         {
             if (RetentionDays <= 0 || !Directory.Exists(LogDirectory)) return;
-            DateTime cutoff = DateTime.Now.AddDays(-RetentionDays);
+            DateTime cutoff = AppClock.Now.AddDays(-RetentionDays);
             foreach (string file in Directory.EnumerateFiles(LogDirectory))
             {
                 string ext = Path.GetExtension(file);
@@ -166,10 +166,10 @@ internal static class ErrorReporter
     public static string ExportPlainTextCrashReport(Exception ex, string context)
     {
         Directory.CreateDirectory(LogDirectory);
-        string path = Path.Combine(LogDirectory, $"crash_{DateTime.Now:yyyyMMdd_HHmmss_fff}.txt");
+        string path = Path.Combine(LogDirectory, $"crash_{AppClock.Now:yyyyMMdd_HHmmss_fff}.txt");
         var sb = new StringBuilder();
         sb.AppendLine("Presupuesto Eléctrico PRO - reporte de diagnóstico");
-        sb.AppendLine($"Fecha: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        sb.AppendLine($"Fecha: {AppClock.Now:yyyy-MM-dd HH:mm:ss}");
         sb.AppendLine($"Contexto: {context}");
         sb.AppendLine($"Versión: {ProductVersionInfo.ProductVersionLabel}");
         sb.AppendLine($"Proceso: {Process.GetCurrentProcess().ProcessName} ({Environment.ProcessId})");

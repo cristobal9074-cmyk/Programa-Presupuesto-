@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -144,7 +144,7 @@ public static class PriceBankStore
         cmd.Parameters.AddWithValue("$fecha", entry.FechaPrecio.ToString("o", CultureInfo.InvariantCulture));
         cmd.Parameters.AddWithValue("$origen", string.IsNullOrWhiteSpace(entry.OrigenPrecio) ? "Banco de precios" : entry.OrigenPrecio);
         cmd.Parameters.AddWithValue("$proyecto", entry.ProyectoOrigen ?? "");
-        cmd.Parameters.AddWithValue("$actualizado", DateTime.Now.ToString("o", CultureInfo.InvariantCulture));
+        cmd.Parameters.AddWithValue("$actualizado", AppClock.Now.ToString("o", CultureInfo.InvariantCulture));
         cmd.ExecuteNonQuery();
     }
 

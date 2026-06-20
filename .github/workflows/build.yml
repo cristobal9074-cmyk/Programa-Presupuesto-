@@ -131,6 +131,16 @@ jobs:
         shell: pwsh
         run: pwsh tools/Create-SourcePackage.ps1
 
+      - name: Generar SHA-256 de artefactos
+        shell: pwsh
+        run: |
+          $hashes = Get-ChildItem artifacts/ | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($_.Name)"
+          }
+          $hashes | Out-File -FilePath artifacts/SHA256SUMS.txt -Encoding utf8
+          $hashes | ForEach-Object { Write-Host $_ }
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:

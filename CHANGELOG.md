@@ -1,45 +1,41 @@
 # Changelog
 
-## 3.140.1
+Las versiones siguen el formato `MAJOR.MINOR.PATCH` y corresponden a `VersionPrefix` en `Directory.Build.props`.
 
-- Paquete fuente excluye `.git`, `.claude`, `.cursor` y `worktrees`
-- `Create-SourcePackage.ps1` falla si el repositorio está sucio o no está en `master`/`main`
-- Validación post-ZIP que rechaza rutas prohibidas en el artefacto
-- `.claude/` ignorado en `.gitignore`
+## 0.1
 
-## 3.140.0
+### Calidad técnica
+- Catches silenciosos reemplazados por `AppLog.Warning/Error` en todos los módulos
+- 10 métodos `async void` fuera de eventos corregidos a `async Task`
+- `Application.DoEvents()` eliminado de `LoadingForm`
+- `HttpClient` directo reemplazado por instancia `static readonly`
+- `DateTime.Now` centralizado en `AppClock` (reemplazable en tests) en 63 archivos
+- `MessageBox.Show` en servicios enrutado a través de `ShellPresentationAccessor.Confirm/Alert`
+- Columnas de grilla inicializadas una vez (no por cada recarga) en 6 pantallas
+- Paralelismo de tests activado (`xunit.runner.json`)
 
-- Se centraliza versionado en Directory.Build.props como fuente única de verdad
-- ProductVersionInfo.ProductVersion ahora se obtiene via Assembly.GetName().Version
-- Se elimina version duplicada de PresupuestoElectrico.WinForms.csproj
-- Se elimina dependencia huérfana LiveChartsCore.SkiaSharpView.WinForms
-- Se implementa CreateSnapshot/ApplySnapshot en BudgetProjectSession delegando desde MainForm
-- Se agregan campos RevisionPlano, Piso, Sector, Nota a MeasurementLineRow
-- Se agregan columnas Rev, Piso, Sector, Nota a la grilla de medición en CubicacionPage
-- Se refactoriza BudgetEngine extrayendo métodos helper (HasValuedCubicacionRow, AddMaterialTotalFromCubicacionRow, MaterialTotalForMaterialSummary)
-- Se eliminan páginas legacy: MainForm.AnalisisGraficos, MainForm.AnalisisLiveCharts.Light, MainForm.AnalisisPro, MainForm.Mediciones, AnalisisProPage, ItemizadoPage
-- Se limpian wiring de DI: IItemizadoPageService, ItemizadoPageService, ItemizadoViewModel
-- Se simplifica NavigationService a solo páginas del flujo comercial activo
-- Se simplifica MainForm.Pages, Shell, History, NavigationRedesign, ShellArchitectureBuilders
-- Se agregan BudgetProjectSession persistence tests (11 tests nuevos)
-- Se agregan BudgetEngine coverage tests
-- Se actualiza .gitignore con *.db, logs/, coverage/, installer/Output, appsettings.*.local.json
-- Se crean scripts/Validate-Release.ps1, Publish-Release.ps1
-- Se crea documentación docs/RELEASE_PROCESS.md, docs/SMOKE_TEST.md
-- Se actualiza workflow CI para leer versión desde Directory.Build.props
-- Se corrige workflow para usar VersionPrefix en vez de ProductVersionInfo.cs
+### Arquitectura
+- `SQLiteSchemaMigrator` dividido en `SqliteMigrationSteps`, `SqliteMigrationLedger`, `SqliteMigratorHelpers`
+- UI de Versiones de presupuesto: crear, activar, renombrar, eliminar snapshots
+- Versionado centralizado en `Directory.Build.props` como única fuente de verdad
+- `ProductVersionInfo` lee esquema, formato y motor desde `AssemblyMetadata`
+- Esquema SQLite en versión 20 (migración `CubicacionComposicion`)
+- Navegación reorganizada en 5 etapas del flujo de presupuesto
 
-- Se centraliza versionado del producto, base de datos, formato de proyecto y motor de calculo.
-- Se agrega capa `WinForms/Pages` para reducir dependencia directa de `MainForm`.
-- Se completa documentacion tecnica y funcional en `docs/`.
-- Se profesionaliza la estructura de exportacion PDF de oferta.
-- Se reorganiza el repositorio hacia `src/`, `tests/`, `docs/` y `tools/`.
-- Se refactoriza `Models.cs` en 14 archivos individuales por clase en Domain.
-- Se crean 5 paginas extraidas de MainForm: MonedasPage, ExportarPage, ProyectoPage, DashboardPage, CubicacionPage.
-- Se implementa CompositionRoot + AppServices como contenedor DI.
-- Se eliminan 2 exportadores PDF legacy obsoletos; se crea QuestPdfCubicacionReportExporter.
-- Se agregan 13 suites de prueba (485 tests) para servicios de Application: QuantityFormula, SensitivityAnalysis, FinalReview, Template, BudgetWorkflowStatus, PartidaCompletion, Itemizado, Cubicacion, MaterialSearch, CurrencyConversion, BudgetKpi, BudgetVariance, TechnicalRuleValidation, PurchaseList.
-- Se deshabilita ejecucion paralela de tests (xunit.runner.json) por estado estatico compartido en BudgetEngine.
-- Se agrega cifrado DPAPI para datos sensibles de clientes en CRM (rut, telefono, email, direccion, notas) via `CrmDataProtector`.
-- Se incorpora `System.Security.Cryptography.ProtectedData` para proteger datos CRM en reposo.
-- Se agrega `.editorconfig` y cache de NuGet en workflow CI.
+### Infraestructura
+- CI lee versión desde `Directory.Build.props` y genera artefactos con SHA-256
+- Instalador Inno Setup compilado en CI (`installer/PresupuestoElectricoPRO.iss`)
+- Paquete fuente con validación de rutas y rechazo si repositorio sucio
+- `.claude/`, `.cursor/` y `worktrees` excluidos del paquete fuente y `.gitignore`
+
+### Base inicial (desarrollo previo al release 0.1)
+- Versionado del producto, base de datos, formato de proyecto y motor de cálculo
+- Clean Architecture: Domain / Application / Infrastructure / WinForms
+- Exportación PDF oferta, cubicación, DOCX carta de presentación
+- 742 pruebas unitarias cubriendo motor, servicios, SQLite y UI de navegación
+- Cifrado DPAPI para datos sensibles de clientes
+- Autoguardado, backups rotativos SQLite, recuperación ante fallo
+- Banco de precios, trazabilidad de precios, congelado de precios
+- APU por partida, conjuntos eléctricos, plantillas de insumos
+- Revisión final con checklist, alertas y acciones directas
+- Dashboard KPI, workflow de estados, historial de cambios

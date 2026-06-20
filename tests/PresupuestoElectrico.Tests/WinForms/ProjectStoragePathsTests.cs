@@ -9,7 +9,8 @@ public sealed class ProjectStoragePathsTests
     [InlineData(@"C:\obra\presupuesto.DB", true)]
     [InlineData(@"C:\obra\presupuesto.pepro.db", true)]
     [InlineData(@"C:\obra\presupuesto.PEPRO.DB", true)]
-    [InlineData(@"C:\obra\presupuesto.pepro", false)]
+    [InlineData(@"C:\obra\presupuesto.pepro", true)]
+    [InlineData(@"C:\obra\presupuesto.PEPRO", true)]
     [InlineData(@"C:\obra\presupuesto.json", false)]
     [InlineData("", false)]
     [InlineData("   ", false)]
@@ -19,10 +20,10 @@ public sealed class ProjectStoragePathsTests
     }
 
     [Theory]
-    [InlineData(@"C:\obra\presupuesto.pepro", true)]
-    [InlineData(@"C:\obra\presupuesto.PEPRO", true)]
     [InlineData(@"C:\obra\presupuesto.json", true)]
     [InlineData(@"C:\obra\presupuesto.JSON", true)]
+    [InlineData(@"C:\obra\presupuesto.pepro", false)]
+    [InlineData(@"C:\obra\presupuesto.PEPRO", false)]
     [InlineData(@"C:\obra\presupuesto.db", false)]
     [InlineData(@"C:\obra\presupuesto.pepro.db", false)]
     [InlineData("", false)]

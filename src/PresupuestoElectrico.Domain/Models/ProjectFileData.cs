@@ -1,4 +1,4 @@
-namespace PresupuestoElectrico;
+﻿namespace PresupuestoElectrico;
 
 public sealed class BudgetVersionData
 {
@@ -57,8 +57,8 @@ public sealed class BudgetVersionRow
     public string Estado { get; set; } = "Preliminar";
     public string Nota { get; set; } = "";
     public string CreadoPor { get; set; } = "";
-    public DateTime FechaCreacion { get; set; } = DateTime.Now;
-    public DateTime FechaModificacion { get; set; } = DateTime.Now;
+    public DateTime FechaCreacion { get; set; } = AppClock.Now;
+    public DateTime FechaModificacion { get; set; } = AppClock.Now;
     public BudgetVersionData Snapshot { get; set; } = new();
 }
 

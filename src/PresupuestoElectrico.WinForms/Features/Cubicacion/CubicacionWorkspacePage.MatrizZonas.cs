@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -334,7 +334,7 @@ partial class CubicacionWorkspacePage
         {
             Title = "Exportar matriz de zonas",
             Filter = "CSV (*.csv)|*.csv",
-            FileName = $"MatrizZonas_{DateTime.Now:yyyyMMdd}.csv",
+            FileName = $"MatrizZonas_{AppClock.Now:yyyyMMdd}.csv",
             DefaultExt = "csv"
         };
         if (dlg.ShowDialog(this) != DialogResult.OK) return;

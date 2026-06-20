@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace PresupuestoElectrico;
 
@@ -9,7 +9,7 @@ public static class LastSaveStatusFormatter
         if (savedAt == DateTime.MinValue)
             return "sin registro";
 
-        var elapsed = DateTime.Now - savedAt;
+        var elapsed = AppClock.Now - savedAt;
         if (elapsed.TotalSeconds < 15)
             return "ahora";
         if (elapsed.TotalMinutes < 60)

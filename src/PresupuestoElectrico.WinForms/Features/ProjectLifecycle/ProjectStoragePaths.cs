@@ -13,7 +13,9 @@ public static class ProjectStoragePaths
         if (path.EndsWith(".pepro.db", StringComparison.OrdinalIgnoreCase))
             return true;
 
-        return Path.GetExtension(path).Equals(".db", StringComparison.OrdinalIgnoreCase);
+        string ext = Path.GetExtension(path);
+        return ext.Equals(".pepro", StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".db", StringComparison.OrdinalIgnoreCase);
     }
 
     public static bool IsJsonProjectFile(string path)
@@ -21,9 +23,7 @@ public static class ProjectStoragePaths
         if (string.IsNullOrWhiteSpace(path))
             return false;
 
-        string ext = Path.GetExtension(path);
-        return ext.Equals(".pepro", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".json", StringComparison.OrdinalIgnoreCase);
+        return Path.GetExtension(path).Equals(".json", StringComparison.OrdinalIgnoreCase);
     }
 
     internal static string AutoSaveDirectory()

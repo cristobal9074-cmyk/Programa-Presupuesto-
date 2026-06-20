@@ -35,7 +35,6 @@ public sealed class ApuPresenter
             data.Cubicacion,
             BudgetSettings.FromProject(data.Proyecto),
             data.Apus,
-            data.Itemizado,
-            data.OrdenesCambio);
+            data.Itemizado);
     }
 }

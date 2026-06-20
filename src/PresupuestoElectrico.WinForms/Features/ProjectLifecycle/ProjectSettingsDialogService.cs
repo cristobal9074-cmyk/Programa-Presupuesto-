@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -284,7 +284,7 @@ internal sealed class ProjectSettingsDialogService
         if (_shell.ShellState.RiesgoPct < 0) _shell.ShellState.RiesgoPct = 0;
         if (_shell.ShellState.DescuentoPct < 0) _shell.ShellState.DescuentoPct = 0;
         if (_shell.ShellState.IvaPct < 0) _shell.ShellState.IvaPct = 0;
-        _shell.ShellState.ProjectModifiedAt = DateTime.Now;
+        _shell.ShellState.ProjectModifiedAt = AppClock.Now;
         _shell.ShellPersistence.MarkProjectDirty();
 
         _lifecycle.RefreshChrome();

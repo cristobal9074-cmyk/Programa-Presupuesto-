@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -371,7 +371,7 @@ partial class CubicacionWorkspacePage
             Proveedor = "Por definir",
             OrigenPrecio = "Base eléctrica Hist.",
             FechaPrecio = DateTime.Today,
-            UltimaActualizacionPrecio = DateTime.Now,
+            UltimaActualizacionPrecio = AppClock.Now,
             EstadoPrecio = matUf > 0m || moUf > 0m ? "OK" : "Pendiente precio"
         };
     }

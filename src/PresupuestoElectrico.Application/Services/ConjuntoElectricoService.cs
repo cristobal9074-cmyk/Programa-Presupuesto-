@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -210,7 +210,7 @@ public sealed class ConjuntoElectricoService
     {
         if (conjunto == null) return;
         conjunto.Version = Math.Max(1, conjunto.Version + 1);
-        conjunto.ActualizadoEn = DateTime.Now;
+        conjunto.ActualizadoEn = AppClock.Now;
     }
 
     private static ApuRecursoRow BuildApuRecurso(ConjuntoRecursoRow recurso, MaterialRow? material, decimal rendimiento)

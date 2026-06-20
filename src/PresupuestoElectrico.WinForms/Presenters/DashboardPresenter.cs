@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace PresupuestoElectrico;
@@ -59,7 +59,7 @@ public sealed class DashboardPresenter
             executive,
             isDirty,
             stateVersion,
-            DateTime.Now);
+            AppClock.Now);
     }
 
     public CostBreakdown BuildCost(ProjectFileData data)
@@ -69,8 +69,7 @@ public sealed class DashboardPresenter
             data.Cubicacion,
             BudgetSettings.FromProject(data.Proyecto),
             data.Apus,
-            data.Itemizado,
-            data.OrdenesCambio);
+            data.Itemizado);
     }
 
     public FinalReviewSummary BuildAlerts(ProjectFileData data)
@@ -82,7 +81,6 @@ public sealed class DashboardPresenter
             data.Cubicacion,
             data.Apus,
             data.Proyecto,
-            BudgetSettings.FromProject(data.Proyecto),
-            data.OrdenesCambio);
+            BudgetSettings.FromProject(data.Proyecto));
     }
 }

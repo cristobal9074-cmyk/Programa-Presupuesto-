@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -81,10 +81,10 @@ internal sealed class ExportShellService
         _exportOrchestrator = new ExportOrchestrator(deps);
     }
 
-    internal void ExportExcelWithDialog() => _exportOrchestrator.ExportExcelWithDialog();
-    internal void ExportPdfWithDialog() => _exportOrchestrator.ExportPdfWithDialog();
-    internal void ExportCubicacionReportExcelWithDialog() => _exportOrchestrator.ExportCubicacionReportExcelWithDialog();
-    internal void ExportCubicacionReportPdfWithDialog() => _exportOrchestrator.ExportCubicacionReportPdfWithDialog();
+    internal void ExportExcelWithDialog() => _ = _exportOrchestrator.ExportExcelWithDialog();
+    internal void ExportPdfWithDialog() => _ = _exportOrchestrator.ExportPdfWithDialog();
+    internal void ExportCubicacionReportExcelWithDialog() => _ = _exportOrchestrator.ExportCubicacionReportExcelWithDialog();
+    internal void ExportCubicacionReportPdfWithDialog() => _ = _exportOrchestrator.ExportCubicacionReportPdfWithDialog();
     internal void ExportProjectToBc3WithDialog() => _exportOrchestrator.ExportProjectToBc3WithDialog();
     internal void ImportProjectFromBc3WithDialog() => _exportOrchestrator.ImportProjectFromBc3WithDialog();
     internal void ImportItemizadoFromExcel() => _exportOrchestrator.ImportItemizadoFromExcel();
@@ -101,28 +101,36 @@ internal sealed class ExportShellService
     internal void ExportOfferPdf(string path) => _exportOrchestrator.ExportOfferPdf(path);
     internal decimal OfferNetAmountUf() => _exportOrchestrator.OfferNetAmount();
 
-    internal async void ExportPresentationLetterDocxWithDialog()
+    internal async Task ExportPresentationLetterDocxWithDialog()
     {
-        EnsureDefaultOfferPdfData();
-        using var dialog = new SaveFileDialog
+        try
         {
-            Title = "Exportar carta de presentación editable",
-            Filter = "Documento Word (*.docx)|*.docx",
-            FileName = _shell.ShellOps.SafeFileName(_shell.ShellOps.ProjectTitle()) + "_CartaPresentacion.docx",
-            OverwritePrompt = true
-        };
+            EnsureDefaultOfferPdfData();
+            using var dialog = new SaveFileDialog
+            {
+                Title = "Exportar carta de presentación editable",
+                Filter = "Documento Word (*.docx)|*.docx",
+                FileName = _shell.ShellOps.SafeFileName(_shell.ShellOps.ProjectTitle()) + "_CartaPresentacion.docx",
+                OverwritePrompt = true
+            };
 
-        if (dialog.ShowDialog(_shell) != DialogResult.OK) return;
-        var exportContext = BuildExportContext();
-        using (_shell.ShellOps.BeginBusyOperation("Exportando carta DOCX..."))
-        {
-            await _shell.ShellOps.RunBackgroundAsyncAction(
-                "Exportar carta DOCX",
-                () => _shell.ShellState.Shell.Export.WordLetter.Export(exportContext, dialog.FileName),
-                showProgress: true);
+            if (dialog.ShowDialog(_shell) != DialogResult.OK) return;
+            var exportContext = BuildExportContext();
+            using (_shell.ShellOps.BeginBusyOperation("Exportando carta DOCX..."))
+            {
+                await _shell.ShellOps.RunBackgroundAsyncAction(
+                    "Exportar carta DOCX",
+                    () => _shell.ShellState.Shell.Export.WordLetter.Export(exportContext, dialog.FileName),
+                    showProgress: true);
+            }
+            _shell.ShellLayout.Status.Text = $"Carta DOCX exportada: {Path.GetFileName(dialog.FileName)}";
+            AppToast.ShowSuccess("Carta DOCX exportada correctamente.");
         }
-        _shell.ShellLayout.Status.Text = $"Carta DOCX exportada: {Path.GetFileName(dialog.FileName)}";
-        AppToast.ShowSuccess("Carta DOCX exportada correctamente.");
+        catch (Exception ex)
+        {
+            AppLog.Error("ExportShellService", "No se pudo exportar carta de presentación DOCX", ex);
+            _shell.ShellPresentation.ReportHandledException(ex, "Exportar carta DOCX", showUser: true);
+        }
     }
 
     internal BudgetSettings CurrentBudgetSettings()
@@ -181,7 +189,7 @@ internal sealed class ExportShellService
             Data = snapshot,
             CurrentProjectPath = _shell.ShellState.CurrentProjectPath,
             ExportedBy = _shell.ShellOps.UserDisplayName(),
-            ExportedAt = DateTime.Now,
+            ExportedAt = AppClock.Now,
             SensitivityMaterialPct = 0m,
             OfferNetAmountUf = OfferNetAmountUf(),
             ReviewSummary = _shell.ShellOps.BuildCurrentFinalReviewSummary()
@@ -239,7 +247,7 @@ internal sealed class ExportShellService
         {
             string candidate = Path.GetFileNameWithoutExtension(_shell.ShellState.CurrentProjectPath);
             settings.OfferNumber = string.IsNullOrWhiteSpace(candidate)
-                ? DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture)
+                ? AppClock.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture)
                 : candidate;
         }
         if (settings.OfferDate == default)

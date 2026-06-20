@@ -8,4 +8,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="PresupuestoElectrico.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="PresupuestoElectrico.AppClock" Static="True" />
+  </ItemGroup>
 </Project>

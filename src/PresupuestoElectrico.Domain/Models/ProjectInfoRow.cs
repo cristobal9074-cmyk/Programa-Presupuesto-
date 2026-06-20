@@ -1,11 +1,11 @@
-namespace PresupuestoElectrico;
+﻿namespace PresupuestoElectrico;
 
 public sealed class BudgetStatusHistoryRow
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string EstadoAnterior { get; set; } = "";
     public string EstadoNuevo { get; set; } = EstadoPartida.Borrador;
-    public DateTime Fecha { get; set; } = DateTime.Now;
+    public DateTime Fecha { get; set; } = AppClock.Now;
     public string Usuario { get; set; } = "";
     public string Nota { get; set; } = "";
     public string ApprovedBy { get; set; } = "";
@@ -22,8 +22,8 @@ public sealed class ProjectInfoRow
     public string TipoProyecto { get; set; } = "Edificio habitacional";
     public string UsuarioNombre { get; set; } = "";
     public string UsuarioRol { get; set; } = "Usuario";
-    public DateTime FechaCreacion { get; set; } = DateTime.Now;
-    public DateTime FechaModificacion { get; set; } = DateTime.Now;
+    public DateTime FechaCreacion { get; set; } = AppClock.Now;
+    public DateTime FechaModificacion { get; set; } = AppClock.Now;
     public decimal ValorUfClp { get; set; }
     public string MonedaPresupuesto { get; set; } = "UF";
     public decimal TipoCambioUsdClp { get; set; }

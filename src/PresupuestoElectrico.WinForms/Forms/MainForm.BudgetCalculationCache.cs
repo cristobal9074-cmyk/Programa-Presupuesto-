@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 
 namespace PresupuestoElectrico;
@@ -52,7 +52,7 @@ public sealed partial class MainForm
 
         budgetCostBreakdownCache = cost;
         budgetCalculationCacheVersion = finalReviewStateVersion;
-        budgetCalculationCacheBuiltAt = DateTime.Now;
+        budgetCalculationCacheBuiltAt = AppClock.Now;
         budgetCalculationBuildCount++;
         budgetCalculationLastBuildMs = sw.ElapsedMilliseconds;
         return cost;

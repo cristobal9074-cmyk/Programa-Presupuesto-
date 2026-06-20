@@ -209,23 +209,47 @@ public sealed class ExportarWorkspacePage : WorkspacePageBase
         foreach (var b in new Control[] { excel, memExcel, memPdf })
             actions.Controls.Add(b);
 
-        // ── Interoperabilidad ──────────────────────────────────────────────
+        // ── Opciones avanzadas (colapsable) ───────────────────────────────
         actions.Controls.Add(SectionSeparator());
-        actions.Controls.Add(SectionHeader("Interoperabilidad"));
+
+        var toggleAdv = new Button
+        {
+            Text = "▶  Opciones avanzadas",
+            Width = 240,
+            Height = 28,
+            BackColor = AppTheme.Panel,
+            ForeColor = AppTheme.Muted,
+            FlatStyle = FlatStyle.Flat,
+            FlatAppearance = { BorderSize = 0 },
+            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
+            Cursor = Cursors.Hand,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Margin = AppTheme.Pad(0, 2, 0, 2)
+        };
+        actions.Controls.Add(toggleAdv);
 
         var bc3 = ActionButton("Exportar BC3 (FIEBDC-3)", AppTheme.Panel, AppTheme.Navy, 240);
-        var importBc3 = ActionButton("Importar BC3 (FIEBDC-3)", AppTheme.Panel, AppTheme.Navy, 240);
         var exportJson = ActionButton("Exportación avanzada (.pepro)", AppTheme.Panel, AppTheme.Muted, 240);
 
         if (_deps.ExportBc3 != null)
             bc3.Click += (_, _) => _deps.ExportBc3();
-        if (_deps.ImportBc3 != null)
-            importBc3.Click += (_, _) => _deps.ImportBc3();
         if (_deps.ExportToJson != null)
             exportJson.Click += async (_, _) => await _deps.ExportToJson();
 
-        foreach (var b in new Control[] { bc3, importBc3, exportJson })
+        foreach (var b in new Control[] { bc3, exportJson })
+        {
+            b.Visible = false;
             actions.Controls.Add(b);
+        }
+
+        bool advExpanded = false;
+        toggleAdv.Click += (_, _) =>
+        {
+            advExpanded = !advExpanded;
+            toggleAdv.Text = (advExpanded ? "▼" : "▶") + "  Opciones avanzadas";
+            bc3.Visible = advExpanded;
+            exportJson.Visible = advExpanded;
+        };
 
         return actions;
     }

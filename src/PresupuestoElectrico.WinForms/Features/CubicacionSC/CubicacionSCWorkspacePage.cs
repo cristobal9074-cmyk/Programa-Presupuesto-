@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -1496,7 +1496,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             if (scUndoStack.Count > 0 && scUndoStack.Peek() == json) return;
             scUndoStack.Push(json);
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warning("CubicacionSCWorkspacePage", "PushScUndoSnapshot", ex); }
     }
 
     private void UndoSC()
@@ -1514,7 +1514,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
             RefreshResumenSC();
             MarkProjectDirty("cubicacion");
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warning("CubicacionSCWorkspacePage", "UndoSC", ex); }
     }
 
     // ── ScheduleScAutoSync / SetScSyncStatus / AutoSyncCubicacionSCToBudget ──
@@ -1553,7 +1553,7 @@ public sealed class CubicacionSCWorkspacePage : WorkspacePageBase, IWin32Window
         scLastSentHash = BuildScResumenHash(totals);
         UpdateEnviarBadge(scLastSentHash);
         MarkProjectDirty("itemizado", "cubicacion");
-        SetScSyncStatus($"✓  Sincronizado {DateTime.Now:HH:mm}", AppTheme.Green);
+        SetScSyncStatus($"✓  Sincronizado {AppClock.Now:HH:mm}", AppTheme.Green);
     }
 
     // ── AddTableroSC / EditTableroSC / ShowTableroSCDialog ───────────────────

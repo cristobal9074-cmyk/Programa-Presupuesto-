@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -109,7 +109,7 @@ public static class BudgetWorkflowStatusService
 
     private static BudgetStatusHistoryRow CreateHistoryRow(ProjectInfoRow project, string previous, string next, string userName, string note)
     {
-        var now = DateTime.Now;
+        var now = AppClock.Now;
         string user = string.IsNullOrWhiteSpace(userName) ? Environment.UserName : userName.Trim();
         var row = new BudgetStatusHistoryRow
         {

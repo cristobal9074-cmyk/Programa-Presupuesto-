@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -83,7 +83,7 @@ public sealed class CubicacionCompositionService
                 MonedaPrecio = string.IsNullOrWhiteSpace(material.MonedaPrecio) ? Moneda.UF : material.MonedaPrecio,
                 UfUsadaClp = data.Proyecto.ValorUfClpCongelado,
                 TipoCambioUsdClp = data.Proyecto.TipoCambioUsdClpCongelado,
-                CongeladoEn = data.Proyecto.FechaCongelamientoPrecios ?? DateTime.Now
+                CongeladoEn = data.Proyecto.FechaCongelamientoPrecios ?? AppClock.Now
             };
             matUf = snapshot.MatUf;
             moUf = snapshot.MoUf;
@@ -187,7 +187,7 @@ public sealed class CubicacionCompositionService
                     ItemId = apu.ItemId,
                     ApuId = apu.Id,
                     Modo = "Principal",
-                    ActualizadoEn = DateTime.Now
+                    ActualizadoEn = AppClock.Now
                 });
                 continue;
             }
@@ -199,7 +199,7 @@ public sealed class CubicacionCompositionService
                 if (existingApu == null)
                 {
                     link.ApuId = apu.Id;
-                    link.ActualizadoEn = DateTime.Now;
+                    link.ActualizadoEn = AppClock.Now;
                 }
             }
         }

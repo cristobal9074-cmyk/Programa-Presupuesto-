@@ -81,7 +81,7 @@ public sealed partial class PreciosWorkspacePage
         var btnExport = ActionButton("Exportar Excel", AppTheme.Navy, AppTheme.OnPrimary, 150);
         btn5.Click += (_, _) => SetListaCompraTolerancia(5m);
         btn10.Click += (_, _) => SetListaCompraTolerancia(10m);
-        btnExport.Click += (_, _) => ExportListaCompraWithDialog();
+        btnExport.Click += async (_, _) => await ExportListaCompraWithDialog();
         top.Controls.Add(btn5, 2, 0);
         top.Controls.Add(btn10, 3, 0);
         top.Controls.Add(btnExport, 4, 0);
@@ -208,7 +208,7 @@ public sealed partial class PreciosWorkspacePage
         _deps.Host.SetStatus($"Lista de compra consolidada: {rows.Count:N0} materiales · tolerancia {listaCompraToleranciaPct:N1}%");
     }
 
-    private async void ExportListaCompraWithDialog()
+    private async Task ExportListaCompraWithDialog()
     {
         try
         {

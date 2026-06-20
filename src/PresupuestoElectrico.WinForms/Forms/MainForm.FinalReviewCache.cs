@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 
 namespace PresupuestoElectrico;
@@ -47,14 +47,14 @@ public sealed partial class MainForm
             Apus,
             snapshot.Proyecto,
             CurrentBudgetSettings(),
-            OrdenesCambio,
+            null,
             snapshot.Proyecto?.AntecedentesTecnicos,
             Mediciones);
 
         sw.Stop();
         finalReviewSummaryCache = summary;
         finalReviewCacheVersion = finalReviewStateVersion;
-        finalReviewCacheBuiltAt = DateTime.Now;
+        finalReviewCacheBuiltAt = AppClock.Now;
         finalReviewCacheBuildCount++;
         finalReviewLastBuildMs = sw.ElapsedMilliseconds;
         return summary;

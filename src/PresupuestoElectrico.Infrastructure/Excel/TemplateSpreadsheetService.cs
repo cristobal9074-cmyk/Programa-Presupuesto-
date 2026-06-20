@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -72,7 +72,7 @@ public sealed class TemplateSpreadsheetService : ITemplateSpreadsheetService
         wsInfo.Cell(4, 1).Value = "Cliente origen";
         wsInfo.Cell(4, 2).Value = sourceClient;
         wsInfo.Cell(5, 1).Value = "Exportado";
-        wsInfo.Cell(5, 2).Value = DateTime.Now;
+        wsInfo.Cell(5, 2).Value = AppClock.Now;
         FormatTemplateWorksheet(wsInfo, 2);
 
             wb.SaveAs(path);

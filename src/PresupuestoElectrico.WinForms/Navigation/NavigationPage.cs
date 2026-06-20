@@ -17,5 +17,6 @@ public enum NavigationPage
     Monedas,
     Preferencias,
     RevisionFinal,
-    Exportar
+    Exportar,
+    Versiones
 }

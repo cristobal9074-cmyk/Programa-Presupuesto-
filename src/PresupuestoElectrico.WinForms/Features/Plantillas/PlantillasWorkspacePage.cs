@@ -28,6 +28,8 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
         BackColor = AppTheme.Bg;
         currentTemplate = _deps.Session.Plantillas.FirstOrDefault()?.Nombre ?? "";
         BuildUi();
+        ConfigurePlantillasColumns();
+        ConfigurePlantillaItemsColumns();
         RefreshFromSession();
     }
 
@@ -86,7 +88,7 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
         tplEdit.Click += (_, _) => { _deps.Host.PushUndoPoint("Editar plantilla"); EditSelectedTemplate(); };
         tplDelete.Click += (_, _) => { _deps.Host.PushUndoPoint("Eliminar plantilla"); DeleteSelectedTemplate(); };
         tplImport.Click += (_, _) => ImportTemplatesWithDialog();
-        tplExport.Click += (_, _) => ExportTemplatesWithDialog();
+        tplExport.Click += async (_, _) => await ExportTemplatesWithDialog();
         leftTools.Controls.AddRange(new Control[] { tplNew, tplEdit, tplDelete, tplImport, tplExport });
         left.Controls.Add(leftTools);
         leftTools.BringToFront();
@@ -144,12 +146,9 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
         };
     }
 
-    private void LoadPlantillasGrid()
+    private void ConfigurePlantillasColumns()
     {
         if (gridPlantillas == null) return;
-        gridPlantillas.Columns.Clear();
-        gridPlantillas.Rows.Clear();
-
         gridPlantillas.Columns.Add("Nombre", "NOMBRE");
         gridPlantillas.Columns.Add("Estructura", "TIPO");
         gridPlantillas.Columns.Add("Componentes", "COMP.");
@@ -157,7 +156,6 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
         gridPlantillas.Columns.Add("Unidad", "UNI");
         gridPlantillas.Columns.Add("Area", "ÁREA");
         gridPlantillas.Columns.Add("Keywords", "KEYWORDS");
-
         gridPlantillas.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
         gridPlantillas.Columns["Nombre"].Width = 165;
         gridPlantillas.Columns["Estructura"].Width = 95;
@@ -166,9 +164,14 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
         gridPlantillas.Columns["Unidad"].Width = 55;
         gridPlantillas.Columns["Area"].Width = 90;
         gridPlantillas.Columns["Keywords"].Width = 230;
-
         foreach (DataGridViewColumn col in gridPlantillas.Columns)
             col.SortMode = DataGridViewColumnSortMode.NotSortable;
+    }
+
+    private void LoadPlantillasGrid()
+    {
+        if (gridPlantillas == null) return;
+        gridPlantillas.Rows.Clear();
 
         foreach (var tpl in Plantillas)
         {
@@ -227,12 +230,9 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
 
     private void LoadPlantillaItems() => LoadPlantillaItemsByName(currentTemplate);
 
-    private void LoadPlantillaItemsByName(string templateName)
+    private void ConfigurePlantillaItemsColumns()
     {
         if (gridPlantillaItems == null) return;
-        gridPlantillaItems.Columns.Clear();
-        gridPlantillaItems.Rows.Clear();
-
         gridPlantillaItems.Columns.Add("Clase", "CLASE");
         gridPlantillaItems.Columns.Add("Codigo", "CÓDIGO / PLANTILLA");
         gridPlantillaItems.Columns.Add("Descripcion", "DESCRIPCIÓN");
@@ -240,7 +240,6 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
         gridPlantillaItems.Columns.Add("Tipo", "TIPO");
         gridPlantillaItems.Columns.Add("Factor", "FACTOR");
         gridPlantillaItems.Columns.Add("Minimo", "MÍNIMO");
-
         gridPlantillaItems.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
         gridPlantillaItems.Columns["Clase"].Width = 95;
         gridPlantillaItems.Columns["Codigo"].Width = 160;
@@ -249,9 +248,14 @@ public sealed partial class PlantillasWorkspacePage : WorkspacePageBase
         gridPlantillaItems.Columns["Tipo"].Width = 70;
         gridPlantillaItems.Columns["Factor"].Width = 90;
         gridPlantillaItems.Columns["Minimo"].Width = 90;
-
         foreach (DataGridViewColumn col in gridPlantillaItems.Columns)
             col.SortMode = DataGridViewColumnSortMode.NotSortable;
+    }
+
+    private void LoadPlantillaItemsByName(string templateName)
+    {
+        if (gridPlantillaItems == null) return;
+        gridPlantillaItems.Rows.Clear();
 
         TemplateRow? tpl = null;
         string name = (templateName ?? "").Trim();

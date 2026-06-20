@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,11 +26,9 @@ internal sealed class ProjectBackupService
         {
             if (SqliteStorageMessages.IsSchemaNewerThanApp(ex))
             {
-                MessageBox.Show(
-                    SqliteStorageMessages.ToUserMessage(ex),
+                _shell.ShellPresentation.Alert(
                     "Base de datos más nueva que esta versión",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                    SqliteStorageMessages.ToUserMessage(ex));
                 throw;
             }
 
@@ -41,11 +39,10 @@ internal sealed class ProjectBackupService
                     ? ""
                     : $"\n\nRevisa respaldos previos a la migración en:\n{schemaBackupHint}";
 
-                MessageBox.Show(
-                    SqliteStorageMessages.ToUserMessage(ex) + hint,
+                _shell.ShellPresentation.Alert(
                     "Error al actualizar base de datos",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                    SqliteStorageMessages.ToUserMessage(ex) + hint,
+                    isError: true);
                 throw;
             }
 
@@ -53,13 +50,12 @@ internal sealed class ProjectBackupService
             if (string.IsNullOrWhiteSpace(backupPath))
                 throw;
 
-            var resp = MessageBox.Show(
-                $"La base SQLite principal no se pudo abrir o parece estar dañada.\n\nBase: {Path.GetFileName(databasePath)}\nError: {ex.Message}\n\nSe encontró un backup usable:\n{Path.GetFileName(backupPath)}\nFecha: {File.GetLastWriteTime(backupPath):dd/MM/yyyy HH:mm}\n\n¿Quieres restaurar este backup y continuar?",
+            bool resp = _shell.ShellPresentation.Confirm(
                 "Recuperar backup SQLite",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning);
+                $"La base SQLite principal no se pudo abrir o parece estar dañada.\n\nBase: {Path.GetFileName(databasePath)}\nError: {ex.Message}\n\nSe encontró un backup usable:\n{Path.GetFileName(backupPath)}\nFecha: {File.GetLastWriteTime(backupPath):dd/MM/yyyy HH:mm}\n\n¿Quieres restaurar este backup y continuar?",
+                isWarning: true);
 
-            if (resp != DialogResult.Yes)
+            if (!resp)
                 throw;
 
             if (!_shell.ShellState.Shell.Project.Repository.RestoreSQLiteBackup(backupPath, databasePath))
@@ -76,7 +72,7 @@ internal sealed class ProjectBackupService
             if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath))
                 return "";
 
-            bool dueByTime = lastBackupAt == DateTime.MinValue || DateTime.Now - lastBackupAt >= BackupMinInterval;
+            bool dueByTime = lastBackupAt == DateTime.MinValue || AppClock.Now - lastBackupAt >= BackupMinInterval;
             if (!force && !dueByTime)
                 return "";
 
@@ -93,7 +89,7 @@ internal sealed class ProjectBackupService
             if (string.IsNullOrWhiteSpace(backupPath))
                 return "";
 
-            lastBackupAt = DateTime.Now;
+            lastBackupAt = AppClock.Now;
             return $" · backup {Path.GetFileName(backupPath)}";
         }
         catch (Exception ex)
@@ -110,7 +106,7 @@ internal sealed class ProjectBackupService
             if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath))
                 return "";
 
-            bool dueByTime = lastBackupAt == DateTime.MinValue || DateTime.Now - lastBackupAt >= BackupMinInterval;
+            bool dueByTime = lastBackupAt == DateTime.MinValue || AppClock.Now - lastBackupAt >= BackupMinInterval;
             if (!force && !dueByTime)
                 return "";
 
@@ -122,7 +118,7 @@ internal sealed class ProjectBackupService
             if (string.IsNullOrWhiteSpace(backupPath))
                 return "";
 
-            lastBackupAt = DateTime.Now;
+            lastBackupAt = AppClock.Now;
             return $" · backup {Path.GetFileName(backupPath)}";
         }
         catch (Exception ex)

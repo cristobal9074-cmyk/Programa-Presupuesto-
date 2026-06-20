@@ -1,4 +1,4 @@
-namespace PresupuestoElectrico;
+﻿namespace PresupuestoElectrico;
 
 public enum PriceTraceStatus
 {
@@ -23,7 +23,7 @@ public sealed class PriceTraceabilityRow
     public string Origen { get; set; } = "Lista de precios";
     public string Usuario { get; set; } = "";
     public DateTime FechaPrecio { get; set; } = DateTime.Today;
-    public DateTime UltimaActualizacion { get; set; } = DateTime.Now;
+    public DateTime UltimaActualizacion { get; set; } = AppClock.Now;
     public PriceTraceStatus Estado { get; set; } = PriceTraceStatus.OK;
     public string UsadoEn { get; set; } = "";
     public string Observacion { get; set; } = "";

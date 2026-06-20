@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 
 namespace PresupuestoElectrico;
@@ -13,7 +13,7 @@ public sealed class ProjectPriceFreezeService
     {
         if (data == null) throw new ArgumentNullException(nameof(data));
         var proyecto = data.Proyecto ??= new ProjectInfoRow();
-        var now = DateTime.Now;
+        var now = AppClock.Now;
 
         proyecto.PreciosCongelados = true;
         proyecto.FechaCongelamientoPrecios = now;
@@ -47,7 +47,7 @@ public sealed class ProjectPriceFreezeService
             MonedaPrecio = string.IsNullOrWhiteSpace(material.MonedaPrecio) ? Moneda.UF : material.MonedaPrecio,
             UfUsadaClp = uf,
             TipoCambioUsdClp = proyecto.TipoCambioUsdClp,
-            CongeladoEn = congeladoEn ?? DateTime.Now
+            CongeladoEn = congeladoEn ?? AppClock.Now
         };
     }
 }

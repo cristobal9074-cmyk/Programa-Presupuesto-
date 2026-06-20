@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 namespace PresupuestoElectrico;
 
-public static partial class SQLiteProjectStore
+internal static class SqliteItemizadoStore
 {
-    private static void InsertItemizado(SqliteConnection connection, SqliteTransaction transaction, List<ItemizadoRow> rows, string now)
+    internal static void Save(SqliteConnection connection, SqliteTransaction transaction, List<ItemizadoRow> rows, string now)
     {
         using var cmd = connection.CreateCommand();
         cmd.Transaction = transaction;
@@ -24,7 +23,7 @@ public static partial class SQLiteProjectStore
                 json = excluded.json,
                 updated_at = excluded.updated_at;
             """;
-        AddCommonParameters(cmd, "$id", "$sort_order", "$json", "$updated_at");
+        SqliteStoreHelpers.AddCommonParameters(cmd, "$id", "$sort_order", "$json", "$updated_at");
         cmd.Parameters.Add("$item", SqliteType.Text);
         cmd.Parameters.Add("$descripcion", SqliteType.Text);
         cmd.Parameters.Add("$unidad", SqliteType.Text);
@@ -36,7 +35,7 @@ public static partial class SQLiteProjectStore
         {
             var row = rows[i];
             if (string.IsNullOrWhiteSpace(row.Id)) row.Id = Guid.NewGuid().ToString("N");
-            SetCommonParameters(cmd, row.Id, i, row, now);
+            SqliteStoreHelpers.SetCommonParameters(cmd, row.Id, i, row, now);
             cmd.Parameters["$item"].Value = row.Item ?? "";
             cmd.Parameters["$descripcion"].Value = row.Descripcion ?? "";
             cmd.Parameters["$unidad"].Value = row.Unidad ?? "";

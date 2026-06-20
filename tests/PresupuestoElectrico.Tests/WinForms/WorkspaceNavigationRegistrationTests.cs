@@ -21,6 +21,7 @@ public sealed class WorkspaceNavigationRegistrationTests
         NavigationPage.Preferencias,
         NavigationPage.RevisionFinal,
         NavigationPage.Exportar,
+        NavigationPage.Versiones,
     ];
 
     [Fact]

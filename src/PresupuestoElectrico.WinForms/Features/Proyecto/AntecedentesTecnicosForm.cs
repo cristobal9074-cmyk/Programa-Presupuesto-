@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -214,7 +214,7 @@ internal sealed class AntecedentesTecnicosForm : Form
         var row = new AntecedenteTecnicoRow
         {
             ResponsableRevision = defaultUsuario ?? "",
-            RegistradoEn = DateTime.Now
+            RegistradoEn = AppClock.Now
         };
         _rows.Add(row);
         int idx = _grid.Rows.Add(
@@ -231,7 +231,7 @@ internal sealed class AntecedentesTecnicosForm : Form
         if (_grid.CurrentRow?.Tag is not AntecedenteTecnicoRow source) return;
         var copy = CloneRow(source);
         copy.Id = Guid.NewGuid().ToString("N");
-        copy.RegistradoEn = DateTime.Now;
+        copy.RegistradoEn = AppClock.Now;
         _rows.Add(copy);
         LoadGrid();
     }

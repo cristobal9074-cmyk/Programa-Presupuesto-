@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace PresupuestoElectrico;
@@ -31,7 +31,7 @@ public static class MaterialCurrencyService
             {
                 mat.MatUf = mat.MatUf / valorUfClp;
                 mat.MoUf = mat.MoUf / valorUfClp;
-                mat.UltimaActualizacionPrecio = DateTime.Now;
+                mat.UltimaActualizacionPrecio = AppClock.Now;
                 converted++;
             }
         }

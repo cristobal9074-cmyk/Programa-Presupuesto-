@@ -1,4 +1,4 @@
-namespace PresupuestoElectrico;
+﻿namespace PresupuestoElectrico;
 
 public sealed class WorkflowStepStatusRow
 {
@@ -17,8 +17,8 @@ public sealed class CubicacionCellCommentRow
     public string ColumnKey { get; set; } = "";
     public string Comment { get; set; } = "";
     public string Author { get; set; } = "";
-    public DateTime CreatedAt { get; set; } = DateTime.Now;
-    public DateTime UpdatedAt { get; set; } = DateTime.Now;
+    public DateTime CreatedAt { get; set; } = AppClock.Now;
+    public DateTime UpdatedAt { get; set; } = AppClock.Now;
     public bool IsResolved { get; set; }
     public DateTime? ResolvedAt { get; set; }
     public string ResolvedBy { get; set; } = "";
@@ -52,7 +52,7 @@ public sealed class PartidaWorkflowRow
     public string ItemId { get; set; } = "";
     public string Estado { get; set; } = EstadoPartida.Borrador;
     public string Responsable { get; set; } = "";
-    public DateTime FechaCambio { get; set; } = DateTime.Now;
+    public DateTime FechaCambio { get; set; } = AppClock.Now;
     public string Nota { get; set; } = "";
 }
 
@@ -60,7 +60,7 @@ public sealed class PartidaChangeTimelineRow
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string ItemId { get; set; } = "";
-    public DateTime Fecha { get; set; } = DateTime.Now;
+    public DateTime Fecha { get; set; } = AppClock.Now;
     public string Usuario { get; set; } = "";
     public string Campo { get; set; } = "Costo";
     public string ValorAnterior { get; set; } = "";

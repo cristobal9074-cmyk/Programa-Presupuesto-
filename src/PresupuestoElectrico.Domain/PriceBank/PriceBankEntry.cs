@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace PresupuestoElectrico;
 
@@ -32,7 +32,7 @@ public sealed class PriceBankEntry
     public string ProyectoOrigen { get; set; } = "";
 
     /// <summary>Marca de tiempo del último upsert en el banco (metadato de persistencia).</summary>
-    public DateTime ActualizadoEn { get; set; } = DateTime.Now;
+    public DateTime ActualizadoEn { get; set; } = AppClock.Now;
 
     public PriceBankEntry Clone() => (PriceBankEntry)MemberwiseClone();
 }

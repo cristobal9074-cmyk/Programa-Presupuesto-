@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -17,7 +17,7 @@ public sealed class EstadoPagoRow
     public int Numero { get; set; } = 1;
     public string Glosa { get; set; } = "";
     public DateTime FechaCorte { get; set; } = DateTime.Today;
-    public DateTime FechaCreacion { get; set; } = DateTime.Now;
+    public DateTime FechaCreacion { get; set; } = AppClock.Now;
     public string Estado { get; set; } = "Borrador"; // Borrador / Presentado / Aprobado / Facturado / Pagado
     public string CreadoPor { get; set; } = "";
     public decimal RetencionPct { get; set; } = 5m;

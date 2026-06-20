@@ -179,12 +179,11 @@ internal sealed class FinalReviewNavigationService
 
         if (summary.CriticalCount > 0)
         {
-            var resp = MessageBox.Show(
-                $"Todavía existen {summary.CriticalCount:N0} problema(s) crítico(s).\n\nPuedes exportar solo si lo marcarás como BORRADOR interno.\n\n¿Quieres exportar de todas formas?",
+            bool resp = _shell.ShellPresentation.Confirm(
                 "Revisión final",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning);
-            if (resp != DialogResult.Yes) return;
+                $"Todavía existen {summary.CriticalCount:N0} problema(s) crítico(s).\n\nPuedes exportar solo si lo marcarás como BORRADOR interno.\n\n¿Quieres exportar de todas formas?",
+                isWarning: true);
+            if (!resp) return;
         }
 
         exportAllowedFromFinalReview = true;

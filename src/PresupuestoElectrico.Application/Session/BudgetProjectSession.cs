@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -157,7 +157,7 @@ public sealed class BudgetProjectSession
 
     public void SetSQLiteSavedAt(DateTime savedAt)
     {
-        ProjectInfo.LastSQLiteSavedAt = savedAt == default ? DateTime.Now : savedAt;
+        ProjectInfo.LastSQLiteSavedAt = savedAt == default ? AppClock.Now : savedAt;
         StateVersion++;
         TouchScope("saved", markDirty: false);
     }
@@ -234,8 +234,8 @@ public sealed class BudgetProjectSession
                 Ubicacion = "Sin ubicación",
                 UsuarioNombre = string.IsNullOrWhiteSpace(userName) ? Environment.UserName : userName,
                 UsuarioRol = string.IsNullOrWhiteSpace(userRole) ? "Usuario" : userRole,
-                FechaCreacion = DateTime.Now,
-                FechaModificacion = DateTime.Now,
+                FechaCreacion = AppClock.Now,
+                FechaModificacion = AppClock.Now,
                 MonedaPresupuesto = "UF",
                 EstadoPresupuesto = "Borrador",
                 GastosGeneralesPct = 14m,
@@ -273,14 +273,14 @@ public sealed class BudgetProjectSession
     public ProjectFileData CreateMutableSnapshot()
     {
         EnsureIntegrity(data);
-        data.Proyecto.FechaModificacion = DateTime.Now;
+        data.Proyecto.FechaModificacion = AppClock.Now;
         return data;
     }
 
     public ProjectFileData CreateSnapshot()
     {
         EnsureIntegrity(data);
-        data.Proyecto.FechaModificacion = DateTime.Now;
+        data.Proyecto.FechaModificacion = AppClock.Now;
         var bytes = JsonSerializer.SerializeToUtf8Bytes(data);
         var snapshot = JsonSerializer.Deserialize<ProjectFileData>(bytes) ?? new ProjectFileData();
         EnsureIntegrity(snapshot);
@@ -385,8 +385,8 @@ public sealed class BudgetProjectSession
         project.UsuarioRol = string.IsNullOrWhiteSpace(project.UsuarioRol) ? "Usuario" : project.UsuarioRol;
         project.MonedaPresupuesto = string.IsNullOrWhiteSpace(project.MonedaPresupuesto) ? "UF" : project.MonedaPresupuesto;
         project.EstadoPresupuesto = string.IsNullOrWhiteSpace(project.EstadoPresupuesto) ? "Borrador" : project.EstadoPresupuesto;
-        project.FechaCreacion = project.FechaCreacion == default ? DateTime.Now : project.FechaCreacion;
-        project.FechaModificacion = project.FechaModificacion == default ? DateTime.Now : project.FechaModificacion;
+        project.FechaCreacion = project.FechaCreacion == default ? AppClock.Now : project.FechaCreacion;
+        project.FechaModificacion = project.FechaModificacion == default ? AppClock.Now : project.FechaModificacion;
         project.GastosGeneralesPct = project.GastosGeneralesPct < 0 ? 0m : project.GastosGeneralesPct;
         project.UtilidadPct = project.UtilidadPct < 0 ? 0m : project.UtilidadPct;
         project.IvaPct = project.IvaPct < 0 ? 0m : project.IvaPct;

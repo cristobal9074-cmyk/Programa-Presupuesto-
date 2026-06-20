@@ -1,11 +1,11 @@
-namespace PresupuestoElectrico;
+﻿namespace PresupuestoElectrico;
 
 public sealed class ChangeOrderHistoryRow
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string EstadoAnterior { get; set; } = "";
     public string EstadoNuevo { get; set; } = EstadoPartida.Borrador;
-    public DateTime Fecha { get; set; } = DateTime.Now;
+    public DateTime Fecha { get; set; } = AppClock.Now;
     public string Usuario { get; set; } = "";
     public string Nota { get; set; } = "";
 }
@@ -31,11 +31,11 @@ public sealed class ChangeOrderRow
     public string Numero { get; set; } = "OC-001";
     public string Titulo { get; set; } = "Orden de cambio";
     public string Estado { get; set; } = "Borrador";
-    public DateTime FechaCreacion { get; set; } = DateTime.Now;
-    public DateTime FechaModificacion { get; set; } = DateTime.Now;
+    public DateTime FechaCreacion { get; set; } = AppClock.Now;
+    public DateTime FechaModificacion { get; set; } = AppClock.Now;
     public string CreadoPor { get; set; } = "";
     public string PresupuestoBaseEstado { get; set; } = "Aprobado";
-    public DateTime PresupuestoBaseFecha { get; set; } = DateTime.Now;
+    public DateTime PresupuestoBaseFecha { get; set; } = AppClock.Now;
     public decimal CostoBaseUf { get; set; }
     public decimal VentaBaseUf { get; set; }
     public decimal GastosGeneralesPct { get; set; }

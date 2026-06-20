@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -59,7 +59,7 @@ public sealed class PriceTraceabilityService : IPriceTraceabilityService
                 Origen = material?.OrigenPrecio ?? (material != null ? "Lista de precios" : "Cubicación manual"),
                 Usuario = string.IsNullOrWhiteSpace(material?.UsuarioPrecio) ? (usuario ?? "") : material!.UsuarioPrecio,
                 FechaPrecio = material?.FechaPrecio == default ? DateTime.Today : (material?.FechaPrecio ?? DateTime.Today),
-                UltimaActualizacion = material?.UltimaActualizacionPrecio == default ? (proyecto.FechaModificacion == default ? DateTime.Now : proyecto.FechaModificacion) : (material?.UltimaActualizacionPrecio ?? DateTime.Now),
+                UltimaActualizacion = material?.UltimaActualizacionPrecio == default ? (proyecto.FechaModificacion == default ? AppClock.Now : proyecto.FechaModificacion) : (material?.UltimaActualizacionPrecio ?? AppClock.Now),
                 Estado = ResolveMaterialStatus(material, precioUf),
                 UsadoEn = string.Join(", ", group.Select(x => x.ItemId).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Take(8)),
                 Observacion = material == null ? "Código usado en cubicación, pero no existe en la lista de precios." : "Precio tomado desde lista maestra."
@@ -83,7 +83,7 @@ public sealed class PriceTraceabilityService : IPriceTraceabilityService
                     Origen = string.IsNullOrWhiteSpace(recurso.FuentePrecio) ? "APU" : recurso.FuentePrecio,
                     Usuario = usuario ?? "",
                     FechaPrecio = recurso.FechaPrecio == default ? apu.FechaPrecio : recurso.FechaPrecio,
-                    UltimaActualizacion = proyecto.FechaModificacion == default ? DateTime.Now : proyecto.FechaModificacion,
+                    UltimaActualizacion = proyecto.FechaModificacion == default ? AppClock.Now : proyecto.FechaModificacion,
                     Estado = ResolveApuResourceStatus(recurso),
                     UsadoEn = apu.ItemId,
                     Observacion = recurso.Nota ?? "Recurso de APU profesional."

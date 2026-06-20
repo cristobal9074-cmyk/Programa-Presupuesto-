@@ -37,7 +37,7 @@ public sealed partial class MainForm
     private void ExportProjectToPdf(string path) => exportShell.ExportProjectToPdf(path);
     private void ExportOfferPdf(string path) => exportShell.ExportOfferPdf(path);
     private decimal OfferNetAmountUf() => exportShell.OfferNetAmountUf();
-    private void ExportPresentationLetterDocxWithDialog() => exportShell.ExportPresentationLetterDocxWithDialog();
+    private void ExportPresentationLetterDocxWithDialog() => _ = exportShell.ExportPresentationLetterDocxWithDialog();
     private BudgetSettings CurrentBudgetSettings() => exportShell.CurrentBudgetSettings();
     private CostBreakdown GetFullCostBreakdown() => exportShell.GetFullCostBreakdown();
     private (decimal Directo, decimal GastosGenerales, decimal Subtotal, decimal Utilidad, decimal Venta, decimal UfM2) GetCostBreakdown()

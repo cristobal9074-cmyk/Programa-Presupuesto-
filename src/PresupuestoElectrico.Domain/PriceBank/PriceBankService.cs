@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -33,7 +33,7 @@ public sealed class PriceBankService
             FechaPrecio = material.FechaPrecio == default ? DateTime.Today : material.FechaPrecio,
             OrigenPrecio = string.IsNullOrWhiteSpace(material.OrigenPrecio) ? "Banco de precios" : material.OrigenPrecio,
             ProyectoOrigen = proyectoOrigen ?? "",
-            ActualizadoEn = DateTime.Now
+            ActualizadoEn = AppClock.Now
         };
     }
 

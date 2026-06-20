@@ -1,4 +1,4 @@
-namespace PresupuestoElectrico;
+﻿namespace PresupuestoElectrico;
 
 public static class ConjuntoTipo
 {
@@ -51,5 +51,5 @@ public sealed class ConjuntoElectricoRow
     public Dictionary<string, decimal> Parametros { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public List<ConjuntoRecursoRow> Recursos { get; set; } = new();
     public int Version { get; set; } = 1;
-    public DateTime ActualizadoEn { get; set; } = DateTime.Now;
+    public DateTime ActualizadoEn { get; set; } = AppClock.Now;
 }

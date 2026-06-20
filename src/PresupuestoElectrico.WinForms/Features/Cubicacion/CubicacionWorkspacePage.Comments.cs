@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -143,10 +143,10 @@ partial class CubicacionWorkspacePage
                         ColumnKey = $"Q{col + 1}",
                         Comment = commentText,
                         Author = UserDisplayName(),
-                        CreatedAt = DateTime.Now,
-                        UpdatedAt = DateTime.Now,
+                        CreatedAt = AppClock.Now,
+                        UpdatedAt = AppClock.Now,
                         IsResolved = chkResolved.Checked,
-                        ResolvedAt = chkResolved.Checked ? DateTime.Now : null,
+                        ResolvedAt = chkResolved.Checked ? AppClock.Now : null,
                         ResolvedBy = chkResolved.Checked ? UserDisplayName() : ""
                     });
                 }
@@ -154,9 +154,9 @@ partial class CubicacionWorkspacePage
                 {
                     existing.Comment = commentText;
                     existing.Author = UserDisplayName();
-                    existing.UpdatedAt = DateTime.Now;
+                    existing.UpdatedAt = AppClock.Now;
                     existing.IsResolved = chkResolved.Checked;
-                    existing.ResolvedAt = chkResolved.Checked ? DateTime.Now : null;
+                    existing.ResolvedAt = chkResolved.Checked ? AppClock.Now : null;
                     existing.ResolvedBy = chkResolved.Checked ? UserDisplayName() : "";
                 }
 

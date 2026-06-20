@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -47,7 +47,7 @@ public static class MaterialImportService
                 existing.Unidad      = row.Unidad;
                 existing.MatUf       = matUf;
                 existing.MoUf        = moUf;
-                existing.UltimaActualizacionPrecio = DateTime.Now;
+                existing.UltimaActualizacionPrecio = AppClock.Now;
                 updated++;
             }
             else
@@ -113,7 +113,7 @@ public static class MaterialImportService
                     existing.FechaPrecio = fp;
                 if (cells.Length >= 13) existing.MatUf = convertToUf(ParseDecimal(cells[12].Trim()));
                 if (cells.Length >= 14) existing.MoUf  = convertToUf(ParseDecimal(cells[13].Trim()));
-                existing.UltimaActualizacionPrecio = DateTime.Now;
+                existing.UltimaActualizacionPrecio = AppClock.Now;
             }
             else
             {

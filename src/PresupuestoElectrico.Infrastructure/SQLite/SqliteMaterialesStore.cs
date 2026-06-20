@@ -1,12 +1,13 @@
+using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 namespace PresupuestoElectrico;
 
-public static partial class SQLiteProjectStore
+internal static class SqliteMaterialesStore
 {
-    private static void InsertMateriales(SqliteConnection connection, SqliteTransaction transaction, List<MaterialRow> rows, string now)
+    internal static void Save(SqliteConnection connection, SqliteTransaction transaction, List<MaterialRow> rows, string now)
     {
         using var cmd = connection.CreateCommand();
         cmd.Transaction = transaction;
@@ -61,7 +62,7 @@ public static partial class SQLiteProjectStore
             cmd.Parameters["$especificacion_tecnica"].Value = row.EspecificacionTecnica ?? "";
             cmd.Parameters["$mat_uf"].Value = (double)row.MatUf;
             cmd.Parameters["$mo_uf"].Value = (double)row.MoUf;
-            cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, JsonOptions);
+            cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, SqliteStoreHelpers.JsonOptions);
             cmd.Parameters["$updated_at"].Value = now;
             cmd.ExecuteNonQuery();
         }

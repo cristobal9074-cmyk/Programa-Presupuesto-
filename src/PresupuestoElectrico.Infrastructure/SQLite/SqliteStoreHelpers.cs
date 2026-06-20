@@ -7,9 +7,15 @@ using Microsoft.Data.Sqlite;
 
 namespace PresupuestoElectrico;
 
-public static partial class SQLiteProjectStore
+internal static class SqliteStoreHelpers
 {
-    private static void DeleteMissingKeys(SqliteConnection connection, SqliteTransaction transaction, string table, string keyColumn, IEnumerable<string?> currentKeys)
+    internal static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = false
+    };
+
+    internal static void DeleteMissingKeys(SqliteConnection connection, SqliteTransaction transaction, string table, string keyColumn, IEnumerable<string?> currentKeys)
     {
         var current = new HashSet<string>(
             currentKeys.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!.Trim()),
@@ -22,9 +28,7 @@ public static partial class SQLiteProjectStore
             read.CommandText = $"SELECT {keyColumn} FROM {table};";
             using var reader = read.ExecuteReader();
             while (reader.Read())
-            {
                 if (!reader.IsDBNull(0)) existing.Add(reader.GetString(0));
-            }
         }
 
         using var delete = connection.CreateCommand();
@@ -41,16 +45,7 @@ public static partial class SQLiteProjectStore
         }
     }
 
-    private static ProjectInfoRow? ReadProjectInfo(SqliteConnection connection)
-    {
-        using var cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT json FROM project_info WHERE id = 1;";
-        object? value = cmd.ExecuteScalar();
-        if (value == null || value == DBNull.Value) return null;
-        return JsonSerializer.Deserialize<ProjectInfoRow>(Convert.ToString(value) ?? "{}", JsonOptions);
-    }
-
-    private static List<T> ReadJsonRows<T>(SqliteConnection connection, string sql)
+    internal static List<T> ReadJsonRows<T>(SqliteConnection connection, string sql)
     {
         var rows = new List<T>();
         using var cmd = connection.CreateCommand();
@@ -58,14 +53,13 @@ public static partial class SQLiteProjectStore
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
-            string json = reader.GetString(0);
-            var row = JsonSerializer.Deserialize<T>(json, JsonOptions);
+            var row = JsonSerializer.Deserialize<T>(reader.GetString(0), JsonOptions);
             if (row != null) rows.Add(row);
         }
         return rows;
     }
 
-    private static void UpsertMeta(SqliteConnection connection, SqliteTransaction transaction, string key, string value)
+    internal static void UpsertMeta(SqliteConnection connection, SqliteTransaction transaction, string key, string value)
     {
         using var cmd = connection.CreateCommand();
         cmd.Transaction = transaction;
@@ -78,7 +72,7 @@ public static partial class SQLiteProjectStore
         cmd.ExecuteNonQuery();
     }
 
-    private static string? ReadMeta(SqliteConnection connection, string key)
+    internal static string? ReadMeta(SqliteConnection connection, string key)
     {
         using var cmd = connection.CreateCommand();
         cmd.CommandText = "SELECT value FROM app_meta WHERE key = $key;";
@@ -87,7 +81,7 @@ public static partial class SQLiteProjectStore
         return value == null || value == DBNull.Value ? null : Convert.ToString(value);
     }
 
-    private static void AddCommonParameters(SqliteCommand cmd, string id, string sortOrder, string json, string updatedAt)
+    internal static void AddCommonParameters(SqliteCommand cmd, string id, string sortOrder, string json, string updatedAt)
     {
         cmd.Parameters.Add(id, SqliteType.Text);
         cmd.Parameters.Add(sortOrder, SqliteType.Integer);
@@ -95,7 +89,7 @@ public static partial class SQLiteProjectStore
         cmd.Parameters.Add(updatedAt, SqliteType.Text);
     }
 
-    private static void SetCommonParameters<T>(SqliteCommand cmd, string id, int sortOrder, T row, string now)
+    internal static void SetCommonParameters<T>(SqliteCommand cmd, string id, int sortOrder, T row, string now)
     {
         cmd.Parameters["$id"].Value = id;
         cmd.Parameters["$sort_order"].Value = sortOrder;
@@ -103,16 +97,15 @@ public static partial class SQLiteProjectStore
         cmd.Parameters["$updated_at"].Value = now;
     }
 
-    private static bool TableExistsStatic(SqliteConnection connection, string table)
+    internal static bool TableExists(SqliteConnection connection, string table)
     {
         using var cmd = connection.CreateCommand();
         cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $name;";
         cmd.Parameters.AddWithValue("$name", table);
-        object? value = cmd.ExecuteScalar();
-        return Convert.ToInt32(value ?? 0) > 0;
+        return Convert.ToInt32(cmd.ExecuteScalar() ?? 0) > 0;
     }
 
-    private static void Execute(SqliteConnection connection, SqliteTransaction? transaction, string sql)
+    internal static void Execute(SqliteConnection connection, SqliteTransaction? transaction, string sql)
     {
         using var cmd = connection.CreateCommand();
         cmd.Transaction = transaction;
