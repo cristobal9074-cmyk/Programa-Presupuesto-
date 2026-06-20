@@ -51,35 +51,35 @@ public static partial class AppTheme
         Color? background = null,
         Color? accent = null)
     {
-        Color resolvedNavy  = navy       ?? Color.FromArgb(0x0C, 0x3B, 0x5E);
-        Color resolvedBlue  = blue       ?? Color.FromArgb(0x0F, 0x6C, 0xBD);
-        Color resolvedBg    = background ?? Color.FromArgb(0xF7, 0xF9, 0xFC);
-        Color resolvedAccent= accent     ?? Color.FromArgb(0x0F, 0x6C, 0xBD);
-        Color sidebarDark   = Color.FromArgb(0x0B, 0x29, 0x44);
+        Color resolvedNavy  = navy       ?? Color.FromArgb(0x0C, 0x18, 0x28);
+        Color resolvedBlue  = blue       ?? Color.FromArgb(0x3B, 0x78, 0xF5);
+        Color resolvedBg    = background ?? Color.FromArgb(0xEA, 0xEC, 0xF2);
+        Color resolvedAccent= accent     ?? Color.FromArgb(0x3B, 0x78, 0xF5);
+        Color sidebarDark   = Color.FromArgb(0x0C, 0x18, 0x28);
         Color amber         = Color.FromArgb(0xB5, 0x80, 0x0A);
-        Color border        = Mix(resolvedBlue, Color.White, 0.84F);
+        Color border        = Color.FromArgb(0xE2, 0xE6, 0xED);
 
         return new ThemePalette(
             IsDarkMode:   false,
             Navy:         resolvedNavy,
-            NavyDark:     Color.FromArgb(0x07, 0x1F, 0x33),
+            NavyDark:     Color.FromArgb(0x09, 0x14, 0x24),
             Blue:         resolvedBlue,
             LightBlue:    Mix(resolvedBlue, Color.White, 0.90F),
             Bg:           resolvedBg,
             Panel:        Color.White,
-            PanelSoft:    Mix(resolvedBg, Color.White, 0.50F),
+            PanelSoft:    Color.FromArgb(0xF4, 0xF5, 0xF9),
             Border:       border,
-            BorderSoft:   Mix(border, Color.White, 0.45F),
+            BorderSoft:   Color.FromArgb(0xED, 0xEF, 0xF5),
             TextDark:     Color.FromArgb(31, 41, 55),
             Muted:        Color.FromArgb(96, 108, 124),
             Amber:        amber,
             Green:        Color.FromArgb(0x10, 0x7C, 0x41),
             Red:          Color.FromArgb(0xC4, 0x2B, 0x1C),
             SidebarDark:  sidebarDark,
-            SidebarHover: Color.FromArgb(0x16, 0x3A, 0x5C),
-            SidebarActive:Mix(resolvedAccent, sidebarDark, 0.42F),
+            SidebarHover: Color.FromArgb(0x15, 0x2D, 0x45),
+            SidebarActive:Color.FromArgb(0x1A, 0x3A, 0x58),
             SidebarAccent:resolvedAccent,
-            SidebarText:  Color.FromArgb(226, 233, 242));
+            SidebarText:  Color.FromArgb(0x8A, 0xAA, 0xBE));
     }
 
     private static ThemePalette CreateDarkPalette()

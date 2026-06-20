@@ -217,6 +217,7 @@ internal sealed class ProjectLifecycleService
             appNavigationBar.UpdateTotal(cost.TotalVentaUf);
         }
         catch { appNavigationBar.UpdateTotal(0); }
+        try { appNavigationBar.SetProjectTitle(_shell.ShellOps.ProjectTitle()); } catch { }
 
         if (_shell.ShellPersistence.HasUnsavedChanges)
         {
