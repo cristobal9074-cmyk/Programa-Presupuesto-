@@ -459,16 +459,12 @@ partial class CubicacionWorkspacePage
         SetContextualToolTip(btnMatrizZonas, "Vista cruzada Partidas × Zonas — ver costo por zona de un vistazo");
 
         actionsFlow.Controls.Add(add);
-        actionsFlow.Controls.Add(apply);
         actionsFlow.Controls.Add(conjunto);
         actionsFlow.Controls.Add(dup);
         actionsFlow.Controls.Add(del);
         actionsFlow.Controls.Add(CubicacionToolbarSeparator());
         actionsFlow.Controls.Add(undoBtn);
         actionsFlow.Controls.Add(redoBtn);
-        actionsFlow.Controls.Add(CubicacionToolbarSeparator());
-        actionsFlow.Controls.Add(btnZonasProyecto);
-        actionsFlow.Controls.Add(btnMatrizZonas);
         actions.Controls.Add(actionsFlow, 0, 0);
 
         // Hist.: en lugar del botón "Buscar", un campo editable de OBSERVACIÓN de la partida.
@@ -497,8 +493,12 @@ partial class CubicacionWorkspacePage
 
         // Menu overflow: acciones secundarias que antes saturaban la barra.
         var overflow = ActionButton("Más ▾", AppTheme.Panel, AppTheme.Navy, 72);
-        SetContextualToolTip(overflow, "Repetir, Modo foco, Copiar zona, Crear zonas por pisos…");
+        SetContextualToolTip(overflow, "Plantilla, Zonas, Matriz, Repetir, Modo foco, Copiar zona…");
         var overflowMenu = new ContextMenuStrip { Font = AppTheme.Fonts.Body() };
+        overflowMenu.Items.Add("Aplicar plantilla", null, (_, _) => ShowApplyTemplateDialog());
+        overflowMenu.Items.Add("⊞ Zonas del proyecto", null, (_, _) => ShowZonasProyectoDialog());
+        overflowMenu.Items.Add("Matriz de zonas", null, (_, _) => ShowMatrizZonasDialog());
+        overflowMenu.Items.Add(new ToolStripSeparator());
         overflowMenu.Items.Add("Circuitos", null, (_, _) => _deps.Navigation.Navigate(NavigationPage.CubicacionSC));
         overflowMenu.Items.Add(new ToolStripSeparator());
         overflowMenu.Items.Add("Repetir ultimo material", null, (_, _) => { PushUndoPoint("Repetir ultimo material"); RepeatLastMaterial(); });
