@@ -50,9 +50,9 @@ public sealed partial class MainForm
             || Apus.Count > 0
             || OrdenesCambio.Count > 0
             || !string.Equals(ProjectTitle(), "Proyecto sin nombre", StringComparison.OrdinalIgnoreCase)
-            || !string.Equals(currentClientName?.Trim(), "Cliente sin nombre", StringComparison.OrdinalIgnoreCase)
-            || !string.Equals(currentLocation?.Trim(), "Sin ubicación", StringComparison.OrdinalIgnoreCase)
-            || valorUfClp > 0
-            || metrosCuadrados > 0;
+            || !string.Equals(ProjectInfo.Cliente?.Trim(), "Cliente sin nombre", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(ProjectInfo.Ubicacion?.Trim(), "Sin ubicación", StringComparison.OrdinalIgnoreCase)
+            || ProjectInfo.ValorUfClp > 0
+            || ProjectInfo.MetrosCuadrados > 0;
     }
 }

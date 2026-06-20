@@ -187,7 +187,7 @@ public sealed partial class MainForm : Form
         PartidaTimeline.Clear();
         ProactiveAlertRules.Clear();
         OrdenesCambio.Clear();
-        offerPdfSettings = new OfferPdfSettings();
+        projectSession.OfferPdfSettings = new OfferPdfSettings();
         activeBudgetVersionId = "";
         qtyHeadersByItem.Clear();
         ZonasProyecto.Clear();

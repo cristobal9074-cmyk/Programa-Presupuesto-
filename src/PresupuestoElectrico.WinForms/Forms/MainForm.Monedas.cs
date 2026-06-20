@@ -22,8 +22,8 @@ public sealed partial class MainForm
 
     private string ProjectCurrencyLabel()
     {
-        projectCurrency = NormalizeProjectCurrency(projectCurrency);
-        return projectCurrency;
+        ProjectInfo.MonedaPresupuesto = NormalizeProjectCurrency(ProjectInfo.MonedaPresupuesto);
+        return ProjectInfo.MonedaPresupuesto;
     }
 
     private string ProjectCurrencyNumberFormat()
@@ -33,50 +33,50 @@ public sealed partial class MainForm
 
     private string CurrencyInfoShort()
     {
-        string uf = valorUfClp > 0 ? $"UF {valorUfClp:N0} CLP" : "UF no configurada";
-        string usd = tipoCambioUsdClp > 0 ? $"USD {tipoCambioUsdClp:N2} CLP" : "USD no configurado";
-        string fecha = fechaTipoCambio == DateTime.MinValue ? "sin fecha" : fechaTipoCambio.ToString("dd-MM-yyyy HH:mm");
+        string uf = ProjectInfo.ValorUfClp > 0 ? $"UF {ProjectInfo.ValorUfClp:N0} CLP" : "UF no configurada";
+        string usd = ProjectInfo.TipoCambioUsdClp > 0 ? $"USD {ProjectInfo.TipoCambioUsdClp:N2} CLP" : "USD no configurado";
+        string fecha = ProjectInfo.FechaTipoCambio == DateTime.MinValue ? "sin fecha" : ProjectInfo.FechaTipoCambio.ToString("dd-MM-yyyy HH:mm");
         return $"{ProjectCurrencyLabel()} · {uf} · {usd} · {fecha}";
     }
 
     private decimal ConvertUfToClp(decimal uf)
     {
-        return shell.Currency.Conversion.ConvertUfToClp(uf, valorUfClp);
+        return shell.Currency.Conversion.ConvertUfToClp(uf, ProjectInfo.ValorUfClp);
     }
 
     private decimal ConvertClpToUf(decimal clp)
     {
-        return shell.Currency.Conversion.ConvertClpToUf(clp, valorUfClp);
+        return shell.Currency.Conversion.ConvertClpToUf(clp, ProjectInfo.ValorUfClp);
     }
 
     private decimal ConvertUfToUsd(decimal uf)
     {
-        return shell.Currency.Conversion.ConvertUfToUsd(uf, valorUfClp, tipoCambioUsdClp);
+        return shell.Currency.Conversion.ConvertUfToUsd(uf, ProjectInfo.ValorUfClp, ProjectInfo.TipoCambioUsdClp);
     }
 
     private decimal ConvertUsdToUf(decimal usd)
     {
-        return shell.Currency.Conversion.ConvertUsdToUf(usd, valorUfClp, tipoCambioUsdClp);
+        return shell.Currency.Conversion.ConvertUsdToUf(usd, ProjectInfo.ValorUfClp, ProjectInfo.TipoCambioUsdClp);
     }
 
     private decimal ConvertUfToProjectCurrency(decimal uf)
     {
-        return shell.Currency.Conversion.ConvertUfToCurrency(uf, ProjectCurrencyLabel(), valorUfClp, tipoCambioUsdClp);
+        return shell.Currency.Conversion.ConvertUfToCurrency(uf, ProjectCurrencyLabel(), ProjectInfo.ValorUfClp, ProjectInfo.TipoCambioUsdClp);
     }
 
     private decimal ConvertProjectCurrencyToUf(decimal value)
     {
-        return shell.Currency.Conversion.ConvertCurrencyToUf(value, ProjectCurrencyLabel(), valorUfClp, tipoCambioUsdClp);
+        return shell.Currency.Conversion.ConvertCurrencyToUf(value, ProjectCurrencyLabel(), ProjectInfo.ValorUfClp, ProjectInfo.TipoCambioUsdClp);
     }
 
     private string FormatMoneyFromUf(decimal uf)
     {
-        return shell.Currency.Conversion.FormatMoneyFromUf(uf, ProjectCurrencyLabel(), valorUfClp, tipoCambioUsdClp);
+        return shell.Currency.Conversion.FormatMoneyFromUf(uf, ProjectCurrencyLabel(), ProjectInfo.ValorUfClp, ProjectInfo.TipoCambioUsdClp);
     }
 
     private string FormatMoneyFromUfCompact(decimal uf)
     {
-        return shell.Currency.Conversion.FormatMoneyFromUfCompact(uf, ProjectCurrencyLabel(), valorUfClp, tipoCambioUsdClp);
+        return shell.Currency.Conversion.FormatMoneyFromUfCompact(uf, ProjectCurrencyLabel(), ProjectInfo.ValorUfClp, ProjectInfo.TipoCambioUsdClp);
     }
 
 
@@ -90,9 +90,9 @@ public sealed partial class MainForm
 
     private bool EnsureUsdValueConfigured()
     {
-        if (tipoCambioUsdClp > 0 && valorUfClp > 0) return true;
+        if (ProjectInfo.TipoCambioUsdClp > 0 && ProjectInfo.ValorUfClp > 0) return true;
 
-        if (valorUfClp <= 0 && !EnsureUfValueConfigured()) return false;
+        if (ProjectInfo.ValorUfClp <= 0 && !EnsureUfValueConfigured()) return false;
 
         decimal value = PromptDecimal("Dólar observado", "Ingresa el valor de 1 USD en CLP para convertir precios USD a UF:", "");
         if (value <= 0)
@@ -101,15 +101,15 @@ public sealed partial class MainForm
             return false;
         }
 
-        tipoCambioUsdClp = value;
-        fechaTipoCambio = DateTime.Now;
+        ProjectInfo.TipoCambioUsdClp = value;
+        ProjectInfo.FechaTipoCambio = DateTime.Now;
         return true;
     }
 
     private async Task RefreshIndicatorsOnStartupAsync()
     {
-        if (!autoActualizarIndicadores) return;
-        if (fechaTipoCambio.Date == DateTime.Now.Date && valorUfClp > 0 && tipoCambioUsdClp > 0) return;
+        if (!ProjectInfo.AutoActualizarIndicadores) return;
+        if (ProjectInfo.FechaTipoCambio.Date == DateTime.Now.Date && ProjectInfo.ValorUfClp > 0 && ProjectInfo.TipoCambioUsdClp > 0) return;
         await FetchDailyIndicatorsAsync(showUser: false);
     }
 
@@ -130,16 +130,16 @@ public sealed partial class MainForm
             if (uf <= 0 || usd <= 0)
                 throw new InvalidOperationException("No se encontraron los indicadores UF y dólar en la respuesta.");
 
-            valorUfClp = uf;
-            tipoCambioUsdClp = usd;
-            fechaTipoCambio = DateTime.Now;
-            autoActualizarIndicadores = true;
+            ProjectInfo.ValorUfClp = uf;
+            ProjectInfo.TipoCambioUsdClp = usd;
+            ProjectInfo.FechaTipoCambio = DateTime.Now;
+            ProjectInfo.AutoActualizarIndicadores = true;
             MarkProjectDirty();
 
             if (showUser)
-                ShowToast("Monedas", $"Indicadores actualizados · UF {valorUfClp:N2} CLP · USD {tipoCambioUsdClp:N2} CLP", ToastKind.Success);
+                ShowToast("Monedas", $"Indicadores actualizados · UF {ProjectInfo.ValorUfClp:N2} CLP · USD {ProjectInfo.TipoCambioUsdClp:N2} CLP", ToastKind.Success);
 
-            status.Text = $"Indicadores actualizados · UF {valorUfClp:N2} CLP · USD {tipoCambioUsdClp:N2} CLP";
+            status.Text = $"Indicadores actualizados · UF {ProjectInfo.ValorUfClp:N2} CLP · USD {ProjectInfo.TipoCambioUsdClp:N2} CLP";
         }
         catch (Exception ex)
         {
