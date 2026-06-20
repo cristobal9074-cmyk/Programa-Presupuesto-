@@ -168,53 +168,84 @@ public sealed class ExportarWorkspacePage : WorkspacePageBase
             BackColor = AppTheme.Panel,
             Padding = AppTheme.Pad(AppTheme.SpaceSM)
         };
-        actions.Controls.Add(new Label
-        {
-            Text = "Acciones de exportación",
-            AutoSize = true,
-            ForeColor = AppTheme.Muted,
-            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-            Margin = AppTheme.Pad(2, 2, 2, 8)
-        });
 
-        var review = ActionButton("Revisión final", AppTheme.Orange, AppTheme.OnPrimary, 240);
-        var excel = ActionButton("Exportar Excel interno", AppTheme.Navy, AppTheme.OnPrimary, 240);
-        var pdf = ActionButton("Exportar PDF oferta", AppTheme.Navy, AppTheme.OnPrimary, 240);
+        // ── Oferta para cliente ────────────────────────────────────────────
+        actions.Controls.Add(SectionHeader("Oferta para cliente"));
+
+        var pdf = ActionButton("Generar PDF", AppTheme.Navy, AppTheme.OnPrimary, 240);
+        var oferta = ActionButton("Editar oferta PDF", AppTheme.Panel, AppTheme.Navy, 240);
+        var carta = ActionButton("Carta de presentación", AppTheme.Panel, AppTheme.Navy, 240);
+        var word = ActionButton("Exportar carta (Word)", AppTheme.Panel, AppTheme.Navy, 240);
+        var review = ActionButton("Emitir versión", AppTheme.Orange, AppTheme.OnPrimary, 240);
+
+        if (_deps.RequestExport != null)
+            pdf.Click += (_, _) => _deps.RequestExport("PDF");
+        if (_deps.ShowOfferPdfSettings != null)
+            oferta.Click += (_, _) => _deps.ShowOfferPdfSettings();
+        if (_deps.ShowPresentationLetter != null)
+            carta.Click += (_, _) => _deps.ShowPresentationLetter();
+        if (_deps.ExportPresentationLetterDocx != null)
+            word.Click += (_, _) => _deps.ExportPresentationLetterDocx();
+        review.Click += (_, _) => _deps.Navigate(NavigationPage.RevisionFinal);
+
+        foreach (var b in new Control[] { pdf, oferta, carta, word, review })
+            actions.Controls.Add(b);
+
+        // ── Control interno ────────────────────────────────────────────────
+        actions.Controls.Add(SectionSeparator());
+        actions.Controls.Add(SectionHeader("Control interno"));
+
+        var excel = ActionButton("Excel de presupuesto", AppTheme.Navy, AppTheme.OnPrimary, 240);
+        var memExcel = ActionButton("Informe cubicación (Excel)", AppTheme.Blue, AppTheme.OnPrimary, 240);
+        var memPdf = ActionButton("Informe cubicación (PDF)", AppTheme.Blue, AppTheme.OnPrimary, 240);
+
+        if (_deps.RequestExport != null)
+            excel.Click += (_, _) => _deps.RequestExport("Excel");
+        if (_deps.ExportCubicacionReportExcel != null)
+            memExcel.Click += (_, _) => _deps.ExportCubicacionReportExcel();
+        if (_deps.ExportCubicacionReportPdf != null)
+            memPdf.Click += (_, _) => _deps.ExportCubicacionReportPdf();
+
+        foreach (var b in new Control[] { excel, memExcel, memPdf })
+            actions.Controls.Add(b);
+
+        // ── Interoperabilidad ──────────────────────────────────────────────
+        actions.Controls.Add(SectionSeparator());
+        actions.Controls.Add(SectionHeader("Interoperabilidad"));
+
         var bc3 = ActionButton("Exportar BC3 (FIEBDC-3)", AppTheme.Panel, AppTheme.Navy, 240);
         var importBc3 = ActionButton("Importar BC3 (FIEBDC-3)", AppTheme.Panel, AppTheme.Navy, 240);
-        var oferta = ActionButton("Editar oferta PDF", AppTheme.Panel, AppTheme.Navy, 240);
-        var carta = ActionButton("Carta presentación", AppTheme.Panel, AppTheme.Navy, 240);
-        var word = ActionButton("Exportar Word carta", AppTheme.Green, AppTheme.OnPrimary, 240);
-        var memExcel = ActionButton("Memoria cubicación Excel", AppTheme.Blue, AppTheme.OnPrimary, 240);
-        var memPdf = ActionButton("Memoria cubicación PDF", AppTheme.Blue, AppTheme.OnPrimary, 240);
-        var membrete = ActionButton("Membrete empresa", AppTheme.Panel, AppTheme.Navy, 240);
-        var save = ActionButton("Guardar proyecto", AppTheme.Panel, AppTheme.Navy, 240);
-        var load = ActionButton("Cargar proyecto", AppTheme.Panel, AppTheme.Navy, 240);
-        var exportJson = ActionButton("Exportar como .pepro (JSON)", AppTheme.Panel, AppTheme.Muted, 240);
+        var exportJson = ActionButton("Exportación avanzada (.pepro)", AppTheme.Panel, AppTheme.Muted, 240);
 
-        review.Click += (_, _) => _deps.Navigate(NavigationPage.RevisionFinal);
-        if (_deps.RequestExport != null)
-        {
-            excel.Click += (_, _) => _deps.RequestExport("Excel");
-            pdf.Click += (_, _) => _deps.RequestExport("PDF");
-        }
-        if (_deps.ExportBc3 != null) bc3.Click += (_, _) => _deps.ExportBc3();
-        if (_deps.ImportBc3 != null) importBc3.Click += (_, _) => _deps.ImportBc3();
-        if (_deps.ShowOfferPdfSettings != null) oferta.Click += (_, _) => _deps.ShowOfferPdfSettings();
-        if (_deps.ShowPresentationLetter != null) carta.Click += (_, _) => _deps.ShowPresentationLetter();
-        if (_deps.ExportPresentationLetterDocx != null) word.Click += (_, _) => _deps.ExportPresentationLetterDocx();
-        if (_deps.ExportCubicacionReportExcel != null) memExcel.Click += (_, _) => _deps.ExportCubicacionReportExcel();
-        if (_deps.ExportCubicacionReportPdf != null) memPdf.Click += (_, _) => _deps.ExportCubicacionReportPdf();
-        if (_deps.ShowLetterhead != null) membrete.Click += (_, _) => _deps.ShowLetterhead();
-        if (_deps.SaveProject != null) save.Click += (_, _) => _deps.SaveProject();
-        if (_deps.LoadProject != null) load.Click += (_, _) => _deps.LoadProject();
-        if (_deps.ExportToJson != null) exportJson.Click += async (_, _) => await _deps.ExportToJson();
+        if (_deps.ExportBc3 != null)
+            bc3.Click += (_, _) => _deps.ExportBc3();
+        if (_deps.ImportBc3 != null)
+            importBc3.Click += (_, _) => _deps.ImportBc3();
+        if (_deps.ExportToJson != null)
+            exportJson.Click += async (_, _) => await _deps.ExportToJson();
 
-        foreach (var b in new[] { review, excel, pdf, bc3, importBc3, oferta, carta, word, memExcel, memPdf, membrete, save, load, exportJson })
+        foreach (var b in new Control[] { bc3, importBc3, exportJson })
             actions.Controls.Add(b);
 
         return actions;
     }
+
+    private static Label SectionHeader(string text) => new()
+    {
+        Text = text.ToUpperInvariant(),
+        AutoSize = true,
+        ForeColor = AppTheme.Muted,
+        Font = AppTheme.Fonts.Caption(FontStyle.Bold),
+        Margin = AppTheme.Pad(2, 10, 2, 4)
+    };
+
+    private static Panel SectionSeparator() => new()
+    {
+        Width = 240,
+        Height = 1,
+        BackColor = AppTheme.BorderSoft,
+        Margin = AppTheme.Pad(0, 6, 0, 2)
+    };
 
     private void PopulateExportResumenGrid(DataGridView grid, decimal markup)
     {
