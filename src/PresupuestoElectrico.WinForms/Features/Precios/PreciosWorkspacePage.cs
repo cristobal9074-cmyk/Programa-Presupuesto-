@@ -135,22 +135,16 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
     }
 
     private decimal ConvertUfToProjectCurrency(decimal uf)
-    {
-        decimal valorUf = projectSession.ProjectInfo.ValorUfClp;
-        string moneda = projectSession.ProjectInfo.MonedaPresupuesto;
-        return moneda.Equals("UF", StringComparison.OrdinalIgnoreCase) || valorUf <= 0
-            ? uf
-            : uf * valorUf;
-    }
+        => MaterialCurrencyService.ConvertUfToProjectCurrency(
+            uf,
+            projectSession.ProjectInfo.MonedaPresupuesto,
+            projectSession.ProjectInfo.ValorUfClp);
 
     private decimal ConvertProjectCurrencyToUf(decimal value)
-    {
-        decimal valorUf = projectSession.ProjectInfo.ValorUfClp;
-        string moneda = projectSession.ProjectInfo.MonedaPresupuesto;
-        if (moneda.Equals("UF", StringComparison.OrdinalIgnoreCase) || valorUf <= 0 || value == 0)
-            return value;
-        return value / valorUf;
-    }
+        => MaterialCurrencyService.ConvertProjectCurrencyToUf(
+            value,
+            projectSession.ProjectInfo.MonedaPresupuesto,
+            projectSession.ProjectInfo.ValorUfClp);
 
     private void InvalidateMaterialSearchIndex()
     {
@@ -219,18 +213,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
 
     private sealed record PriceFeedRow(string Codigo, decimal MatUf, decimal MoUf, string? Fecha);
 
-    private string NextNewMaterialCode()
-    {
-        int seq = Materiales.Count + 1;
-        string code;
-        do
-        {
-            code = $"NUEVO-{seq:000}";
-            seq++;
-        }
-        while (Materiales.Any(m => m.Codigo.Equals(code, StringComparison.OrdinalIgnoreCase)));
-        return code;
-    }
+    private string NextNewMaterialCode() => MaterialImportService.NextNewMaterialCode(Materiales);
 
     private void AddMaterialPrice()
     {
@@ -1315,66 +1298,15 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
     {
         if (!Clipboard.ContainsText()) return;
         string text = Clipboard.GetText();
-        if (string.IsNullOrWhiteSpace(text)) return;
 
-        string[] lines = text.Replace("\r\n", "\n").Replace("\r", "\n").Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        if (lines.Length == 0) return;
+        int processed = MaterialImportService.MergeClipboardText(
+            text, Materiales, NextNewMaterialCode, ConvertProjectCurrencyToUf);
 
-        bool materialChanged = false;
-        foreach (string line in lines)
-        {
-            string[] cells = line.Split('\t');
-            if (cells.Length < 2) continue;
-            string code = cells[0].Trim();
-            string desc = cells[1].Trim();
-            if (string.IsNullOrWhiteSpace(code) && string.IsNullOrWhiteSpace(desc)) continue;
-
-            var existing = Materiales.FirstOrDefault(m => m.Codigo.Equals(code, StringComparison.OrdinalIgnoreCase));
-            if (existing != null)
-            {
-                if (cells.Length >= 2) existing.Descripcion = desc;
-                if (cells.Length >= 3) existing.Unidad = string.IsNullOrWhiteSpace(cells[2].Trim()) ? "UN" : cells[2].Trim();
-                if (cells.Length >= 4) existing.Categoria = string.IsNullOrWhiteSpace(cells[3].Trim()) ? "General" : cells[3].Trim();
-                if (cells.Length >= 5) existing.Subcategoria = cells[4].Trim();
-                if (cells.Length >= 6) existing.Subcategoria2 = cells[5].Trim();
-                if (cells.Length >= 7) existing.TipoInstalacion = cells[6].Trim();
-                if (cells.Length >= 8) existing.EspecificacionTecnica = cells[7].Trim();
-                if (cells.Length >= 9) existing.Marca = cells[8].Trim();
-                if (cells.Length >= 10) existing.EquivalenciaKey = cells[9].Trim();
-                if (cells.Length >= 11) existing.Proveedor = cells[10].Trim();
-                if (cells.Length >= 12 && DateTime.TryParse(cells[11].Trim(), out var fp)) existing.FechaPrecio = fp;
-                if (cells.Length >= 13) existing.MatUf = ConvertProjectCurrencyToUf(ParseDecimal(cells[12].Trim()));
-                if (cells.Length >= 14) existing.MoUf = ConvertProjectCurrencyToUf(ParseDecimal(cells[13].Trim()));
-                existing.UltimaActualizacionPrecio = DateTime.Now;
-            }
-            else
-            {
-                Materiales.Add(new MaterialRow
-                {
-                    Codigo = string.IsNullOrWhiteSpace(code) ? NextNewMaterialCode() : code,
-                    Descripcion = desc,
-                    Unidad = cells.Length >= 3 && !string.IsNullOrWhiteSpace(cells[2].Trim()) ? cells[2].Trim() : "UN",
-                    Categoria = cells.Length >= 4 && !string.IsNullOrWhiteSpace(cells[3].Trim()) ? cells[3].Trim() : "General",
-                    Subcategoria = cells.Length >= 5 ? cells[4].Trim() : "",
-                    Subcategoria2 = cells.Length >= 6 ? cells[5].Trim() : "",
-                    TipoInstalacion = cells.Length >= 7 ? cells[6].Trim() : "",
-                    EspecificacionTecnica = cells.Length >= 8 ? cells[7].Trim() : "",
-                    Marca = cells.Length >= 9 ? cells[8].Trim() : "",
-                    EquivalenciaKey = cells.Length >= 10 ? cells[9].Trim() : "",
-                    Proveedor = cells.Length >= 11 ? cells[10].Trim() : "",
-                    FechaPrecio = cells.Length >= 12 && DateTime.TryParse(cells[11].Trim(), out var fecha) ? fecha : DateTime.Today,
-                    MatUf = cells.Length >= 13 ? ConvertProjectCurrencyToUf(ParseDecimal(cells[12].Trim())) : 0m,
-                    MoUf = cells.Length >= 14 ? ConvertProjectCurrencyToUf(ParseDecimal(cells[13].Trim())) : 0m
-                });
-            }
-            materialChanged = true;
-        }
-
-        if (!materialChanged) return;
+        if (processed == 0) return;
         InvalidateMaterialSearchIndex();
         ReloadMaterialAdvancedFilterOptions(force: true);
         LoadMaterialesGrid(materialGridFilter, resetPage: false);
-        showToast("Materiales pegados", $"{lines.Length} línea(s) procesada(s).", ToastKind.Success);
+        showToast("Materiales pegados", $"{processed} línea(s) procesada(s).", ToastKind.Success);
     }
 
     private void showToast(string title, string message, ToastKind kind, int duration = 3200)
@@ -1402,43 +1334,8 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         try
         {
             var spreadsheetRows = services.MaterialSpreadsheet.ReadRows(path);
-            int imported = 0;
-            int updated = 0;
-
-            foreach (var row in spreadsheetRows)
-            {
-                string code = row.Codigo;
-                string desc = row.Descripcion;
-                string unidad = row.Unidad;
-                decimal matUf = ConvertProjectCurrencyToUf(row.MatValue);
-                decimal moUf = ConvertProjectCurrencyToUf(row.MoValue);
-
-                var existing = Materiales.FirstOrDefault(m => m.Codigo.Equals(code, StringComparison.OrdinalIgnoreCase));
-                if (existing != null)
-                {
-                    existing.Descripcion = desc;
-                    existing.Unidad = unidad;
-                    existing.MatUf = matUf;
-                    existing.MoUf = moUf;
-                    existing.UltimaActualizacionPrecio = DateTime.Now;
-                    updated++;
-                }
-                else
-                {
-                    Materiales.Add(new MaterialRow
-                    {
-                        Codigo = code,
-                        Descripcion = desc,
-                        Unidad = unidad,
-                        Categoria = "General",
-                        Subcategoria = "Sin clasificar",
-                        MatUf = matUf,
-                        MoUf = moUf,
-                        FechaPrecio = DateTime.Today
-                    });
-                    imported++;
-                }
-            }
+            var (imported, updated) = MaterialImportService.MergeSpreadsheetRows(
+                spreadsheetRows, Materiales, ConvertProjectCurrencyToUf);
 
             if (imported > 0 || updated > 0)
             {
@@ -1470,8 +1367,8 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
 
     private void ConvertMaterialesClpToUf()
     {
+        string moneda  = projectSession.ProjectInfo.MonedaPresupuesto;
         decimal valorUf = projectSession.ProjectInfo.ValorUfClp;
-        string moneda = projectSession.ProjectInfo.MonedaPresupuesto;
 
         if (moneda.Equals("UF", StringComparison.OrdinalIgnoreCase) || valorUf <= 0)
         {
@@ -1479,17 +1376,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
             return;
         }
 
-        int converted = 0;
-        foreach (var mat in Materiales)
-        {
-            if (mat.MatUf != 0 || mat.MoUf != 0)
-            {
-                mat.MatUf = mat.MatUf / valorUf;
-                mat.MoUf = mat.MoUf / valorUf;
-                mat.UltimaActualizacionPrecio = DateTime.Now;
-                converted++;
-            }
-        }
+        int converted = MaterialCurrencyService.ConvertAllMaterialsClpToUf(Materiales, valorUf);
 
         if (converted > 0)
         {
