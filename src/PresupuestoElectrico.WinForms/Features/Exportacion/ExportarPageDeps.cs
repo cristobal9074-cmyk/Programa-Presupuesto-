@@ -16,7 +16,4 @@ public sealed record ExportarPageDeps(
     Action? ExportPresentationLetterDocx,
     Action? ExportCubicacionReportExcel,
     Action? ExportCubicacionReportPdf,
-    Action? ShowLetterhead,
-    Action? SaveProject,
-    Action? LoadProject,
     Func<Task>? ExportToJson);

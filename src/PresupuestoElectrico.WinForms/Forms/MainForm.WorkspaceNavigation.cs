@@ -45,9 +45,6 @@ public sealed partial class MainForm
         ExportPresentationLetterDocxWithDialog,
         ExportCubicacionReportExcelWithDialog,
         ExportCubicacionReportPdfWithDialog,
-        ShowLetterheadDialog,
-        () => SaveProjectWithDialog(false),
-        LoadProjectWithDialog,
         ExportToJsonAsync);
 
     private ItemizadoPageDeps CreateItemizadoPageDeps() => new(projectSession, ItemizadoPageServices.From(services), appNavigation, pageHosts);
