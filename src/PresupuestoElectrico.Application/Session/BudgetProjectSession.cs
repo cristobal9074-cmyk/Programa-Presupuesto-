@@ -211,7 +211,7 @@ public sealed class BudgetProjectSession
         Changed?.Invoke(this, args);
     }
 
-    internal void ClearCubicacionCompositionLayers()
+    public void ClearCubicacionCompositionLayers()
     {
         data.CubicacionRecursos ??= new List<CubicacionRecursoRow>();
         data.CubicacionZonaCantidades ??= new List<CubicacionZonaCantidadRow>();
@@ -281,8 +281,8 @@ public sealed class BudgetProjectSession
     {
         EnsureIntegrity(data);
         data.Proyecto.FechaModificacion = DateTime.Now;
-        var json = JsonSerializer.Serialize(data);
-        var snapshot = JsonSerializer.Deserialize<ProjectFileData>(json) ?? new ProjectFileData();
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(data);
+        var snapshot = JsonSerializer.Deserialize<ProjectFileData>(bytes) ?? new ProjectFileData();
         EnsureIntegrity(snapshot);
         return snapshot;
     }

@@ -16,6 +16,12 @@ internal sealed class ProjectLifecycleService
 {
     private readonly MainForm _shell;
 
+    private static readonly JsonSerializerOptions SharedJsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true
+    };
+
     internal ProjectLifecycleService(MainForm shell) => _shell = shell;
 
     internal string UserDisplayName()
@@ -89,14 +95,7 @@ internal sealed class ProjectLifecycleService
         _shell.ShellOps.InvalidateBudgetCalculationCache("cargar proyecto");
     }
 
-    internal JsonSerializerOptions ProjectJsonOptions()
-    {
-        return new JsonSerializerOptions
-        {
-            WriteIndented = true,
-            PropertyNameCaseInsensitive = true
-        };
-    }
+    internal JsonSerializerOptions ProjectJsonOptions() => SharedJsonOptions;
 
     internal string SafeFileName(string text)
         => AppTextValidator.MakeSafeFileName(text, "Proyecto", 80);

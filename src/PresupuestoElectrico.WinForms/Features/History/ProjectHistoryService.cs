@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -493,10 +492,7 @@ internal sealed class ProjectHistoryService
     }
 
     private ProjectFileData CaptureHistorySnapshot()
-    {
-        var json = JsonSerializer.Serialize(_shell.ShellOps.CreateProjectSnapshot(), _shell.ShellOps.ProjectJsonOptions());
-        return JsonSerializer.Deserialize<ProjectFileData>(json, _shell.ShellOps.ProjectJsonOptions()) ?? new ProjectFileData();
-    }
+        => _shell.ShellOps.CreateProjectSnapshot();
 
     private void TrimOldestUndoStep()
     {
