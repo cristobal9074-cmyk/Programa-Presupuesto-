@@ -25,7 +25,7 @@
 
 ; AppVersion puede ser inyectada por CI con /DAppVersion=X.Y.Z
 #ifndef AppVersion
-  #define AppVersion "0.1"
+  #define AppVersion "3.140.1"
 #endif
 
 [Setup]

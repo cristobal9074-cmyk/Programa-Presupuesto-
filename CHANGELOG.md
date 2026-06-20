@@ -2,7 +2,7 @@
 
 Las versiones siguen el formato `MAJOR.MINOR.PATCH` y corresponden a `VersionPrefix` en `Directory.Build.props`.
 
-## 0.1
+## 3.140.1
 
 ### Calidad técnica
 - Catches silenciosos reemplazados por `AppLog.Warning/Error` en todos los módulos
@@ -28,7 +28,7 @@ Las versiones siguen el formato `MAJOR.MINOR.PATCH` y corresponden a `VersionPre
 - Paquete fuente con validación de rutas y rechazo si repositorio sucio
 - `.claude/`, `.cursor/` y `worktrees` excluidos del paquete fuente y `.gitignore`
 
-### Base inicial (desarrollo previo al release 0.1)
+### Base inicial (desarrollo previo al release 3.140.1)
 - Versionado del producto, base de datos, formato de proyecto y motor de cálculo
 - Clean Architecture: Domain / Application / Infrastructure / WinForms
 - Exportación PDF oferta, cubicación, DOCX carta de presentación
