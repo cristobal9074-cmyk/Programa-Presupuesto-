@@ -14,15 +14,16 @@ namespace PresupuestoElectrico;
 public sealed class QuestPdfProjectExporter : IPdfProjectExporter
 {
     // Paleta corporativa
-    private const string CNavy   = "#0B2442";
-    private const string CBlue   = "#1565C0";
-    private const string CLight  = "#E8F0FE";
-    private const string CText   = "#1A2332";
-    private const string CMuted  = "#5A6472";
-    private const string CLine   = "#C8D8E8";
-    private const string CRowAlt = "#F7F9FC";
-    private const string CHead   = "#F0F5FB";
-    private const string CWhite  = "#FFFFFF";
+    private const string CNavy    = "#0B2442";
+    private const string CBlue    = "#1565C0";
+    private const string CLight   = "#E8F0FE";
+    private const string CText    = "#1A2332";
+    private const string CMuted   = "#5A6472";
+    private const string CLine    = "#C8D8E8";
+    private const string CRowAlt  = "#F7F9FC";
+    private const string CHead    = "#EBF2FB";
+    private const string CWhite   = "#FFFFFF";
+    private const string CAccent  = "#2962CC";
 
     private readonly IBudgetCalculationService budgetCalculation;
     private readonly ICurrencyConversionService currencyConversion;
@@ -73,6 +74,13 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
         {
             try { logoBytes = File.ReadAllBytes(offer.LogoPath); }
             catch { logoBytes = null; }
+        }
+
+        byte[]? signatureBytes = null;
+        if (!string.IsNullOrWhiteSpace(offer.SignatureImagePath) && File.Exists(offer.SignatureImagePath))
+        {
+            try { signatureBytes = File.ReadAllBytes(offer.SignatureImagePath); }
+            catch { signatureBytes = null; }
         }
 
         // ── Helpers de celda para tablas ──────────────────────────────────────
@@ -130,6 +138,8 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
             {
                 row.RelativeItem().AlignMiddle()
                     .Text(t => t.Span($"Folio: {folio}").FontSize(7).FontColor(CMuted));
+                row.RelativeItem().AlignMiddle().AlignCenter()
+                    .Text(t => t.Span("Generado con QuestPDF").FontSize(6).FontColor(CMuted).Italic());
                 row.RelativeItem().AlignMiddle().AlignRight().Text(t =>
                 {
                     t.CurrentPageNumber().FontSize(7).FontColor(CMuted);
@@ -217,11 +227,11 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
                         .Background(CLight).Padding(20).Column(box =>
                     {
                         box.Item().Text(t =>
-                            t.Span("TOTAL NETO OFERTA").FontSize(8).Bold().FontColor(CBlue));
-                        box.Item().PaddingTop(8).Text(t =>
-                            t.Span($"UF {UF(netUf)}").FontSize(26).Bold().FontColor(CNavy));
+                            t.Span("TOTAL NETO OFERTA").FontSize(9).Bold().FontColor(CAccent));
+                        box.Item().PaddingTop(6).Text(t =>
+                            t.Span($"UF {UF(netUf)}").FontSize(28).Bold().FontColor(CNavy));
                         box.Item().PaddingTop(4).Text(t =>
-                            t.Span(Money(netUf)).FontSize(12).FontColor(CBlue));
+                            t.Span(Money(netUf)).FontSize(13).FontColor(CBlue));
                         if (offer.IncludeIvaNote)
                             box.Item().PaddingTop(10).Text(t =>
                                 t.Span("Valores netos · agregar IVA cuando corresponda.")
@@ -398,10 +408,10 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
                         {
                             if (r.EsTitulo)
                             {
-                                // Fila de título de sección
                                 table.Cell().ColumnSpan(6)
-                                    .Background(CHead).PaddingHorizontal(5).PaddingVertical(4)
-                                    .Text(t => t.Span(r.Descripcion).FontSize(8).Bold().FontColor(CNavy));
+                                    .Background(CHead).BorderLeft(3).BorderColor(CAccent)
+                                    .PaddingLeft(8).PaddingRight(5).PaddingVertical(7)
+                                    .Text(t => t.Span(r.Descripcion).FontSize(9).Bold().FontColor(CNavy));
                                 alt = false;
                             }
                             else
@@ -559,15 +569,24 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
                                "mediante orden de cambio aprobada por las partes.")
                          .FontSize(9.5f).FontColor(CText).LineHeight(1.5f));
 
-                    col.Item().PaddingTop(60).Row(row =>
+                    col.Item().PaddingTop(20).Row(row =>
                     {
                         row.RelativeItem().Column(c =>
                         {
+                            if (signatureBytes != null)
+                                c.Item().Height(50).AlignLeft()
+                                    .Image(signatureBytes).FitHeight();
                             c.Item().BorderBottom(1f).BorderColor(CLine).Height(1);
                             c.Item().PaddingTop(8).Text(t =>
                                 t.Span(S(offer.SignatureName)).FontSize(9).Bold().FontColor(CText));
-                            c.Item().PaddingTop(3).Text(t =>
+                            if (!string.IsNullOrWhiteSpace(offer.SignatureRut))
+                                c.Item().PaddingTop(2).Text(t =>
+                                    t.Span($"RUT: {offer.SignatureRut}").FontSize(8).FontColor(CMuted));
+                            c.Item().PaddingTop(2).Text(t =>
                                 t.Span(S(offer.SignatureRole)).FontSize(8).FontColor(CMuted));
+                            if (!string.IsNullOrWhiteSpace(offer.SignatureRegistroSec))
+                                c.Item().PaddingTop(2).Text(t =>
+                                    t.Span($"N° SEC: {offer.SignatureRegistroSec}").FontSize(8).FontColor(CMuted));
                             c.Item().PaddingTop(2).Text(t =>
                                 t.Span(S(offer.CompanyName)).FontSize(8).FontColor(CMuted));
                             var contact = string.Join("  ·  ",

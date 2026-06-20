@@ -89,6 +89,54 @@ public sealed class BudgetEngineTests
     }
 
     [Fact]
+    public void CalculateIncremental_RecomputesDirtyItemWithApusAndComplementaries()
+    {
+        var engine = new BudgetEngine();
+        var settings = BudgetSettings.FromValues(0m, 0m, 0m);
+        settings.ApuMode = BudgetApuMode.CubicacionMasApuComplementarios;
+
+        var rows = new List<CubicacionRow>
+        {
+            new() { ItemId = "P1", Codigo = "MAT1", Descripcion = "Material 1", Unidad = "UN", Cantidad = 1m, MatUf = 4m, MoUf = 1m },
+            new() { ItemId = "P2", Codigo = "MAT2", Descripcion = "Material 2", Unidad = "UN", Cantidad = 1m, MatUf = 7m, MoUf = 0m }
+        };
+        var apus = new[]
+        {
+            new ApuRow
+            {
+                ItemId = "P1",
+                Descripcion = "APU P1",
+                Recursos = new List<ApuRecursoRow>
+                {
+                    new() { Tipo = ApuTipoRecurso.MAT, CodigoMaterial = "MAT-IGN", Descripcion = "Material ignorado", PrecioUf = 10m, Rendimiento = 1m },
+                    new() { Tipo = ApuTipoRecurso.MO, CodigoMaterial = "MO-IGN", Descripcion = "MO ignorada", ValorHHUf = 8m, Rendimiento = 1m },
+                    new() { Tipo = ApuTipoRecurso.EQ, CodigoMaterial = "EQ-1", Descripcion = "Equipo", PrecioUf = 3m, Rendimiento = 1m },
+                    new() { Tipo = ApuTipoRecurso.SC, CodigoMaterial = "SC-1", Descripcion = "Subcontrato", PrecioUf = 4m, Rendimiento = 1m },
+                    new() { Tipo = ApuTipoRecurso.HERR, CodigoMaterial = "HERR-1", Descripcion = "Herramienta", PrecioUf = 0.5m, Rendimiento = 1m },
+                    new() { Tipo = ApuTipoRecurso.TR, CodigoMaterial = "TR-1", Descripcion = "Transporte", PrecioUf = 0.25m, Rendimiento = 1m }
+                }
+            }
+        };
+        var items = new[]
+        {
+            new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Partida 1", Cantidad = 1m },
+            new ItemizadoRow { Id = "P2", Item = "1.2", Descripcion = "Partida 2", Cantidad = 1m }
+        };
+
+        var previous = engine.Calculate(rows, settings, apus, items, null);
+        rows[0].Cantidad = 2m;
+        engine.MarkDirtyItem("P1");
+
+        var incremental = engine.CalculateIncremental(rows, settings, apus, items, null, previous);
+        var full = engine.Calculate(rows, settings, apus, items, null);
+
+        Assert.Equal(full.CostoDirectoUf, incremental.CostoDirectoUf);
+        Assert.Equal(full.TotalVentaUf, incremental.TotalVentaUf);
+        Assert.Contains(incremental.Origenes, x => x.Origen == BudgetCostOrigin.Apu && x.ItemId == "P1");
+        Assert.Empty(engine.DirtyItems);
+    }
+
+    [Fact]
     public void Calculate_CantidadCeroNoAfectaTotalVenta()
     {
         var engine = new BudgetEngine();

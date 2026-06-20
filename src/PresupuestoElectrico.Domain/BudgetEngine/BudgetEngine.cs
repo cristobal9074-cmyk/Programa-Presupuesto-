@@ -64,9 +64,7 @@ public sealed class BudgetEngine
         // El modo manual, APUs y órdenes de cambio tienen dependencias cruzadas; en esos casos
         // la ruta segura es el cálculo completo. La ruta incremental se usa para edición pura
         // de cubicación, que es el caso de mayor frecuencia en proyectos grandes.
-        bool hasApu = (apus ?? Enumerable.Empty<ApuRow>()).Any();
-        bool hasChangeOrders = (changeOrders ?? Enumerable.Empty<ChangeOrderRow>()).Any();
-        if (previous == null || dirty.Count == 0 || settings.ApuMode == BudgetApuMode.Manual || hasApu || hasChangeOrders)
+        if (previous == null || dirty.Count == 0 || settings.ApuMode == BudgetApuMode.Manual)
         {
             var full = Calculate(cubicacion, settings, apus, itemizado, changeOrders);
             ClearDirtyItems();
@@ -74,6 +72,16 @@ public sealed class BudgetEngine
         }
 
         var rows = (cubicacion ?? Enumerable.Empty<CubicacionRow>()).ToList();
+        var apuList = (apus ?? Enumerable.Empty<ApuRow>()).Where(x => x != null).ToList();
+        var itemList = (itemizado ?? Enumerable.Empty<ItemizadoRow>()).ToList();
+        var rowsByItem = rows
+            .Where(x => !string.IsNullOrWhiteSpace(x.ItemId))
+            .GroupBy(x => x.ItemId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+        var apusByItem = apuList
+            .Where(x => !string.IsNullOrWhiteSpace(x.ItemId))
+            .GroupBy(x => x.ItemId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
         var result = new DirectCostResult();
 
         foreach (var origin in previous.Origenes ?? new List<CostOriginBreakdown>())
@@ -92,10 +100,65 @@ public sealed class BudgetEngine
             AddMaterialTotalFromCubicacionRow(result, row);
         }
 
-        foreach (var row in rows.Where(x => !string.IsNullOrWhiteSpace(x.ItemId) && dirty.Contains(x.ItemId)))
+        var dirtyItemIdsToProcess = rows
+            .Where(x => !string.IsNullOrWhiteSpace(x.ItemId) && dirty.Contains(x.ItemId))
+            .Select(x => x.ItemId!)
+            .Concat(dirty)
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        foreach (var itemId in dirtyItemIdsToProcess)
         {
-            if (string.IsNullOrWhiteSpace(row.Codigo)) continue;
-            AddCubicacionRow(result, row);
+            rowsByItem.TryGetValue(itemId, out var itemRows);
+            itemRows ??= new List<CubicacionRow>();
+            apusByItem.TryGetValue(itemId, out var itemApus);
+            itemApus ??= new List<ApuRow>();
+
+            bool hasValuedCubicacion = itemRows.Any(HasValuedCubicacionRow);
+            switch (settings.ApuMode)
+            {
+                case BudgetApuMode.CubicacionManda:
+                    foreach (var row in itemRows)
+                    {
+                        if (string.IsNullOrWhiteSpace(row.Codigo)) continue;
+                        AddCubicacionRow(result, row);
+                    }
+
+                    if (!hasValuedCubicacion)
+                    {
+                        foreach (var apu in itemApus)
+                            AddApuRow(result, apu, GetItemQuantity(itemList, itemId, result), fullApu: true, area: InferArea(rows, itemId));
+                    }
+                    break;
+
+                case BudgetApuMode.ApuManda:
+                    if (itemApus.Count > 0)
+                    {
+                        foreach (var apu in itemApus)
+                            AddApuRow(result, apu, GetItemQuantity(itemList, itemId, result), fullApu: true, area: InferArea(rows, itemId));
+                    }
+                    else
+                    {
+                        foreach (var row in itemRows)
+                        {
+                            if (string.IsNullOrWhiteSpace(row.Codigo)) continue;
+                            AddCubicacionRow(result, row);
+                        }
+                    }
+                    break;
+
+                case BudgetApuMode.CubicacionMasApuComplementarios:
+                    foreach (var row in itemRows)
+                    {
+                        if (string.IsNullOrWhiteSpace(row.Codigo)) continue;
+                        AddCubicacionRow(result, row);
+                    }
+
+                    foreach (var apu in itemApus)
+                        AddApuRow(result, apu, GetItemQuantity(itemList, itemId, result), fullApu: !hasValuedCubicacion, area: InferArea(rows, itemId));
+                    break;
+            }
         }
 
         AddGlobalPercentages(result, settings);

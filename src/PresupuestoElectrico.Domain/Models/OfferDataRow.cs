@@ -48,9 +48,12 @@ public sealed class OfferPdfSettings
     public string PresentationLetterText { get; set; } = "Estimados señores:\r\n\r\nJunto con saludar, presentamos nuestra oferta técnica y comercial para la ejecución de las instalaciones eléctricas del proyecto indicado. La presente propuesta considera los antecedentes recibidos, planos, especificaciones técnicas y condiciones comerciales detalladas en este documento.\r\n\r\nEl alcance, exclusiones, condiciones de pago, duración, marcas y listado de planos forman parte integral de esta oferta. Cualquier modificación de proyecto, aumento o disminución de obra deberá ser formalizada mediante orden de cambio aprobada por las partes.";
 
     public string SignatureName { get; set; } = "";
+    public string SignatureRut { get; set; } = "";
     public string SignatureRole { get; set; } = "";
+    public string SignatureRegistroSec { get; set; } = "";
     public string SignaturePhone { get; set; } = "";
     public string SignatureEmail { get; set; } = "";
+    public string SignatureImagePath { get; set; } = "";
 
     public List<OfferPlanReferenceRow> Planos { get; set; } = new();
     public List<OfferProductSpecificationRow> Productos { get; set; } = new();

@@ -12,6 +12,7 @@ public sealed partial class MainForm
         workspacePageFactory.Register(NavigationPage.Exportar, () => new ExportarWorkspacePage(CreateExportarPageDeps()));
         workspacePageFactory.Register(NavigationPage.Itemizado, () => new ItemizadoWorkspacePage(CreateItemizadoPageDeps()));
         workspacePageFactory.Register(NavigationPage.Buscador, () => new PreciosWorkspacePage(CreatePreciosPageDeps()));
+        workspacePageFactory.Register(NavigationPage.ListaCompra, () => new PreciosWorkspacePage(CreatePreciosPageDeps()));
         workspacePageFactory.Register(NavigationPage.Plantillas, () => new PlantillasWorkspacePage(CreatePlantillasPageDeps()));
         workspacePageFactory.Register(NavigationPage.ConjuntosElectricos, () => new ConjuntosWorkspacePage(CreateConjuntosPageDeps()));
         workspacePageFactory.Register(NavigationPage.RevisionFinal, () => new RevisionWorkspacePage(CreateRevisionPageDeps()));
@@ -24,6 +25,7 @@ public sealed partial class MainForm
         workspacePageFactory.Register(NavigationPage.Inicio, () => new InicioWorkspacePage(host => projectHub.PopulateProjectCenter(host)));
         workspacePageFactory.Register(NavigationPage.Preferencias, () => new PreferenciasWorkspacePage(CreatePreferenciasPageDeps()));
         workspacePageFactory.Register(NavigationPage.Versiones, () => new VersionesWorkspacePage(CreateVersionesPageDeps()));
+        workspacePageFactory.Register(NavigationPage.OrdenesCambio, () => new OrdenesCambioWorkspacePage(CreateOrdenesCambioPageDeps()));
     }
 
     private MonedasPageDeps CreateMonedasPageDeps() => new(
@@ -39,8 +41,6 @@ public sealed partial class MainForm
         GetCachedBudgetCostBreakdown,
         appNavigation.Navigate,
         kind => finalReviewNavigation.RequestExportThroughFinalReview(kind),
-        ExportProjectToBc3WithDialog,
-        ImportProjectFromBc3WithDialog,
         () => ShowOfferPdfSettingsDialog(false),
         ShowPresentationLetterDialog,
         ExportPresentationLetterDocxWithDialog,
@@ -100,7 +100,9 @@ public sealed partial class MainForm
 
     private CubicacionSCPageDeps CreateCubicacionSCPageDeps() => new(projectSession, CubicacionSCPageServices.From(services), pageHosts);
 
-    private VersionesPageDeps CreateVersionesPageDeps() => new(projectSession, pageHosts);
+    private VersionesPageDeps CreateVersionesPageDeps() => new(projectSession, pageHosts, () => GetCachedBudgetCostBreakdown().TotalVentaUf);
+
+    private OrdenesCambioPageDeps CreateOrdenesCambioPageDeps() => new(projectSession, pageHosts);
 
     internal bool TryRenderWorkspacePage(NavigationPage page)
     {
@@ -120,7 +122,7 @@ public sealed partial class MainForm
         workspaceNavigationCoordinator = new WorkspaceNavigationCoordinator(appNavigation, pageNavigator);
     }
 
-    private sealed class MainFormPageHostAdapter : IMonedasPageHost, IItemizadoPageHost, IPreciosPageHost, IPlantillasPageHost, IConjuntosPageHost, IRevisionPageHost, IApuPageHost, IDashboardPageHost, IProyectoPageHost, ICubicacionPageHost, ICubicacionSCPageHost, IPreferenciasPageHost, IVersionesPageHost
+    private sealed class MainFormPageHostAdapter : IMonedasPageHost, IItemizadoPageHost, IPreciosPageHost, IPlantillasPageHost, IConjuntosPageHost, IRevisionPageHost, IApuPageHost, IDashboardPageHost, IProyectoPageHost, ICubicacionPageHost, ICubicacionSCPageHost, IPreferenciasPageHost, IVersionesPageHost, IOrdenesCambioPageHost
     {
         private readonly MainForm _form;
 
@@ -232,5 +234,15 @@ public sealed partial class MainForm
         void IVersionesPageHost.ReportError(Exception ex, string context, bool showUser) => _form.ReportHandledException(ex, context, showUser);
         void IVersionesPageHost.MarkProjectDirty(params string[] scopes) => _form.MarkProjectDirty(scopes);
         string IVersionesPageHost.UserDisplayName() => _form.UserDisplayName();
+
+        Form IOrdenesCambioPageHost.OwnerForm => _form;
+        void IOrdenesCambioPageHost.PushUndoPoint(string description) => _form.PushUndoPoint(description);
+        void IOrdenesCambioPageHost.SetStatus(string text) => _form.status.Text = text;
+        void IOrdenesCambioPageHost.ShowToast(string title, string message, ToastKind kind, int durationMs) => _form.ShowToast(title, message, kind, durationMs);
+        void IOrdenesCambioPageHost.ReportError(Exception ex, string context, bool showUser) => _form.ReportHandledException(ex, context, showUser);
+        void IOrdenesCambioPageHost.MarkProjectDirty(params string[] scopes) => _form.MarkProjectDirty(scopes);
+        string IOrdenesCambioPageHost.UserDisplayName() => _form.UserDisplayName();
+        bool IOrdenesCambioPageHost.Confirm(string title, string message, bool warning) =>
+            MessageBox.Show(_form, message, title, MessageBoxButtons.YesNo, warning ? MessageBoxIcon.Warning : MessageBoxIcon.Question) == DialogResult.Yes;
     }
 }

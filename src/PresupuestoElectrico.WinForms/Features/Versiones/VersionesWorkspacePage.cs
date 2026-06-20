@@ -86,12 +86,17 @@ public sealed class VersionesWorkspacePage : WorkspacePageBase
         _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         _grid.CellDoubleClick += (_, _) => ActivarVersion();
 
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Activa",    HeaderText = "★",          FillWeight = 28 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Codigo",    HeaderText = "CÓDIGO",     FillWeight = 60 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Nombre",    HeaderText = "NOMBRE",     FillWeight = 200 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Estado",    HeaderText = "ESTADO",     FillWeight = 80 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Fecha",     HeaderText = "CREACIÓN",   FillWeight = 100 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "CreadoPor", HeaderText = "CREADA POR", FillWeight = 100 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Activa",      HeaderText = "★",           FillWeight = 28 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Codigo",      HeaderText = "CÓDIGO",      FillWeight = 60 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Nombre",      HeaderText = "NOMBRE",      FillWeight = 200 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Estado",      HeaderText = "ESTADO",      FillWeight = 80 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "VentaUf",     HeaderText = "VENTA UF",    FillWeight = 100 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "DeltaVenta",  HeaderText = "DELTA UF",    FillWeight = 90 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Fecha",       HeaderText = "CREACIÓN",    FillWeight = 100 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "CreadoPor",   HeaderText = "CREADA POR",  FillWeight = 100 });
+
+        _grid.Columns["VentaUf"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+        _grid.Columns["DeltaVenta"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
 
         card.Controls.Add(_grid);
 
@@ -110,20 +115,39 @@ public sealed class VersionesWorkspacePage : WorkspacePageBase
         _grid.Rows.Clear();
         string activeId = Session.ActiveVersionId;
         var activeBold = new Font(_grid.Font, FontStyle.Bold);
+        var sorted = Session.Versiones.OrderByDescending(x => x.FechaCreacion).ToList();
 
-        foreach (var v in Session.Versiones.OrderByDescending(x => x.FechaCreacion))
+        for (int i = 0; i < sorted.Count; i++)
         {
+            var v = sorted[i];
             bool isActive = string.Equals(v.Id, activeId, StringComparison.OrdinalIgnoreCase);
+
+            decimal ventaUf = v.MontoVentaUf;
+            string ventaStr = ventaUf > 0 ? ventaUf.ToString("N3") : "—";
+
+            string deltaStr = "—";
+            Color deltaColor = _grid.DefaultCellStyle.ForeColor;
+            if (i + 1 < sorted.Count && ventaUf > 0 && sorted[i + 1].MontoVentaUf > 0)
+            {
+                decimal delta = ventaUf - sorted[i + 1].MontoVentaUf;
+                deltaStr = (delta > 0 ? "+" : "") + delta.ToString("N3");
+                deltaColor = delta > 0 ? AppTheme.Green : delta < 0 ? AppTheme.Red : _grid.DefaultCellStyle.ForeColor;
+            }
+
             int idx = _grid.Rows.Add(
                 isActive ? "✓" : "",
                 v.Codigo,
                 v.Nombre,
                 v.Estado,
+                ventaStr,
+                deltaStr,
                 v.FechaCreacion.ToString("dd/MM/yyyy HH:mm"),
                 v.CreadoPor);
 
             if (isActive)
                 _grid.Rows[idx].DefaultCellStyle.Font = activeBold;
+            if (deltaStr != "—")
+                _grid.Rows[idx].Cells["DeltaVenta"].Style.ForeColor = deltaColor;
         }
 
         string activeLabel;
@@ -151,6 +175,8 @@ public sealed class VersionesWorkspacePage : WorkspacePageBase
         try
         {
             var snapshot = BudgetVersionData.FromProjectFileData(Session.CreateSnapshot());
+            decimal ventaUf = 0m;
+            try { ventaUf = _deps.GetVentaUf?.Invoke() ?? 0m; } catch { }
             var version = new BudgetVersionRow
             {
                 Id = Guid.NewGuid().ToString("N"),
@@ -160,6 +186,7 @@ public sealed class VersionesWorkspacePage : WorkspacePageBase
                 CreadoPor = _deps.Host.UserDisplayName(),
                 FechaCreacion = AppClock.Now,
                 FechaModificacion = AppClock.Now,
+                MontoVentaUf = ventaUf,
                 Snapshot = snapshot
             };
 

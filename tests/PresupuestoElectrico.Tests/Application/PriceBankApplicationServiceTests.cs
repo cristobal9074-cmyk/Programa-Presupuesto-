@@ -24,6 +24,11 @@ public sealed class PriceBankApplicationServiceTests
             return n;
         }
         public int Count() => Data.Count;
+        public int SeedIfEmpty(IEnumerable<PriceBankEntry> entries)
+        {
+            if (Data.Count > 0) return 0;
+            return UpsertMany(entries);
+        }
     }
 
     private static MaterialRow Mat(string codigo, decimal matUf, decimal moUf, DateTime fecha)

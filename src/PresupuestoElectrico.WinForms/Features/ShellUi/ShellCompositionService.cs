@@ -272,8 +272,8 @@ internal sealed class ShellCompositionService
             ProactiveAlertDefaults.DefaultVariancePct);
         return _shell.ShellState.Shell.Budget.Variance.Analyze(
             session.Itemizado,
-            _shell.ShellState.Cubicacion,
-            _shell.ShellState.BudgetVersions,
+            _shell.ShellState.Session.Cubicacion,
+            _shell.ShellState.Session.Versiones,
             session.RealCosts,
             threshold);
     }

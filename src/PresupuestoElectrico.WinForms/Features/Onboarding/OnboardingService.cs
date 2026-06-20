@@ -43,7 +43,7 @@ internal sealed class OnboardingService
         {
             if (_shell.Preferences.OnboardingCompleted) return;
             if (!string.IsNullOrWhiteSpace(_shell.ShellState.CurrentProjectPath) && File.Exists(_shell.ShellState.CurrentProjectPath)) return;
-            if (_shell.ShellState.ItemizadoCount > 0 || _shell.ShellState.MaterialesCount > 0 || _shell.ShellState.Cubicacion.Count > 0) return;
+            if (_shell.ShellState.Session.Itemizado.Count > 0 || _shell.ShellState.Session.Materiales.Count > 0 || _shell.ShellState.Session.Cubicacion.Count > 0) return;
 
             using var wizard = new NewProjectWizardForm();
             var result = wizard.ShowDialog(_shell.ShellForm);
@@ -89,7 +89,7 @@ internal sealed class OnboardingService
         _shell.ShellState.IvaPct = 19m;
         _shell.ShellState.IncluirIvaEnTotal = false;
         _shell.ShellState.AutoActualizarIndicadores = true;
-        _shell.ShellState.ProjectInfo.TipoProyecto = result.InstallationType;
+        _shell.ShellState.Session.ProjectInfo.TipoProyecto = result.InstallationType;
 
         var session = _shell.ShellState.Session;
         session.Itemizado.Clear();

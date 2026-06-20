@@ -88,13 +88,16 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
         leftHost.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         leftHost.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         var bulkBar = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, BackColor = AppTheme.Panel, WrapContents = false, Margin = AppTheme.Pad(0) };
-        var btnGenerarApus = ActionButton("Generar APUs", AppTheme.Navy, AppTheme.OnPrimary, 130);
-        var btnPreciosApus = ActionButton("Precios catalogo", AppTheme.Panel, AppTheme.Navy, 138);
+        var btnGenerarApus  = ActionButton("Generar APUs", AppTheme.Navy, AppTheme.OnPrimary, 130);
+        var btnPreciosApus  = ActionButton("Precios catalogo", AppTheme.Panel, AppTheme.Navy, 138);
+        var btnCargarPlant  = ActionButton("Cargar plantilla", AppTheme.Panel, AppTheme.Navy, 138);
         var apuTips = new ToolTip();
         apuTips.SetToolTip(btnGenerarApus, "Crea el APU de todas las partidas con cubicacion de una vez. Los APUs editados a mano no se tocan.");
         apuTips.SetToolTip(btnPreciosApus, "Re-vincula los recursos de todos los APUs al precio vigente del catalogo de materiales.");
+        apuTips.SetToolTip(btnCargarPlant, "Carga una plantilla de recursos APU desde la biblioteca global.");
         bulkBar.Controls.Add(btnGenerarApus);
         bulkBar.Controls.Add(btnPreciosApus);
+        bulkBar.Controls.Add(btnCargarPlant);
         leftHost.Controls.Add(bulkBar, 0, 0);
         leftHost.Controls.Add(_gridPartidasApu, 0, 1);
         left.Controls.Add(leftHost);
@@ -178,6 +181,22 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
             ReloadPartidas(loadedItemId);
             if (!string.IsNullOrWhiteSpace(loadedItemId))
                 ShowApuEditorForItem(_rightHost, loadedItemId, () => ReloadPartidas(loadedItemId), forceRefresh: true);
+        };
+        btnCargarPlant.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(loadedItemId))
+            {
+                ShowToast("Cargar plantilla", "Seleccione primero una partida del listado.", ToastKind.Info);
+                return;
+            }
+            var tmpl = PickApuTemplate();
+            if (tmpl == null) return;
+            PushUndoPoint("Cargar plantilla APU");
+            var apu = GetApuByItemId(loadedItemId, createIfMissing: true)!;
+            ApplyTemplateToApu(apu, tmpl);
+            ShowApuEditorForItem(_rightHost, loadedItemId, () => ReloadPartidas(loadedItemId), forceRefresh: true);
+            ReloadPartidas(loadedItemId);
+            ShowToast("Plantilla cargada", $"Se aplicó '{tmpl.Nombre}' al APU de la partida seleccionada.", ToastKind.Success);
         };
 
         _gridPartidasApu.SelectionChanged += (_, _) => LoadSelected();
@@ -281,11 +300,12 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
         fields.SetColumnSpan(txtProveedor.Parent!, 2);
 
         var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(0, 6, 0, 0) };
-        var btnGuardar = ApuButton("Guardar APU", AppTheme.Navy, AppTheme.OnPrimary);
-        var btnDesdeCub = ApuButton("Crear desde cubicacion", AppTheme.Blue, AppTheme.OnPrimary);
-        var btnEliminar = ApuButton("Eliminar APU", AppTheme.Red, AppTheme.OnPrimary);
-        var btnRefrescar = ApuButton("Actualizar", AppTheme.PanelSoft, AppTheme.Navy);
-        actions.Controls.AddRange(new Control[] { btnGuardar, btnDesdeCub, btnEliminar, btnRefrescar });
+        var btnGuardar     = ApuButton("Guardar APU", AppTheme.Navy, AppTheme.OnPrimary);
+        var btnDesdeCub    = ApuButton("Crear desde cubicacion", AppTheme.Blue, AppTheme.OnPrimary);
+        var btnEliminar    = ApuButton("Eliminar APU", AppTheme.Red, AppTheme.OnPrimary);
+        var btnRefrescar   = ApuButton("Actualizar", AppTheme.PanelSoft, AppTheme.Navy);
+        var btnGuardarPlnt = ApuButton("Guardar como plantilla", AppTheme.PanelSoft, AppTheme.Navy);
+        actions.Controls.AddRange(new Control[] { btnGuardar, btnDesdeCub, btnEliminar, btnRefrescar, btnGuardarPlnt });
         fields.Controls.Add(actions, 0, 2);
         fields.SetColumnSpan(actions, 8);
 
@@ -348,6 +368,11 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
 
         btnGuardar.Click += (_, _) => SaveApu(refreshUi: false);
         btnRefrescar.Click += (_, _) => { SaveApu(refreshUi: false); RenderApuSummary(summaryHost, apu); };
+        btnGuardarPlnt.Click += (_, _) =>
+        {
+            SaveApu(refreshUi: false);
+            SaveApuAsTemplate(apu);
+        };
         btnEliminar.Click += (_, _) =>
         {
             if (MessageBox.Show("¿Eliminar el APU de esta partida?", "Eliminar APU", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
@@ -1026,5 +1051,157 @@ public sealed partial class ApuWorkspacePage : WorkspacePageBase
     private void InstallApuMoGridPasteHook(DataGridView grid)
     {
         InstallExcelPasteHook(grid, () => UpdateApuMoGridTotals(grid));
+    }
+
+    // ── Plantillas APU ──────────────────────────────────────────────────────
+
+    private ApuTemplateRow? PickApuTemplate()
+    {
+        var templates = Services.Templates.GetAll();
+        if (templates.Count == 0)
+        {
+            ShowToast("Biblioteca vacía", "No hay plantillas guardadas. Guarde un APU como plantilla primero.", ToastKind.Info);
+            return null;
+        }
+
+        ApuTemplateRow? selected = null;
+        var dlg = new Form
+        {
+            Text = "Cargar plantilla APU",
+            Size = new System.Drawing.Size(540, 420),
+            StartPosition = FormStartPosition.CenterParent,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            Font = AppTheme.Fonts.Body(),
+            BackColor = AppTheme.Panel
+        };
+
+        var txtSearch = new TextBox { Dock = DockStyle.Top, PlaceholderText = "Buscar plantilla…", Font = AppTheme.Fonts.Body(), Margin = AppTheme.Pad(8) };
+        var lstTemplates = new ListBox { Dock = DockStyle.Fill, Font = AppTheme.Fonts.Body(), BackColor = AppTheme.PanelSoft };
+        var btnOk     = new Button { Text = "Cargar", DialogResult = DialogResult.OK, Width = 100, Height = 34, BackColor = AppTheme.Navy, ForeColor = AppTheme.OnPrimary, FlatStyle = FlatStyle.Flat };
+        var btnCancel = new Button { Text = "Cancelar", DialogResult = DialogResult.Cancel, Width = 100, Height = 34, FlatStyle = FlatStyle.Flat };
+
+        var pnlButtons = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 48, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(8) };
+        pnlButtons.Controls.AddRange(new Control[] { btnOk, btnCancel });
+
+        void PopulateList(string filter)
+        {
+            lstTemplates.Items.Clear();
+            var results = string.IsNullOrWhiteSpace(filter) ? templates : (IReadOnlyList<ApuTemplateRow>)Services.Templates.Search(filter);
+            foreach (var t in results)
+                lstTemplates.Items.Add($"{(string.IsNullOrWhiteSpace(t.Categoria) ? "" : t.Categoria + " · ")}{t.Nombre}  [{t.Unidad}]");
+            lstTemplates.Tag = results;
+        }
+        PopulateList("");
+
+        txtSearch.TextChanged += (_, _) => PopulateList(txtSearch.Text);
+        lstTemplates.DoubleClick += (_, _) => { if (lstTemplates.SelectedIndex >= 0) dlg.DialogResult = DialogResult.OK; };
+
+        var content = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(8) };
+        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        content.Controls.Add(txtSearch, 0, 0);
+        content.Controls.Add(lstTemplates, 0, 1);
+        dlg.Controls.Add(content);
+        dlg.Controls.Add(pnlButtons);
+        dlg.AcceptButton = btnOk;
+        dlg.CancelButton = btnCancel;
+
+        if (dlg.ShowDialog(ParentForm) == DialogResult.OK && lstTemplates.SelectedIndex >= 0)
+        {
+            var list = (IReadOnlyList<ApuTemplateRow>)lstTemplates.Tag!;
+            if (lstTemplates.SelectedIndex < list.Count)
+                selected = list[lstTemplates.SelectedIndex];
+        }
+        dlg.Dispose();
+        return selected;
+    }
+
+    private static void ApplyTemplateToApu(ApuRow apu, ApuTemplateRow template)
+    {
+        var opts = new System.Text.Json.JsonSerializerOptions
+        {
+            Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+        };
+        try
+        {
+            var recursos = System.Text.Json.JsonSerializer.Deserialize<List<ApuRecursoRow>>(template.JsonRecursos, opts);
+            apu.Recursos = recursos ?? new List<ApuRecursoRow>();
+        }
+        catch
+        {
+            apu.Recursos = new List<ApuRecursoRow>();
+        }
+    }
+
+    private void SaveApuAsTemplate(ApuRow apu)
+    {
+        string defaultName = string.IsNullOrWhiteSpace(apu.Descripcion) ? "Nueva plantilla" : apu.Descripcion;
+        var dlg = new Form
+        {
+            Text = "Guardar como plantilla",
+            Size = new System.Drawing.Size(440, 230),
+            StartPosition = FormStartPosition.CenterParent,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            Font = AppTheme.Fonts.Body(),
+            BackColor = AppTheme.Panel
+        };
+
+        var txtNombre    = new TextBox { Dock = DockStyle.Fill, Text = defaultName, Font = AppTheme.Fonts.Body() };
+        var txtCategoria = new TextBox { Dock = DockStyle.Fill, PlaceholderText = "Ej: Alumbrado, Fuerza, TTEE…", Font = AppTheme.Fonts.Body() };
+        var btnOk     = new Button { Text = "Guardar", DialogResult = DialogResult.OK, Width = 100, Height = 34, BackColor = AppTheme.Navy, ForeColor = AppTheme.OnPrimary, FlatStyle = FlatStyle.Flat };
+        var btnCancel = new Button { Text = "Cancelar", DialogResult = DialogResult.Cancel, Width = 100, Height = 34, FlatStyle = FlatStyle.Flat };
+
+        var form = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Padding = AppTheme.Pad(16) };
+        form.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
+        form.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        form.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+        form.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+        form.Controls.Add(new Label { Text = "Nombre", Dock = DockStyle.Fill, TextAlign = System.Drawing.ContentAlignment.MiddleLeft }, 0, 0);
+        form.Controls.Add(txtNombre, 1, 0);
+        form.Controls.Add(new Label { Text = "Categoría", Dock = DockStyle.Fill, TextAlign = System.Drawing.ContentAlignment.MiddleLeft }, 0, 1);
+        form.Controls.Add(txtCategoria, 1, 1);
+
+        var pnlButtons = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 48, BackColor = AppTheme.Panel, Padding = AppTheme.Pad(8) };
+        pnlButtons.Controls.AddRange(new Control[] { btnOk, btnCancel });
+
+        dlg.Controls.Add(form);
+        dlg.Controls.Add(pnlButtons);
+        dlg.AcceptButton = btnOk;
+        dlg.CancelButton = btnCancel;
+
+        if (dlg.ShowDialog(ParentForm) != DialogResult.OK)
+        {
+            dlg.Dispose();
+            return;
+        }
+
+        string nombre    = txtNombre.Text.Trim();
+        string categoria = txtCategoria.Text.Trim();
+        dlg.Dispose();
+
+        if (string.IsNullOrWhiteSpace(nombre))
+        {
+            ShowToast("Nombre requerido", "Ingrese un nombre para la plantilla.", ToastKind.Warning);
+            return;
+        }
+
+        var opts = new System.Text.Json.JsonSerializerOptions
+        {
+            Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+        };
+        var template = new ApuTemplateRow
+        {
+            Nombre       = nombre,
+            Categoria    = categoria,
+            Descripcion  = apu.Descripcion,
+            Unidad       = apu.Unidad,
+            JsonRecursos = System.Text.Json.JsonSerializer.Serialize(apu.Recursos, opts)
+        };
+        Services.Templates.Save(template);
+        ShowToast("Plantilla guardada", $"'{nombre}' quedó disponible en la biblioteca global.", ToastKind.Success);
     }
 }

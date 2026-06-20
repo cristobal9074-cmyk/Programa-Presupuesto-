@@ -13,10 +13,32 @@ public sealed class ProactiveAlertDefaultsTests
 
         ProactiveAlertDefaults.EnsureDefaults(rules, project);
 
-        Assert.Equal(4, rules.Count);
+        Assert.Equal(5, rules.Count);
         Assert.Contains(rules, r => r.Tipo == "CostoTotalUf");
         Assert.Contains(rules, r => r.Tipo == "VariacionPct" && r.Umbral == ProactiveAlertDefaults.DefaultVariancePct);
+        Assert.Contains(rules, r => r.Tipo == "MaterialesSinPrecio");
         Assert.Equal(ProactiveAlertDefaults.DefaultPriceIncreasePct, project.PriceIncreaseAlertThresholdPct);
+    }
+
+    [Fact]
+    public void EnsureDefaults_MaterialesSinPrecio_UmbralEsCero()
+    {
+        var rules = new List<ProactiveAlertRuleRow>();
+        ProactiveAlertDefaults.EnsureDefaults(rules, new ProjectInfoRow());
+
+        var regla = rules.Single(r => r.Tipo == "MaterialesSinPrecio");
+        Assert.Equal(0m, regla.Umbral);
+        Assert.Equal("Advertencia", regla.Severidad);
+    }
+
+    [Fact]
+    public void EnsureDefaults_ConReglasExistentes_NoAgregaDeNuevo()
+    {
+        var rules = new List<ProactiveAlertRuleRow> { new() { Tipo = "CostoTotalUf" } };
+
+        ProactiveAlertDefaults.EnsureDefaults(rules, new ProjectInfoRow());
+
+        Assert.Single(rules); // no se tocan reglas existentes
     }
 
     [Fact]

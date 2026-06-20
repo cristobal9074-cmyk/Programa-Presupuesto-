@@ -13,7 +13,7 @@ namespace PresupuestoElectrico;
 /// </summary>
 public sealed class PriceBankStore : IPriceBankStore
 {
-    private const int LatestSchemaVersion = 1;
+    private const int LatestSchemaVersion = 2;
     private readonly string databasePath;
 
     public PriceBankStore(string? databasePath = null)
@@ -50,10 +50,45 @@ public sealed class PriceBankStore : IPriceBankStore
         if (string.IsNullOrEmpty(q)) return GetAll();
 
         using var cn = Open();
-        using var cmd = cn.CreateCommand();
-        cmd.CommandText = "SELECT codigo, descripcion, unidad, categoria, mat_uf, mo_uf, moneda, proveedor, marca, fecha_precio, origen_precio, proyecto_origen, actualizado_en FROM price_bank WHERE codigo LIKE $q OR UPPER(descripcion) LIKE $q OR UPPER(categoria) LIKE $q ORDER BY codigo;";
-        cmd.Parameters.AddWithValue("$q", "%" + q.ToUpperInvariant() + "%");
-        return ReadAll(cmd);
+
+        try
+        {
+            string ftsQuery = BuildFtsQuery(q);
+            using var cmd = cn.CreateCommand();
+            cmd.CommandText = """
+                SELECT p.codigo, p.descripcion, p.unidad, p.categoria, p.mat_uf, p.mo_uf, p.moneda, p.proveedor, p.marca, p.fecha_precio, p.origen_precio, p.proyecto_origen, p.actualizado_en
+                FROM price_bank p
+                JOIN price_bank_fts f ON p.rowid = f.rowid
+                WHERE price_bank_fts MATCH $q
+                ORDER BY p.codigo;
+                """;
+            cmd.Parameters.AddWithValue("$q", ftsQuery);
+            return ReadAll(cmd);
+        }
+        catch
+        {
+            using var cmd = cn.CreateCommand();
+            cmd.CommandText = "SELECT codigo, descripcion, unidad, categoria, mat_uf, mo_uf, moneda, proveedor, marca, fecha_precio, origen_precio, proyecto_origen, actualizado_en FROM price_bank WHERE codigo LIKE $q OR UPPER(descripcion) LIKE $q OR UPPER(categoria) LIKE $q ORDER BY codigo;";
+            cmd.Parameters.AddWithValue("$q", "%" + q.ToUpperInvariant() + "%");
+            return ReadAll(cmd);
+        }
+    }
+
+    private static string BuildFtsQuery(string input)
+    {
+        var tokens = input.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var parts = new System.Text.StringBuilder();
+        foreach (var token in tokens)
+        {
+            if (parts.Length > 0) parts.Append(' ');
+            bool needsQuote = token.Any(c => "\"*^{}\\-+".Contains(c));
+            if (needsQuote)
+                parts.Append('"').Append(token.Replace("\"", "\"\"")).Append('"');
+            else
+                parts.Append(token);
+            parts.Append('*');
+        }
+        return parts.ToString();
     }
 
     /// <summary>Inserta o actualiza una entrada (upsert por código).</summary>
@@ -107,6 +142,13 @@ public sealed class PriceBankStore : IPriceBankStore
         using var cmd = cn.CreateCommand();
         cmd.CommandText = "SELECT COUNT(*) FROM price_bank;";
         return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    public int SeedIfEmpty(IEnumerable<PriceBankEntry> entries)
+    {
+        if (entries == null) return 0;
+        if (Count() > 0) return 0;
+        return UpsertMany(entries);
     }
 
     private void UpsertCore(SqliteConnection cn, SqliteTransaction tx, PriceBankEntry entry)
@@ -194,36 +236,75 @@ public sealed class PriceBankStore : IPriceBankStore
         int version = Convert.ToInt32(pragma.ExecuteScalar(), CultureInfo.InvariantCulture);
         if (version >= LatestSchemaVersion) return;
 
-        using var tx = cn.BeginTransaction();
-        try
+        if (version < 1)
         {
-            Execute(cn, tx, """
-                CREATE TABLE IF NOT EXISTS price_bank (
-                    codigo TEXT PRIMARY KEY,
-                    descripcion TEXT NOT NULL DEFAULT '',
-                    unidad TEXT NOT NULL DEFAULT '',
-                    categoria TEXT NOT NULL DEFAULT '',
-                    mat_uf REAL NOT NULL DEFAULT 0,
-                    mo_uf REAL NOT NULL DEFAULT 0,
-                    moneda TEXT NOT NULL DEFAULT 'UF',
-                    proveedor TEXT NOT NULL DEFAULT '',
-                    marca TEXT NOT NULL DEFAULT '',
-                    fecha_precio TEXT NOT NULL DEFAULT '',
-                    origen_precio TEXT NOT NULL DEFAULT '',
-                    proyecto_origen TEXT NOT NULL DEFAULT '',
-                    actualizado_en TEXT NOT NULL DEFAULT ''
-                );
-                CREATE INDEX IF NOT EXISTS idx_price_bank_desc ON price_bank(descripcion COLLATE NOCASE);
-                CREATE INDEX IF NOT EXISTS idx_price_bank_cat ON price_bank(categoria COLLATE NOCASE);
-                """);
-            Execute(cn, tx, $"PRAGMA user_version = {LatestSchemaVersion};");
-            tx.Commit();
+            using var tx = cn.BeginTransaction();
+            try
+            {
+                Execute(cn, tx, """
+                    CREATE TABLE IF NOT EXISTS price_bank (
+                        codigo TEXT PRIMARY KEY,
+                        descripcion TEXT NOT NULL DEFAULT '',
+                        unidad TEXT NOT NULL DEFAULT '',
+                        categoria TEXT NOT NULL DEFAULT '',
+                        mat_uf REAL NOT NULL DEFAULT 0,
+                        mo_uf REAL NOT NULL DEFAULT 0,
+                        moneda TEXT NOT NULL DEFAULT 'UF',
+                        proveedor TEXT NOT NULL DEFAULT '',
+                        marca TEXT NOT NULL DEFAULT '',
+                        fecha_precio TEXT NOT NULL DEFAULT '',
+                        origen_precio TEXT NOT NULL DEFAULT '',
+                        proyecto_origen TEXT NOT NULL DEFAULT '',
+                        actualizado_en TEXT NOT NULL DEFAULT ''
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_price_bank_desc ON price_bank(descripcion COLLATE NOCASE);
+                    CREATE INDEX IF NOT EXISTS idx_price_bank_cat ON price_bank(categoria COLLATE NOCASE);
+                    """);
+                Execute(cn, tx, "PRAGMA user_version = 1;");
+                tx.Commit();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Critical("BancoPrecios", "Falló la migración v1 del banco de precios; se revierte", ex);
+                tx.Rollback();
+                throw;
+            }
         }
-        catch (Exception ex)
+
+        if (version < 2)
         {
-            AppLog.Critical("BancoPrecios", "Falló la creación del esquema del banco de precios; se revierte", ex);
-            tx.Rollback();
-            throw;
+            using var tx = cn.BeginTransaction();
+            try
+            {
+                Execute(cn, tx, """
+                    CREATE VIRTUAL TABLE IF NOT EXISTS price_bank_fts
+                        USING fts5(codigo, descripcion, categoria, content='price_bank', content_rowid='rowid');
+                    INSERT INTO price_bank_fts(rowid, codigo, descripcion, categoria)
+                        SELECT rowid, codigo, descripcion, categoria FROM price_bank;
+                    CREATE TRIGGER IF NOT EXISTS price_bank_ai AFTER INSERT ON price_bank BEGIN
+                        INSERT INTO price_bank_fts(rowid, codigo, descripcion, categoria)
+                            VALUES (new.rowid, new.codigo, new.descripcion, new.categoria);
+                    END;
+                    CREATE TRIGGER IF NOT EXISTS price_bank_ad AFTER DELETE ON price_bank BEGIN
+                        INSERT INTO price_bank_fts(price_bank_fts, rowid, codigo, descripcion, categoria)
+                            VALUES ('delete', old.rowid, old.codigo, old.descripcion, old.categoria);
+                    END;
+                    CREATE TRIGGER IF NOT EXISTS price_bank_au AFTER UPDATE ON price_bank BEGIN
+                        INSERT INTO price_bank_fts(price_bank_fts, rowid, codigo, descripcion, categoria)
+                            VALUES ('delete', old.rowid, old.codigo, old.descripcion, old.categoria);
+                        INSERT INTO price_bank_fts(rowid, codigo, descripcion, categoria)
+                            VALUES (new.rowid, new.codigo, new.descripcion, new.categoria);
+                    END;
+                    """);
+                Execute(cn, tx, "PRAGMA user_version = 2;");
+                tx.Commit();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Critical("BancoPrecios", "Falló la migración FTS5 del banco de precios; se revierte", ex);
+                tx.Rollback();
+                throw;
+            }
         }
     }
 

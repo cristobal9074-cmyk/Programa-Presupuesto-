@@ -62,7 +62,7 @@ internal sealed class ProjectLifecycleService
 
     internal void NavigateAfterProjectLoad()
     {
-        NavigationPage target = _shell.ShellState.ItemizadoCount > 0
+        NavigationPage target = _shell.ShellState.Session.Itemizado.Count > 0
             ? NavigationPage.Cubicacion
             : NavigationPage.Dashboard;
         _shell.ShellNavigation.NavigationNavigateTo(target);
@@ -86,8 +86,8 @@ internal sealed class ProjectLifecycleService
         session.ApplySnapshot(data, markDirty: false);
 
         if (!string.IsNullOrWhiteSpace(session.ActiveVersionId)
-            && !_shell.ShellState.BudgetVersions.Any(v => v.Id == session.ActiveVersionId))
-            session.ActiveVersionId = _shell.ShellState.BudgetVersions.FirstOrDefault()?.Id ?? "";
+            && !session.Versiones.Any(v => v.Id == session.ActiveVersionId))
+            session.ActiveVersionId = session.Versiones.FirstOrDefault()?.Id ?? "";
 
         _shell.ShellState.CurrentItemId = _shell.ShellState.FirstNonTitleItemId();
         _shell.ShellNavigation.ResetCubicacionPaging();
@@ -166,7 +166,7 @@ internal sealed class ProjectLifecycleService
     internal void SetBudgetWorkflowStatus(string status, bool markDirty, bool addHistory, string note)
     {
         var transition = BudgetWorkflowStatusService.TryApplyTransition(
-            _shell.ShellState.ProjectInfo,
+            _shell.ShellState.Session.ProjectInfo,
             status,
             UserDisplayName(),
             note,

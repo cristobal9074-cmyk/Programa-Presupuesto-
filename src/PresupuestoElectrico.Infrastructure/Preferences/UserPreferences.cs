@@ -119,6 +119,13 @@ public sealed class UserPreferences
     /// <summary>Ruta local del logo JPG/PNG usado en exportaciones.</summary>
     public string LetterheadLogoPath { get; set; } = "";
 
+    // ── Datos del profesional firmante ────────────────────────────────────
+    public string ProfessionalName { get; set; } = "";
+    public string ProfessionalRut { get; set; } = "";
+    public string ProfessionalRole { get; set; } = "Ingeniero Eléctrico";
+    public string ProfessionalRegistroSec { get; set; } = "";
+    public string ProfessionalSignatureImagePath { get; set; } = "";
+
     // ── Grillas: anchos de columna ────────────────────────────────────────
     /// <summary>
     /// Ancho de columnas por grilla.

@@ -91,6 +91,7 @@ public interface IPriceBankRepository
     void Upsert(PriceBankEntry entry);
     int UpsertMany(System.Collections.Generic.IEnumerable<PriceBankEntry> entries);
     int Count();
+    int SeedIfEmpty(System.Collections.Generic.IEnumerable<PriceBankEntry> entries);
 }
 
 public interface IPriceBankStore
@@ -101,6 +102,16 @@ public interface IPriceBankStore
     void Upsert(PriceBankEntry entry);
     int UpsertMany(System.Collections.Generic.IEnumerable<PriceBankEntry> entries);
     int Count();
+    /// <summary>Inserta las entradas solo si el banco está vacío. Idempotente: no actúa si ya hay datos.</summary>
+    int SeedIfEmpty(System.Collections.Generic.IEnumerable<PriceBankEntry> entries);
+}
+
+public interface IApuTemplateStore
+{
+    System.Collections.Generic.IReadOnlyList<ApuTemplateRow> GetAll();
+    System.Collections.Generic.IReadOnlyList<ApuTemplateRow> Search(string text);
+    void Save(ApuTemplateRow template);
+    void Delete(string id);
 }
 
 public interface IPartidaCompletionService

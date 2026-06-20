@@ -54,7 +54,7 @@ internal sealed class ExportShellService
             SaveUiState: _shell.ShellLayout.SaveCurrentUiStateSafe,
             GetAreaTotals: GetAreaTotalsCached,
             GetMaterialTotals: GetMaterialTotalsCached,
-            PartidaWorkflow: _shell.ShellState.PartidaWorkflow,
+            PartidaWorkflow: _shell.ShellState.Session.PartidaWorkflow,
             AnalyzeVariance: _shell.ShellOps.AnalyzeVariance,
             EvaluateAlerts: _shell.ShellOps.EvaluateProactiveAlerts,
             VarianceColor: _shell.ShellOps.VarianceColor,
@@ -85,8 +85,6 @@ internal sealed class ExportShellService
     internal void ExportPdfWithDialog() => _ = _exportOrchestrator.ExportPdfWithDialog();
     internal void ExportCubicacionReportExcelWithDialog() => _ = _exportOrchestrator.ExportCubicacionReportExcelWithDialog();
     internal void ExportCubicacionReportPdfWithDialog() => _ = _exportOrchestrator.ExportCubicacionReportPdfWithDialog();
-    internal void ExportProjectToBc3WithDialog() => _exportOrchestrator.ExportProjectToBc3WithDialog();
-    internal void ImportProjectFromBc3WithDialog() => _exportOrchestrator.ImportProjectFromBc3WithDialog();
     internal void ImportItemizadoFromExcel() => _exportOrchestrator.ImportItemizadoFromExcel();
     internal void ShowIntelligentExcelImportPreview() => _exportOrchestrator.ShowIntelligentExcelImportPreview();
     internal void ShowExecutiveReportPage() => _exportOrchestrator.ShowExecutiveReportPage();
@@ -296,7 +294,7 @@ internal sealed class ExportShellService
         int version = _shell.ShellState.Session.GetScopeVersion("cubicacion");
         if (_areaTotalsCache != null && _areaTotalsCacheCubicacionVersion == version)
             return _areaTotalsCache;
-        _areaTotalsCache = _shell.ShellState.Shell.Budget.Calculation.GetAreaTotals(_shell.ShellState.Cubicacion);
+        _areaTotalsCache = _shell.ShellState.Shell.Budget.Calculation.GetAreaTotals(_shell.ShellState.Session.Cubicacion);
         _areaTotalsCacheCubicacionVersion = version;
         return _areaTotalsCache;
     }
@@ -306,7 +304,7 @@ internal sealed class ExportShellService
         int version = _shell.ShellState.Session.GetScopeVersion("cubicacion");
         if (_materialTotalsCache != null && _materialTotalsCacheCubicacionVersion == version)
             return _materialTotalsCache;
-        _materialTotalsCache = _shell.ShellState.Shell.Budget.Calculation.GetMaterialTotals(_shell.ShellState.Cubicacion);
+        _materialTotalsCache = _shell.ShellState.Shell.Budget.Calculation.GetMaterialTotals(_shell.ShellState.Session.Cubicacion);
         _materialTotalsCacheCubicacionVersion = version;
         return _materialTotalsCache;
     }

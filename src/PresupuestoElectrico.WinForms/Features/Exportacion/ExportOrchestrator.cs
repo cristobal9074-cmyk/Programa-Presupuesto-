@@ -30,6 +30,7 @@ internal sealed class ExportOrchestrator
                 _deps.RequestExportThroughFinalReview("Excel");
                 return;
             }
+            if (!CheckPricesFrozen()) return;
             _deps.SaveUiState();
             using var dialog = new SaveFileDialog
             {
@@ -64,6 +65,7 @@ internal sealed class ExportOrchestrator
                 _deps.RequestExportThroughFinalReview("PDF");
                 return;
             }
+            if (!CheckPricesFrozen()) return;
             _deps.SaveUiState();
             using var dialog = new SaveFileDialog
             {
@@ -342,6 +344,7 @@ internal sealed class ExportOrchestrator
 
     public void ExportOfferPdf(string path)
     {
+        if (!CheckPricesFrozen()) return;
         ExportProjectToPdf(path);
     }
 
@@ -361,90 +364,25 @@ internal sealed class ExportOrchestrator
     }
 
 
-    // â"€â"€ BC3 format â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+    // ── Congelamiento de precios ──────────────────────────────────────────────
 
-    public void ExportProjectToBc3WithDialog()
+    private bool CheckPricesFrozen()
     {
-        try
-        {
-            using var dialog = new SaveFileDialog
-            {
-                Title = "Exportar proyecto a BC3",
-                Filter = "BC3 (*.bc3)|*.bc3",
-                FileName = SanitizeFileName(_deps.GetProjectTitle()) + ".bc3",
-                OverwritePrompt = true
-            };
-            if (dialog.ShowDialog(_deps.OwnerForm) != DialogResult.OK) return;
+        var svc = new ProjectPriceFreezeService();
+        if (svc.IsFrozen(_deps.ProjectSession.ProjectInfo)) return true;
 
-            Fiebdc3ProjectExchange.Export(_deps.GetProjectData(), dialog.FileName);
-            _deps.SetStatus($"BC3 exportado: {Path.GetFileName(dialog.FileName)}");
-            _deps.ShowToast("BC3 exportado", Path.GetFileName(dialog.FileName), ToastKind.Success);
-        }
-        catch (Exception ex)
-        {
-            ReportExportFailure(ex, "Exportar BC3", "No se pudo exportar BC3");
-        }
-    }
+        var result = MessageBox.Show(
+            _deps.OwnerForm,
+            "Los precios de este proyecto no están congelados.\r\n\r\n" +
+            "Exportar sin congelar puede generar inconsistencias si los precios " +
+            "del banco cambian después de entregar la oferta.\r\n\r\n" +
+            "¿Deseas exportar de todas formas?",
+            "Precios sin congelar",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2);
 
-    public void ImportProjectFromBc3WithDialog()
-    {
-        try
-        {
-            using var dialog = new OpenFileDialog
-            {
-                Title = "Importar proyecto desde BC3",
-                Filter = "BC3 (*.bc3)|*.bc3",
-                Multiselect = false
-            };
-            if (dialog.ShowDialog(_deps.OwnerForm) != DialogResult.OK) return;
-
-            var result = Fiebdc3ProjectExchange.Import(dialog.FileName);
-            if (result.Itemizado.Count == 0)
-            {
-                _deps.ShowToast("ImportaciÃ³n BC3", "El archivo no contiene partidas importables.", ToastKind.Warning);
-                return;
-            }
-
-            var choice = MessageBox.Show(_deps.OwnerForm,
-                $"Se encontraron {result.Itemizado.Count} partidas/capÃ­tulos, {result.Materiales.Count} recursos " +
-                $"y {result.Cubicacion.Count} lÃ­neas de descomposiciÃ³n en \"{result.ProjectName}\".\n\n" +
-                "SÃ: reemplazar el presupuesto actual.\n" +
-                "NO: agregar al final del presupuesto actual.",
-                "ImportaciÃ³n BC3", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-            if (choice == DialogResult.Cancel) return;
-
-            var data = _deps.GetProjectData();
-            if (choice == DialogResult.Yes)
-            {
-                data.Itemizado.Clear();
-                data.Cubicacion.Clear();
-            }
-
-            data.Itemizado.AddRange(result.Itemizado);
-            data.Cubicacion.AddRange(result.Cubicacion);
-
-            var existing = new HashSet<string>(
-                data.Materiales.Where(m => !string.IsNullOrWhiteSpace(m.Codigo)).Select(m => m.Codigo.Trim()),
-                StringComparer.OrdinalIgnoreCase);
-            int newMaterials = 0;
-            foreach (var mat in result.Materiales)
-            {
-                if (!existing.Add(mat.Codigo)) continue;
-                data.Materiales.Add(mat);
-                newMaterials++;
-            }
-
-            _deps.MarkProjectDirty();
-            _deps.Navigate(NavigationPage.Cubicacion);
-            string warningSuffix = result.Warnings.Count > 0 ? $" Â· {result.Warnings.Count} advertencias" : "";
-            _deps.ShowToast("ImportaciÃ³n BC3",
-                $"{result.Itemizado.Count} partidas Â· {newMaterials} materiales nuevos Â· {result.Cubicacion.Count} lÃ­neas{warningSuffix}",
-                ToastKind.Success);
-        }
-        catch (Exception ex)
-        {
-            ReportExportFailure(ex, "Importar BC3", "No se pudo importar BC3");
-        }
+        return result == DialogResult.Yes;
     }
 
     private static string SanitizeFileName(string name)

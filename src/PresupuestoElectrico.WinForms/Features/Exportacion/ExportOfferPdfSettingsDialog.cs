@@ -17,7 +17,7 @@ internal sealed class ExportOfferPdfSettingsDialog : Form
     private TextBox? txtOfferTitle, txtOfferNumber, txtRevisionTag;
     private TextBox? txtRecipient, txtRecipientCompany, txtReference;
     private TextBox? txtDuration, txtManualAmount;
-    private TextBox? txtSignatureName, txtSignatureRole, txtSignaturePhone, txtSignatureEmail;
+    private TextBox? txtSignatureName, txtSignatureRut, txtSignatureRole, txtSignatureRegistroSec, txtSignaturePhone, txtSignatureEmail, txtSignatureImage;
     private TextBox? txtScope, txtExclusions, txtConditions, txtObservations;
     private TextBox? txtLetterTitle, txtLetterText;
     private DateTimePicker? dtOfferDate;
@@ -176,7 +176,7 @@ internal sealed class ExportOfferPdfSettingsDialog : Form
     private void BuildTabComercial(TabControl tabs)
     {
         var tab = new TabPage("Comercial");
-        var table = MakeTable(9);
+        var table = MakeTable(12);
         tab.Controls.Add(table);
         tabs.TabPages.Add(tab);
 
@@ -186,9 +186,28 @@ internal sealed class ExportOfferPdfSettingsDialog : Form
         chkManual = new CheckBox { Dock = DockStyle.Fill, Text = "Usar monto manual en vez del total calculado", Checked = _working.UseManualNetAmountUf, ForeColor = AppTheme.TextDark };
         txtManualAmount = Txt(_working.ManualNetAmountUf > 0 ? _working.ManualNetAmountUf.ToString("N3") : "", 30);
         txtSignatureName = Txt(_working.SignatureName, 100);
+        txtSignatureRut = Txt(_working.SignatureRut, 30);
         txtSignatureRole = Txt(_working.SignatureRole, 80);
+        txtSignatureRegistroSec = Txt(_working.SignatureRegistroSec, 60);
         txtSignaturePhone = Txt(_working.SignaturePhone, 60);
         txtSignatureEmail = Txt(_working.SignatureEmail, 100);
+
+        var sigImgRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, BackColor = Color.Transparent };
+        sigImgRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        sigImgRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90));
+        sigImgRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 72));
+        txtSignatureImage = Txt(_working.SignatureImagePath, 260);
+        var btnSigBrowse = _deps.CreateActionButton("Buscar", AppTheme.Muted, AppTheme.OnPrimary, 76);
+        var btnSigClear = _deps.CreateActionButton("Quitar", AppTheme.Muted, AppTheme.OnPrimary, 60);
+        btnSigBrowse.Click += (_, _) =>
+        {
+            using var ofd = new OpenFileDialog { Title = "Imagen de firma PNG/JPG", Filter = "Imágenes (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg|Todos|*.*" };
+            if (ofd.ShowDialog(this) == DialogResult.OK) txtSignatureImage!.Text = ofd.FileName;
+        };
+        btnSigClear.Click += (_, _) => txtSignatureImage!.Text = "";
+        sigImgRow.Controls.Add(txtSignatureImage, 0, 0);
+        sigImgRow.Controls.Add(btnSigBrowse, 1, 0);
+        sigImgRow.Controls.Add(btnSigClear, 2, 0);
 
         AddRow(table, 0, "Duración proyecto", txtDuration);
         AddRow(table, 1, "Validez oferta", numValidity);
@@ -196,9 +215,12 @@ internal sealed class ExportOfferPdfSettingsDialog : Form
         AddRow(table, 3, "Monto", chkManual);
         AddRow(table, 4, "Monto manual UF", txtManualAmount);
         AddRow(table, 5, "Firma nombre", txtSignatureName);
-        AddRow(table, 6, "Firma cargo", txtSignatureRole);
-        AddRow(table, 7, "Firma teléfono", txtSignaturePhone);
-        AddRow(table, 8, "Firma correo", txtSignatureEmail);
+        AddRow(table, 6, "Firma RUT", txtSignatureRut);
+        AddRow(table, 7, "Firma cargo", txtSignatureRole);
+        AddRow(table, 8, "N° Registro SEC", txtSignatureRegistroSec);
+        AddRow(table, 9, "Firma teléfono", txtSignaturePhone);
+        AddRow(table, 10, "Firma correo", txtSignatureEmail);
+        AddRow(table, 11, "Imagen firma", sigImgRow);
     }
 
     private void BuildTabCarta(TabControl tabs)
@@ -351,9 +373,12 @@ internal sealed class ExportOfferPdfSettingsDialog : Form
         _working.UseManualNetAmountUf = chkManual!.Checked;
         _working.ManualNetAmountUf = _deps.ParseDecimal(txtManualAmount!.Text);
         _working.SignatureName = AppTextValidator.NormalizeText(txtSignatureName!.Text, "", 100);
+        _working.SignatureRut = AppTextValidator.NormalizeText(txtSignatureRut!.Text, "", 30);
         _working.SignatureRole = AppTextValidator.NormalizeText(txtSignatureRole!.Text, "", 80);
+        _working.SignatureRegistroSec = AppTextValidator.NormalizeText(txtSignatureRegistroSec!.Text, "", 60);
         _working.SignaturePhone = AppTextValidator.NormalizeText(txtSignaturePhone!.Text, "", 60);
         _working.SignatureEmail = AppTextValidator.NormalizeText(txtSignatureEmail!.Text, "", 100);
+        _working.SignatureImagePath = txtSignatureImage!.Text.Trim();
         _working.ScopeText = txtScope!.Text.Trim();
         _working.ExclusionsText = txtExclusions!.Text.Trim();
         _working.CommercialConditionsText = txtConditions!.Text.Trim();

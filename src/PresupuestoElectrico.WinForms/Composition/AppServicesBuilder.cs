@@ -258,6 +258,7 @@ public sealed class AppServicesBuilder
         var resolvedPriceTraceability = priceTraceability ?? new PriceTraceabilityService();
         var resolvedBudgetVariance = budgetVariance ?? new BudgetVarianceService();
         var resolvedPriceBankStore = priceBankStore ?? new PriceBankStore();
+        TrySeedPriceBank(resolvedPriceBankStore);
         var resolvedPriceBank = priceBank ?? new PriceBankApplicationService(new PriceBankRepository(resolvedPriceBankStore));
 
         var resolvedExcelExporter = excelExporter ?? new Lazy<IExcelProjectExporter>(
@@ -312,4 +313,32 @@ public sealed class AppServicesBuilder
 
     private static Lazy<T> Lazy<T>(T value)
         => new(() => value, LazyThreadSafetyMode.ExecutionAndPublication);
+
+    private static void TrySeedPriceBank(IPriceBankStore store)
+    {
+        try
+        {
+            string? seedFile = PriceBankSeeder.FindSeedFile(AppContext.BaseDirectory);
+            if (seedFile != null)
+            {
+                var entries = PriceBankSeeder.ParseFile(seedFile);
+                int inserted = store.SeedIfEmpty(entries);
+                if (inserted > 0)
+                    AppLog.Info("BancoPrecios", $"Banco de precios sembrado con {inserted} materiales desde '{System.IO.Path.GetFileName(seedFile)}'.");
+                return;
+            }
+
+            var embedded = PriceBankSeeder.GetEmbeddedEntries();
+            if (embedded.Count > 0)
+            {
+                int inserted = store.SeedIfEmpty(embedded);
+                if (inserted > 0)
+                    AppLog.Info("BancoPrecios", $"Banco de precios sembrado con {inserted} materiales desde banco inicial embebido.");
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("BancoPrecios", "No se pudo sembrar el banco de precios inicial.", ex);
+        }
+    }
 }

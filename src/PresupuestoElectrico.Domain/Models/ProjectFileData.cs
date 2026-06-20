@@ -59,6 +59,7 @@ public sealed class BudgetVersionRow
     public string CreadoPor { get; set; } = "";
     public DateTime FechaCreacion { get; set; } = AppClock.Now;
     public DateTime FechaModificacion { get; set; } = AppClock.Now;
+    public decimal MontoVentaUf { get; set; }
     public BudgetVersionData Snapshot { get; set; } = new();
 }
 

@@ -14,6 +14,12 @@ public static class ProductVersionInfo
     public static string ProjectFormatLabel => $"pepro-{ProjectFormatVersion}";
     public static string CalculationEngineLabel => $"cost-engine-{CalculationEngineVersion}";
 
+    /// <summary>
+    /// URL del repositorio GitHub donde se publican los releases de Velopack.
+    /// Cambiar antes de distribuir: "https://github.com/USUARIO/REPO"
+    /// </summary>
+    public const string GitHubReleasesUrl = "https://github.com/smingspa/presupuesto-electrico-pro";
+
     public static string TechnicalSummary =>
         $"Producto {ProductVersionLabel} · DB {DatabaseSchemaVersion} · Proyecto {ProjectFormatVersion} · Motor {CalculationEngineVersion}";
 

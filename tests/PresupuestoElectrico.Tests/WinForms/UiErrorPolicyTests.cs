@@ -33,7 +33,7 @@ public sealed class UiErrorPolicyTests
     [Fact]
     public void ShouldForceNotify_ProjectOperationException_Always()
     {
-        var ex = new ProjectOperationException(ProjectOperationKind.Bc3Import, "BC3 inválido");
+        var ex = new ProjectOperationException(ProjectOperationKind.ExcelImport, "Archivo inválido");
 
         Assert.True(UiErrorPolicy.ShouldNotifyUser(ex, "Ajuste visual", showUser: false));
     }

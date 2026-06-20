@@ -131,12 +131,12 @@ internal sealed class FinalReviewNavigationService
             return;
         }
 
-        var existing = _shell.ShellState.Materiales.FirstOrDefault(x => string.Equals(x.Codigo, code, StringComparison.OrdinalIgnoreCase));
+        var existing = _shell.ShellState.Session.Materiales.FirstOrDefault(x => string.Equals(x.Codigo, code, StringComparison.OrdinalIgnoreCase));
         if (existing == null)
         {
             _shell.ShellOps.PushUndoPoint("Crear precio pendiente desde revisión final");
-            var source = _shell.ShellState.Cubicacion.FirstOrDefault(x => string.Equals(x.Codigo, code, StringComparison.OrdinalIgnoreCase));
-            _shell.ShellState.Materiales.Add(new MaterialRow
+            var source = _shell.ShellState.Session.Cubicacion.FirstOrDefault(x => string.Equals(x.Codigo, code, StringComparison.OrdinalIgnoreCase));
+            _shell.ShellState.Session.Materiales.Add(new MaterialRow
             {
                 Codigo = code,
                 Descripcion = string.IsNullOrWhiteSpace(source?.Descripcion) ? issue.Descripcion : source!.Descripcion,

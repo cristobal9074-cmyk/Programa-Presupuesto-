@@ -15,11 +15,11 @@ internal sealed class ProjectHubService
     private readonly ProjectOpenService _open;
     private Panel? _projectSwitcherFlyout;
 
-    internal ProjectHubService(IProjectHubShell shell)
+    internal ProjectHubService(IProjectHubShell shell, IProjectLifecycleShell lifecycle)
     {
         _shell = shell;
         _dialogs = new ProjectFileDialogService(shell.ShellForm);
-        _open = new ProjectOpenService(shell);
+        _open = new ProjectOpenService(lifecycle);
     }
 
     internal void PopulateProjectCenter(Control host)
@@ -518,8 +518,8 @@ internal sealed class ProjectHubService
         layout.Controls.Add(side, 1, 0);
 
         side.Controls.Add(BuildProjectCenterMetric("Estado actual", _shell.ShellState.CurrentBudgetStatus, AppTheme.Green), 0, 0);
-        side.Controls.Add(BuildProjectCenterMetric("Partidas", _shell.ShellState.ItemizadoNonTitleCount.ToString("N0"), AppTheme.Blue), 0, 1);
-        side.Controls.Add(BuildProjectCenterMetric("Materiales", _shell.ShellState.MaterialesCount.ToString("N0"), AppTheme.Orange), 0, 2);
+        side.Controls.Add(BuildProjectCenterMetric("Partidas", _shell.ShellState.Session.Itemizado.Count(x => !x.EsTitulo).ToString("N0"), AppTheme.Blue), 0, 1);
+        side.Controls.Add(BuildProjectCenterMetric("Materiales", _shell.ShellState.Session.Materiales.Count.ToString("N0"), AppTheme.Orange), 0, 2);
         side.Controls.Add(BuildProjectCenterMetric("Total", $"{_shell.ShellOps.CalculateTotalVentaUf():N3} UF", AppTheme.Navy), 0, 3);
 
         var hint = new Label

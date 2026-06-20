@@ -99,8 +99,6 @@ public sealed partial class MainForm
         internal void ExportPresentationLetterDocxWithDialog() => _form.ExportPresentationLetterDocxWithDialog();
         internal void ExportCubicacionReportPdfWithDialog() => _form.ExportCubicacionReportPdfWithDialog();
         internal void ExportCubicacionReportExcelWithDialog() => _form.ExportCubicacionReportExcelWithDialog();
-        internal void ExportProjectToBc3WithDialog() => _form.ExportProjectToBc3WithDialog();
-        internal void ImportProjectFromBc3WithDialog() => _form.ImportProjectFromBc3WithDialog();
         internal void ApplyUserLetterheadTo(OfferPdfSettings settings) => _form.ApplyUserLetterheadTo(settings);
 
         internal IDisposable BeginBusyOperation(string message) => _form.BeginBusyOperation(message);

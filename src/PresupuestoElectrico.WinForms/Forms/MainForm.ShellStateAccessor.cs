@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
 
 namespace PresupuestoElectrico;
@@ -17,18 +16,6 @@ public sealed partial class MainForm
         internal BudgetProjectSession Session => _form.projectSession;
         internal ShellServices Shell => _form.shell;
         internal AppServices Services => _form.services;
-        internal ProjectInfoRow ProjectInfo => _form.projectSession.ProjectInfo;
-        internal IReadOnlyList<BudgetVersionRow> BudgetVersions => _form.BudgetVersions;
-        internal string ActiveBudgetVersionId => _form.activeBudgetVersionId;
-        internal int ItemizadoCount => _form.Itemizado.Count;
-        internal int ItemizadoNonTitleCount => _form.Itemizado.Count(x => !x.EsTitulo);
-        internal int MaterialesCount => _form.Materiales.Count;
-        internal int ApuCount => _form.Apus.Count;
-        internal int PlantillasCount => _form.Plantillas.Count;
-        internal List<MaterialRow> Materiales => _form.Materiales;
-        internal IReadOnlyList<CubicacionRow> Cubicacion => _form.Cubicacion;
-        internal IReadOnlyList<PartidaWorkflowRow> PartidaWorkflow => _form.PartidaWorkflow;
-
         internal string CurrentPage => _form.currentPage;
 
         internal string CurrentProjectPath
@@ -39,140 +26,140 @@ public sealed partial class MainForm
 
         internal string CurrentProjectName
         {
-            get => _form.projectSession.ProjectInfo.Nombre;
-            set => _form.projectSession.ProjectInfo.Nombre = string.IsNullOrWhiteSpace(value) ? "Proyecto sin nombre" : value;
+            get => _form.projectSession.CurrentProjectName;
+            set => _form.projectSession.CurrentProjectName = value;
         }
 
         internal string CurrentClientName
         {
-            get => _form.projectSession.ProjectInfo.Cliente;
-            set => _form.projectSession.ProjectInfo.Cliente = string.IsNullOrWhiteSpace(value) ? "Cliente sin nombre" : value;
+            get => _form.projectSession.CurrentClientName;
+            set => _form.projectSession.CurrentClientName = value;
         }
 
         internal string CurrentLocation
         {
-            get => _form.projectSession.ProjectInfo.Ubicacion;
-            set => _form.projectSession.ProjectInfo.Ubicacion = string.IsNullOrWhiteSpace(value) ? "Sin ubicación" : value;
+            get => _form.projectSession.CurrentLocation;
+            set => _form.projectSession.CurrentLocation = value;
         }
 
         internal string CurrentUserName
         {
-            get => _form.projectSession.ProjectInfo.UsuarioNombre;
-            set => _form.projectSession.ProjectInfo.UsuarioNombre = string.IsNullOrWhiteSpace(value) ? Environment.UserName : value;
+            get => _form.projectSession.CurrentUserName;
+            set => _form.projectSession.CurrentUserName = value;
         }
 
         internal string CurrentUserRole
         {
-            get => _form.projectSession.ProjectInfo.UsuarioRol;
-            set => _form.projectSession.ProjectInfo.UsuarioRol = string.IsNullOrWhiteSpace(value) ? "Usuario" : value;
+            get => _form.projectSession.CurrentUserRole;
+            set => _form.projectSession.CurrentUserRole = value;
         }
 
         internal string CurrentBudgetStatus
         {
-            get => _form.projectSession.ProjectInfo.EstadoPresupuesto;
-            set => _form.projectSession.ProjectInfo.EstadoPresupuesto = string.IsNullOrWhiteSpace(value) ? "Borrador" : value;
+            get => _form.projectSession.CurrentBudgetStatus;
+            set => _form.projectSession.CurrentBudgetStatus = value;
         }
 
         internal DateTime ProjectModifiedAt
         {
-            get => _form.projectSession.ProjectInfo.FechaModificacion;
-            set => _form.projectSession.ProjectInfo.FechaModificacion = value == default ? AppClock.Now : value;
+            get => _form.projectSession.ProjectModifiedAt;
+            set => _form.projectSession.ProjectModifiedAt = value;
         }
 
         internal DateTime ProjectCreatedAt
         {
-            get => _form.projectSession.ProjectInfo.FechaCreacion;
-            set => _form.projectSession.ProjectInfo.FechaCreacion = value == default ? AppClock.Now : value;
+            get => _form.projectSession.ProjectCreatedAt;
+            set => _form.projectSession.ProjectCreatedAt = value;
         }
 
         internal DateTime FechaTipoCambio
         {
-            get => _form.projectSession.ProjectInfo.FechaTipoCambio;
-            set => _form.projectSession.ProjectInfo.FechaTipoCambio = value;
+            get => _form.projectSession.FechaTipoCambio;
+            set => _form.projectSession.FechaTipoCambio = value;
         }
 
         internal decimal ValorUfClp
         {
-            get => _form.projectSession.ProjectInfo.ValorUfClp;
-            set => _form.projectSession.ProjectInfo.ValorUfClp = value;
+            get => _form.projectSession.ValorUfClp;
+            set => _form.projectSession.ValorUfClp = value;
         }
 
         internal string ProjectCurrency
         {
-            get => _form.projectSession.ProjectInfo.MonedaPresupuesto;
-            set => _form.projectSession.ProjectInfo.MonedaPresupuesto = string.IsNullOrWhiteSpace(value) ? "UF" : value;
+            get => _form.projectSession.ProjectCurrency;
+            set => _form.projectSession.ProjectCurrency = value;
         }
 
         internal decimal TipoCambioUsdClp
         {
-            get => _form.projectSession.ProjectInfo.TipoCambioUsdClp;
-            set => _form.projectSession.ProjectInfo.TipoCambioUsdClp = value;
+            get => _form.projectSession.TipoCambioUsdClp;
+            set => _form.projectSession.TipoCambioUsdClp = value;
         }
 
         internal bool AutoActualizarIndicadores
         {
-            get => _form.projectSession.ProjectInfo.AutoActualizarIndicadores;
-            set => _form.projectSession.ProjectInfo.AutoActualizarIndicadores = value;
+            get => _form.projectSession.AutoActualizarIndicadores;
+            set => _form.projectSession.AutoActualizarIndicadores = value;
         }
 
         internal decimal MetrosCuadrados
         {
-            get => _form.projectSession.ProjectInfo.MetrosCuadrados;
-            set => _form.projectSession.ProjectInfo.MetrosCuadrados = value;
+            get => _form.projectSession.MetrosCuadrados;
+            set => _form.projectSession.MetrosCuadrados = value;
         }
 
         internal decimal GastosGeneralesPct
         {
-            get => _form.projectSession.ProjectInfo.GastosGeneralesPct;
-            set => _form.projectSession.ProjectInfo.GastosGeneralesPct = value;
+            get => _form.projectSession.GastosGeneralesPct;
+            set => _form.projectSession.GastosGeneralesPct = value;
         }
 
         internal decimal UtilidadPct
         {
-            get => _form.projectSession.ProjectInfo.UtilidadPct;
-            set => _form.projectSession.ProjectInfo.UtilidadPct = value;
+            get => _form.projectSession.UtilidadPct;
+            set => _form.projectSession.UtilidadPct = value;
         }
 
         internal decimal HerramientasPct
         {
-            get => _form.projectSession.ProjectInfo.HerramientasPct;
-            set => _form.projectSession.ProjectInfo.HerramientasPct = value;
+            get => _form.projectSession.HerramientasPct;
+            set => _form.projectSession.HerramientasPct = value;
         }
 
         internal decimal MermasPct
         {
-            get => _form.projectSession.ProjectInfo.MermasPct;
-            set => _form.projectSession.ProjectInfo.MermasPct = value;
+            get => _form.projectSession.MermasPct;
+            set => _form.projectSession.MermasPct = value;
         }
 
         internal decimal RiesgoPct
         {
-            get => _form.projectSession.ProjectInfo.RiesgoPct;
-            set => _form.projectSession.ProjectInfo.RiesgoPct = value;
+            get => _form.projectSession.RiesgoPct;
+            set => _form.projectSession.RiesgoPct = value;
         }
 
         internal decimal DescuentoPct
         {
-            get => _form.projectSession.ProjectInfo.DescuentoPct;
-            set => _form.projectSession.ProjectInfo.DescuentoPct = value;
+            get => _form.projectSession.DescuentoPct;
+            set => _form.projectSession.DescuentoPct = value;
         }
 
         internal decimal IvaPct
         {
-            get => _form.projectSession.ProjectInfo.IvaPct;
-            set => _form.projectSession.ProjectInfo.IvaPct = value;
+            get => _form.projectSession.IvaPct;
+            set => _form.projectSession.IvaPct = value;
         }
 
         internal bool IncluirIvaEnTotal
         {
-            get => _form.projectSession.ProjectInfo.IncluirIvaEnTotal;
-            set => _form.projectSession.ProjectInfo.IncluirIvaEnTotal = value;
+            get => _form.projectSession.IncluirIvaEnTotal;
+            set => _form.projectSession.IncluirIvaEnTotal = value;
         }
 
         internal BudgetApuMode ApuCostingMode
         {
-            get => BudgetSettings.ParseApuMode(_form.projectSession.ProjectInfo.ApuCostingMode);
-            set => _form.projectSession.ProjectInfo.ApuCostingMode = value.ToString();
+            get => _form.projectSession.ApuCostingMode;
+            set => _form.projectSession.ApuCostingMode = value;
         }
 
         internal OfferPdfSettings OfferPdfSettings

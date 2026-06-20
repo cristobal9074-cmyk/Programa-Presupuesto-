@@ -134,6 +134,7 @@ internal sealed class BreadcrumbBuilder
             "Cubicacion" or "CubicacionSC" or "Mediciones" => "Cubicación",
             "Buscador" or "ListaCompra" or "AuditoriaPrecios" or "Plantillas" or "ConjuntosElectricos" or "HojaCosto" => "Precios",
             "RevisionFinal" => "Revisión",
+            "Versiones" or "OrdenesCambio" => "Revisión",
             "Exportar" => "Exportación",
             _ => "Proyecto"
         };

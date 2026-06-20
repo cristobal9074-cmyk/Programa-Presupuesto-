@@ -19,8 +19,9 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         InitialDelay = 450,
         ReshowDelay = 120,
         ShowAlways = true,
-        IsBalloon = true,
-        ToolTipIcon = ToolTipIcon.Info
+        IsBalloon = false,
+        BackColor = AppTheme.Panel,
+        ForeColor = AppTheme.TextDark
     };
 
     private CancellationTokenSource? loadCts;

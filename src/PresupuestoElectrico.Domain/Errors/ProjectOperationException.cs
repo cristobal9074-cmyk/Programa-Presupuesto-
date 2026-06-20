@@ -2,8 +2,6 @@ namespace PresupuestoElectrico;
 
 public enum ProjectOperationKind
 {
-    Bc3Import,
-    Bc3Export,
     ExcelExport,
     ExcelImport,
     PdfExport,

@@ -16,7 +16,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed partial class MainForm : Form, IProjectHubShell, IProjectLifecycleShell
+public sealed partial class MainForm : Form, IProjectLifecycleShell, IProjectHubShell
 {
     private readonly AppServices services;
     private readonly ShellServices shell;
@@ -144,6 +144,7 @@ public sealed partial class MainForm : Form, IProjectHubShell, IProjectLifecycle
             ApplyLastPage();
             MaybeShowCompanySetup();
             await RefreshIndicatorsOnStartupAsync();
+            _ = CheckForUpdatesAsync();
         };
     }
 

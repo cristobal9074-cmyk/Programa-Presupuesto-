@@ -1,5 +1,8 @@
+using System;
+
 namespace PresupuestoElectrico;
 
 public sealed record VersionesPageDeps(
     BudgetProjectSession Session,
-    IVersionesPageHost Host);
+    IVersionesPageHost Host,
+    Func<decimal>? GetVentaUf = null);

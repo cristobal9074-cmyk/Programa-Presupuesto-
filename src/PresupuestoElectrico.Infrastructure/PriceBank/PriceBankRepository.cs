@@ -26,4 +26,6 @@ public sealed class PriceBankRepository : IPriceBankRepository
     public int UpsertMany(IEnumerable<PriceBankEntry> entries) => store.UpsertMany(entries);
 
     public int Count() => store.Count();
+
+    public int SeedIfEmpty(IEnumerable<PriceBankEntry> entries) => store.SeedIfEmpty(entries);
 }

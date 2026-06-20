@@ -78,6 +78,150 @@ public sealed class BudgetProjectSession
     }
 
     public string CurrentProjectPath { get; set; } = "";
+    public string CurrentProjectName
+    {
+        get => ProjectInfo.Nombre;
+        set => ProjectInfo.Nombre = string.IsNullOrWhiteSpace(value) ? "Proyecto sin nombre" : value;
+    }
+
+    public string CurrentClientName
+    {
+        get => ProjectInfo.Cliente;
+        set => ProjectInfo.Cliente = string.IsNullOrWhiteSpace(value) ? "Cliente sin nombre" : value;
+    }
+
+    public string CurrentLocation
+    {
+        get => ProjectInfo.Ubicacion;
+        set => ProjectInfo.Ubicacion = string.IsNullOrWhiteSpace(value) ? "Sin ubicación" : value;
+    }
+
+    public string CurrentUserName
+    {
+        get => ProjectInfo.UsuarioNombre;
+        set => ProjectInfo.UsuarioNombre = string.IsNullOrWhiteSpace(value) ? Environment.UserName : value;
+    }
+
+    public string CurrentUserRole
+    {
+        get => ProjectInfo.UsuarioRol;
+        set => ProjectInfo.UsuarioRol = string.IsNullOrWhiteSpace(value) ? "Usuario" : value;
+    }
+
+    public string CurrentBudgetStatus
+    {
+        get => ProjectInfo.EstadoPresupuesto;
+        set => ProjectInfo.EstadoPresupuesto = string.IsNullOrWhiteSpace(value) ? "Borrador" : value;
+    }
+
+    public DateTime ProjectModifiedAt
+    {
+        get => ProjectInfo.FechaModificacion;
+        set => ProjectInfo.FechaModificacion = value == default ? AppClock.Now : value;
+    }
+
+    public DateTime ProjectCreatedAt
+    {
+        get => ProjectInfo.FechaCreacion;
+        set => ProjectInfo.FechaCreacion = value == default ? AppClock.Now : value;
+    }
+
+    public DateTime FechaTipoCambio
+    {
+        get => ProjectInfo.FechaTipoCambio;
+        set => ProjectInfo.FechaTipoCambio = value;
+    }
+
+    public decimal ValorUfClp
+    {
+        get => ProjectInfo.ValorUfClp;
+        set => ProjectInfo.ValorUfClp = value;
+    }
+
+    public string ProjectCurrency
+    {
+        get => ProjectInfo.MonedaPresupuesto;
+        set => ProjectInfo.MonedaPresupuesto = string.IsNullOrWhiteSpace(value) ? "UF" : value;
+    }
+
+    public decimal TipoCambioUsdClp
+    {
+        get => ProjectInfo.TipoCambioUsdClp;
+        set => ProjectInfo.TipoCambioUsdClp = value;
+    }
+
+    public bool AutoActualizarIndicadores
+    {
+        get => ProjectInfo.AutoActualizarIndicadores;
+        set => ProjectInfo.AutoActualizarIndicadores = value;
+    }
+
+    public decimal MetrosCuadrados
+    {
+        get => ProjectInfo.MetrosCuadrados;
+        set => ProjectInfo.MetrosCuadrados = value;
+    }
+
+    public decimal GastosGeneralesPct
+    {
+        get => ProjectInfo.GastosGeneralesPct;
+        set => ProjectInfo.GastosGeneralesPct = value;
+    }
+
+    public decimal UtilidadPct
+    {
+        get => ProjectInfo.UtilidadPct;
+        set => ProjectInfo.UtilidadPct = value;
+    }
+
+    public decimal HerramientasPct
+    {
+        get => ProjectInfo.HerramientasPct;
+        set => ProjectInfo.HerramientasPct = value;
+    }
+
+    public decimal MermasPct
+    {
+        get => ProjectInfo.MermasPct;
+        set => ProjectInfo.MermasPct = value;
+    }
+
+    public decimal RiesgoPct
+    {
+        get => ProjectInfo.RiesgoPct;
+        set => ProjectInfo.RiesgoPct = value;
+    }
+
+    public decimal DescuentoPct
+    {
+        get => ProjectInfo.DescuentoPct;
+        set => ProjectInfo.DescuentoPct = value;
+    }
+
+    public decimal IvaPct
+    {
+        get => ProjectInfo.IvaPct;
+        set => ProjectInfo.IvaPct = value;
+    }
+
+    public bool IncluirIvaEnTotal
+    {
+        get => ProjectInfo.IncluirIvaEnTotal;
+        set => ProjectInfo.IncluirIvaEnTotal = value;
+    }
+
+    public BudgetApuMode ApuCostingMode
+    {
+        get => BudgetSettings.ParseApuMode(ProjectInfo.ApuCostingMode);
+        set => ProjectInfo.ApuCostingMode = value.ToString();
+    }
+
+    public OfferPdfSettings OfferPdfSettings
+    {
+        get => ProjectInfo.OfertaPdf ??= new OfferPdfSettings();
+        set => ProjectInfo.OfertaPdf = value ?? new OfferPdfSettings();
+    }
+
     public bool IsDirty { get; private set; }
     public int StateVersion { get; private set; }
 
@@ -166,12 +310,6 @@ public sealed class BudgetProjectSession
     {
         get => Data.ActiveVersionId ?? "";
         set => Data.ActiveVersionId = value ?? "";
-    }
-
-    public OfferPdfSettings OfferPdfSettings
-    {
-        get => ProjectInfo.OfertaPdf ??= new OfferPdfSettings();
-        set => ProjectInfo.OfertaPdf = value ?? new OfferPdfSettings();
     }
 
     public void MarkDirty() => MarkDirty("project_info");

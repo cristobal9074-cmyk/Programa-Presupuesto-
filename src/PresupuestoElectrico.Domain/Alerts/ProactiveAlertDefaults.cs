@@ -5,6 +5,7 @@ public static class ProactiveAlertDefaults
     public const decimal DefaultVariancePct = 8m;
     public const int DefaultPartidasSinApu = 3;
     public const decimal DefaultPriceIncreasePct = 8m;
+    public const int DefaultMaterialesSinPrecio = 0;
 
     public static void EnsureDefaults(
         IList<ProactiveAlertRuleRow> rules,
@@ -49,6 +50,14 @@ public static class ProactiveAlertDefaults
             Umbral = project.PriceExpiryCriticalDays <= 0 ? 180 : project.PriceExpiryCriticalDays,
             Severidad = "Advertencia",
             Mensaje = "Hay materiales con precio vencido que deben actualizarse antes de ofertar."
+        });
+        rules.Add(new ProactiveAlertRuleRow
+        {
+            Nombre = "Materiales sin precio",
+            Tipo = "MaterialesSinPrecio",
+            Umbral = DefaultMaterialesSinPrecio,
+            Severidad = "Advertencia",
+            Mensaje = "Hay materiales sin precio — los totales del presupuesto no son confiables."
         });
 
         if (project.PriceIncreaseAlertThresholdPct <= 0m)

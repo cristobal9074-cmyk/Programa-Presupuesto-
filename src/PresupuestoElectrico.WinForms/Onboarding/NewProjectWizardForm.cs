@@ -194,7 +194,7 @@ public sealed class NewProjectWizardForm : Form
         header.Controls.Add(new Label
         {
             Dock = DockStyle.Fill,
-            Text = "Completa los datos principales para iniciar el presupuesto con estructura profesional.",
+            Text = "Flujo: Itemizado (partidas del contrato) → APU (costo unitario de cada partida) → Cubicación (medición de cantidades). No es Excel: cada dato tiene su lugar y se reutiliza entre proyectos.",
             Font = AppTheme.Fonts.BodySmall(),
             ForeColor = AppTheme.Muted,
             TextAlign = ContentAlignment.TopLeft

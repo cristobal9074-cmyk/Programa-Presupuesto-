@@ -18,5 +18,6 @@ public enum NavigationPage
     Preferencias,
     RevisionFinal,
     Exportar,
-    Versiones
+    Versiones,
+    OrdenesCambio
 }

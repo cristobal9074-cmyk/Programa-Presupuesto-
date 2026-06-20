@@ -19,4 +19,7 @@
   <ItemGroup>
     <Using Include="PresupuestoElectrico.AppClock" Static="True" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="PriceBank\banco_inicial.csv" />
+  </ItemGroup>
 </Project>

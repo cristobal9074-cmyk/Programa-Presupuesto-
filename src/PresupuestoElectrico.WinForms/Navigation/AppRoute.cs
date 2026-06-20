@@ -24,7 +24,8 @@ public enum AppRoute
     RevisionFinal,
     Revision = RevisionFinal,
     Exportar,
-    Versiones
+    Versiones,
+    OrdenesCambio
 }
 
 public static class AppRouteMapper
@@ -48,6 +49,7 @@ public static class AppRouteMapper
         NavigationPage.RevisionFinal => AppRoute.RevisionFinal,
         NavigationPage.Exportar => AppRoute.Exportar,
         NavigationPage.Versiones => AppRoute.Versiones,
+        NavigationPage.OrdenesCambio => AppRoute.OrdenesCambio,
         _ => AppRoute.Inicio
     };
 
@@ -70,6 +72,7 @@ public static class AppRouteMapper
         AppRoute.RevisionFinal => NavigationPage.RevisionFinal,
         AppRoute.Exportar => NavigationPage.Exportar,
         AppRoute.Versiones => NavigationPage.Versiones,
+        AppRoute.OrdenesCambio => NavigationPage.OrdenesCambio,
         _ => NavigationPage.Inicio
     };
 }

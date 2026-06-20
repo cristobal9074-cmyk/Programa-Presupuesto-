@@ -11,10 +11,10 @@ public sealed class OperationFailureMessagesTests
     public void ToUserMessage_ProjectOperationException_ReturnsUserMessage()
     {
         var ex = new ProjectOperationException(
-            ProjectOperationKind.Bc3Import,
-            "El archivo BC3 no se pudo interpretar.");
+            ProjectOperationKind.ExcelImport,
+            "El archivo Excel no se pudo interpretar.");
 
-        Assert.Equal("El archivo BC3 no se pudo interpretar.", OperationFailureMessages.ToUserMessage(ex));
+        Assert.Equal("El archivo Excel no se pudo interpretar.", OperationFailureMessages.ToUserMessage(ex));
     }
 
     [Fact]

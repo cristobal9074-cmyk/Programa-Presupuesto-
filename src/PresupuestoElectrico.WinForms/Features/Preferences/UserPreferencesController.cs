@@ -349,6 +349,17 @@ public sealed class UserPreferencesController
         settings.CompanyEmail = (_prefs.LetterheadEmail ?? "").Trim();
         settings.CompanyWebsite = (_prefs.LetterheadWebsite ?? "").Trim();
         settings.LogoPath = (_prefs.LetterheadLogoPath ?? "").Trim();
+
+        if (string.IsNullOrWhiteSpace(settings.SignatureName) && !string.IsNullOrWhiteSpace(_prefs.ProfessionalName))
+            settings.SignatureName = _prefs.ProfessionalName.Trim();
+        if (string.IsNullOrWhiteSpace(settings.SignatureRut))
+            settings.SignatureRut = (_prefs.ProfessionalRut ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(settings.SignatureRole) && !string.IsNullOrWhiteSpace(_prefs.ProfessionalRole))
+            settings.SignatureRole = _prefs.ProfessionalRole.Trim();
+        if (string.IsNullOrWhiteSpace(settings.SignatureRegistroSec))
+            settings.SignatureRegistroSec = (_prefs.ProfessionalRegistroSec ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(settings.SignatureImagePath))
+            settings.SignatureImagePath = (_prefs.ProfessionalSignatureImagePath ?? "").Trim();
     }
 
     internal string LetterheadCompanyName() =>

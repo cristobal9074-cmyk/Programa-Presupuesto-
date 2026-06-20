@@ -16,8 +16,8 @@ public sealed partial class PreferenciasWorkspacePage
         {
             Text = "Membrete configurable",
             StartPosition = FormStartPosition.CenterParent,
-            Size = AppTheme.Scale(new Size(700, 420)),
-            MinimumSize = AppTheme.Scale(new Size(640, 380)),
+            Size = AppTheme.Scale(new Size(700, 640)),
+            MinimumSize = AppTheme.Scale(new Size(640, 580)),
             BackColor = AppTheme.Panel,
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MinimizeBox = false,
@@ -99,6 +99,34 @@ public sealed partial class PreferenciasWorkspacePage
         logoPanel.Controls.Add(btnBrowse, 1, 0);
         logoPanel.Controls.Add(btnClear, 2, 0);
 
+        var txtProfName = Txt(prefs.ProfessionalName, 140);
+        var txtProfRut = Txt(prefs.ProfessionalRut, 30);
+        var txtProfRole = Txt(prefs.ProfessionalRole, 100);
+        var txtProfSec = Txt(prefs.ProfessionalRegistroSec, 60);
+        var txtProfSig = Txt(prefs.ProfessionalSignatureImagePath, 260);
+
+        var sigPanel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, BackColor = AppTheme.Panel };
+        sigPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        sigPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 96));
+        sigPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 78));
+        var btnSigBrowse = MakeDialogBtn("Buscar", 82);
+        var btnSigClear = MakeDialogBtn("Quitar", 64);
+        btnSigBrowse.Click += (_, _) =>
+        {
+            using var open = new OpenFileDialog
+            {
+                Title = "Seleccionar imagen de firma",
+                Filter = "Firma PNG/JPG (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg|Todos los archivos (*.*)|*.*",
+                Multiselect = false,
+            };
+            if (open.ShowDialog(dlg) == DialogResult.OK)
+                txtProfSig.Text = open.FileName;
+        };
+        btnSigClear.Click += (_, _) => txtProfSig.Text = "";
+        sigPanel.Controls.Add(txtProfSig, 0, 0);
+        sigPanel.Controls.Add(btnSigBrowse, 1, 0);
+        sigPanel.Controls.Add(btnSigClear, 2, 0);
+
         var builder = new FormRowBuilder(150, boldLabels: true)
             .Row("Razón social", txtCompany)
             .Row("RUT", txtRut)
@@ -116,7 +144,13 @@ public sealed partial class PreferenciasWorkspacePage
             TextAlign = ContentAlignment.MiddleLeft,
             AutoSize = true
         };
-        builder.Multiline("Nota", note, height: 36);
+        builder.Multiline("Nota", note, height: 36)
+            .Section("Profesional firmante")
+            .Row("Nombre", txtProfName)
+            .Row("RUT", txtProfRut)
+            .Row("Cargo", txtProfRole)
+            .Row("N° Registro SEC", txtProfSec)
+            .Row("Imagen firma", sigPanel);
 
         var table = builder.Build();
         table.BackColor = AppTheme.Panel;
@@ -142,6 +176,11 @@ public sealed partial class PreferenciasWorkspacePage
             prefs.LetterheadEmail = AppTextValidator.NormalizeText(txtEmail.Text, "", 110);
             prefs.LetterheadWebsite = AppTextValidator.NormalizeText(txtWebsite.Text, "", 110);
             prefs.LetterheadLogoPath = txtLogo.Text.Trim();
+            prefs.ProfessionalName = AppTextValidator.NormalizeText(txtProfName.Text, "", 140);
+            prefs.ProfessionalRut = AppTextValidator.NormalizeText(txtProfRut.Text, "", 30);
+            prefs.ProfessionalRole = AppTextValidator.NormalizeText(txtProfRole.Text, "", 100);
+            prefs.ProfessionalRegistroSec = AppTextValidator.NormalizeText(txtProfSec.Text, "", 60);
+            prefs.ProfessionalSignatureImagePath = txtProfSig.Text.Trim();
             UserPreferencesStore.Save(prefs);
             _deps.Host.SetStatus("Membrete guardado · Se usará en PDF y Excel");
             dlg.DialogResult = DialogResult.OK;

@@ -87,8 +87,8 @@ internal sealed class ContextualTooltipsService
                 "Suma de todas las líneas de cubicación con código de material.\n" +
                 "Materiales = Σ(Cantidad calculada × Precio MAT UF).\n\n" +
                 $"Actual: {value}\n" +
-                $"Líneas valorizadas: {_shell.ShellState.Cubicacion.Count(x => !string.IsNullOrWhiteSpace(x.Codigo) && x.MatUf > 0m):N0}\n" +
-                $"Cantidad de materiales únicos: {_shell.ShellState.Cubicacion.Where(x => !string.IsNullOrWhiteSpace(x.Codigo)).Select(x => x.Codigo.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count():N0}\n\n" + delta,
+                $"Líneas valorizadas: {_shell.ShellState.Session.Cubicacion.Count(x => !string.IsNullOrWhiteSpace(x.Codigo) && x.MatUf > 0m):N0}\n" +
+                $"Cantidad de materiales únicos: {_shell.ShellState.Session.Cubicacion.Where(x => !string.IsNullOrWhiteSpace(x.Codigo)).Select(x => x.Codigo.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count():N0}\n\n" + delta,
 
             "ManoObra" =>
                 $"{title}\n\n" +
@@ -96,7 +96,7 @@ internal sealed class ContextualTooltipsService
                 "Suma de la mano de obra asociada a cada línea de cubicación.\n" +
                 "Mano de obra = Σ(Cantidad calculada × Precio M.O. UF).\n\n" +
                 $"Actual: {value}\n" +
-                $"Líneas con M.O.: {_shell.ShellState.Cubicacion.Count(x => !string.IsNullOrWhiteSpace(x.Codigo) && x.MoUf > 0m):N0}\n" +
+                $"Líneas con M.O.: {_shell.ShellState.Session.Cubicacion.Count(x => !string.IsNullOrWhiteSpace(x.Codigo) && x.MoUf > 0m):N0}\n" +
                 "En APU, la M.O. puede venir de rendimiento HH × valor HH.\n\n" + delta,
 
             "UfM2" =>

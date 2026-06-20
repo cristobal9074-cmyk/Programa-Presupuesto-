@@ -605,7 +605,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         var top = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 11,
+            ColumnCount = 12,
             RowCount = 1,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0, 0, 0, 8)
@@ -619,6 +619,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 98));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 98));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 85));
+        top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 145));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
@@ -643,6 +644,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         var save = ActionButton("Guardar", AppTheme.Panel, AppTheme.Navy, 88);
         var del = ActionButton("Eliminar", AppTheme.Red, AppTheme.OnPrimary, 88);
         var clear = ActionButton("Vaciar", AppTheme.Panel, AppTheme.Red, 75);
+        var cotizacion = ActionButton("Cotización → Banco", AppTheme.Green, AppTheme.OnPrimary, 120);
         var syncBtn = ActionButton("Actualizar desde banco", AppTheme.Blue, AppTheme.OnPrimary, 156);
 
         plantillas.Click += (_, _) => Navigate(NavigationPage.Plantillas);
@@ -662,6 +664,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         save.Click += (_, _) => SaveMaterialesFromGrid();
         del.Click += (_, _) => { PushUndoPoint("Eliminar material de lista de precios"); DeleteSelectedMaterialPrice(); };
         clear.Click += (_, _) => { PushUndoPoint("Vaciar lista de precios"); ClearMateriales(); };
+        cotizacion.Click += (_, _) => ImportarCotizacionAlBanco();
         syncBtn.Click += async (_, _) => await SyncPriceFeedAsync(syncBtn);
 
         top.Controls.Add(txtMaterialGridSearch, 0, 0);
@@ -673,7 +676,8 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         top.Controls.Add(save, 6, 0);
         top.Controls.Add(del, 7, 0);
         top.Controls.Add(clear, 8, 0);
-        top.Controls.Add(syncBtn, 9, 0);
+        top.Controls.Add(cotizacion, 9, 0);
+        top.Controls.Add(syncBtn, 10, 0);
         body.Controls.Add(top, 0, 0);
         body.Controls.Add(BuildMaterialAdvancedFilterBar(), 0, 1);
         body.Controls.Add(BuildMaterialPagerBar(), 0, 2);
@@ -1317,6 +1321,32 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
     private void showToast(string title, string message, ToastKind kind, int duration = 3200)
     {
         _deps.Host.ShowToast(title, message, kind, duration);
+    }
+
+    // ── Cotización → banco de precios ─────────────────────────────────────
+
+    private void ImportarCotizacionAlBanco()
+    {
+        using var dlg = new ImportarCotizacionDialog();
+        if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
+
+        var entries = dlg.Entries;
+        if (entries.Count == 0) return;
+
+        try
+        {
+            var store = new PriceBankStore();
+            int saved = store.UpsertMany(entries);
+            ShowToast(
+                "Cotización importada",
+                $"{saved} precio(s) de {dlg.Proveedor} guardados en el banco.",
+                ToastKind.Success);
+            _deps.Host.SetStatus($"Banco de precios actualizado: {saved} precio(s) desde {dlg.Proveedor}.");
+        }
+        catch (Exception ex)
+        {
+            ReportHandledException(ex, "Importar cotización al banco", showUser: true);
+        }
     }
 
     // ── Excel import ────────────────────────────────────────────────────────

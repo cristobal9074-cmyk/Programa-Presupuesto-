@@ -22,8 +22,6 @@ public sealed partial class MainForm
     private void ExportPdfWithDialog() => exportShell.ExportPdfWithDialog();
     private void ExportCubicacionReportExcelWithDialog() => exportShell.ExportCubicacionReportExcelWithDialog();
     private void ExportCubicacionReportPdfWithDialog() => exportShell.ExportCubicacionReportPdfWithDialog();
-    private void ExportProjectToBc3WithDialog() => exportShell.ExportProjectToBc3WithDialog();
-    private void ImportProjectFromBc3WithDialog() => exportShell.ImportProjectFromBc3WithDialog();
     private void ImportItemizadoFromExcel() => exportShell.ImportItemizadoFromExcel();
     private void ShowIntelligentExcelImportPreview() => exportShell.ShowIntelligentExcelImportPreview();
     private void ShowExecutiveReportPage() => exportShell.ShowExecutiveReportPage();

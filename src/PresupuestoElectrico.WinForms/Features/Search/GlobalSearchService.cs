@@ -506,14 +506,6 @@ internal sealed class GlobalSearchService
                 ShowNotificationsFlyout();
                 return true;
 
-            case "__action_export_bc3":
-                _shell.ShellPresentation.SafeBeginInvoke(_shell.ShellOps.ExportProjectToBc3WithDialog);
-                return true;
-
-            case "__action_import_bc3":
-                _shell.ShellPresentation.SafeBeginInvoke(_shell.ShellOps.ImportProjectFromBc3WithDialog);
-                return true;
-
             case "__action_split_itemizado":
                 _shell.ShellNavigation.Navigate(NavigationPage.Itemizado);
                 return true;

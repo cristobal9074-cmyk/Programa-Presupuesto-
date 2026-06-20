@@ -6,6 +6,8 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Velopack;
+using Velopack.Sources;
 
 namespace PresupuestoElectrico;
 
@@ -110,9 +112,28 @@ public sealed partial class MainForm
 
     private async Task RefreshIndicatorsOnStartupAsync()
     {
+        PreFillIndicatorsFromCache();
+
         if (!ProjectInfo.AutoActualizarIndicadores) return;
         if (ProjectInfo.FechaTipoCambio.Date == AppClock.Now.Date && ProjectInfo.ValorUfClp > 0 && ProjectInfo.TipoCambioUsdClp > 0) return;
+
         await FetchDailyIndicatorsAsync(showUser: false);
+
+        if (ProjectInfo.ValorUfClp > 0 && EconomicIndicatorCache.IsStale(ProjectInfo.FechaTipoCambio))
+            ShowToast("Indicadores desactualizados",
+                $"UF y dólar no pudieron actualizarse. Usando valores del {ProjectInfo.FechaTipoCambio:dd-MM-yyyy HH:mm}. Revise la conexión.",
+                ToastKind.Warning);
+    }
+
+    private void PreFillIndicatorsFromCache()
+    {
+        if (ProjectInfo.ValorUfClp > 0) return;
+        var cached = EconomicIndicatorCache.TryRead();
+        if (cached == null) return;
+        ProjectInfo.ValorUfClp = cached.UfClp;
+        if (ProjectInfo.TipoCambioUsdClp <= 0) ProjectInfo.TipoCambioUsdClp = cached.UsdClp;
+        if (ProjectInfo.FechaTipoCambio == DateTime.MinValue) ProjectInfo.FechaTipoCambio = cached.FetchedAt;
+        MarkProjectDirty();
     }
 
     private async Task FetchDailyIndicatorsAsync(bool showUser)
@@ -137,6 +158,8 @@ public sealed partial class MainForm
             ProjectInfo.AutoActualizarIndicadores = true;
             MarkProjectDirty();
 
+            EconomicIndicatorCache.Write(uf, usd, ProjectInfo.FechaTipoCambio);
+
             if (showUser)
                 ShowToast("Monedas", $"Indicadores actualizados · UF {ProjectInfo.ValorUfClp:N2} CLP · USD {ProjectInfo.TipoCambioUsdClp:N2} CLP", ToastKind.Success);
 
@@ -147,6 +170,32 @@ public sealed partial class MainForm
             if (showUser)
                 ShowToast("Monedas", "No pude actualizar los indicadores. Ingresa UF y dólar manualmente.", ToastKind.Warning);
             ReportHandledException(ex, "Actualizar UF y dólar observado", showUser: false);
+        }
+    }
+
+    private async Task CheckForUpdatesAsync()
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(ProductVersionInfo.GitHubReleasesUrl) ||
+                ProductVersionInfo.GitHubReleasesUrl.Contains("smingspa")) // placeholder → no check
+                return;
+
+            var mgr = new UpdateManager(new GithubSource(ProductVersionInfo.GitHubReleasesUrl, null, false));
+            var updateInfo = await mgr.CheckForUpdatesAsync();
+            if (updateInfo == null) return;
+
+            await mgr.DownloadUpdatesAsync(updateInfo);
+            ShowToast(
+                "Actualización disponible",
+                $"La versión {updateInfo.TargetFullRelease.Version} está lista. Cierre y reabra la aplicación para instalarla.",
+                ToastKind.Info);
+
+            mgr.ApplyUpdatesAndRestart(updateInfo);
+        }
+        catch (Exception ex)
+        {
+            ReportHandledException(ex, "Verificar actualizaciones", showUser: false);
         }
     }
 
