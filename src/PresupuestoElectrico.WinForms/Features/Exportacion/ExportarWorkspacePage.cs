@@ -157,65 +157,104 @@ public sealed class ExportarWorkspacePage : WorkspacePageBase
         PopulateExportResumenGrid(_grid, markup);
     }
 
-    private FlowLayoutPanel BuildActionsPanel()
+    private Panel BuildActionsPanel()
     {
-        var actions = new FlowLayoutPanel
+        var scroll = new Panel
         {
             Dock = DockStyle.Fill,
+            AutoScroll = true,
+            BackColor = AppTheme.Panel,
+            Padding = AppTheme.Pad(0)
+        };
+
+        var flow = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
-            AutoScroll = true,
+            Dock = DockStyle.Top,
             BackColor = AppTheme.Panel,
             Padding = AppTheme.Pad(AppTheme.SpaceSM)
         };
+        scroll.Controls.Add(flow);
 
-        // ── Oferta para cliente ────────────────────────────────────────────
-        actions.Controls.Add(SectionHeader("Oferta para cliente"));
+        flow.Controls.Add(SectionHeader("Oferta para cliente"));
 
-        var pdf = ActionButton("Generar PDF", AppTheme.Navy, AppTheme.OnPrimary, 240);
-        var oferta = ActionButton("Editar oferta PDF", AppTheme.Panel, AppTheme.Navy, 240);
-        var carta = ActionButton("Carta de presentación", AppTheme.Panel, AppTheme.Navy, 240);
-        var word = ActionButton("Exportar carta (Word)", AppTheme.Panel, AppTheme.Navy, 240);
-        var review = ActionButton("Emitir versión", AppTheme.Orange, AppTheme.OnPrimary, 240);
+        flow.Controls.Add(ExportCard(
+            "Oferta PDF",
+            "Resumen de partidas para el cliente",
+            AppTheme.Red,
+            "Generar PDF",
+            AppTheme.Navy,
+            AppTheme.OnPrimary,
+            btn => { if (_deps.RequestExport != null) btn.Click += (_, _) => _deps.RequestExport("PDF"); }
+        ));
+        flow.Controls.Add(ExportCard(
+            "Editar oferta",
+            "Ajusta portada, notas y márgenes del PDF",
+            AppTheme.Amber,
+            "Editar",
+            AppTheme.Panel,
+            AppTheme.Navy,
+            btn => { if (_deps.ShowOfferPdfSettings != null) btn.Click += (_, _) => _deps.ShowOfferPdfSettings(); }
+        ));
+        flow.Controls.Add(ExportCard(
+            "Carta (Word)",
+            "Carta de presentación editable",
+            AppTheme.Blue,
+            "Exportar Word",
+            AppTheme.Panel,
+            AppTheme.Navy,
+            btn => { if (_deps.ExportPresentationLetterDocx != null) btn.Click += (_, _) => _deps.ExportPresentationLetterDocx(); }
+        ));
+        flow.Controls.Add(ExportCard(
+            "Emitir versión",
+            "Congela el presupuesto en revisión final",
+            AppTheme.Orange,
+            "Ir a revisión",
+            AppTheme.Orange,
+            AppTheme.OnPrimary,
+            btn => btn.Click += (_, _) => _deps.Navigate(NavigationPage.RevisionFinal)
+        ));
 
-        if (_deps.RequestExport != null)
-            pdf.Click += (_, _) => _deps.RequestExport("PDF");
-        if (_deps.ShowOfferPdfSettings != null)
-            oferta.Click += (_, _) => _deps.ShowOfferPdfSettings();
-        if (_deps.ShowPresentationLetter != null)
-            carta.Click += (_, _) => _deps.ShowPresentationLetter();
-        if (_deps.ExportPresentationLetterDocx != null)
-            word.Click += (_, _) => _deps.ExportPresentationLetterDocx();
-        review.Click += (_, _) => _deps.Navigate(NavigationPage.RevisionFinal);
+        flow.Controls.Add(SectionSeparator());
+        flow.Controls.Add(SectionHeader("Control interno"));
 
-        foreach (var b in new Control[] { pdf, oferta, carta, word, review })
-            actions.Controls.Add(b);
+        flow.Controls.Add(ExportCard(
+            "Excel de presupuesto",
+            "Hoja completa de cubicación y costos",
+            AppTheme.Green,
+            "Exportar Excel",
+            AppTheme.Navy,
+            AppTheme.OnPrimary,
+            btn => { if (_deps.RequestExport != null) btn.Click += (_, _) => _deps.RequestExport("Excel"); }
+        ));
+        flow.Controls.Add(ExportCard(
+            "Memoria cubicación (Excel)",
+            "Detalle de cantidades por área",
+            Color.FromArgb(0x00, 0x82, 0x99),
+            "Exportar",
+            AppTheme.Panel,
+            AppTheme.Navy,
+            btn => { if (_deps.ExportCubicacionReportExcel != null) btn.Click += (_, _) => _deps.ExportCubicacionReportExcel(); }
+        ));
+        flow.Controls.Add(ExportCard(
+            "Memoria cubicación (PDF)",
+            "Versión imprimible de la memoria",
+            Color.FromArgb(0x00, 0x82, 0x99),
+            "Exportar PDF",
+            AppTheme.Panel,
+            AppTheme.Navy,
+            btn => { if (_deps.ExportCubicacionReportPdf != null) btn.Click += (_, _) => _deps.ExportCubicacionReportPdf(); }
+        ));
 
-        // ── Control interno ────────────────────────────────────────────────
-        actions.Controls.Add(SectionSeparator());
-        actions.Controls.Add(SectionHeader("Control interno"));
-
-        var excel = ActionButton("Excel de presupuesto", AppTheme.Navy, AppTheme.OnPrimary, 240);
-        var memExcel = ActionButton("Informe cubicación (Excel)", AppTheme.Blue, AppTheme.OnPrimary, 240);
-        var memPdf = ActionButton("Informe cubicación (PDF)", AppTheme.Blue, AppTheme.OnPrimary, 240);
-
-        if (_deps.RequestExport != null)
-            excel.Click += (_, _) => _deps.RequestExport("Excel");
-        if (_deps.ExportCubicacionReportExcel != null)
-            memExcel.Click += (_, _) => _deps.ExportCubicacionReportExcel();
-        if (_deps.ExportCubicacionReportPdf != null)
-            memPdf.Click += (_, _) => _deps.ExportCubicacionReportPdf();
-
-        foreach (var b in new Control[] { excel, memExcel, memPdf })
-            actions.Controls.Add(b);
-
-        // ── Opciones avanzadas (colapsable) ───────────────────────────────
-        actions.Controls.Add(SectionSeparator());
+        flow.Controls.Add(SectionSeparator());
 
         var toggleAdv = new Button
         {
             Text = "▶  Opciones avanzadas",
-            Width = 240,
+            Width = 248,
             Height = 28,
             BackColor = AppTheme.Panel,
             ForeColor = AppTheme.Muted,
@@ -226,15 +265,13 @@ public sealed class ExportarWorkspacePage : WorkspacePageBase
             TextAlign = ContentAlignment.MiddleLeft,
             Margin = AppTheme.Pad(0, 2, 0, 2)
         };
-        actions.Controls.Add(toggleAdv);
+        flow.Controls.Add(toggleAdv);
 
-        var exportJson = ActionButton("Exportación avanzada (.pepro)", AppTheme.Panel, AppTheme.Muted, 240);
-
+        var exportJson = ActionButton("Exportación avanzada (.pepro)", AppTheme.Panel, AppTheme.Muted, 248);
         if (_deps.ExportToJson != null)
             exportJson.Click += async (_, _) => await _deps.ExportToJson();
-
         exportJson.Visible = false;
-        actions.Controls.Add(exportJson);
+        flow.Controls.Add(exportJson);
 
         bool advExpanded = false;
         toggleAdv.Click += (_, _) =>
@@ -244,7 +281,83 @@ public sealed class ExportarWorkspacePage : WorkspacePageBase
             exportJson.Visible = advExpanded;
         };
 
-        return actions;
+        return scroll;
+    }
+
+    private static Panel ExportCard(string title, string sub, Color accent, string btnText, Color btnBg, Color btnFg, Action<Button> wireBtn)
+    {
+        var card = new SmoothPanel
+        {
+            Width = 248,
+            Height = 76,
+            BackColor = AppTheme.Bg,
+            Margin = AppTheme.Pad(0, 0, 0, 6)
+        };
+        card.Paint += (_, e) =>
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var path = AppTheme.RoundedRect(new Rectangle(0, 0, card.Width - 1, card.Height - 1), AppTheme.Radius.Md);
+            using var bg = new SolidBrush(AppTheme.Panel);
+            using var border = new Pen(AppTheme.Border);
+            g.FillPath(bg, path);
+            g.DrawPath(border, path);
+            using var accentBrush = new SolidBrush(accent);
+            g.FillRectangle(accentBrush, 0, 0, 4, card.Height);
+        };
+
+        var inner = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 2,
+            Padding = AppTheme.Pad(12, 8, 8, 8),
+            BackColor = Color.Transparent
+        };
+        inner.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        inner.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
+        inner.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        inner.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+
+        inner.Controls.Add(new Label
+        {
+            Text = title,
+            Dock = DockStyle.Fill,
+            Font = AppTheme.Fonts.Body(FontStyle.Bold),
+            ForeColor = AppTheme.TextDark,
+            BackColor = Color.Transparent,
+            TextAlign = ContentAlignment.BottomLeft
+        }, 0, 0);
+
+        inner.Controls.Add(new Label
+        {
+            Text = sub,
+            Dock = DockStyle.Fill,
+            Font = AppTheme.Fonts.Micro(),
+            ForeColor = AppTheme.Muted,
+            BackColor = Color.Transparent,
+            TextAlign = ContentAlignment.TopLeft,
+            AutoEllipsis = true
+        }, 0, 1);
+
+        var btn = new Button
+        {
+            Text = btnText,
+            Dock = DockStyle.Fill,
+            BackColor = btnBg,
+            ForeColor = btnFg,
+            FlatStyle = FlatStyle.Flat,
+            FlatAppearance = { BorderSize = 0 },
+            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
+            Cursor = Cursors.Hand,
+            Margin = AppTheme.Pad(4, 4, 0, 4)
+        };
+        wireBtn(btn);
+        inner.SetRowSpan(btn, 2);
+        inner.Controls.Add(btn, 1, 0);
+
+        card.Controls.Add(inner);
+        return card;
     }
 
     private static Label SectionHeader(string text) => new()
