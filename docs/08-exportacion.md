@@ -107,8 +107,8 @@ Antes de exportar se debe revisar:
 
 ## Mejoras pendientes
 
-- Plantillas de formato por empresa.
-- Portada PDF configurable.
-- Marca de agua para borrador.
-- Exportacion parcial por partida o area.
-- Reporte tecnico de C.SEC.
+- Plantillas de formato por empresa. [implementado en preferencias, PDF y Excel]
+- Portada PDF configurable. [implementado en PDF]
+- Marca de agua para borrador. [implementado en PDF]
+- Exportacion parcial por partida o area. [implementado en WPF]
+- Reporte tecnico de C.SEC. [implementado en WPF]

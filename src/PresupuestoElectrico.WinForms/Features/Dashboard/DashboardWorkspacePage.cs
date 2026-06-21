@@ -37,22 +37,34 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
     {
         _deps = deps ?? throw new ArgumentNullException(nameof(deps));
         Dock = DockStyle.Fill;
-        BackColor = AppTheme.Bg;
+        BackColor = QBuilder.Canvas;
 
         _root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 4,
-            BackColor = AppTheme.Bg,
-            Padding = AppTheme.Pad(AppTheme.SpaceSM),
-            Margin = AppTheme.Pad(0)
+            RowCount = 5,
+            BackColor = QBuilder.Canvas,
+            Padding = new Padding(22, 0, 22, 20),
+            Margin = Padding.Empty
         };
-        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 144)); // KPI cards
-        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));  // Workflow stepper
-        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 38F));  // Chart + Alerts
-        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 62F));  // Tabla de partidas
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));   // ViewHeader
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 126));  // KPI cards
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 96));   // Workflow stepper
+        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 36F));   // Chart + Alerts
+        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 64F));   // Tabla de partidas
+
+        _root.Controls.Add(BuildViewHeader(), 0, 0);
         Controls.Add(_root);
+    }
+
+    private Control BuildViewHeader()
+    {
+        return QBuilder.ViewHeader(
+            "Resumen del presupuesto",
+            "Vista ejecutiva orientada a decisiones: avance, costos, margen, alertas y próximo paso.",
+            QBuilder.SecondaryBtn("Ver actividad"),
+            QBuilder.PrimaryBtn("Continuar cubicación →", () => _deps.Host.NavigateTo(NavigationPage.Cubicacion)));
     }
 
     public override void OnNavigatedTo() => RefreshContent();
@@ -70,13 +82,22 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         loadCts?.Dispose();
         loadCts = new CancellationTokenSource();
 
-        ClearControls(_root);
-        _root.Controls.Add(BuildSkeleton("Revisando alertas..."), 0, 0);
+        ClearContentRows(_root);
         _root.Controls.Add(BuildSkeleton("Calculando KPIs..."), 0, 1);
-        _root.Controls.Add(BuildSkeleton("Preparando ranking de partidas y materiales..."), 0, 2);
-        _root.Controls.Add(BuildSkeleton("Preparando análisis ejecutivo..."), 0, 3);
+        _root.Controls.Add(BuildSkeleton("Revisando workflow..."), 0, 2);
+        _root.Controls.Add(BuildSkeleton("Preparando ranking de partidas y materiales..."), 0, 3);
+        _root.Controls.Add(BuildSkeleton("Preparando análisis ejecutivo..."), 0, 4);
 
         _ = LoadAsync(_root, loadCts.Token);
+    }
+
+    private static void ClearContentRows(TableLayoutPanel page)
+    {
+        if (page == null || page.IsDisposed) return;
+        page.SuspendLayout();
+        var toRemove = page.Controls.Cast<Control>().Where(c => page.GetRow(c) > 0).ToList();
+        foreach (var c in toRemove) { page.Controls.Remove(c); c.Dispose(); }
+        page.ResumeLayout(false);
     }
 
     private bool IsStale(CancellationToken cancellationToken, Control page)
@@ -149,27 +170,27 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
             var executive = dashboardState.Executive;
 
             page.SuspendLayout();
-            ClearControls(page);
+            ClearContentRows(page);
 
-            page.Controls.Add(BuildExecutiveKpiCards(executive), 0, 0);
-            page.Controls.Add(BuildQubiWorkflowStepper(review), 0, 1);
+            page.Controls.Add(BuildExecutiveKpiCards(executive), 0, 1);
+            page.Controls.Add(BuildQubiWorkflowStepper(review), 0, 2);
 
             var middle = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 2,
                 RowCount = 1,
-                BackColor = AppTheme.Bg,
-                Margin = AppTheme.Pad(0)
+                BackColor = QBuilder.Canvas,
+                Margin = Padding.Empty
             };
-            middle.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42F));
             middle.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58F));
-            page.Controls.Add(middle, 0, 2);
+            middle.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42F));
+            page.Controls.Add(middle, 0, 3);
 
-            middle.Controls.Add(BuildQubiAlertasCard(review), 0, 0);
-            middle.Controls.Add(BuildSensitivityExecutiveCard(cost, executive), 1, 0);
+            middle.Controls.Add(BuildSensitivityExecutiveCard(cost, executive), 0, 0);
+            middle.Controls.Add(BuildQubiAlertasCard(review), 1, 0);
 
-            page.Controls.Add(BuildQubiTopPartidasFullCard(executive.TopPartidas, cost), 0, 3);
+            page.Controls.Add(BuildQubiTopPartidasFullCard(executive.TopPartidas, cost), 0, 4);
         }
         catch (Exception ex)
         {
@@ -181,55 +202,33 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         }
     }
 
-    private Panel BuildQubiWorkflowStepper(FinalReviewSummary review)
+    private Control BuildQubiWorkflowStepper(FinalReviewSummary review)
     {
-        var bar = new WorkflowTimelineBar
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0)
-        };
-
         var session = _deps.Session;
         var items = session.Itemizado;
         int totalPartidas = items.Count(x => !x.EsTitulo);
         var proj = session.ProjectInfo;
         bool hasName = !string.IsNullOrWhiteSpace(proj?.Nombre) && proj?.Nombre != "Proyecto sin nombre";
 
-        var steps = new List<WorkflowStepStatusRow>
-        {
-            new() { Step = "1 Proyecto", NavPage = "Proyecto", Status = hasName ? "OK" : "Pendiente", Detail = proj?.Nombre ?? "Sin nombre" },
-            new() { Step = "2 Itemizado", NavPage = "Itemizado", Status = totalPartidas > 0 ? "OK" : "Pendiente", Detail = $"{totalPartidas:N0} partidas" },
-            new() { Step = "3 Cubicación", NavPage = "Cubicacion", Status = review.EmptyPartidas == 0 && totalPartidas > 0 ? "OK" : "Revisar", Detail = $"{Math.Max(0, totalPartidas - review.EmptyPartidas):N0} cubiertas" },
-            new() { Step = "4 Costos", NavPage = "HojaCosto", Status = review.MissingApus == 0 && totalPartidas > 0 ? "OK" : "Revisar", Detail = $"{Math.Max(0, totalPartidas - review.MissingApus):N0} APUs" },
-            new() { Step = "5 Revisión", NavPage = "RevisionFinal", Status = review.ReadyToExport ? "OK" : "Bloqueado", Detail = $"{review.BlockingCount} bloqueantes", IsBlocked = !review.ReadyToExport },
-            new() { Step = "6 Exportar", NavPage = "Exportar", Status = review.ReadyToExport ? "Disponible" : "Bloqueado", Detail = review.ReadyToExport ? "Listo" : "Corregir", IsBlocked = !review.ReadyToExport }
-        };
+        bool s1 = hasName;
+        bool s2 = totalPartidas > 0;
+        bool s3 = review.EmptyPartidas == 0 && totalPartidas > 0;
+        bool s4 = review.MissingApus == 0 && totalPartidas > 0;
+        bool s5 = review.ReadyToExport;
+        bool s6 = review.ReadyToExport;
 
-        bar.SetSteps(steps);
-        bar.StepClicked += step =>
-        {
-            if (!string.IsNullOrEmpty(step.NavPage)
-                && NavigationPageCatalog.TryFromKey(step.NavPage, out NavigationPage target))
-            {
-                _deps.Host.NavigateTo(target);
-            }
-        };
+        var stepper = QBuilder.Stepper(
+            ("Proyecto",   proj?.Nombre ?? "Sin nombre",               s1, !s1),
+            ("Itemizado",  $"{totalPartidas:N0} partidas",             s2, s1 && !s2),
+            ("Cubicación", $"{Math.Max(0, totalPartidas - review.EmptyPartidas):N0} cubiertas", s3, s2 && !s3),
+            ("APU/Costos", $"{Math.Max(0, totalPartidas - review.MissingApus):N0} APUs",        s4, s3 && !s4),
+            ("Revisión",   $"{review.BlockingCount} bloqueantes",      s5, s4 && !s5),
+            ("Exportar",   review.ReadyToExport ? "Listo" : "Bloqueado", s6, s5 && !s6));
 
-        var wrapper = new SmoothPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Panel,
-            Margin = AppTheme.Pad(AppTheme.SpaceSM)
-        };
-        wrapper.Paint += (_, e) =>
-        {
-            var rect = new Rectangle(0, 0, wrapper.Width - 1, wrapper.Height - 1);
-            AppTheme.DrawElevatedCard(e.Graphics, rect, AppTheme.Radius.Lg, AppTheme.Elevation.Card, AppTheme.Panel, AppTheme.Border);
-        };
-        wrapper.Controls.Add(bar);
-        return wrapper;
+        stepper.Dock = DockStyle.Fill;
+        stepper.Margin = new Padding(0, 0, 0, 8);
+
+        return stepper;
     }
 
     private Panel BuildExecutiveKpiCards(DashboardExecutiveViewModel executive)

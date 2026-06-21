@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 
 namespace PresupuestoElectrico;
@@ -34,7 +34,9 @@ public sealed class AppServicesBuilder
     private Lazy<IPresentationLetterDocxExporter>? wordLetterExporter;
     private Lazy<ICubicacionReportExcelExporter>? cubicacionReportExcelExporter;
     private Lazy<ICubicacionReportPdfExporter>? cubicacionReportPdfExporter;
+    private Lazy<ICubicacionSCReportExcelExporter>? cubicacionSCReportExcelExporter;
     private BudgetVarianceService? budgetVariance;
+    private IVersionComparisonService? versionComparison;
     private IPriceBankStore? priceBankStore;
     private PriceBankApplicationService? priceBank;
 
@@ -212,9 +214,21 @@ public sealed class AppServicesBuilder
         return this;
     }
 
+    public AppServicesBuilder WithCubicacionSCReportExcelExporter(ICubicacionSCReportExcelExporter value)
+    {
+        cubicacionSCReportExcelExporter = Lazy(value);
+        return this;
+    }
+
     public AppServicesBuilder WithBudgetVariance(BudgetVarianceService value)
     {
         budgetVariance = value;
+        return this;
+    }
+
+    public AppServicesBuilder WithVersionComparison(IVersionComparisonService value)
+    {
+        versionComparison = value;
         return this;
     }
 
@@ -257,6 +271,7 @@ public sealed class AppServicesBuilder
         var resolvedFinalReview = finalReview ?? new FinalReviewService();
         var resolvedPriceTraceability = priceTraceability ?? new PriceTraceabilityService();
         var resolvedBudgetVariance = budgetVariance ?? new BudgetVarianceService();
+        var resolvedVersionComparison = versionComparison ?? new BudgetVersionComparisonService();
         var resolvedPriceBankStore = priceBankStore ?? new PriceBankStore();
         TrySeedPriceBank(resolvedPriceBankStore);
         var resolvedPriceBank = priceBank ?? new PriceBankApplicationService(new PriceBankRepository(resolvedPriceBankStore));
@@ -275,6 +290,9 @@ public sealed class AppServicesBuilder
             LazyThreadSafetyMode.ExecutionAndPublication);
         var resolvedCubicacionReportPdfExporter = cubicacionReportPdfExporter ?? new Lazy<ICubicacionReportPdfExporter>(
             () => new QuestPdfCubicacionReportExporter(resolvedCurrencyConversion),
+            LazyThreadSafetyMode.ExecutionAndPublication);
+        var resolvedCubicacionSCReportExcelExporter = cubicacionSCReportExcelExporter ?? new Lazy<ICubicacionSCReportExcelExporter>(
+            () => new CubicacionSCTechnicalReportExcelExporter(resolvedCurrencyConversion),
             LazyThreadSafetyMode.ExecutionAndPublication);
 
         return new AppServices(
@@ -307,8 +325,11 @@ public sealed class AppServicesBuilder
             resolvedWordLetterExporter,
             resolvedCubicacionReportExcelExporter,
             resolvedCubicacionReportPdfExporter,
+            resolvedCubicacionSCReportExcelExporter,
             resolvedBudgetVariance,
-            resolvedPriceBank);
+            resolvedVersionComparison,
+            resolvedPriceBank,
+            resolvedPriceBankStore);
     }
 
     private static Lazy<T> Lazy<T>(T value)

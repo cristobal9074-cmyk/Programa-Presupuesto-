@@ -21,6 +21,7 @@
     <PackageReference Include="Velopack" Version="0.0.915" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\PresupuestoElectrico.Composition\PresupuestoElectrico.Composition.csproj" />
     <ProjectReference Include="..\PresupuestoElectrico.Domain\PresupuestoElectrico.Domain.csproj" />
     <ProjectReference Include="..\PresupuestoElectrico.Application\PresupuestoElectrico.Application.csproj" />
     <ProjectReference Include="..\PresupuestoElectrico.Infrastructure\PresupuestoElectrico.Infrastructure.csproj" />

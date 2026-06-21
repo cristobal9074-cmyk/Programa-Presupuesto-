@@ -90,7 +90,7 @@
         <!-- Buscador -->
         <Border Grid.Row="1" Padding="8,6" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,0,1">
           <TextBox Text="{Binding PartidaFilter, UpdateSourceTrigger=PropertyChanged}"
-                   Style="{StaticResource TextBox.Search}"
+                   Style="{StaticResource Form.SearchBox}"
                    Tag="Buscar partida…" />
         </Border>
 
@@ -493,7 +493,7 @@
                 <!-- Área / Zona -->
                 <TextBlock Text="ÁREA / ZONA" Style="{StaticResource TotalsLabel}" />
                 <TextBox Text="{Binding RightPanel.Zona, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource TextBox.Form}" FontSize="12" Margin="0,3,0,10" />
+                         Style="{StaticResource Form.TextBox}" FontSize="12" Margin="0,3,0,10" />
 
                 <!-- Tipo (solo lectura) -->
                 <TextBlock Text="TIPO" Style="{StaticResource TotalsLabel}" />
@@ -517,7 +517,7 @@
                   </ComboBox>
                   <TextBox Grid.Column="1"
                            Text="{Binding RightPanel.RedondeoMultiplo, UpdateSourceTrigger=PropertyChanged, StringFormat='N2'}"
-                           Style="{StaticResource TextBox.Form}" FontSize="12"
+                           Style="{StaticResource Form.TextBox}" FontSize="12"
                            ToolTip="Múltiplo de redondeo (ej.: 5 → múltiplo de 5)" />
                 </Grid>
 
@@ -529,7 +529,7 @@
                              FontSize="11" Foreground="{StaticResource Brush.Muted}"
                              VerticalAlignment="Center" Margin="6,0,0,0" />
                   <TextBox Text="{Binding RightPanel.MermaPctOverride, UpdateSourceTrigger=PropertyChanged, StringFormat='N2'}"
-                           Style="{StaticResource TextBox.Form}" FontSize="12"
+                           Style="{StaticResource Form.TextBox}" FontSize="12"
                            ToolTip="-1 = heredar del proyecto" />
                 </DockPanel>
               </StackPanel>
@@ -585,7 +585,7 @@
                          Margin="0,0,0,6" />
               <TextBox Grid.Row="1"
                        Text="{Binding RightPanel.Comentario, UpdateSourceTrigger=PropertyChanged}"
-                       Style="{StaticResource TextBox.Form}"
+                       Style="{StaticResource Form.TextBox}"
                        AcceptsReturn="True" TextWrapping="Wrap"
                        FontSize="12" VerticalAlignment="Stretch"
                        VerticalScrollBarVisibility="Auto" />

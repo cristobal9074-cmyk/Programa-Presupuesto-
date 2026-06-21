@@ -16,10 +16,66 @@ internal sealed class PageHeaderService
     {
         var header = _shell.ShellLayout.Header;
         if (header == null || header.IsDisposed) return;
+
+        header.SuspendLayout();
         header.Controls.Clear();
-        header.Height = 0;
-        header.Visible = false;
-        header.Dock = DockStyle.None;
+        header.Height = AppTheme.Metrics.PageHeaderHeight;
+        header.Visible = true;
+        header.Dock = DockStyle.Top;
+        header.BackColor = AppTheme.Panel;
+
+        var pageHeader = new AppPageHeader();
+        pageHeader.NavigationRequested += (_, pageKey) =>
+        {
+            if (NavigationPageCatalog.TryFromKey(pageKey, out NavigationPage target))
+                _shell.ShellNavigation.Navigate(target);
+        };
+        pageHeader.SaveVersionRequested += (_, _) => _shell.ShellOps.SaveProjectWithDialog(true);
+
+        string currentPage = _shell.ShellState.CurrentPage;
+        string title = PageTitle(currentPage);
+        var segments = BuildBreadcrumbSegments();
+
+        pageHeader.Update(title, segments, "");
+
+        // Update status and version badges
+        UpdateStatusBadge(pageHeader, currentPage);
+        UpdateVersionBadge(pageHeader);
+
+        header.Controls.Add(pageHeader);
+        header.ResumeLayout(true);
+    }
+
+    private void UpdateStatusBadge(AppPageHeader pageHeader, string page)
+    {
+        string status = _shell.ShellState.CurrentBudgetStatus;
+        if (string.IsNullOrWhiteSpace(status))
+            status = "Borrador";
+
+        (Color bg, Color fg) = status switch
+        {
+            "Completo" or "Aprobado" or "Listo" or "Vigente" or "OK" or "Revisado" or "Congelada"
+                => (AppTheme.Qubi.SuccessBg, AppTheme.Qubi.SuccessText),
+            "En revisión" or "Revisar" or "Cubicando" or "En revision"
+                => (AppTheme.Qubi.WarningBg, AppTheme.Qubi.WarningText),
+            "Sin precio"
+                => (AppTheme.Qubi.ErrorBg, AppTheme.Qubi.ErrorText),
+            _
+                => (AppTheme.Qubi.InfoBg, AppTheme.Qubi.InfoText),
+        };
+        pageHeader.UpdateStatus(status, bg, fg);
+    }
+
+    private void UpdateVersionBadge(AppPageHeader pageHeader)
+    {
+        var session = _shell.ShellState.Session;
+        var activeVersion = session.Versiones
+            .FirstOrDefault(v => string.Equals(v.Id, session.ActiveVersionId, StringComparison.OrdinalIgnoreCase));
+        string version = activeVersion?.Codigo?.Trim();
+        if (string.IsNullOrWhiteSpace(version))
+            version = "V01";
+
+        pageHeader.UpdateVersion(version, AppTheme.Qubi.InfoBg, AppTheme.Qubi.InfoText);
     }
 
     internal string PageTitle(NavigationPage page) => NavigationPageCatalog.Title(page);

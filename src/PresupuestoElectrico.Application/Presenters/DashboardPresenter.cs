@@ -1,6 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-
 namespace PresupuestoElectrico;
 
 public sealed record DashboardPageState(
@@ -13,6 +10,13 @@ public sealed record DashboardPageState(
     bool IsDirty,
     int StateVersion,
     DateTime BuiltAt);
+
+public sealed record DashboardPresenterServices(
+    IBudgetCalculationService BudgetCalculation,
+    IBudgetKpiService BudgetKpi,
+    IPartidaCompletionService PartidaCompletion,
+    IFinalReviewService FinalReview,
+    DashboardExecutiveService Executive);
 
 public sealed class DashboardPresenter
 {
@@ -81,6 +85,7 @@ public sealed class DashboardPresenter
             data.Cubicacion,
             data.Apus,
             data.Proyecto,
-            BudgetSettings.FromProject(data.Proyecto));
+            BudgetSettings.FromProject(data.Proyecto),
+            antecedentes: data.Proyecto?.AntecedentesTecnicos);
     }
 }

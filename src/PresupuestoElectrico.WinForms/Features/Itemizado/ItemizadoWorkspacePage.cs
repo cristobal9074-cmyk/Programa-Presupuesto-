@@ -23,7 +23,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
     public ItemizadoWorkspacePage(ItemizadoPageDeps deps)
     {
         _deps = deps ?? throw new ArgumentNullException(nameof(deps));
-        _presenter = new ItemizadoPresenter(deps.Services, deps.Session);
+        _presenter = deps.Presenter;
         Dock = DockStyle.Fill;
         BackColor = AppTheme.Bg;
         BuildUi();
@@ -500,7 +500,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
         int row = SelectedRowIndex;
         var item = _presenter.GetRowAt(row);
         if (item == null) return;
-        if (!_deps.Host.Confirm("Eliminar partida", _presenter.BuildDeleteConfirmationMessage(item.Descripcion)))
+        if (!_deps.Host.Confirm("Eliminar partida", _presenter.BuildDeleteConfirmationMessage(item.Descripcion, 1)))
             return;
 
         var result = _presenter.DeleteAt(row);
@@ -518,7 +518,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
     {
         if (_presenter.CountRows() == 0) return;
 
-        if (!_deps.Host.Confirm("Vaciar itemizado", _presenter.BuildClearConfirmationMessage(), warning: true))
+        if (!_deps.Host.Confirm("Vaciar itemizado", _presenter.BuildClearConfirmationMessage(_presenter.CountRows()), warning: true))
             return;
 
         _presenter.ClearAll();

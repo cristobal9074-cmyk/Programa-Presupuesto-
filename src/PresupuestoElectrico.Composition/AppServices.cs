@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 
 namespace PresupuestoElectrico;
@@ -33,6 +33,7 @@ public sealed class AppServices
     private readonly Lazy<IPresentationLetterDocxExporter> wordLetterExporter;
     private readonly Lazy<ICubicacionReportExcelExporter> cubicacionReportExcelExporter;
     private readonly Lazy<ICubicacionReportPdfExporter> cubicacionReportPdfExporter;
+    private readonly Lazy<ICubicacionSCReportExcelExporter> cubicacionSCReportExcelExporter;
 
     public IPriceTraceabilityService PriceTraceability { get; }
     public IExcelProjectExporter ExcelExporter => excelExporter.Value;
@@ -40,9 +41,12 @@ public sealed class AppServices
     public IPresentationLetterDocxExporter WordLetterExporter => wordLetterExporter.Value;
     public ICubicacionReportExcelExporter CubicacionReportExcelExporter => cubicacionReportExcelExporter.Value;
     public ICubicacionReportPdfExporter CubicacionReportPdfExporter => cubicacionReportPdfExporter.Value;
+    public ICubicacionSCReportExcelExporter CubicacionSCReportExcelExporter => cubicacionSCReportExcelExporter.Value;
     public BudgetVarianceService BudgetVariance { get; }
+    public IVersionComparisonService VersionComparison { get; }
 
     public PriceBankApplicationService PriceBank { get; }
+    public IPriceBankStore PriceBankStore { get; }
 
     public AppServices(
         IBudgetCalculationService budgetCalculation,
@@ -67,8 +71,11 @@ public sealed class AppServices
         IPresentationLetterDocxExporter wordLetterExporter,
         ICubicacionReportExcelExporter cubicacionReportExcelExporter,
         ICubicacionReportPdfExporter cubicacionReportPdfExporter,
+        ICubicacionSCReportExcelExporter cubicacionSCReportExcelExporter,
         BudgetVarianceService budgetVariance,
-        PriceBankApplicationService priceBank)
+        IVersionComparisonService versionComparison,
+        PriceBankApplicationService priceBank,
+        IPriceBankStore priceBankStore)
     {
         BudgetCalculation = budgetCalculation;
         MaterialSearch = materialSearch;
@@ -92,8 +99,11 @@ public sealed class AppServices
         this.wordLetterExporter = new Lazy<IPresentationLetterDocxExporter>(() => wordLetterExporter, LazyThreadSafetyMode.ExecutionAndPublication);
         this.cubicacionReportExcelExporter = new Lazy<ICubicacionReportExcelExporter>(() => cubicacionReportExcelExporter, LazyThreadSafetyMode.ExecutionAndPublication);
         this.cubicacionReportPdfExporter = new Lazy<ICubicacionReportPdfExporter>(() => cubicacionReportPdfExporter, LazyThreadSafetyMode.ExecutionAndPublication);
+        this.cubicacionSCReportExcelExporter = new Lazy<ICubicacionSCReportExcelExporter>(() => cubicacionSCReportExcelExporter, LazyThreadSafetyMode.ExecutionAndPublication);
         BudgetVariance = budgetVariance;
+        VersionComparison = versionComparison;
         PriceBank = priceBank;
+        PriceBankStore = priceBankStore;
     }
 
     internal AppServices(
@@ -126,8 +136,11 @@ public sealed class AppServices
         Lazy<IPresentationLetterDocxExporter> wordLetterExporter,
         Lazy<ICubicacionReportExcelExporter> cubicacionReportExcelExporter,
         Lazy<ICubicacionReportPdfExporter> cubicacionReportPdfExporter,
+        Lazy<ICubicacionSCReportExcelExporter> cubicacionSCReportExcelExporter,
         BudgetVarianceService budgetVariance,
-        PriceBankApplicationService priceBank)
+        IVersionComparisonService versionComparison,
+        PriceBankApplicationService priceBank,
+        IPriceBankStore priceBankStore)
     {
         BudgetCalculation = budgetCalculation;
         MaterialSearch = materialSearch;
@@ -158,8 +171,11 @@ public sealed class AppServices
         this.wordLetterExporter = wordLetterExporter;
         this.cubicacionReportExcelExporter = cubicacionReportExcelExporter;
         this.cubicacionReportPdfExporter = cubicacionReportPdfExporter;
+        this.cubicacionSCReportExcelExporter = cubicacionSCReportExcelExporter;
         BudgetVariance = budgetVariance;
+        VersionComparison = versionComparison;
         PriceBank = priceBank;
+        PriceBankStore = priceBankStore;
     }
 
     public static AppServices CreateDefault() => new AppServicesBuilder().Build();

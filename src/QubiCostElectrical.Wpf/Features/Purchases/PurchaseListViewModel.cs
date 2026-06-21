@@ -1,0 +1,259 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Windows.Data;
+using System.Windows.Input;
+using Microsoft.Win32;
+using PresupuestoElectrico;
+using QubiCostElectrical.Wpf.Features.Dashboard;
+using QubiCostElectrical.Wpf.Infrastructure;
+using QubiCostElectrical.Wpf.Shell;
+
+namespace QubiCostElectrical.Wpf.Features.Purchases;
+
+public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
+{
+    private readonly WpfAppHost host;
+    private readonly IPurchaseListService purchaseList;
+    private readonly IPurchaseListExcelExporter purchaseListExcel;
+    private readonly ObservableCollection<CompraMaterialViewModel> rows = new();
+    private readonly ObservableCollection<string> categoryOptions = new();
+    private readonly ICollectionView rowsView;
+    private readonly RelayCommand refreshCommand;
+    private readonly RelayCommand exportExcelCommand;
+    private readonly RelayCommand clearFiltersCommand;
+
+    private string searchText = "";
+    private string selectedCategory = "Todas";
+    private decimal toleranciaPct = 5m;
+    private string statusMessage = "Lista de compra no calculada.";
+    private string summaryText = "0 materiales";
+    private string projectSummary = "Sin proyecto abierto.";
+    private bool showEmptyState = true;
+
+    public PurchaseListViewModel()
+    {
+        host = WpfAppHost.Current;
+        purchaseList = host.Services.PurchaseList;
+        purchaseListExcel = host.Services.PurchaseListExcel;
+
+        refreshCommand = new RelayCommand(Refresh);
+        exportExcelCommand = new RelayCommand(ExportExcel, CanExportExcel);
+        clearFiltersCommand = new RelayCommand(ClearFilters);
+
+        rowsView = CollectionViewSource.GetDefaultView(rows);
+        rowsView.Filter = FilterRow;
+        rowsView.SortDescriptions.Add(new SortDescription(nameof(CompraMaterialViewModel.TotalCompraUf), ListSortDirection.Descending));
+        rowsView.SortDescriptions.Add(new SortDescription(nameof(CompraMaterialViewModel.Codigo), ListSortDirection.Ascending));
+
+        host.Session.Changed += (_, _) => Refresh();
+        Refresh();
+    }
+
+    public ObservableCollection<CompraMaterialViewModel> Rows => rows;
+    public ICollectionView FilteredRows => rowsView;
+    public ObservableCollection<string> CategoryOptions => categoryOptions;
+
+    public string SearchText
+    {
+        get => searchText;
+        set
+        {
+            if (!SetProperty(ref searchText, value))
+                return;
+            rowsView.Refresh();
+            UpdateSummary();
+        }
+    }
+
+    public string SelectedCategory
+    {
+        get => selectedCategory;
+        set
+        {
+            if (!SetProperty(ref selectedCategory, value))
+                return;
+            rowsView.Refresh();
+            UpdateSummary();
+        }
+    }
+
+    public decimal ToleranciaPct
+    {
+        get => toleranciaPct;
+        set
+        {
+            if (!SetProperty(ref toleranciaPct, Math.Clamp(value, 0m, 50m)))
+                return;
+            UpdateRows();
+        }
+    }
+
+    public string StatusMessage
+    {
+        get => statusMessage;
+        private set => SetProperty(ref statusMessage, value);
+    }
+
+    public string SummaryText
+    {
+        get => summaryText;
+        private set => SetProperty(ref summaryText, value);
+    }
+
+    public string ProjectSummary
+    {
+        get => projectSummary;
+        private set => SetProperty(ref projectSummary, value);
+    }
+
+    public bool ShowEmptyState
+    {
+        get => showEmptyState;
+        private set => SetProperty(ref showEmptyState, value);
+    }
+
+    public ICommand RefreshCommand => refreshCommand;
+    public ICommand ExportExcelCommand => exportExcelCommand;
+    public ICommand ClearFiltersCommand => clearFiltersCommand;
+
+    public void Refresh()
+    {
+        UpdateProjectSummary();
+        UpdateRows();
+    }
+
+    private void UpdateRows()
+    {
+        rows.Clear();
+        foreach (var row in purchaseList.Build(host.Session.Cubicacion, host.Session.Materiales, ToleranciaPct))
+            rows.Add(row);
+
+        BuildCategoryOptions();
+        rowsView.Refresh();
+        UpdateSummary();
+        UpdateProjectSummary();
+        ShowEmptyState = rows.Count == 0;
+        StatusMessage = rows.Count == 0
+            ? "No hay recursos comprables en la cubicación actual."
+            : $"Lista consolidada con {rows.Count:N0} materiales.";
+        exportExcelCommand.RaiseCanExecuteChanged();
+    }
+
+    private void BuildCategoryOptions()
+    {
+        var values = rows
+            .Select(x => string.IsNullOrWhiteSpace(x.Categoria) ? "Sin categoría" : x.Categoria.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        categoryOptions.Clear();
+        categoryOptions.Add("Todas");
+        foreach (var value in values)
+            categoryOptions.Add(value);
+
+        if (!categoryOptions.Contains(SelectedCategory, StringComparer.OrdinalIgnoreCase))
+            SelectedCategory = "Todas";
+    }
+
+    private bool FilterRow(object obj)
+    {
+        if (obj is not CompraMaterialViewModel row)
+            return false;
+
+        string query = host.Services.MaterialSearch.Normalize(SearchText);
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            string searchable = host.Services.MaterialSearch.Normalize(string.Join(' ', new[]
+            {
+                row.Codigo,
+                row.Descripcion,
+                row.Categoria,
+                row.Unidad
+            }));
+
+            if (!searchable.Contains(query, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+
+        if (!string.Equals(SelectedCategory, "Todas", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(row.Categoria, SelectedCategory, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return true;
+    }
+
+    private void UpdateSummary()
+    {
+        int visible = rowsView.Cast<object>().Count();
+        decimal totalNeto = rowsView.Cast<CompraMaterialViewModel>().Sum(x => x.TotalNetoUf);
+        decimal totalCompra = rowsView.Cast<CompraMaterialViewModel>().Sum(x => x.TotalCompraUf);
+        int missingPrices = rowsView.Cast<CompraMaterialViewModel>().Count(x => x.MatUfUnitario <= 0m);
+        SummaryText = $"{visible:N0} visibles · {rows.Count:N0} total · {missingPrices:N0} sin precio";
+        StatusMessage = rows.Count == 0
+            ? "No hay recursos comprables en la cubicación actual."
+            : $"Lista consolidada: {totalNeto:N3} UF neto · {totalCompra:N3} UF compra.";
+        exportExcelCommand.RaiseCanExecuteChanged();
+    }
+
+    private void UpdateProjectSummary()
+    {
+        ProjectSummary = host.Session.ProjectInfo == null
+            ? "Sin proyecto abierto."
+            : $"{host.Session.ProjectInfo.Nombre} · {host.Session.Cubicacion.Count:N0} recursos";
+    }
+
+    private bool CanExportExcel() => rows.Count > 0;
+
+    private void ExportExcel()
+    {
+        if (!CanExportExcel())
+            return;
+
+        try
+        {
+            string? file = PromptSaveFile();
+            if (file == null)
+                return;
+
+            var snapshot = rows.ToList();
+            purchaseListExcel.Export(file, new PurchaseListExcelRequest(
+                host.Session.ProjectInfo.Nombre,
+                ToleranciaPct,
+                snapshot));
+
+            StatusMessage = $"Lista de compra exportada: {Path.GetFileName(file)}";
+            WpfDialogService.Info("Lista de compra", "La exportación se completó correctamente.");
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = ex.Message;
+            WpfDialogService.Error("Exportar lista de compra", ex.Message);
+        }
+    }
+
+    private void ClearFilters()
+    {
+        SearchText = "";
+        SelectedCategory = "Todas";
+        rowsView.Refresh();
+        UpdateSummary();
+    }
+
+    private static string? PromptSaveFile()
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Exportar lista de compra",
+            Filter = "Excel (*.xlsx)|*.xlsx",
+            FileName = "ListaCompra.xlsx",
+            OverwritePrompt = true
+        };
+
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+}

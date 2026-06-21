@@ -25,9 +25,9 @@ public sealed class ShellLayoutMetricsTests
                  + AppTheme.Metrics.StatusBarHeight
                  + AppTheme.Metrics.PageHeaderHeight;
 
-    int usable = HdReadyHeight - chrome;
-    Assert.Equal(614, usable);
-    Assert.True(usable >= 600, "El area util debe alcanzar al menos 600 px en 768 px de alto.");
+        int usable = HdReadyHeight - chrome;
+        Assert.Equal(538, usable);
+        Assert.True(usable >= 520, "El area util debe alcanzar al menos 520 px en 768 px de alto.");
   }
 
   [Fact]

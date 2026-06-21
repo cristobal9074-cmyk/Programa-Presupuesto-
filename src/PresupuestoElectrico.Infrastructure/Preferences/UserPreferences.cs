@@ -28,12 +28,16 @@ public sealed class DashboardWidgetLayoutPreferences
 public sealed class ReportTemplatePreferences
 {
     public string TemplateName { get; set; } = "Oferta profesional";
+    public string CoverTitle { get; set; } = "Oferta comercial";
+    public string CoverSubtitle { get; set; } = "Resumen ejecutivo";
+    public bool ShowDraftWatermark { get; set; } = true;
     public bool ShowCover { get; set; } = true;
     public bool ShowExecutiveSummary { get; set; } = true;
     public bool ShowItemizedDetail { get; set; } = true;
     public bool ShowCubicacionDetail { get; set; } = false;
     public bool ShowPriceValidity { get; set; } = true;
     public bool ShowTermsAndConditions { get; set; } = true;
+    public bool ShowCoverTraceability { get; set; } = true;
     public List<string> OrderedFields { get; set; } = new()
     {
         "Logo", "Proyecto", "Cliente", "Resumen UF", "Itemizado", "Condiciones", "Firma"

@@ -194,7 +194,7 @@ public sealed partial class PreferenciasWorkspacePage : WorkspacePageBase
             .Multiline("Tema", themePanel, height: 56)
             .Row("Tema corporativo", corporatePanel)
             .Row("Membrete exportaciones", btnLetterhead)
-            .Row("Sidebar", chkCompactSidebar)
+            .Row("Navegación superior", chkCompactSidebar)
             .Row("Funciones experimentales", chkExperimental)
             .Multiline("URLs de precios (una por línea)", txtFeedUrls, height: 80)
             .Row("Alertas económicas", btnProjectAlerts)

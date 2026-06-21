@@ -22,7 +22,7 @@ public sealed class SQLiteMigrationTests : IDisposable
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
-        if (File.Exists(_dbPath)) File.Delete(_dbPath);
+        TryDeleteWithRetries(_dbPath);
     }
 
     [Fact]
@@ -137,4 +137,27 @@ public sealed class SQLiteMigrationTests : IDisposable
         },
         QtyHeadersByItem = new Dictionary<string, string[]>()
     };
+
+    private static void TryDeleteWithRetries(string path)
+    {
+        for (int attempt = 0; attempt < 6; attempt++)
+        {
+            try
+            {
+                if (!File.Exists(path))
+                    return;
+
+                File.Delete(path);
+                return;
+            }
+            catch (IOException) when (attempt < 5)
+            {
+                System.Threading.Thread.Sleep(100);
+            }
+            catch
+            {
+                return;
+            }
+        }
+    }
 }

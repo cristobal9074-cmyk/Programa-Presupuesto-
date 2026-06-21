@@ -1,13 +1,12 @@
-using System.Collections.Generic;
 using PresupuestoElectrico;
 using Xunit;
 
-namespace PresupuestoElectrico.Tests.WinForms;
+namespace PresupuestoElectrico.Tests.Application;
 
 public sealed class ItemizadoPresenterTests
 {
     private static ItemizadoPresenter CreatePresenter(BudgetProjectSession session)
-        => new(ItemizadoPageServices.From(new AppServicesBuilder().Build()), session);
+        => ItemizadoPresenterFactory.CreatePresenter(new AppServicesBuilder().Build(), session);
 
     [Fact]
     public void CommitReplace_clears_cubicacion_and_qty_headers()
@@ -71,5 +70,21 @@ public sealed class ItemizadoPresenterTests
 
         Assert.Single(state.Rows);
         Assert.Equal(1, state.Completion.TotalPartidas);
+    }
+
+    [Fact]
+    public void DuplicateAt_creates_copy_below_source()
+    {
+        var session = new BudgetProjectSession();
+        session.NewProject("test", "Tester");
+        session.Itemizado.Add(new ItemizadoRow { Id = "1.0", Item = "1,0", Descripcion = "Cap", EsTitulo = true });
+        session.Itemizado.Add(new ItemizadoRow { Id = "1.0.00001", Item = "1.1", Descripcion = "Partida", Unidad = "UN", Cantidad = 2m });
+
+        var presenter = CreatePresenter(session);
+        var result = presenter.DuplicateAt(1);
+
+        Assert.Equal(3, session.Itemizado.Count);
+        Assert.Equal(2, result.SelectedIndex);
+        Assert.Contains("(copia)", session.Itemizado[2].Descripcion);
     }
 }

@@ -1,6 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
@@ -20,7 +20,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
     {
         _deps = deps ?? throw new ArgumentNullException(nameof(deps));
         Dock = DockStyle.Fill;
-        BackColor = BudgetUi.Surface;
+        BackColor = AppTheme.Qubi.Canvas;
     }
 
     public override void OnNavigatedTo() => RefreshContent();
@@ -28,10 +28,11 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
     private void RefreshContent()
     {
         Controls.Clear();
+        SuspendLayout();
 
         var project = Project.ProjectInfo;
         var session = Project;
-        var proyectoVm = Services.ProyectoViewModel.Build(
+        var vm = Services.ProyectoViewModel.Build(
             project.Nombre, project.Cliente, project.Ubicacion,
             project.UsuarioNombre, project.UsuarioRol,
             CurrencyLabel(project),
@@ -43,156 +44,505 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
             session.Itemizado, session.Materiales, session.Cubicacion);
         var cost = _deps.GetCostBreakdown();
         var review = _deps.GetReviewSummary();
-        int partidas = session.Itemizado.Count(x => !x.EsTitulo);
-        int materiales = proyectoVm.Materiales;
-        int partidasConAvance = Math.Max(0, partidas - review.EmptyPartidas);
-        string avance = partidas == 0 ? "0%" : ((decimal)partidasConAvance / partidas).ToString("P0", CultureInfo.CurrentCulture);
 
-        var page = BudgetUi.PageShell(2);
-        page.Padding = AppTheme.Pad(16, 10, 16, 8);
-        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 80));
-        page.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        Controls.Add(page);
+        BackColor = AppTheme.Qubi.Canvas;
 
-        var kpis = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 4,
-            RowCount = 1,
-            BackColor = BudgetUi.Surface,
-            Margin = AppTheme.Pad(0)
-        };
-        for (int i = 0; i < 4; i++)
-            kpis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-        kpis.Controls.Add(BudgetUi.Kpi("Estado del proyecto", proyectoVm.EstadoPresupuesto, session.IsDirty ? "Cambios pendientes de guardar" : "Proyecto guardado", AppTheme.Green), 0, 0);
-        kpis.Controls.Add(BudgetUi.Kpi("Avance operativo", avance, $"{partidasConAvance:N0} de {partidas:N0} partidas con avance", BudgetUi.Blue), 1, 0);
-        kpis.Controls.Add(BudgetUi.Kpi("Valor UF", project.ValorUfClp > 0 ? project.ValorUfClp.ToString("N2") : "Configurar", $"{CurrencyLabel(project)} / UF", AppTheme.Orange), 2, 0);
-        kpis.Controls.Add(BudgetUi.Kpi("Alertas pendientes", review.TotalIssues.ToString("N0"), review.TotalIssues == 0 ? "Sin hallazgos activos" : "Revisar antes de exportar", review.TotalIssues == 0 ? AppTheme.Green : AppTheme.Red), 3, 0);
-        page.Controls.Add(kpis, 0, 0);
-
-        var body = new TableLayoutPanel
+        var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 3,
-            BackColor = BudgetUi.Surface,
-            Margin = AppTheme.Pad(0),
-            Padding = Padding.Empty
+            RowCount = 2,
+            BackColor = AppTheme.Qubi.Canvas,
+            Margin = Padding.Empty,
+            Padding = new Padding(24, 16, 24, 16)
         };
-        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 110));
-        body.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));
-        page.Controls.Add(body, 0, 1);
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
-        var contextStrip = BuildProjectHeroCard(project, proyectoVm, review);
-        var quickAccess = BuildQuickAccessPanel(partidas, materiales, review);
+        root.Controls.Add(BuildViewHeader(project, review), 0, 0);
+        root.Controls.Add(BuildMainCard(project, vm, cost), 0, 1);
 
-        var content = new TableLayoutPanel
+        Controls.Add(root);
+        ResumeLayout(true);
+    }
+
+    // ── View header ──────────────────────────────────────────────────────────
+
+    private Control BuildViewHeader(ProjectInfoRow project, FinalReviewSummary review)
+    {
+        var panel = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 2,
             RowCount = 1,
-            BackColor = BudgetUi.Surface,
-            Margin = AppTheme.Pad(0)
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+            Padding = new Padding(0, 0, 0, 10)
         };
-        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66F));
-        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
-        body.Controls.Add(contextStrip, 0, 0);
-        body.Controls.Add(content, 0, 1);
-        body.Controls.Add(quickAccess, 0, 2);
+        var left = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
+        var title = new Label
+        {
+            Text = "Datos del proyecto",
+            Font = AppTheme.Fonts.Title(FontStyle.Bold),
+            ForeColor = AppTheme.Qubi.PageTitle,
+            AutoSize = true,
+            Dock = DockStyle.Top
+        };
+        var sub = new Label
+        {
+            Text = "Información centralizada del presupuesto y parámetros comerciales",
+            Font = AppTheme.Fonts.BodySmall(),
+            ForeColor = AppTheme.Qubi.MutedText,
+            AutoSize = true,
+            Dock = DockStyle.Top,
+            Padding = new Padding(0, 0, 0, 2)
+        };
+        left.Controls.Add(sub);
+        left.Controls.Add(title);
 
-        content.Controls.Add(BuildProjectDetailsCard(proyectoVm, cost), 0, 0);
-        content.Controls.Add(BuildOperationalSummaryCard(partidas, materiales, review, cost, proyectoVm), 1, 0);
+        var right = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            BackColor = Color.Transparent,
+            WrapContents = false,
+            Margin = Padding.Empty,
+            Padding = new Padding(0, 4, 0, 0)
+        };
 
-        page.SizeChanged += (_, _) => ApplyResponsiveFonts(page);
-        ApplyResponsiveFonts(page);
+        string estado = project.EstadoPresupuesto ?? "Borrador";
+        (Color pillBg, Color pillFg) = estado.ToLowerInvariant() switch
+        {
+            "aprobado" or "aprobada" => (AppTheme.Qubi.SuccessBg, AppTheme.Qubi.SuccessText),
+            "en revisión" or "revision" => (AppTheme.Qubi.InfoBg, AppTheme.Qubi.InfoText),
+            "rechazado" or "rechazada" => (AppTheme.Qubi.ErrorBg, AppTheme.Qubi.ErrorText),
+            _ => (AppTheme.Qubi.WarningBg, AppTheme.Qubi.WarningText)
+        };
+        var pill = new SmoothPanel
+        {
+            Size = new Size(96, 26),
+            Margin = new Padding(0, 2, 8, 0),
+            BackColor = Color.Transparent
+        };
+        var pillCapture = (pillBg, pillFg, estado);
+        pill.Paint += (_, e) =>
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using var path = AppTheme.RoundedRect(new Rectangle(0, 0, pill.Width - 1, pill.Height - 1), 12);
+            using var fill = new SolidBrush(pillCapture.pillBg);
+            e.Graphics.FillPath(fill, path);
+            using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            using var brush = new SolidBrush(pillCapture.pillFg);
+            e.Graphics.DrawString(pillCapture.estado, AppTheme.Fonts.Micro(FontStyle.Bold), brush,
+                new RectangleF(0, 0, pill.Width, pill.Height), sf);
+        };
+
+        var btnGuardar = new Button
+        {
+            Text = "Guardar cambios",
+            Font = AppTheme.Fonts.BodySmall(FontStyle.Bold),
+            ForeColor = AppTheme.OnPrimary,
+            BackColor = AppTheme.Qubi.Blue,
+            FlatStyle = FlatStyle.Flat,
+            Size = new Size(128, 28),
+            Margin = new Padding(0, 1, 0, 0),
+            Cursor = Cursors.Hand
+        };
+        btnGuardar.FlatAppearance.BorderSize = 0;
+        btnGuardar.Click += (_, _) =>
+        {
+            _deps.Host.MarkProjectDirty("project_info");
+            _deps.Host.ShowToast("Proyecto guardado", "Los datos del proyecto quedaron guardados.", ToastKind.Success);
+        };
+
+        right.Controls.Add(pill);
+        right.Controls.Add(btnGuardar);
+
+        panel.Controls.Add(left, 0, 0);
+        panel.Controls.Add(right, 1, 0);
+        return panel;
     }
 
-    private Control BuildProjectHeroCard(ProjectInfoRow project, ProyectoViewModel vm, FinalReviewSummary review)
+    // ── Main card ─────────────────────────────────────────────────────────────
+
+    private Control BuildMainCard(ProjectInfoRow project, ProyectoViewModel vm, CostBreakdown cost)
     {
-        var statusText = review.TotalIssues == 0 ? "Listo para exportar" : $"{review.TotalIssues:N0} alertas activas";
-        var card = BudgetUi.Panel(
-            "Proyecto",
-            $"{vm.Nombre} · {vm.Cliente} · {CurrencyLabel(project)} {project.ValorUfClp:N2} · {vm.EstadoPresupuesto} · {statusText}");
-        card.Padding = AppTheme.Pad(16, 36, 16, 8);
+        var card = new SmoothPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = AppTheme.Panel,
+            Margin = Padding.Empty
+        };
+        card.Resize += (_, _) =>
+        {
+            if (card.Width < 4 || card.Height < 4) return;
+            using var path = AppTheme.RoundedRect(new Rectangle(0, 0, card.Width, card.Height), AppTheme.Radius.Lg);
+            card.Region = new Region(path);
+        };
+        card.Paint += (_, e) =>
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using var border = new Pen(AppTheme.Qubi.ContextBorder);
+            using var path = AppTheme.RoundedRect(new Rectangle(0, 0, card.Width - 1, card.Height - 1), AppTheme.Radius.Lg);
+            e.Graphics.DrawPath(border, path);
+        };
 
         var layout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
+            ColumnCount = 1,
+            RowCount = 3,
             BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(0)
+            Margin = Padding.Empty
         };
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66F));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
 
-        var info = new TableLayoutPanel
+        layout.Controls.Add(BuildSubtabs(), 0, 0);
+        layout.Controls.Add(BuildFormGrid(project, vm), 0, 1);
+        layout.Controls.Add(BuildMetricStrip(project, vm, cost), 0, 2);
+
+        card.Controls.Add(layout);
+        return card;
+    }
+
+    // ── Subtabs ───────────────────────────────────────────────────────────────
+
+    private static Control BuildSubtabs()
+    {
+        var panel = new Panel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 2,
-            BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(0)
+            BackColor = AppTheme.Panel,
+            Padding = new Padding(14, 0, 0, 0)
         };
-        info.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-        info.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-        info.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-        info.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-        info.Controls.Add(BudgetUi.InfoPair("Proyecto", vm.Nombre), 0, 0);
-        info.Controls.Add(BudgetUi.InfoPair("Cliente", vm.Cliente), 1, 0);
-        info.Controls.Add(BudgetUi.InfoPair("Ubicación", vm.Ubicacion), 0, 1);
-        info.Controls.Add(BudgetUi.InfoPair("Responsable", $"{vm.UsuarioNombre} / {vm.UsuarioRol}"), 1, 1);
-
-        var actions = new FlowLayoutPanel
+        panel.Paint += (_, e) =>
         {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0, 0, 0, 0)
+            using var pen = new Pen(AppTheme.Qubi.ContextBorder);
+            e.Graphics.DrawLine(pen, 0, panel.Height - 1, panel.Width, panel.Height - 1);
         };
-        actions.Controls.Add(new Label
-        {
-            AutoSize = true,
-            Text = vm.EstadoPresupuesto,
-            ForeColor = review.TotalIssues == 0 ? AppTheme.Green : AppTheme.Orange,
-            Font = AppTheme.Fonts.Title(FontStyle.Bold),
-            Margin = AppTheme.Pad(0, 0, 0, 2)
-        });
-        actions.Controls.Add(new Label
-        {
-            AutoSize = true,
-            Text = project.PreciosCongelados
-                ? $"Precios congelados · UF {project.ValorUfClpCongelado:N0}"
-                : "Precios vivos · banco y catálogo activos",
-            ForeColor = AppTheme.Muted,
-            Margin = AppTheme.Pad(0, 0, 0, 8)
-        });
 
-        var buttons = new FlowLayoutPanel
+        string[] tabs = { "Información general", "Parámetros comerciales", "Alcance y exclusiones", "Responsables" };
+        var flow = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = true,
             BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(0)
+            WrapContents = false,
+            Margin = Padding.Empty
         };
-        buttons.Controls.Add(BudgetUi.QuickButton("Gestionar antecedentes", OpenAntecedentesDialog, primary: review.TotalIssues == 0, width: 170));
-        buttons.Controls.Add(project.PreciosCongelados
-            ? BudgetUi.QuickButton("Descongelar precios", UnfreezeProjectPrices, width: 150)
-            : BudgetUi.QuickButton("Congelar precios", FreezeProjectPrices, width: 150));
-        buttons.Controls.Add(BudgetUi.QuickButton("Revisar alertas", () => _deps.Navigation.Navigate(NavigationPage.RevisionFinal), width: 140));
-        actions.Controls.Add(buttons);
 
-        layout.Controls.Add(info, 0, 0);
-        layout.Controls.Add(actions, 1, 0);
-        card.Controls.Add(layout);
-        layout.BringToFront();
-        return card;
+        foreach (var tab in tabs)
+        {
+            bool active = tab == "Información general";
+            var capturedTab = tab;
+            var capturedActive = active;
+
+            int w = TextRenderer.MeasureText(tab, AppTheme.Fonts.Micro(FontStyle.Bold)).Width + 22;
+            var lbl = new SmoothPanel
+            {
+                Size = new Size(w, 40),
+                BackColor = Color.Transparent,
+                Cursor = active ? Cursors.Default : Cursors.Hand,
+                Margin = Padding.Empty
+            };
+            lbl.Paint += (_, e) =>
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                Color fg = capturedActive ? AppTheme.Qubi.Blue : Color.FromArgb(0x70, 0x80, 0x96);
+                var font = capturedActive ? AppTheme.Fonts.Micro(FontStyle.Bold) : AppTheme.Fonts.Micro();
+                using var brush = new SolidBrush(fg);
+                using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                e.Graphics.DrawString(capturedTab, font, brush,
+                    new RectangleF(0, 0, lbl.Width, lbl.Height - 2), sf);
+                if (capturedActive)
+                {
+                    using var pen = new Pen(AppTheme.Qubi.Blue, 2);
+                    e.Graphics.DrawLine(pen, 0, lbl.Height - 2, lbl.Width, lbl.Height - 2);
+                }
+            };
+            flow.Controls.Add(lbl);
+        }
+
+        panel.Controls.Add(flow);
+        return panel;
     }
+
+    // ── Form grid ─────────────────────────────────────────────────────────────
+
+    private Control BuildFormGrid(ProjectInfoRow project, ProyectoViewModel vm)
+    {
+        var wrapper = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = AppTheme.Panel,
+            Padding = new Padding(16, 14, 16, 14)
+        };
+
+        var grid = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 3,
+            BackColor = AppTheme.Panel,
+            Margin = Padding.Empty
+        };
+        for (int i = 0; i < 3; i++)
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333F));
+        for (int i = 0; i < 3; i++)
+            grid.RowStyles.Add(new RowStyle(SizeType.Percent, 33.333F));
+
+        grid.Controls.Add(FormField("Nombre del proyecto", project.Nombre,
+            v => { project.Nombre = v; MarkDirty(); }), 0, 0);
+        grid.Controls.Add(FormField("Cliente", project.Cliente,
+            v => { project.Cliente = v; MarkDirty(); }), 1, 0);
+        grid.Controls.Add(EstadoField(project,
+            v => { project.EstadoPresupuesto = v; MarkDirty(); }), 2, 0);
+
+        grid.Controls.Add(FormField("Ubicación", project.Ubicacion,
+            v => { project.Ubicacion = v; MarkDirty(); }), 0, 1);
+        grid.Controls.Add(FormField("Fecha de creación", vm.FechaCreacion.ToString("dd/MM/yyyy"), null), 1, 1);
+        grid.Controls.Add(MonedaField(project,
+            v => { project.MonedaPresupuesto = v; MarkDirty(); }), 2, 1);
+
+        grid.Controls.Add(FormField("Valor UF (CLP)",
+            project.ValorUfClp > 0 ? project.ValorUfClp.ToString("N2", CultureInfo.CurrentCulture) : "",
+            v =>
+            {
+                if (decimal.TryParse(v.Replace(".", "").Replace(",", "."),
+                    NumberStyles.Any, CultureInfo.InvariantCulture, out decimal uf))
+                { project.ValorUfClp = uf; MarkDirty(); }
+            }), 0, 2);
+        grid.Controls.Add(FormField("Gastos generales %",
+            project.GastosGeneralesPct.ToString("N1", CultureInfo.CurrentCulture),
+            v =>
+            {
+                if (decimal.TryParse(v.Replace(",", "."),
+                    NumberStyles.Any, CultureInfo.InvariantCulture, out decimal gg))
+                { project.GastosGeneralesPct = gg; MarkDirty(); }
+            }), 1, 2);
+        grid.Controls.Add(FormField("Utilidad %",
+            project.UtilidadPct.ToString("N1", CultureInfo.CurrentCulture),
+            v =>
+            {
+                if (decimal.TryParse(v.Replace(",", "."),
+                    NumberStyles.Any, CultureInfo.InvariantCulture, out decimal u))
+                { project.UtilidadPct = u; MarkDirty(); }
+            }), 2, 2);
+
+        wrapper.Controls.Add(grid);
+        return wrapper;
+    }
+
+    private static Control FormField(string label, string value, Action<string>? onChange)
+    {
+        var cell = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = Color.Transparent,
+            Margin = new Padding(0, 0, 10, 10)
+        };
+        cell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        cell.RowStyles.Add(new RowStyle(SizeType.Absolute, 15));
+        cell.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+        cell.Controls.Add(new Label
+        {
+            Text = label.ToUpperInvariant(),
+            Font = AppTheme.Fonts.Micro(FontStyle.Bold),
+            ForeColor = Color.FromArgb(0x61, 0x72, 0x86),
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            AutoEllipsis = true
+        }, 0, 0);
+
+        if (onChange == null)
+        {
+            cell.Controls.Add(new Label
+            {
+                Text = value,
+                Font = AppTheme.Fonts.BodySmall(),
+                ForeColor = Color.FromArgb(0x26, 0x3B, 0x52),
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft,
+                AutoEllipsis = true
+            }, 0, 1);
+        }
+        else
+        {
+            var txt = new TextBox
+            {
+                Text = value,
+                Font = AppTheme.Fonts.BodySmall(),
+                ForeColor = Color.FromArgb(0x26, 0x3B, 0x52),
+                BackColor = AppTheme.Panel,
+                BorderStyle = BorderStyle.FixedSingle,
+                Dock = DockStyle.Fill
+            };
+            txt.Leave += (_, _) => onChange(txt.Text.Trim());
+            cell.Controls.Add(txt, 0, 1);
+        }
+        return cell;
+    }
+
+    private static Control EstadoField(ProjectInfoRow project, Action<string> onChange)
+    {
+        var cell = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = Color.Transparent,
+            Margin = new Padding(0, 0, 0, 10)
+        };
+        cell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        cell.RowStyles.Add(new RowStyle(SizeType.Absolute, 15));
+        cell.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+        cell.Controls.Add(new Label
+        {
+            Text = "ESTADO",
+            Font = AppTheme.Fonts.Micro(FontStyle.Bold),
+            ForeColor = Color.FromArgb(0x61, 0x72, 0x86),
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft
+        }, 0, 0);
+
+        var combo = new ComboBox
+        {
+            Dock = DockStyle.Fill,
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Font = AppTheme.Fonts.BodySmall(),
+            ForeColor = Color.FromArgb(0x26, 0x3B, 0x52),
+            BackColor = AppTheme.Panel
+        };
+        combo.Items.AddRange(new[] { "Borrador", "En revisión", "Aprobado", "Rechazado", "En espera" });
+        combo.SelectedItem = project.EstadoPresupuesto ?? "Borrador";
+        if (combo.SelectedIndex < 0) combo.SelectedIndex = 0;
+        combo.SelectedIndexChanged += (_, _) => onChange(combo.SelectedItem?.ToString() ?? "Borrador");
+        cell.Controls.Add(combo, 0, 1);
+        return cell;
+    }
+
+    private static Control MonedaField(ProjectInfoRow project, Action<string> onChange)
+    {
+        var cell = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = Color.Transparent,
+            Margin = new Padding(0, 0, 0, 10)
+        };
+        cell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        cell.RowStyles.Add(new RowStyle(SizeType.Absolute, 15));
+        cell.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+        cell.Controls.Add(new Label
+        {
+            Text = "MONEDA DE OFERTA",
+            Font = AppTheme.Fonts.Micro(FontStyle.Bold),
+            ForeColor = Color.FromArgb(0x61, 0x72, 0x86),
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft
+        }, 0, 0);
+
+        var combo = new ComboBox
+        {
+            Dock = DockStyle.Fill,
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Font = AppTheme.Fonts.BodySmall(),
+            ForeColor = Color.FromArgb(0x26, 0x3B, 0x52),
+            BackColor = AppTheme.Panel
+        };
+        combo.Items.AddRange(new[] { "UF", "CLP", "USD" });
+        string moneda = project.MonedaPresupuesto?.Trim().ToUpperInvariant() ?? "UF";
+        combo.SelectedItem = combo.Items.Contains(moneda) ? moneda : "UF";
+        if (combo.SelectedIndex < 0) combo.SelectedIndex = 0;
+        combo.SelectedIndexChanged += (_, _) => onChange(combo.SelectedItem?.ToString() ?? "UF");
+        cell.Controls.Add(combo, 0, 1);
+        return cell;
+    }
+
+    // ── Metric strip ──────────────────────────────────────────────────────────
+
+    private Control BuildMetricStrip(ProjectInfoRow project, ProyectoViewModel vm, CostBreakdown cost)
+    {
+        var strip = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 4,
+            RowCount = 1,
+            BackColor = AppTheme.Panel,
+            Margin = Padding.Empty
+        };
+        for (int i = 0; i < 4; i++)
+            strip.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+        strip.Paint += (_, e) =>
+        {
+            using var pen = new Pen(AppTheme.Qubi.ContextBorder);
+            e.Graphics.DrawLine(pen, 0, 0, strip.Width, 0);
+        };
+
+        strip.Controls.Add(MetricCell("Gastos generales", $"{project.GastosGeneralesPct:N1}%", rightBorder: true), 0, 0);
+        strip.Controls.Add(MetricCell("Utilidad objetivo", $"{project.UtilidadPct:N1}%", rightBorder: true), 1, 0);
+        strip.Controls.Add(MetricCell("Costo directo", FormatMoney(vm, cost.CostoDirectoUf), rightBorder: true), 2, 0);
+        strip.Controls.Add(MetricCell("Total oferta", FormatMoney(vm, cost.TotalVentaUf), rightBorder: false), 3, 0);
+        return strip;
+    }
+
+    private static Control MetricCell(string label, string value, bool rightBorder)
+    {
+        var cell = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = AppTheme.Panel,
+            Padding = new Padding(14, 10, 14, 10)
+        };
+        if (rightBorder)
+        {
+            cell.Paint += (_, e) =>
+            {
+                using var pen = new Pen(AppTheme.Qubi.ContextBorder);
+                e.Graphics.DrawLine(pen, cell.Width - 1, 0, cell.Width - 1, cell.Height);
+            };
+        }
+
+        var lbl = new Label
+        {
+            Text = label,
+            Font = AppTheme.Fonts.Micro(),
+            ForeColor = AppTheme.Qubi.MutedText,
+            Dock = DockStyle.Top,
+            Height = 16,
+            TextAlign = ContentAlignment.MiddleLeft,
+            AutoEllipsis = true
+        };
+        var val = new Label
+        {
+            Text = value,
+            Font = AppTheme.Fonts.Table(FontStyle.Bold),
+            ForeColor = AppTheme.Qubi.PageTitle,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            AutoEllipsis = true
+        };
+        cell.Controls.Add(val);
+        cell.Controls.Add(lbl);
+        return cell;
+    }
+
+    private void MarkDirty() => _deps.Host.MarkProjectDirty("project_info");
+
+    // ── Business logic (preserved) ────────────────────────────────────────────
 
     private Control BuildAntecedentesCard(ProjectInfoRow project)
     {
@@ -340,232 +690,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         RefreshContent();
     }
 
-    private Control BuildProjectDetailsCard(ProyectoViewModel vm, CostBreakdown cost)
-    {
-        var card = BudgetUi.Panel("Datos principales del proyecto", "Informaci\u00f3n usada por itemizado, APU, resumen y exportaci\u00f3n.");
-        card.Padding = AppTheme.Pad(16, 54, 16, 14);
-
-        var grid = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 3,
-            RowCount = 4,
-            BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(0)
-        };
-        for (int i = 0; i < 3; i++)
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333F));
-        for (int i = 0; i < 4; i++)
-            grid.RowStyles.Add(new RowStyle(SizeType.Percent, 25F));
-
-        grid.Controls.Add(BudgetUi.InfoPair("Proyecto", vm.Nombre), 0, 0);
-        grid.Controls.Add(BudgetUi.InfoPair("Cliente", vm.Cliente), 1, 0);
-        grid.Controls.Add(BudgetUi.InfoPair("Responsable", $"{vm.UsuarioNombre} / {vm.UsuarioRol}"), 2, 0);
-        grid.Controls.Add(BudgetUi.InfoPair("Ubicaci\u00f3n", vm.Ubicacion), 0, 1);
-        grid.Controls.Add(BudgetUi.InfoPair("Fecha", vm.FechaCreacion.ToString("dd/MM/yyyy")), 1, 1);
-        grid.Controls.Add(BudgetUi.InfoPair("Versi\u00f3n de oferta", ProjectOfferVersionLabel()), 2, 1);
-        grid.Controls.Add(BudgetUi.InfoPair("Moneda", CurrencyInfoShort()), 0, 2);
-        grid.Controls.Add(BudgetUi.InfoPair("Valor UF", vm.ValorUfClp > 0 ? vm.ValorUfClp.ToString("N2") : "Sin configurar"), 1, 2);
-        grid.Controls.Add(BudgetUi.InfoPair("Estado del proyecto", vm.EstadoPresupuesto), 2, 2);
-        grid.Controls.Add(BudgetUi.InfoPair("Costo directo", FormatMoney(vm, cost.CostoDirectoUf)), 0, 3);
-        grid.Controls.Add(BudgetUi.InfoPair("Gastos generales", $"{vm.GastosGeneralesPct:N1}% / {FormatMoney(vm, cost.GastosGeneralesUf)}"), 1, 3);
-        grid.Controls.Add(BudgetUi.InfoPair("Total oferta", FormatMoney(vm, cost.TotalVentaUf)), 2, 3);
-        card.Controls.Add(grid);
-        grid.BringToFront();
-        return card;
-    }
-
-    private Control BuildOperationalSummaryCard(int partidas, int materiales, FinalReviewSummary review, CostBreakdown cost, ProyectoViewModel vm)
-    {
-        var card = BudgetUi.Panel("Resumen operativo", "Indicadores de trabajo sin informaci\u00f3n repetida.");
-        card.Padding = AppTheme.Pad(16, 54, 16, 12);
-
-        var list = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 8,
-            BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(0)
-        };
-        for (int i = 0; i < 6; i++)
-            list.RowStyles.Add(new RowStyle(SizeType.Percent, 11.5F));
-        list.RowStyles.Add(new RowStyle(SizeType.Percent, 15.5F));
-        list.RowStyles.Add(new RowStyle(SizeType.Percent, 15.5F));
-
-        list.Controls.Add(SummaryLine("Partidas del itemizado", partidas.ToString("N0")), 0, 0);
-        list.Controls.Add(SummaryLine("Partidas pendientes", review.EmptyPartidas.ToString("N0")), 0, 1);
-        list.Controls.Add(SummaryLine("Materiales cargados", materiales.ToString("N0")), 0, 2);
-        list.Controls.Add(SummaryLine("Materiales sin precio", review.MaterialsWithoutPrice.ToString("N0")), 0, 3);
-        list.Controls.Add(SummaryLine("APU pendientes", review.MissingApus.ToString("N0")), 0, 4);
-        list.Controls.Add(SummaryLine("Total oferta", FormatMoney(vm, cost.TotalVentaUf)), 0, 5);
-
-        var reviewButton = BudgetUi.QuickButton("Revisar alertas", () => _deps.Navigation.Navigate(NavigationPage.RevisionFinal), primary: review.TotalIssues > 0, width: 170);
-        var exportButton = BudgetUi.QuickButton("Preparar exportaci\u00f3n", () => _deps.Navigation.Navigate(NavigationPage.Exportar), width: 170);
-        reviewButton.Dock = DockStyle.Fill;
-        exportButton.Dock = DockStyle.Fill;
-        reviewButton.Margin = AppTheme.Pad(0, 4, 0, 3);
-        exportButton.Margin = AppTheme.Pad(0, 3, 0, 0);
-        list.Controls.Add(reviewButton, 0, 6);
-        list.Controls.Add(exportButton, 0, 7);
-
-        card.Controls.Add(list);
-        list.BringToFront();
-        return card;
-    }
-
-    private Control BuildQuickAccessPanel(int partidas, int materiales, FinalReviewSummary review)
-    {
-        var panel = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 6,
-            RowCount = 1,
-            BackColor = BudgetUi.Surface,
-            Margin = AppTheme.Pad(0),
-            Padding = AppTheme.Pad(0, 2, 0, 0)
-        };
-        for (int i = 0; i < 6; i++)
-            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6F));
-
-        panel.Controls.Add(QuickAccessCard("Itemizado", $"{partidas:N0} partidas", "Importar y validar", () => _deps.Navigation.Navigate(NavigationPage.Itemizado)), 0, 0);
-        panel.Controls.Add(QuickAccessCard("APU", $"{review.MissingApus:N0} pendientes", "Precio unitario", () => _deps.Navigation.Navigate(NavigationPage.HojaCosto)), 1, 0);
-        panel.Controls.Add(QuickAccessCard("Materiales", $"{materiales:N0} cargados", "Lista de precios", () => _deps.Navigation.Navigate(NavigationPage.Buscador)), 2, 0);
-        panel.Controls.Add(QuickAccessCard("Revisi\u00f3n", $"{review.TotalIssues:N0} hallazgos", "Checklist final", () => _deps.Navigation.Navigate(NavigationPage.RevisionFinal)), 3, 0);
-        panel.Controls.Add(QuickAccessCard("Resumen", "Vista cliente", "Totales y cap\u00edtulos", () => _deps.Navigation.Navigate(NavigationPage.Dashboard)), 4, 0);
-        panel.Controls.Add(QuickAccessCard("Exportaci\u00f3n", "Excel / PDF", "Entrega final", () => _deps.Navigation.Navigate(NavigationPage.Exportar)), 5, 0);
-        return panel;
-    }
-
-    private static Control QuickAccessCard(string title, string value, string subtitle, Action action)
-    {
-        var card = new SmoothPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Surfaces.Card,
-            Padding = AppTheme.Pad(10, 6, 10, 6),
-            Margin = AppTheme.Pad(3, 0, 3, 0),
-            Cursor = Cursors.Hand
-        };
-        card.Paint += (_, e) =>
-        {
-            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            using var fill = new SolidBrush(card.BackColor);
-            using var border = new Pen(AppTheme.Surfaces.Line);
-            var rect = new Rectangle(0, 0, card.Width - 1, card.Height - 1);
-            using var path = AppTheme.RoundedRect(rect, 10);
-            e.Graphics.FillPath(fill, path);
-            e.Graphics.DrawPath(border, path);
-        };
-        void WireClick(Control control)
-        {
-            control.Click += (_, _) => action();
-            foreach (Control child in control.Controls)
-                WireClick(child);
-        }
-        WireClick(card);
-
-        card.Controls.Add(new Label
-        {
-            Dock = DockStyle.Top,
-            Height = 18,
-            Text = title,
-            ForeColor = AppTheme.Surfaces.InkMuted,
-            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleLeft,
-            AutoEllipsis = true
-        });
-        card.Controls.Add(new Label
-        {
-            Dock = DockStyle.Top,
-            Height = 26,
-            Text = value,
-            ForeColor = AppTheme.Blue,
-            Font = AppTheme.Fonts.Table(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleLeft,
-            AutoEllipsis = true
-        });
-        card.Controls.Add(new Label
-        {
-            Dock = DockStyle.Fill,
-            Text = subtitle,
-            ForeColor = AppTheme.Surfaces.InkMuted,
-            Font = AppTheme.Fonts.Micro(),
-            TextAlign = ContentAlignment.TopLeft,
-            AutoEllipsis = true
-        });
-        return card;
-    }
-
-    private static Control SummaryLine(string label, string value)
-    {
-        var row = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            BackColor = Color.Transparent,
-            Margin = AppTheme.Pad(0, 0, 0, 2)
-        };
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 62F));
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38F));
-        row.Controls.Add(new Label
-        {
-            Dock = DockStyle.Fill,
-            Text = label,
-            ForeColor = AppTheme.Surfaces.InkMuted,
-            Font = AppTheme.Fonts.BodySmall(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleLeft,
-            AutoEllipsis = true
-        }, 0, 0);
-        row.Controls.Add(new Label
-        {
-            Dock = DockStyle.Fill,
-            Text = value,
-            ForeColor = BudgetUi.Ink,
-            Font = AppTheme.Fonts.Body(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleRight,
-            AutoEllipsis = true
-        }, 1, 0);
-        return row;
-    }
-
-    private void ApplyResponsiveFonts(Control root)
-    {
-        float s = FontScale(root);
-        foreach (Control c in AllControls(root))
-        {
-            if (c.Tag is string tag)
-            {
-                if (tag == "proj-title") c.Font = AppTheme.Fonts.Title(FontStyle.Bold);
-                else if (tag == "proj-card-title") c.Font = AppTheme.Fonts.Table(FontStyle.Bold);
-                else if (tag == "proj-small") c.Font = AppTheme.Fonts.Micro(FontStyle.Regular);
-                else if (tag == "proj-small-bold") c.Font = AppTheme.Fonts.Micro(FontStyle.Bold);
-                else if (tag == "proj-value") c.Font = AppTheme.Fonts.Table(FontStyle.Bold);
-                else if (tag == "proj-total") c.Font = AppTheme.Fonts.Title(FontStyle.Bold);
-                else if (tag == "proj-icon") c.Font = AppTheme.Fonts.MutedText(FontStyle.Bold);
-            }
-        }
-    }
-
-    private static float FontScale(Control root)
-    {
-        int w = Math.Max(900, root.Width);
-        if (w < 1200) return 0.90F;
-        if (w < 1450) return 0.94F;
-        if (w < 1700) return 0.96F;
-        return 1.00F;
-    }
-
-    private static IEnumerable<Control> AllControls(Control parent)
-    {
-        foreach (Control child in parent.Controls)
-        {
-            yield return child;
-            foreach (Control grandchild in AllControls(child))
-                yield return grandchild;
-        }
-    }
+    // ── Helpers ───────────────────────────────────────────────────────────────
 
     private string ProjectOfferVersionLabel()
     {
@@ -585,7 +710,7 @@ public sealed class ProyectoWorkspacePage : WorkspacePageBase
         string uf = p.ValorUfClp > 0 ? $"UF {p.ValorUfClp:N0} CLP" : "UF no configurada";
         string usd = p.TipoCambioUsdClp > 0 ? $"USD {p.TipoCambioUsdClp:N2} CLP" : "USD no configurado";
         string fecha = p.FechaTipoCambio == DateTime.MinValue ? "sin fecha" : p.FechaTipoCambio.ToString("dd-MM-yyyy HH:mm");
-        return $"{CurrencyLabel(p)} \u00b7 {uf} \u00b7 {usd} \u00b7 {fecha}";
+        return $"{CurrencyLabel(p)} · {uf} · {usd} · {fecha}";
     }
 
     private string FormatMoney(ProyectoViewModel vm, decimal uf)

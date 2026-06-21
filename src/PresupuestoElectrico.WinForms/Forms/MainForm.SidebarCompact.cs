@@ -16,8 +16,8 @@ public sealed partial class MainForm
         ApplySidebarCompactMode();
         if (status != null && !status.IsDisposed)
             status.Text = sidebarCompactMode
-                ? "Sidebar compacto activado · sólo íconos"
-                : "Sidebar expandido activado";
+                ? "Navegación compacta activada · sólo íconos"
+                : "Navegación expandida activada";
     }
 
     private void ApplySidebarCompactMode()

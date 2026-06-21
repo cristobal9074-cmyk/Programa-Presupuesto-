@@ -21,6 +21,7 @@ public static class UserPreferencesStore
 {
     private const string AppFolder    = "PresupuestoElectricoPRO";
     private const string FileName     = "preferences.json";
+    private static string? preferencesFilePathOverride;
 
     private static readonly JsonSerializerOptions _opts = new()
     {
@@ -34,9 +35,21 @@ public static class UserPreferencesStore
     {
         get
         {
+            if (!string.IsNullOrWhiteSpace(preferencesFilePathOverride))
+                return preferencesFilePathOverride;
+
             string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (string.IsNullOrWhiteSpace(root))
+                root = AppContext.BaseDirectory;
             return Path.Combine(root, AppFolder, FileName);
         }
+    }
+
+    public static IDisposable UsePreferencesFilePathForTests(string path)
+    {
+        string? previous = preferencesFilePathOverride;
+        preferencesFilePathOverride = path;
+        return new PreferencesFilePathScope(previous);
     }
 
     // ── Carga ─────────────────────────────────────────────────────────────
@@ -167,6 +180,11 @@ public static class UserPreferencesStore
         if (raw.Length == 3) raw = string.Concat(raw.Select(c => new string(c, 2)));
         if (raw.Length != 6 || raw.Any(c => !Uri.IsHexDigit(c))) return fallback;
         return "#" + raw.ToUpperInvariant();
+    }
+
+    private sealed class PreferencesFilePathScope(string? previous) : IDisposable
+    {
+        public void Dispose() => preferencesFilePathOverride = previous;
     }
 
 }

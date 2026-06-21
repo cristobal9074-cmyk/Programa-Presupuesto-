@@ -39,11 +39,13 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
         this.currencyConversion = currencyConversion;
     }
 
+
     public void Export(ExportProjectContext context, string path)
     {
         ctx = context ?? throw new ArgumentNullException(nameof(context));
         if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Ruta de exportación vacía.", nameof(path));
 
+        ClosedXmlExportStyler.ConfigureCorporateTheme(ctx.CorporateTheme);
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
@@ -87,6 +89,10 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
                 ProjectOperationKind.ExcelExport,
                 OperationFailureMessages.ToUserMessage(ex),
                 ex);
+        }
+        finally
+        {
+            ClosedXmlExportStyler.ConfigureCorporateTheme((ExportCorporateThemeSettings?)null);
         }
     }
 

@@ -36,13 +36,6 @@ internal static class NavigationPageCatalog
             ["Exportar"] = NavigationPage.Exportar,
             ["Versiones"] = NavigationPage.Versiones,
             ["VersionesPresupuesto"] = NavigationPage.Versiones,
-            ["OrdenesCambio"] = NavigationPage.OrdenesCambio,
-            ["OrdenCambio"] = NavigationPage.OrdenesCambio,
-            // Pending pages
-            ["Cotizaciones"] = NavigationPage.Cotizaciones,
-            ["ComparacionProveedores"] = NavigationPage.Cotizaciones,
-            ["OfertaComercial"] = NavigationPage.OfertaComercial,
-            ["PaqueteFinal"] = NavigationPage.PaqueteFinal,
             // Redirects (existing pages cover these functions)
             ["Hallazgos"] = NavigationPage.RevisionFinal,
             ["Congelamiento"] = NavigationPage.RevisionFinal,
@@ -71,10 +64,6 @@ internal static class NavigationPageCatalog
         [NavigationPage.RevisionFinal] = "RevisionFinal",
         [NavigationPage.Exportar] = "Exportar",
         [NavigationPage.Versiones] = "Versiones",
-        [NavigationPage.OrdenesCambio] = "OrdenesCambio",
-        [NavigationPage.Cotizaciones] = "Cotizaciones",
-        [NavigationPage.OfertaComercial] = "OfertaComercial",
-        [NavigationPage.PaqueteFinal] = "PaqueteFinal",
     };
 
     private static readonly IReadOnlyDictionary<NavigationPage, string> PageToTitle = new Dictionary<NavigationPage, string>
@@ -96,10 +85,6 @@ internal static class NavigationPageCatalog
         [NavigationPage.RevisionFinal] = "Revisión",
         [NavigationPage.Exportar] = "Exportación Excel / PDF / Word",
         [NavigationPage.Versiones] = "Versiones de presupuesto",
-        [NavigationPage.OrdenesCambio] = "Órdenes de cambio",
-        [NavigationPage.Cotizaciones] = "Cotizaciones de proveedores",
-        [NavigationPage.OfertaComercial] = "Oferta comercial",
-        [NavigationPage.PaqueteFinal] = "Paquete final del proyecto",
     };
 
     internal static bool TryFromKey(string? pageKey, out NavigationPage page)

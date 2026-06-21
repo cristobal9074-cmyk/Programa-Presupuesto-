@@ -226,6 +226,7 @@ public sealed class BudgetProjectSession
     public int StateVersion { get; private set; }
 
     public string? PendingItemizadoSelectionId { get; set; }
+    public TakeoffNavigationContext? PendingTakeoffNavigation { get; set; }
     public string? PendingMaterialSelectionCode { get; set; }
     public string? PendingBuscadorTab { get; set; }
 

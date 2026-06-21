@@ -43,17 +43,117 @@
             </StackPanel>
           </Button>
 
-          <Border DockPanel.Dock="Left" Margin="14,0,0,0" Height="32" MinWidth="280" MaxWidth="420" Background="#13FFFFFF" BorderBrush="#1CFFFFFF" BorderThickness="1" CornerRadius="{StaticResource Radius.Sm}" VerticalAlignment="Center">
+                    <Border x:Name="SearchShell" DockPanel.Dock="Left" Margin="14,0,0,0" Height="34" Width="352" Background="#0F1730" BorderBrush="#244A73" BorderThickness="1" CornerRadius="11" VerticalAlignment="Center">
             <DockPanel Margin="9,0">
-              <TextBlock Text="⌕" Foreground="{StaticResource Brush.HeaderMuted}" VerticalAlignment="Center" Margin="0,0,7,0" />
-              <Border DockPanel.Dock="Right" BorderBrush="#24FFFFFF" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="Ctrl K" FontSize="8" Foreground="#A9BAD0" />
+              <TextBlock Text="⌕" Foreground="#8EA8C2" VerticalAlignment="Center" Margin="0,0,7,0" FontSize="12" />
+              <Border DockPanel.Dock="Right" BorderBrush="#245B86" BorderThickness="1" CornerRadius="5" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center" Background="#10233B">
+                <TextBlock Text="Ctrl+K" FontSize="8" Foreground="#B9C8D8" FontWeight="SemiBold" />
               </Border>
-              <TextBox Style="{StaticResource Form.SearchBox}" VerticalAlignment="Center" />
+              <TextBox x:Name="TopSearchBox"
+                       Style="{StaticResource Form.SearchBox}"
+                       Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                       VerticalAlignment="Center"
+                       VerticalContentAlignment="Center"
+                       GotKeyboardFocus="OnSearchBoxGotKeyboardFocus"
+                       PreviewKeyDown="OnSearchBoxPreviewKeyDown" />
             </DockPanel>
           </Border>
 
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Popup x:Name="QuickSearchPopup"
+                 PlacementTarget="{Binding ElementName=SearchShell}"
+                 Placement="Bottom"
+                 HorizontalOffset="0"
+                 VerticalOffset="8"
+                 AllowsTransparency="True"
+                 PopupAnimation="Fade"
+                 StaysOpen="False"
+                 Closed="OnQuickSearchPopupClosed">
+            <Border Width="452"
+                    Background="{StaticResource Brush.Surface}"
+                    BorderBrush="{StaticResource Brush.Line}"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="14"
+                    SnapsToDevicePixels="True">
+              <Border.Effect>
+                <DropShadowEffect BlurRadius="20" ShadowDepth="6" Direction="270" Color="#30000000" Opacity="0.28" />
+              </Border.Effect>
+              <StackPanel>
+                <Grid Margin="2,0,2,12">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Comandos rápidos" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink2}" />
+                  <TextBlock Grid.Column="1" Text="Enter abre · Esc cierra" FontSize="8" Foreground="#72859A" VerticalAlignment="Center" />
+                </Grid>
+                <ListBox ItemsSource="{Binding QuickSearchResults}"
+                         x:Name="QuickSearchList"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         SelectionChanged="OnQuickSearchSelectionChanged"
+                         MaxHeight="320">
+                  <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                      <Setter Property="Padding" Value="0" />
+                      <Setter Property="Margin" Value="0,0,0,6" />
+                      <Setter Property="Template">
+                        <Setter.Value>
+                          <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="ItemBorder"
+                                    Background="Transparent"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Padding="0">
+                              <ContentPresenter />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                              <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#F2F6FB" />
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#D8E3EE" />
+                              </Trigger>
+                              <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#E8F1FF" />
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#A6C6FF" />
+                              </Trigger>
+                            </ControlTemplate.Triggers>
+                          </ControlTemplate>
+                        </Setter.Value>
+                      </Setter>
+                    </Style>
+                  </ListBox.ItemContainerStyle>
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <Button Background="Transparent"
+                              BorderThickness="0"
+                              Padding="0"
+                              Click="OnQuickSearchItemClick"
+                              Cursor="Hand">
+                        <Grid Margin="12,10">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                          </Grid.ColumnDefinitions>
+                          <StackPanel>
+                            <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink2}" />
+                            <TextBlock Text="{Binding Subtitle}" Margin="0,2,0,0" FontSize="8" Foreground="#74889B" TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                          <Border Grid.Column="1" Margin="10,0,0,0" Padding="7,2" VerticalAlignment="Center" CornerRadius="6" Background="#EDF3FA" BorderBrush="#D8E3EE" BorderThickness="1">
+                            <TextBlock Text="{Binding Shortcut}" FontSize="8" FontWeight="SemiBold" Foreground="#56708A" />
+                          </Border>
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </StackPanel>
+            </Border>
+          </Popup>
+<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Margin="0,0,10,0" VerticalAlignment="Center">
               <Ellipse Width="5" Height="5" Fill="{StaticResource Brush.SaveDot}" Margin="0,0,5,0" />
               <TextBlock Text="{Binding SaveStateText, Mode=OneWay}" FontSize="9" Foreground="#A7B8CB" />
@@ -118,7 +218,6 @@
                 <TextBlock Text="{Binding VersionChip, Mode=OneWay}" FontSize="8" FontWeight="Bold" Foreground="#263C53" />
               </StackPanel>
             </Border>
-            <Button Style="{StaticResource Button.Secondary}" Content="Guardar" Click="OnSaveClick" />
           </StackPanel>
         </DockPanel>
       </Border>

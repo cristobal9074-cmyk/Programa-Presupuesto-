@@ -1,0 +1,186 @@
+﻿<UserControl x:Class="QubiCostElectrical.Wpf.Features.Review.ReviewView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid Background="{StaticResource Brush.Canvas}">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="340" MinWidth="300" />
+      <ColumnDefinition Width="16" />
+      <ColumnDefinition Width="2.3*" MinWidth="720" />
+      <ColumnDefinition Width="16" />
+      <ColumnDefinition Width="1.1*" MinWidth="330" />
+    </Grid.ColumnDefinitions>
+
+    <Border Grid.Column="0" Background="{StaticResource Brush.Surface}"
+            BorderBrush="{StaticResource Brush.Line}" BorderThickness="1"
+            CornerRadius="{StaticResource Radius.Lg}" Padding="14">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+          <TextBlock Text="Revisión final" Style="{StaticResource Text.ViewTitle}" />
+          <TextBlock Text="Cierre guiado antes de exportar. Usa alertas reales del dominio, no texto de prueba."
+                     Style="{StaticResource Text.Body}" Foreground="{StaticResource Brush.Muted}"
+                     TextWrapping="Wrap" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource Card.Section}" Padding="10" Margin="0,12,0,10">
+          <StackPanel>
+            <TextBox Style="{StaticResource Form.SearchBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+            <ComboBox Margin="0,8,0,0"
+                      ItemsSource="{Binding SeverityOptions}"
+                      SelectedItem="{Binding SelectedSeverity}" />
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Style="{StaticResource Card.Section}" Padding="12">
+          <StackPanel>
+            <TextBlock Text="Checklist" Style="{StaticResource Text.SectionLabel}" />
+            <ItemsControl ItemsSource="{Binding Checklist}" Margin="0,10,0,0">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{StaticResource Brush.BlueSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="10,8" Margin="0,0,0,8">
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+
+    <Border Grid.Column="2" Background="{StaticResource Brush.Surface}"
+            BorderBrush="{StaticResource Brush.Line}" BorderThickness="1"
+            CornerRadius="{StaticResource Radius.Lg}" Padding="18">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,10">
+          <StackPanel DockPanel.Dock="Left">
+            <TextBlock Text="{Binding ProjectSummary}" Style="{StaticResource Text.ViewTitle}" />
+            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{StaticResource Brush.Muted}" Margin="0,4,0,0" />
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+            <Button Style="{StaticResource Button.Secondary}" Content="Ir a corregir" Command="{Binding GoToIssueCommand}" Margin="0,0,8,0" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Actualizar" Command="{Binding RefreshCommand}" />
+          </StackPanel>
+        </DockPanel>
+
+        <Border Grid.Row="1" Background="{StaticResource Brush.BlueSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="10" Margin="0,0,0,10">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Background="{StaticResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+              <StackPanel>
+                <TextBlock Text="Confianza" Style="{StaticResource Text.Caption}" />
+                <TextBlock Text="{Binding ConfidencePct, StringFormat={}{0:N0}%}" FontWeight="SemiBold" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Background="{StaticResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+              <StackPanel>
+                <TextBlock Text="Bloqueantes" Style="{StaticResource Text.Caption}" />
+                <TextBlock Text="{Binding Blockers.Count}" FontWeight="SemiBold" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Background="{StaticResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+              <StackPanel>
+                <TextBlock Text="Críticos" Style="{StaticResource Text.Caption}" />
+                <TextBlock Text="{Binding Criticals.Count}" FontWeight="SemiBold" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="3" Background="{StaticResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+              <StackPanel>
+                <TextBlock Text="Advertencias" Style="{StaticResource Text.Caption}" />
+                <TextBlock Text="{Binding Warnings.Count}" FontWeight="SemiBold" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="4" Background="{StaticResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+              <StackPanel>
+                <TextBlock Text="Exportación" Style="{StaticResource Text.Caption}" />
+                <TextBlock Text="{Binding ExportStateText}" FontWeight="SemiBold" />
+              </StackPanel>
+            </Border>
+            <TextBlock Grid.Column="5" Text="La pantalla usa el mismo motor de alertas del dashboard, con vista operacional para el cierre."
+                       Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}"
+                       VerticalAlignment="Center" TextWrapping="Wrap" />
+          </Grid>
+        </Border>
+
+        <Border Grid.Row="2" Style="{StaticResource Card.Section}" Padding="0">
+          <DataGrid ItemsSource="{Binding FilteredIssues}"
+                    SelectedItem="{Binding SelectedIssue, Mode=TwoWay}"
+                    AutoGenerateColumns="False"
+                    CanUserAddRows="False"
+                    CanUserDeleteRows="False"
+                    HeadersVisibility="Column"
+                    SelectionMode="Single"
+                    SelectionUnit="FullRow"
+                    Style="{StaticResource DataGrid.Workspace}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Severidad" Binding="{Binding SeverityText}" Width="96" />
+              <DataGridTextColumn Header="Categoría" Binding="{Binding CategoryText}" Width="160" />
+              <DataGridTextColumn Header="Ítem" Binding="{Binding ItemId}" Width="88" />
+              <DataGridTextColumn Header="Partida" Binding="{Binding Item}" Width="*" MinWidth="220" />
+              <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="110" />
+              <DataGridTextColumn Header="Problema" Binding="{Binding Problem}" Width="220" />
+              <DataGridTextColumn Header="Recomendación" Binding="{Binding Recommendation}" Width="260" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </Border>
+      </Grid>
+    </Border>
+
+    <Border Grid.Column="4" Background="{StaticResource Brush.Surface}"
+            BorderBrush="{StaticResource Brush.Line}" BorderThickness="1"
+            CornerRadius="{StaticResource Radius.Lg}" Padding="14">
+      <StackPanel>
+        <TextBlock Text="Bloqueos y alertas" Style="{StaticResource Text.SectionLabel}" />
+        <TextBlock Text="{Binding SummaryText}" Foreground="{StaticResource Brush.Muted}" TextWrapping="Wrap" Margin="0,6,0,12" />
+
+        <Border Background="{StaticResource Brush.WarningSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="12" Margin="0,0,0,10">
+          <StackPanel>
+            <TextBlock Text="Bloqueantes" Style="{StaticResource Text.Caption}" />
+            <ItemsControl ItemsSource="{Binding Blockers}" Margin="0,6,0,0" />
+          </StackPanel>
+        </Border>
+
+        <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Sm}" Padding="12" Margin="0,0,0,10">
+          <StackPanel>
+            <TextBlock Text="Críticos" Style="{StaticResource Text.Caption}" />
+            <ItemsControl ItemsSource="{Binding Criticals}" Margin="0,6,0,0" />
+          </StackPanel>
+        </Border>
+
+        <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Sm}" Padding="12" Margin="0,0,0,10">
+          <StackPanel>
+            <TextBlock Text="Advertencias" Style="{StaticResource Text.Caption}" />
+            <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,6,0,0" />
+          </StackPanel>
+        </Border>
+
+        <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Sm}" Padding="12">
+          <StackPanel>
+            <TextBlock Text="Info" Style="{StaticResource Text.Caption}" />
+            <ItemsControl ItemsSource="{Binding Infos}" Margin="0,6,0,0" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>
+

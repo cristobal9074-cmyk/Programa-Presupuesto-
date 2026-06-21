@@ -9,21 +9,6 @@ public sealed record BudgetPresenterServices(
         services.Validation);
 }
 
-public sealed record DashboardPresenterServices(
-    IBudgetCalculationService BudgetCalculation,
-    IBudgetKpiService BudgetKpi,
-    IPartidaCompletionService PartidaCompletion,
-    IFinalReviewService FinalReview,
-    DashboardExecutiveService Executive)
-{
-    public static DashboardPresenterServices From(AppServices services) => new(
-        services.BudgetCalculation,
-        services.BudgetKpi,
-        services.PartidaCompletion,
-        services.FinalReview,
-        new DashboardExecutiveService());
-}
-
 public sealed record ApuPresenterServices(
     IApuService Apu,
     IBudgetCalculationService BudgetCalculation)

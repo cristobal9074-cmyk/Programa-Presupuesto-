@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -9,17 +9,17 @@ namespace PresupuestoElectrico;
 
 public sealed class AppNavigationBar : UserControl
 {
-    public const int CommandBarHeight = 50;
+    public const int CommandBarHeight = 64;
     public const int TotalHeight = CommandBarHeight + AppTheme.Metrics.NavigationBarHeight;
 
-    // Qubi header palette — delegado a AppTheme.Qubi
-    private static Color HeaderTop    => AppTheme.Qubi.HeaderTop;
-    private static Color HeaderBot    => AppTheme.Qubi.HeaderBot;
-    private static Color NavBg        => AppTheme.Qubi.NavBg;
-    private static Color QubiBlue     => AppTheme.Qubi.Blue;
-    private static Color QubiBlueHov  => AppTheme.Qubi.BlueHover;
-    private static Color NavText      => AppTheme.Qubi.NavText;
-    private static Color SaveGreen    => AppTheme.Qubi.SaveGreen;
+    private readonly ToolTip _tip = new();
+    private readonly Dictionary<string, Panel> _groupButtons = new(StringComparer.OrdinalIgnoreCase);
+
+    private string _activeGroup = "";
+    private Label? _projectTitleLabel;
+    private Label? _saveStateDot;
+    private Label? _saveStateText;
+    private SearchBox? _searchBox;
 
     public event EventHandler<string>? NavigationRequested;
     public event EventHandler? SaveRequested;
@@ -33,19 +33,14 @@ public sealed class AppNavigationBar : UserControl
     public event EventHandler? AutoSaveToggleRequested;
     public event EventHandler? UndoRequested;
     public event EventHandler? RedoRequested;
-
-    private string _activeGroup = "";
-    private readonly Dictionary<string, Panel> _navBtns = new(StringComparer.OrdinalIgnoreCase);
-    private Label? _projectSwitcherLabel;
-    private Label? _saveStateDot;
-    private Label? _saveStateText;
-    private Label? _totalLabel;
-    private readonly ToolTip _tip = new();
+    public event EventHandler? ReviewClicked;
+    public event EventHandler? NotificationsClicked;
+    public event EventHandler? MoreClicked;
 
     public AppNavigationBar()
     {
         Dock = DockStyle.Fill;
-        BackColor = HeaderTop;
+        BackColor = AppTheme.Qubi.HeaderTop;
         Height = TotalHeight;
         MinimumSize = new Size(0, TotalHeight);
         BuildBar();
@@ -53,53 +48,65 @@ public sealed class AppNavigationBar : UserControl
 
     public void SetActivePage(string page)
     {
-        _activeGroup = PageToGroup(page ?? "");
-        foreach (var kv in _navBtns)
-            kv.Value.Invalidate();
+        _activeGroup = PageToGroup(page);
+        foreach (var button in _groupButtons.Values)
+            button.Invalidate();
     }
-
-    private static string PageToGroup(string page) => page.ToLowerInvariant() switch
-    {
-        "inicio" or "dashboard" => "Resumen",
-        "proyecto" => "Proyecto",
-        "itemizado" or "cubicacion" or "cubicacionsc" or "hojacosto" or "plantillas" or "conjuntoselectricos" => "Presupuesto",
-        "buscador" or "listacompra" or "auditoriaprecios" or "monedas" or "cotizaciones" => "Precios",
-        "revisionfinal" or "versiones" or "ordenescambio" => "Cierre",
-        "exportar" or "ofertacomercial" or "paqueteFinal" => "Entrega",
-        _ => page
-    };
 
     public void UpdateTotal(decimal ventaUf)
     {
-        if (_totalLabel == null || _totalLabel.IsDisposed) return;
-        _totalLabel.Text = ventaUf == 0 ? "—" : ventaUf.ToString("#,0.##", CultureInfo.CurrentCulture) + " UF";
+        // El HTML de referencia muestra el total dentro del área de trabajo,
+        // no en esta barra. Se deja como no-op para no introducir ruido visual.
     }
 
     public void UpdateKpis(decimal venta, decimal costo, decimal margen) => UpdateTotal(venta);
 
     public void UpdateSaveState(bool unsaved, string? detail = null)
     {
-        if (_saveStateDot == null || _saveStateText == null) return;
+        if (_saveStateDot == null || _saveStateText == null)
+            return;
+
         if (unsaved)
         {
             _saveStateDot.BackColor = AppTheme.Amber;
             _saveStateText.Text = "Sin guardar";
+            _saveStateText.ForeColor = AppTheme.Amber;
         }
         else
         {
-            _saveStateDot.BackColor = SaveGreen;
+            _saveStateDot.BackColor = AppTheme.Qubi.SaveGreen;
             _saveStateText.Text = string.IsNullOrWhiteSpace(detail) ? "Guardado" : detail;
+            _saveStateText.ForeColor = AppTheme.Qubi.NavText;
         }
     }
 
-    public void UpdateAutoSaveState(bool enabled, string? detail = null) { }
+    public void UpdateAutoSaveState(bool enabled, string? detail = null)
+    {
+        if (_saveStateDot == null || _saveStateText == null)
+            return;
 
-    public void SetTabBadge(string pageKey, bool visible, Color color) { }
+        if (!string.IsNullOrWhiteSpace(detail))
+        {
+            _saveStateText.Text = detail;
+            _saveStateText.ForeColor = AppTheme.Qubi.NavText;
+        }
+        else if (enabled)
+        {
+            _saveStateDot.BackColor = AppTheme.Qubi.SaveGreen;
+            _saveStateText.Text = "Autoguardado activo";
+            _saveStateText.ForeColor = AppTheme.Qubi.NavText;
+        }
+    }
+
+    public void SetTabBadge(string pageKey, bool visible, Color color)
+    {
+        // Reservado para futuras insignias en la barra superior.
+    }
 
     public void SetProjectTitle(string title)
     {
-        if (_projectSwitcherLabel != null && !_projectSwitcherLabel.IsDisposed)
-            _projectSwitcherLabel.Text = string.IsNullOrWhiteSpace(title) ? "Sin proyecto" : title;
+        if (_projectTitleLabel != null)
+            _projectTitleLabel.Text = string.IsNullOrWhiteSpace(title) ? "Proyecto sin nombre" : title.Trim();
     }
 
     private void BuildBar()
@@ -107,11 +114,11 @@ public sealed class AppNavigationBar : UserControl
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = HeaderTop,
             Margin = Padding.Empty,
-            Padding = Padding.Empty
+            Padding = Padding.Empty,
+            BackColor = AppTheme.Qubi.HeaderTop,
+            ColumnCount = 1,
+            RowCount = 2
         };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, CommandBarHeight));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, AppTheme.Metrics.NavigationBarHeight));
@@ -119,8 +126,6 @@ public sealed class AppNavigationBar : UserControl
         root.Controls.Add(BuildNavBar(), 0, 1);
         Controls.Add(root);
     }
-
-    // ── TOP BAR (50px) ────────────────────────────────────────────────────────
 
     private Control BuildTopBar()
     {
@@ -134,109 +139,60 @@ public sealed class AppNavigationBar : UserControl
         panel.Paint += (_, e) =>
         {
             var rect = new Rectangle(0, 0, panel.Width, panel.Height);
-            using var brush = new LinearGradientBrush(rect, HeaderTop, HeaderBot, 175F);
+            using var brush = new LinearGradientBrush(rect, AppTheme.Qubi.HeaderTop, AppTheme.Qubi.HeaderBot, 180F);
             e.Graphics.FillRectangle(brush, rect);
         };
 
-        // LEFT: logo + brand + project switcher
         var left = new FlowLayoutPanel
         {
+            Dock = DockStyle.Left,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight,
             BackColor = Color.Transparent,
-            Dock = DockStyle.Left,
-            Padding = Padding.Empty,
-            Margin = Padding.Empty
+            Margin = Padding.Empty,
+            Padding = new Padding(14, 12, 8, 12)
         };
-        left.Controls.Add(BuildLogoMark());
+        left.Controls.Add(BuildLogoBadge());
         left.Controls.Add(BuildBrandText());
         left.Controls.Add(BuildProjectSwitcher());
 
-        // RIGHT: save + icons + CTA + avatar
-        var right = new FlowLayoutPanel
-        {
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            FlowDirection = FlowDirection.RightToLeft,
-            WrapContents = false,
-            BackColor = Color.Transparent,
-            Dock = DockStyle.Right,
-            Padding = new Padding(0, 0, 10, 0),
-            Margin = Padding.Empty
-        };
-        right.Controls.Add(BuildAvatar());
-        right.Controls.Add(BuildCtaButton());
-        right.Controls.Add(BuildTopIconBtn("", "Ayuda", () => SettingsRequested?.Invoke(this, EventArgs.Empty)));
-        right.Controls.Add(BuildTopIconBtn("", "Notificaciones", () => RecentProjectsRequested?.Invoke(this, EventArgs.Empty)));
-        right.Controls.Add(BuildSaveStateControl());
+        var searchHost = BuildSearchHost();
+        var actions = BuildActionHost();
 
-        // CENTER: search
-        var center = new Panel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = Color.Transparent,
-            Padding = new Padding(12, 0, 12, 0)
-        };
-        var search = new SearchBox
-        {
-            ChromeStyle = true,
-            CommandPaletteMode = true,
-            PlaceholderText = "Buscar partida, material, documento…",
-            Width = 340,
-            Height = 34,
-            MinimumSize = new Size(200, 34),
-            MaximumSize = new Size(500, 34)
-        };
-        search.SearchRequested += (_, _) => SearchRequested?.Invoke(search, EventArgs.Empty);
-        center.Controls.Add(search);
-        void RelayoutSearch()
-        {
-            if (center.ClientSize.Width <= 0) return;
-            int w = Math.Min(search.MaximumSize.Width, Math.Max(search.MinimumSize.Width, center.ClientSize.Width - 24));
-            search.Width = w;
-            search.Left = Math.Max(0, (center.ClientSize.Width - w) / 2);
-            search.Top = Math.Max(0, (center.ClientSize.Height - search.Height) / 2);
-        }
-        center.Layout  += (_, _) => RelayoutSearch();
-        center.Resize  += (_, _) => RelayoutSearch();
-        center.HandleCreated += (_, _) => RelayoutSearch();
-
-        panel.Controls.Add(center);
-        panel.Controls.Add(right);
+        panel.Controls.Add(actions);
+        panel.Controls.Add(searchHost);
         panel.Controls.Add(left);
         return panel;
     }
 
-    private Control BuildLogoMark()
+    private Control BuildLogoBadge()
     {
         var box = new Panel
         {
-            Width = 52,
-            Height = CommandBarHeight,
+            Width = 34,
+            Height = 34,
+            Margin = new Padding(0, 3, 10, 0),
             BackColor = Color.Transparent,
-            Margin = Padding.Empty,
             Cursor = Cursors.Hand
         };
+
         box.Paint += (_, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            var rect = new Rectangle(10, 7, 32, 32);
+            var rect = new Rectangle(0, 0, 34, 34);
             using var path = AppTheme.RoundedRect(rect, 9);
-            using var brush = new LinearGradientBrush(rect, QubiBlue, QubiBlueHov, 135F);
-            e.Graphics.FillPath(brush, path);
-            using var shadow = new SolidBrush(Color.FromArgb(40, 0, 0, 0));
-            e.Graphics.FillPath(shadow, path);
-            using var grad2 = new LinearGradientBrush(rect, QubiBlue, QubiBlueHov, 135F);
-            e.Graphics.FillPath(grad2, path);
-            TextRenderer.DrawText(e.Graphics, "Q",
-                AppTheme.Fonts.Body(FontStyle.Bold),
+            using var fill = new LinearGradientBrush(rect, AppTheme.Qubi.Blue, AppTheme.Qubi.BlueHover, 135F);
+            e.Graphics.FillPath(fill, path);
+            TextRenderer.DrawText(e.Graphics, "PE",
+                AppTheme.Fonts.Micro(FontStyle.Bold),
                 rect, AppTheme.OnPrimary,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
+
         box.Click += (_, _) => NavigationRequested?.Invoke(this, "Dashboard");
-        _tip.SetToolTip(box, "Qubi Cost Electrical");
+        _tip.SetToolTip(box, "Inicio");
         return box;
     }
 
@@ -244,24 +200,27 @@ public sealed class AppNavigationBar : UserControl
     {
         var brand = new Panel
         {
-            Width = 145,
+            Width = 182,
             Height = CommandBarHeight,
             BackColor = Color.Transparent,
-            Margin = new Padding(0, 0, 8, 0),
-            Padding = Padding.Empty
+            Margin = new Padding(0, 0, 8, 0)
         };
+
         brand.Paint += (_, e) =>
         {
-            int cy = brand.Height / 2;
-            TextRenderer.DrawText(e.Graphics, "QUBI COST",
+            TextRenderer.DrawText(e.Graphics, "Presupuesto Eléctrico PRO",
                 AppTheme.Fonts.Table(FontStyle.Bold),
-                new Rectangle(0, cy - 16, brand.Width, 15),
-                AppTheme.OnPrimary, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
-            TextRenderer.DrawText(e.Graphics, "ELECTRICAL ESTIMATING",
+                new Rectangle(0, 10, brand.Width, 18),
+                AppTheme.OnPrimary,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+
+            TextRenderer.DrawText(e.Graphics, "Software profesional de presupuestos",
                 AppTheme.Fonts.Micro(FontStyle.Regular),
-                new Rectangle(0, cy, brand.Width, 13),
-                NavText, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                new Rectangle(0, 28, brand.Width, 13),
+                AppTheme.Qubi.NavText,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         };
+
         brand.Click += (_, _) => NavigationRequested?.Invoke(this, "Dashboard");
         return brand;
     }
@@ -270,74 +229,146 @@ public sealed class AppNavigationBar : UserControl
     {
         var btn = new Panel
         {
-            Width = 240,
+            Width = 252,
             Height = CommandBarHeight,
             BackColor = Color.Transparent,
-            Margin = new Padding(0, 0, 0, 0),
-            Padding = Padding.Empty,
+            Margin = Padding.Empty,
             Cursor = Cursors.Hand
         };
-        bool hov = false;
+        bool hover = false;
 
-        _projectSwitcherLabel = new Label
+        var label = new Label
         {
             Left = 10,
-            Width = 200,
-            Height = CommandBarHeight,
-            Text = "Sin proyecto",
-            ForeColor = Color.FromArgb(200, 220, 230),
-            Font = AppTheme.Fonts.Table(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleLeft,
+            Top = 10,
+            Width = 190,
+            Height = 11,
+            Text = "Proyecto",
+            ForeColor = AppTheme.Qubi.NavText,
+            Font = AppTheme.Fonts.Micro(FontStyle.Bold),
+            BackColor = Color.Transparent
+        };
+
+        _projectTitleLabel = new Label
+        {
+            Left = 10,
+            Top = 25,
+            Width = 198,
+            Height = 18,
+            Text = "Proyecto sin nombre",
+            ForeColor = AppTheme.OnPrimary,
+            Font = AppTheme.Fonts.Body(FontStyle.Bold),
             BackColor = Color.Transparent,
-            AutoEllipsis = true,
-            UseMnemonic = false
+            AutoEllipsis = true
         };
 
         btn.Paint += (_, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            int pad = 9;
-            var rect = new Rectangle(0, pad, btn.Width - 4, btn.Height - pad * 2);
-            using var path = AppTheme.RoundedRect(rect, 6);
-            int alpha = hov ? 20 : 13;
-            using var fill   = new SolidBrush(Color.FromArgb(alpha, 255, 255, 255));
-            using var border = new Pen(Color.FromArgb(hov ? 40 : 26, 255, 255, 255));
+            var rect = new Rectangle(0, 10, btn.Width - 2, 38);
+            using var path = AppTheme.RoundedRect(rect, 7);
+            using var fill = new SolidBrush(Color.FromArgb(hover ? 20 : 12, 255, 255, 255));
+            using var border = new Pen(Color.FromArgb(hover ? 42 : 22, 255, 255, 255));
             e.Graphics.FillPath(fill, path);
             e.Graphics.DrawPath(border, path);
-            // chevron ▾
-            TextRenderer.DrawText(e.Graphics, "",
-                AppTheme.Fonts.Icon(9F, FontStyle.Regular),
-                new Rectangle(btn.Width - 22, pad, 16, btn.Height - pad * 2),
-                NavText, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+            TextRenderer.DrawText(e.Graphics, "▼",
+                AppTheme.Fonts.Micro(FontStyle.Bold),
+                new Rectangle(btn.Width - 24, 10, 16, 38),
+                AppTheme.Qubi.NavText,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
         };
 
-        btn.MouseEnter += (_, _) => { hov = true;  btn.Invalidate(); };
-        btn.MouseLeave += (_, _) => { hov = false; btn.Invalidate(); };
+        btn.MouseEnter += (_, _) => { hover = true; btn.Invalidate(); };
+        btn.MouseLeave += (_, _) => { hover = false; btn.Invalidate(); };
+        btn.Click += (_, _) => ShowProjectMenu(btn);
+        label.Click += (_, _) => ShowProjectMenu(btn);
+        _projectTitleLabel.Click += (_, _) => ShowProjectMenu(btn);
 
-        void ShowMenu()
-        {
-            var menu = new ContextMenuStrip();
-            menu.Items.Add("Nuevo proyecto",       null, (_, _) => NewProjectRequested?.Invoke(this, EventArgs.Empty));
-            menu.Items.Add("Abrir proyecto",        null, (_, _) => OpenProjectRequested?.Invoke(this, EventArgs.Empty));
-            menu.Items.Add("Proyectos recientes",   null, (_, _) => RecentProjectsRequested?.Invoke(this, EventArgs.Empty));
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Guardar",               null, (_, _) => SaveRequested?.Invoke(this, EventArgs.Empty));
-            menu.Items.Add("Deshacer",              null, (_, _) => UndoRequested?.Invoke(this, EventArgs.Empty));
-            menu.Items.Add("Rehacer",               null, (_, _) => RedoRequested?.Invoke(this, EventArgs.Empty));
-            menu.Show(btn, new Point(0, CommandBarHeight - 8));
-        }
-        btn.Click += (_, _) => ShowMenu();
-        _projectSwitcherLabel.Click += (_, _) => ShowMenu();
-
-        btn.Controls.Add(_projectSwitcherLabel);
+        btn.Controls.Add(label);
+        btn.Controls.Add(_projectTitleLabel);
         return btn;
     }
 
-    private Control BuildSaveStateControl()
+    private void ShowProjectMenu(Control anchor)
+    {
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Nuevo proyecto", null, (_, _) => NewProjectRequested?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add("Abrir proyecto", null, (_, _) => OpenProjectRequested?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add("Proyectos recientes", null, (_, _) => RecentProjectsRequested?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Guardar", null, (_, _) => SaveRequested?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add("Deshacer", null, (_, _) => UndoRequested?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add("Rehacer", null, (_, _) => RedoRequested?.Invoke(this, EventArgs.Empty));
+        menu.Show(anchor, new Point(0, CommandBarHeight - 8));
+    }
+
+    private Control BuildSearchHost()
+    {
+        var host = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = AppTheme.Qubi.HeaderTop,
+            Margin = Padding.Empty,
+            Padding = new Padding(16, 15, 16, 15)
+        };
+
+        _searchBox = new SearchBox
+        {
+            ChromeStyle = true,
+            CommandPaletteMode = true,
+            PlaceholderText = "Buscar",
+            Height = 34,
+            MinimumSize = new Size(220, 34),
+            MaximumSize = new Size(520, 34),
+            BackColor = Color.FromArgb(16, 27, 44)
+        };
+        _searchBox.SearchRequested += (_, _) => SearchRequested?.Invoke(this, EventArgs.Empty);
+
+        host.Controls.Add(_searchBox);
+        host.Resize += (_, _) => LayoutSearchBox(host);
+        host.Layout += (_, _) => LayoutSearchBox(host);
+        host.HandleCreated += (_, _) => LayoutSearchBox(host);
+        return host;
+    }
+
+    private void LayoutSearchBox(Panel host)
+    {
+        if (_searchBox == null || host.ClientSize.Width <= 0)
+            return;
+
+        int width = Math.Min(_searchBox.MaximumSize.Width, Math.Max(_searchBox.MinimumSize.Width, host.ClientSize.Width - 12));
+        _searchBox.Width = width;
+        _searchBox.Left = Math.Max(0, (host.ClientSize.Width - width) / 2);
+        _searchBox.Top = 0;
+    }
+
+    private Control BuildActionHost()
+    {
+        var host = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Right,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+            Padding = new Padding(0, 0, 12, 0)
+        };
+
+        host.Controls.Add(BuildAvatarButton());
+        host.Controls.Add(BuildReviewButton());
+        host.Controls.Add(BuildIconButton("\uE713", "Configuración", () => SettingsRequested?.Invoke(this, EventArgs.Empty)));
+        host.Controls.Add(BuildIconButton("\uE7ED", "Notificaciones", () => NotificationsClicked?.Invoke(this, EventArgs.Empty)));
+        host.Controls.Add(BuildSaveStatePanel());
+        return host;
+    }
+
+    private Control BuildSaveStatePanel()
     {
         var panel = new Panel
         {
-            Width = 130,
+            Width = 116,
             Height = CommandBarHeight,
             BackColor = Color.Transparent,
             Margin = new Padding(0, 0, 8, 0)
@@ -345,37 +376,40 @@ public sealed class AppNavigationBar : UserControl
 
         _saveStateDot = new Label
         {
-            Width = 8, Height = 8,
-            BackColor = SaveGreen,
-            Text = "",
-            Visible = true
-        };
-        _saveStateText = new Label
-        {
-            Text = "Guardado",
-            ForeColor = NavText,
-            Font = AppTheme.Fonts.Micro(FontStyle.Regular),
-            BackColor = Color.Transparent,
-            AutoSize = true
+            Width = 6,
+            Height = 6,
+            BackColor = AppTheme.Qubi.SaveGreen,
+            Text = string.Empty
         };
 
-        void Relayout()
+        _saveStateText = new Label
         {
-            if (panel.ClientSize.Height <= 0) return;
-            int cy = panel.ClientSize.Height / 2;
-            _saveStateDot.Location = new Point(6, cy - 4);
-            _saveStateText.Location = new Point(18, cy - (_saveStateText.Height > 0 ? _saveStateText.Height / 2 : 7));
-        }
+            AutoSize = true,
+            Text = "Guardado",
+            ForeColor = AppTheme.Qubi.NavText,
+            Font = AppTheme.Fonts.Micro(FontStyle.Regular),
+            BackColor = Color.Transparent
+        };
 
         panel.Controls.Add(_saveStateDot);
         panel.Controls.Add(_saveStateText);
-        panel.Layout += (_, _) => Relayout();
-        panel.Resize += (_, _) => Relayout();
-        panel.HandleCreated += (_, _) => Relayout();
+        panel.Layout += (_, _) => LayoutSaveState(panel);
+        panel.Resize += (_, _) => LayoutSaveState(panel);
+        panel.HandleCreated += (_, _) => LayoutSaveState(panel);
         return panel;
     }
 
-    private Control BuildTopIconBtn(string glyph, string tooltip, Action onClick)
+    private void LayoutSaveState(Panel panel)
+    {
+        if (_saveStateDot == null || _saveStateText == null || panel.ClientSize.Height <= 0)
+            return;
+
+        int cy = panel.ClientSize.Height / 2;
+        _saveStateDot.Location = new Point(6, cy - 3);
+        _saveStateText.Location = new Point(16, cy - (_saveStateText.Height / 2));
+    }
+
+    private Control BuildIconButton(string glyph, string tooltip, Action onClick)
     {
         var btn = new Panel
         {
@@ -385,88 +419,104 @@ public sealed class AppNavigationBar : UserControl
             Cursor = Cursors.Hand,
             Margin = Padding.Empty
         };
-        bool hov = false;
+        bool hover = false;
+
         btn.Paint += (_, e) =>
         {
-            if (hov)
+            if (hover)
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                var r = new Rectangle(3, 9, 28, 32);
-                using var path = AppTheme.RoundedRect(r, 6);
+                var rect = new Rectangle(3, 15, 28, 28);
+                using var path = AppTheme.RoundedRect(rect, 6);
                 using var fill = new SolidBrush(Color.FromArgb(20, 255, 255, 255));
                 e.Graphics.FillPath(fill, path);
             }
+
             TextRenderer.DrawText(e.Graphics, glyph,
                 AppTheme.Fonts.Icon(15F, FontStyle.Regular),
                 btn.ClientRectangle,
-                hov ? AppTheme.OnPrimary : NavText,
+                hover ? AppTheme.OnPrimary : AppTheme.Qubi.NavText,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
-        btn.MouseEnter += (_, _) => { hov = true;  btn.Invalidate(); };
-        btn.MouseLeave += (_, _) => { hov = false; btn.Invalidate(); };
+
+        btn.MouseEnter += (_, _) => { hover = true; btn.Invalidate(); };
+        btn.MouseLeave += (_, _) => { hover = false; btn.Invalidate(); };
         btn.Click += (_, _) => onClick();
         _tip.SetToolTip(btn, tooltip);
         return btn;
     }
 
-    private Control BuildCtaButton()
+    private Control BuildReviewButton()
     {
         var btn = new Panel
         {
-            Width = 160,
+            Width = 118,
             Height = CommandBarHeight,
             BackColor = Color.Transparent,
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 0, 6, 0)
         };
-        bool hov = false;
+        bool hover = false;
+
         btn.Paint += (_, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            var r = new Rectangle(0, 9, btn.Width, btn.Height - 18);
-            using var path = AppTheme.RoundedRect(r, 6);
-            using var fill = new SolidBrush(hov ? QubiBlueHov : QubiBlue);
+            var rect = new Rectangle(0, 15, btn.Width, 28);
+            using var path = AppTheme.RoundedRect(rect, 8);
+            using var fill = new SolidBrush(hover ? AppTheme.Qubi.BlueHover : AppTheme.Qubi.Blue);
             e.Graphics.FillPath(fill, path);
-            TextRenderer.DrawText(e.Graphics, "Revisar presupuesto",
+            TextRenderer.DrawText(e.Graphics, "Revisar",
                 AppTheme.Fonts.Micro(FontStyle.Bold),
-                r, AppTheme.OnPrimary,
+                rect, AppTheme.OnPrimary,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
-        btn.MouseEnter += (_, _) => { hov = true;  btn.Invalidate(); };
-        btn.MouseLeave += (_, _) => { hov = false; btn.Invalidate(); };
-        btn.Click += (_, _) => NavigationRequested?.Invoke(this, "RevisionFinal");
-        _tip.SetToolTip(btn, "Ir a Revisión Final del presupuesto");
+
+        btn.MouseEnter += (_, _) => { hover = true; btn.Invalidate(); };
+        btn.MouseLeave += (_, _) => { hover = false; btn.Invalidate(); };
+        btn.Click += (_, _) => ReviewClicked?.Invoke(this, EventArgs.Empty);
+        _tip.SetToolTip(btn, "Revisión final");
         return btn;
     }
 
-    private Control BuildAvatar()
+    private Control BuildAvatarButton()
     {
         var btn = new Panel
         {
-            Width = 42,
+            Width = 36,
             Height = CommandBarHeight,
             BackColor = Color.Transparent,
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 0, 4, 0)
         };
+
         btn.Paint += (_, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            var r = new Rectangle(6, 10, 30, 30);
-            using var path = AppTheme.RoundedRect(r, 15);
-            using var fill = new LinearGradientBrush(r, QubiBlue, QubiBlueHov, 135F);
+            var rect = new Rectangle(4, 17, 24, 24);
+            using var path = AppTheme.RoundedRect(rect, 12);
+            using var fill = new LinearGradientBrush(rect, AppTheme.Qubi.Blue, AppTheme.Qubi.BlueHover, 135F);
             e.Graphics.FillPath(fill, path);
-            TextRenderer.DrawText(e.Graphics, "QC",
+            TextRenderer.DrawText(e.Graphics, "CS",
                 AppTheme.Fonts.Micro(FontStyle.Bold),
-                r, AppTheme.OnPrimary,
+                rect, AppTheme.OnPrimary,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
-        btn.Click += (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty);
-        _tip.SetToolTip(btn, "Qubi Cost Electrical");
+
+        btn.Click += (_, _) => ShowUserMenu(btn);
+        _tip.SetToolTip(btn, "Usuario");
         return btn;
     }
 
-    // ── NAV BAR (30px) ────────────────────────────────────────────────────────
+    private void ShowUserMenu(Control anchor)
+    {
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Cristóbal Salgado", null, null).Enabled = false;
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Preferencias", null, (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add("Alertas", null, (_, _) => NotificationsClicked?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add("Ayuda", null, (_, _) => SearchRequested?.Invoke(this, EventArgs.Empty));
+        menu.Show(anchor, new Point(anchor.Width - 120, anchor.Height));
+    }
 
     private Control BuildNavBar()
     {
@@ -474,147 +524,131 @@ public sealed class AppNavigationBar : UserControl
         {
             Dock = DockStyle.Fill,
             Height = AppTheme.Metrics.NavigationBarHeight,
-            BackColor = NavBg,
+            BackColor = AppTheme.Qubi.NavBg,
             Margin = Padding.Empty,
-            Padding = new Padding(8, 0, 8, 0)
+            Padding = new Padding(14, 0, 14, 0)
         };
 
-        var sep = new Panel
+        var topDivider = new Panel
         {
             Dock = DockStyle.Top,
             Height = 1,
             BackColor = Color.FromArgb(30, 255, 255, 255)
         };
 
-        // Main nav groups (left)
         var flow = new FlowLayoutPanel
         {
             Dock = DockStyle.Left,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = false,
             FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
             BackColor = Color.Transparent,
-            Padding = Padding.Empty,
-            Margin = Padding.Empty
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
         };
 
-        AddNavGroup(flow, "Resumen",           null,     "Resumen",   new (string, string)[] { ("Resumen del presupuesto", "Dashboard") });
-        AddNavGroup(flow, "Proyecto",          "", "Proyecto",  new (string, string)[] {
-            ("Datos del proyecto",        "Proyecto"),
-            ("Antecedentes",              "Proyecto"),
-            ("Alcances",                  "Proyecto"),
-            ("Exclusiones",               "Proyecto"),
-            ("Condiciones comerciales",   "Proyecto")
-        });
-        AddNavGroup(flow, "Presupuesto",       "", "Presupuesto", new (string, string)[] {
-            ("Itemizado",               "Itemizado"),
-            ("Cubicación",             "Cubicacion"),
-            ("APU",                     "HojaCosto"),
-            ("Plantillas",              "Plantillas"),
-            ("Conjuntos eléctricos",   "ConjuntosElectricos"),
-            ("Servicios comunes",       "CubicacionSC")
-        });
-        AddNavGroup(flow, "Precios y compras", "", "Precios",    new (string, string)[] {
-            ("Banco de precios",        "Buscador"),
-            ("Buscador de materiales",  "Buscador"),
-            ("Cotizaciones",            "Cotizaciones"),
-            ("Comparación proveedores", "ComparacionProveedores"),
-            ("Lista de compra",         "ListaCompra"),
-            ("Monedas",                 "Monedas")
-        });
-        AddNavGroup(flow, "Cierre",            "", "Cierre",     new (string, string)[] {
-            ("Revisión final",          "RevisionFinal"),
-            ("Hallazgos",               "Hallazgos"),
-            ("Congelamiento de precios","Congelamiento"),
-            ("Versiones",               "Versiones"),
-            ("Órdenes de cambio",       "OrdenesCambio")
-        });
-        AddNavGroup(flow, "Entrega",           "", "Entrega",    new (string, string)[] {
-            ("Oferta comercial",        "OfertaComercial"),
-            ("Exportar PDF",            "ExportarPDF"),
-            ("Exportar Excel",          "ExportarExcel"),
-            ("Exportar Word",           "ExportarWord"),
-            ("Paquete final",           "PaqueteFinal")
-        });
-
-        // Right side: total + recalculate + settings
-        var rightFlow = new FlowLayoutPanel
+        AddGroup(flow, "Resumen", null, "Resumen", new[] { ("Resumen del presupuesto", "Dashboard") });
+        AddGroup(flow, "Proyecto", "▼", "Proyecto", new[]
         {
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            FlowDirection = FlowDirection.RightToLeft,
-            WrapContents = false,
-            BackColor = Color.Transparent,
-            Dock = DockStyle.Right,
-            Padding = Padding.Empty,
-            Margin = Padding.Empty
-        };
-        rightFlow.Controls.Add(BuildNavIconBtn("", "Configuración",      () => SettingsRequested?.Invoke(this, EventArgs.Empty)));
-        rightFlow.Controls.Add(BuildNavIconBtn("", "Recalcular",         () => RecalculateRequested?.Invoke(this, EventArgs.Empty)));
-        rightFlow.Controls.Add(BuildNavIconBtn("", "Exportar",           () => ExportRequested?.Invoke(this, EventArgs.Empty)));
-        rightFlow.Controls.Add(BuildTotalChip());
+            ("Datos del proyecto", "Proyecto"),
+            ("Antecedentes", "Proyecto"),
+            ("Alcances", "Proyecto"),
+            ("Exclusiones", "Proyecto"),
+            ("Condiciones comerciales", "Proyecto")
+        });
+        AddGroup(flow, "Presupuesto", "▼", "Presupuesto", new[]
+        {
+            ("Itemizado", "Itemizado"),
+            ("Cubicación", "Cubicacion"),
+            ("APU", "HojaCosto"),
+            ("Plantillas", "Plantillas"),
+            ("Conjuntos eléctricos", "ConjuntosElectricos"),
+            ("Servicios comunes", "CubicacionSC")
+        });
+        AddGroup(flow, "Precios y compras", "▼", "Precios", new[]
+        {
+            ("Banco de precios", "Buscador"),
+            ("Buscador de materiales", "Buscador"),
+            ("Cotizaciones", "Cotizaciones"),
+            ("Comparación proveedores", "ComparacionProveedores"),
+            ("Lista de compra", "ListaCompra"),
+            ("Monedas", "Monedas")
+        });
+        AddGroup(flow, "Cierre", "▼", "Cierre", new[]
+        {
+            ("Revisión final", "RevisionFinal"),
+            ("Hallazgos", "Hallazgos"),
+            ("Congelamiento de precios", "Congelamiento"),
+            ("Versiones", "Versiones"),
+        });
+        AddGroup(flow, "Entrega", "▼", "Entrega", new[]
+        {
+            ("Oferta comercial", "OfertaComercial"),
+            ("Exportar PDF", "ExportarPDF"),
+            ("Exportar Excel", "ExportarExcel"),
+            ("Exportar Word", "ExportarWord"),
+            ("Paquete final", "PaqueteFinal")
+        });
 
-        panel.Controls.Add(rightFlow);
         panel.Controls.Add(flow);
-        panel.Controls.Add(sep);
+        panel.Controls.Add(topDivider);
         return panel;
     }
 
-    private void AddNavGroup(FlowLayoutPanel host, string label, string? chevron, string groupKey, (string label, string page)[] items)
+    private void AddGroup(FlowLayoutPanel host, string label, string? chevron, string groupKey, (string label, string page)[] items)
     {
         bool hasDropdown = chevron != null;
-        int textW = TextRenderer.MeasureText(label, AppTheme.Fonts.Micro(FontStyle.Bold)).Width;
-        int btnW = textW + (hasDropdown ? 30 : 20);
+        int width = TextRenderer.MeasureText(label, AppTheme.Fonts.Micro(FontStyle.Bold)).Width + (hasDropdown ? 30 : 18);
 
         var btn = new Panel
         {
-            Width = btnW,
+            Width = width,
             Height = AppTheme.Metrics.NavigationBarHeight,
             BackColor = Color.Transparent,
             Cursor = Cursors.Hand,
-            Margin = Padding.Empty,
-            Tag = groupKey
+            Margin = Padding.Empty
         };
-        bool hov = false;
+        bool hover = false;
 
         btn.Paint += (_, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             bool active = string.Equals(_activeGroup, groupKey, StringComparison.OrdinalIgnoreCase);
-            Color fg = (active || hov) ? AppTheme.OnPrimary : NavText;
+            Color fg = (active || hover) ? AppTheme.OnPrimary : AppTheme.Qubi.NavText;
 
-            if (hov && !active)
+            if (hover && !active)
             {
-                var r = new Rectangle(2, 3, btn.Width - 4, btn.Height - 6);
-                using var path = AppTheme.RoundedRect(r, 4);
+                var rect = new Rectangle(2, 4, btn.Width - 4, btn.Height - 8);
+                using var path = AppTheme.RoundedRect(rect, 4);
                 using var fill = new SolidBrush(Color.FromArgb(20, 255, 255, 255));
                 e.Graphics.FillPath(fill, path);
             }
 
-            int labelW = btn.Width - (hasDropdown ? 18 : 8);
             TextRenderer.DrawText(e.Graphics, label,
                 AppTheme.Fonts.Micro(FontStyle.Bold),
-                new Rectangle(8, 0, labelW, btn.Height),
-                fg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                new Rectangle(8, 0, btn.Width - (hasDropdown ? 20 : 10), btn.Height),
+                fg,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
 
             if (hasDropdown)
             {
-                TextRenderer.DrawText(e.Graphics, "",
-                    AppTheme.Fonts.Icon(7F, FontStyle.Regular),
+                TextRenderer.DrawText(e.Graphics, "▼",
+                    AppTheme.Fonts.Micro(FontStyle.Bold),
                     new Rectangle(btn.Width - 16, 0, 12, btn.Height),
-                    fg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                    fg,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
             }
 
             if (active)
             {
-                using var underline = new SolidBrush(QubiBlue);
+                using var underline = new SolidBrush(AppTheme.Qubi.Blue);
                 e.Graphics.FillRectangle(underline, 8, btn.Height - 2, btn.Width - 16, 2);
             }
         };
 
-        btn.MouseEnter += (_, _) => { hov = true;  btn.Invalidate(); };
-        btn.MouseLeave += (_, _) => { hov = false; btn.Invalidate(); };
+        btn.MouseEnter += (_, _) => { hover = true; btn.Invalidate(); };
+        btn.MouseLeave += (_, _) => { hover = false; btn.Invalidate(); };
 
         if (!hasDropdown)
         {
@@ -629,63 +663,29 @@ public sealed class AppNavigationBar : UserControl
                 foreach (var (itemLabel, itemPage) in items)
                 {
                     string pg = itemPage;
-                    bool cur = string.Equals(PageToGroup(pg), _activeGroup, StringComparison.OrdinalIgnoreCase);
                     var mi = (ToolStripMenuItem)menu.Items.Add(itemLabel, null, (_, _) => NavigationRequested?.Invoke(this, pg));
-                    if (cur) mi.Checked = true;
+                    if (string.Equals(PageToGroup(pg), _activeGroup, StringComparison.OrdinalIgnoreCase))
+                        mi.Checked = true;
                 }
                 menu.Show(btn, new Point(0, btn.Height));
             };
         }
 
-        _navBtns[groupKey] = btn;
+        _groupButtons[groupKey] = btn;
         host.Controls.Add(btn);
     }
 
-    private Control BuildNavIconBtn(string glyph, string tooltip, Action onClick)
+    private static string PageToGroup(string page)
     {
-        var btn = new Panel
+        return page.Trim().ToLowerInvariant() switch
         {
-            Width = 28,
-            Height = AppTheme.Metrics.NavigationBarHeight,
-            BackColor = Color.Transparent,
-            Cursor = Cursors.Hand,
-            Margin = Padding.Empty
+            "inicio" or "dashboard" => "Resumen",
+            "proyecto" => "Proyecto",
+            "itemizado" or "cubicacion" or "cubicacionsc" or "hojacosto" or "plantillas" or "conjuntoselectricos" => "Presupuesto",
+            "buscador" or "listacompra" or "cotizaciones" or "comparacionproveedores" or "monedas" => "Precios",
+            "revisionfinal" or "hallazgos" or "congelamiento" or "versiones" => "Cierre",
+            "ofertacomercial" or "exportarpdf" or "exportarexcel" or "exportarword" or "paquetefinal" => "Entrega",
+            _ => page
         };
-        bool hov = false;
-        btn.Paint += (_, e) =>
-        {
-            TextRenderer.DrawText(e.Graphics, glyph,
-                AppTheme.Fonts.Icon(12F, FontStyle.Regular),
-                btn.ClientRectangle,
-                hov ? AppTheme.OnPrimary : NavText,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-        };
-        btn.MouseEnter += (_, _) => { hov = true;  btn.Invalidate(); };
-        btn.MouseLeave += (_, _) => { hov = false; btn.Invalidate(); };
-        btn.Click += (_, _) => onClick();
-        _tip.SetToolTip(btn, tooltip);
-        return btn;
-    }
-
-    private Control BuildTotalChip()
-    {
-        var panel = new Panel
-        {
-            Width = 100,
-            Height = AppTheme.Metrics.NavigationBarHeight,
-            BackColor = Color.Transparent,
-            Margin = new Padding(0, 0, 4, 0)
-        };
-        _totalLabel = new Label
-        {
-            Dock = DockStyle.Fill,
-            Text = "—",
-            ForeColor = NavText,
-            Font = AppTheme.Fonts.Micro(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleRight,
-            BackColor = Color.Transparent
-        };
-        panel.Controls.Add(_totalLabel);
-        return panel;
     }
 }

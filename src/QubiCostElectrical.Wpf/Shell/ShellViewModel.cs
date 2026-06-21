@@ -1,3 +1,6 @@
+﻿using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using PresupuestoElectrico;
@@ -5,18 +8,41 @@ using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Features.Documents;
 using CubicacionFeature = QubiCostElectrical.Wpf.Features.Cubicacion;
 using ApuFeature = QubiCostElectrical.Wpf.Features.Apu;
+using QuotesFeature = QubiCostElectrical.Wpf.Features.Quotes;
+using PurchasesFeature = QubiCostElectrical.Wpf.Features.Purchases;
 using TemplatesFeature = QubiCostElectrical.Wpf.Features.Templates;
 using QubiCostElectrical.Wpf.Features.Itemizado;
+using QubiCostElectrical.Wpf.Features.Prices;
 using QubiCostElectrical.Wpf.Features.Project;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
 using QubiCostElectrical.Wpf.Views.Placeholder;
+using ExportFeature = QubiCostElectrical.Wpf.Features.Export;
+using ReviewFeature = QubiCostElectrical.Wpf.Features.Review;
+using VersionsFeature = QubiCostElectrical.Wpf.Features.Versions;
 
 namespace QubiCostElectrical.Wpf.Shell;
 
 public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
 {
+    public sealed class QuickSearchItemVm
+    {
+        public QuickSearchItemVm(string title, string subtitle, string shortcut, Func<Task> executeAsync)
+        {
+            Title = title;
+            Subtitle = subtitle;
+            Shortcut = shortcut;
+            ExecuteAsync = executeAsync;
+        }
+
+        public string Title { get; }
+        public string Subtitle { get; }
+        public string Shortcut { get; }
+        public Func<Task> ExecuteAsync { get; }
+    }
+
     private readonly WpfAppHost host;
+    private readonly RelayCommand<QuickSearchItemVm> executeQuickSearchItemCommand;
     private ShellRoute currentRoute = ShellRoute.Dashboard;
     private UserControl? currentView;
     private object? currentPageVm;
@@ -25,20 +51,26 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     private string breadcrumbGroup = "Proyecto";
     private string saveStateText = "Sin proyecto abierto";
     private string alertCount = "0";
-    private string statusChip = "—";
-    private string versionChip = "—";
+    private string statusChip = "â€”";
+    private string versionChip = "â€”";
+    private string searchText = "";
+    private bool isSearchPaletteOpen;
+    private QuickSearchItemVm? selectedQuickSearchItem;
+    private readonly ObservableCollection<QuickSearchItemVm> quickSearchResults = new();
 
     public ShellViewModel()
     {
         host = WpfAppHost.Current;
+        executeQuickSearchItemCommand = new RelayCommand<QuickSearchItemVm>(item => _ = ExecuteQuickSearchItemAsync(item), item => item != null);
         host.Session.Changed += (_, _) => RefreshChrome();
         host.Session.Saved += (_, _) => RefreshChrome();
         ProductVersion = $"v{ProductVersionInfo.ProductVersion}";
         UserInitials = BuildInitials(host.Session.ProjectInfo.UsuarioNombre);
         RefreshChrome();
+        RefreshQuickSearchResults();
     }
 
-    public string ApplicationName => "PRESUPUESTO ELÉCTRICO";
+    public string ApplicationName => "PRESUPUESTO ELÃ‰CTRICO";
     public string ApplicationSub => "PRO";
     public string ProductVersion { get; }
 
@@ -78,6 +110,39 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         get => versionChip;
         private set => SetProperty(ref versionChip, value);
     }
+
+    public string SearchText
+    {
+        get => searchText;
+        set
+        {
+            if (!SetProperty(ref searchText, value))
+                return;
+            RefreshQuickSearchResults();
+            IsSearchPaletteOpen = true;
+        }
+    }
+
+    public bool IsSearchPaletteOpen
+    {
+        get => isSearchPaletteOpen;
+        set => SetProperty(ref isSearchPaletteOpen, value);
+    }
+
+    public ObservableCollection<QuickSearchItemVm> QuickSearchResults => quickSearchResults;
+
+    public QuickSearchItemVm? SelectedQuickSearchItem
+    {
+        get => selectedQuickSearchItem;
+        set
+        {
+            if (!SetProperty(ref selectedQuickSearchItem, value))
+                return;
+            executeQuickSearchItemCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public System.Windows.Input.ICommand ExecuteQuickSearchItemCommand => executeQuickSearchItemCommand;
 
     public ShellRoute CurrentRoute
     {
@@ -120,6 +185,45 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
 
     public void Navigate(ShellRoute route) => RequestNavigate(route);
 
+    public void OpenQuickSearch()
+    {
+        RefreshQuickSearchResults();
+        IsSearchPaletteOpen = true;
+    }
+
+    public void CloseQuickSearch() => IsSearchPaletteOpen = false;
+
+    public async Task ExecuteQuickSearchAsync()
+    {
+        var item = SelectedQuickSearchItem ?? QuickSearchResults.FirstOrDefault();
+        if (item == null)
+            return;
+
+        CloseQuickSearch();
+        await item.ExecuteAsync();
+    }
+
+    public void SelectQuickSearchIndex(int offset)
+    {
+        if (QuickSearchResults.Count == 0)
+            return;
+
+        var currentIndex = SelectedQuickSearchItem != null ? QuickSearchResults.IndexOf(SelectedQuickSearchItem) : -1;
+        var nextIndex = currentIndex < 0 ? 0 : currentIndex + offset;
+        if (nextIndex < 0)
+            nextIndex = QuickSearchResults.Count - 1;
+        if (nextIndex >= QuickSearchResults.Count)
+            nextIndex = 0;
+
+        SelectedQuickSearchItem = QuickSearchResults[nextIndex];
+    }
+
+    public void SelectFirstQuickSearchItem()
+    {
+        if (QuickSearchResults.Count > 0)
+            SelectedQuickSearchItem = QuickSearchResults[0];
+    }
+
     public bool RequestNavigate(ShellRoute route, bool force = false)
         => RequestNavigate(route, null, force);
 
@@ -128,7 +232,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         if (!force && currentPageVm is IPageWithPendingChanges pending && pending.HasPendingChanges)
         {
             if (!WpfDialogService.Confirm("Cambios sin guardar",
-                    "Hay cambios sin guardar en esta pantalla. ¿Desea descartarlos y continuar?", isWarning: true))
+                    "Hay cambios sin guardar en esta pantalla. Â¿Desea descartarlos y continuar?", isWarning: true))
                 return false;
             pending.TryDiscardChanges();
         }
@@ -158,7 +262,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         if (currentPageVm is IPageWithPendingChanges pending && pending.HasPendingChanges)
         {
             if (!WpfDialogService.Confirm("Cambios sin guardar",
-                    "Hay cambios sin guardar. ¿Desea descartarlos y abrir otro proyecto?", isWarning: true))
+                    "Hay cambios sin guardar. Â¿Desea descartarlos y abrir otro proyecto?", isWarning: true))
                 return;
             pending.TryDiscardChanges();
         }
@@ -233,13 +337,14 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         OnPropertyChanged(nameof(ActiveProjectLabel));
         UserInitials = BuildInitials(host.Session.ProjectInfo.UsuarioNombre);
         OnPropertyChanged(nameof(UserInitials));
+        RefreshQuickSearchResults();
 
         if (!host.ProjectWorkspace.HasOpenProject)
         {
             SaveStateText = "Sin proyecto abierto";
             AlertCount = "0";
-            StatusChip = "—";
-            VersionChip = "—";
+            StatusChip = "â€”";
+            VersionChip = "â€”";
             return;
         }
 
@@ -267,6 +372,92 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     {
         if (currentPageVm is IRefreshablePage refreshable)
             refreshable.Refresh();
+    }
+
+    private void RefreshQuickSearchResults()
+    {
+        var query = Normalize(SearchText);
+        var previousSelection = SelectedQuickSearchItem;
+
+        quickSearchResults.Clear();
+        foreach (var item in BuildQuickSearchResults())
+        {
+            if (!MatchesQuery(item, query))
+                continue;
+
+            quickSearchResults.Add(item);
+        }
+
+        if (quickSearchResults.Count == 0)
+        {
+            SelectedQuickSearchItem = null;
+            return;
+        }
+
+        if (previousSelection != null)
+        {
+            var match = quickSearchResults.FirstOrDefault(item => ReferenceEquals(item, previousSelection));
+            if (match != null)
+            {
+                SelectedQuickSearchItem = match;
+                return;
+            }
+        }
+
+        SelectedQuickSearchItem = quickSearchResults[0];
+    }
+
+    private IReadOnlyList<QuickSearchItemVm> BuildQuickSearchResults()
+    {
+        return
+        [
+            new QuickSearchItemVm("Resumen", "Ir al panel principal del proyecto", "Alt+1", () => NavigateAsync(ShellRoute.Dashboard)),
+            new QuickSearchItemVm("Proyecto", "Datos generales y documentos", "Alt+P", () => NavigateAsync(ShellRoute.Project)),
+            new QuickSearchItemVm("Itemizado", "Importar y editar partidas", "Alt+2", () => NavigateAsync(ShellRoute.Itemized)),
+            new QuickSearchItemVm("Cubicación", "Desarrollar materiales y cantidades", "Alt+3", () => NavigateAsync(ShellRoute.Takeoff)),
+            new QuickSearchItemVm("APU", "Analizar precios unitarios", "Alt+4", () => NavigateAsync(ShellRoute.Apu)),
+            new QuickSearchItemVm("Plantillas", "Aplicar plantillas de cubicación", "Alt+5", () => NavigateAsync(ShellRoute.Templates)),
+            new QuickSearchItemVm("Banco de precios", "Buscar y mantener precios", "Alt+6", () => NavigateAsync(ShellRoute.Prices)),
+            new QuickSearchItemVm("Cotizaciones", "Comparar proveedores y ofertas", "Alt+7", () => NavigateAsync(ShellRoute.Quotes)),
+            new QuickSearchItemVm("Lista de compra", "Consolidar materiales por comprar", "Alt+8", () => NavigateAsync(ShellRoute.Purchases)),
+            new QuickSearchItemVm("Revisión", "Validar pendientes y alertas", "Alt+9", () => NavigateAsync(ShellRoute.Review)),
+            new QuickSearchItemVm("Versiones", "Administrar versiones del presupuesto", "Alt+0", () => NavigateAsync(ShellRoute.Versions)),
+            new QuickSearchItemVm("Entrega", "Exportar Excel, PDF y paquete final", "Alt+E", () => NavigateAsync(ShellRoute.Export)),
+            new QuickSearchItemVm("Abrir proyecto", "Abrir un presupuesto existente", "Ctrl+O", OpenProjectAsync),
+            new QuickSearchItemVm("Guardar proyecto", "Guardar los cambios actuales", "Ctrl+S", SaveProjectAsync),
+            new QuickSearchItemVm("Guardar como", "Crear una copia con nuevo nombre", "Ctrl+Shift+S", SaveProjectAsAsync),
+            new QuickSearchItemVm("Ir a revisión", "Abrir la vista de revisión", "F8", () => NavigateAsync(ShellRoute.Review))
+        ];
+    }
+
+    private static bool MatchesQuery(QuickSearchItemVm item, string query)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+            return true;
+
+        return Normalize(item.Title).Contains(query)
+            || Normalize(item.Subtitle).Contains(query)
+            || Normalize(item.Shortcut).Contains(query);
+    }
+
+    private static string Normalize(string? value)
+        => string.IsNullOrWhiteSpace(value)
+            ? string.Empty
+            : value.Trim().ToUpperInvariant();
+
+    private Task ExecuteQuickSearchItemAsync(QuickSearchItemVm? item)
+    {
+        if (item == null)
+            return Task.CompletedTask;
+
+        CloseQuickSearch();
+        return item.ExecuteAsync();
+    }
+
+    private Task NavigateAsync(ShellRoute route)
+    {
+        Navigate(route);
+        return Task.CompletedTask;
     }
 
     private static (UserControl View, object? ViewModel) CreateView(ShellRoute route, IShellNavigationHost shell)
@@ -308,6 +499,36 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
                 var vm = new TemplatesFeature.PlantillasVm(shell);
                 return (new TemplatesFeature.PlantillasView(vm), vm);
             }
+            case ShellRoute.Prices:
+            {
+                var vm = new PriceBankViewModel();
+                return (new PriceBankView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Quotes:
+            {
+                var vm = new QuotesFeature.QuotesViewModel();
+                return (new QuotesFeature.QuotesView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Purchases:
+            {
+                var vm = new PurchasesFeature.PurchaseListViewModel();
+                return (new PurchasesFeature.PurchaseListView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Review:
+            {
+                var vm = new ReviewFeature.ReviewViewModel(shell);
+                return (new ReviewFeature.ReviewView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Versions:
+            {
+                var vm = new VersionsFeature.VersionsViewModel();
+                return (new VersionsFeature.VersionsView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Export:
+            {
+                var vm = new ExportFeature.ExportViewModel();
+                return (new ExportFeature.ExportView { DataContext = vm }, vm);
+            }
             default:
                 return (CreatePlaceholder(route), null);
         }
@@ -318,12 +539,8 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         ShellRoute.Takeoff => new TakeoffPlaceholderView(),
         ShellRoute.Apu => new ApuPlaceholderView(),
         ShellRoute.Templates => new TemplatesPlaceholderView(),
-        ShellRoute.Prices => new PricesPlaceholderView(),
         ShellRoute.Quotes => new QuotesPlaceholderView(),
         ShellRoute.Purchases => new PurchasesPlaceholderView(),
-        ShellRoute.Review => new ReviewPlaceholderView(),
-        ShellRoute.Versions => new VersionsPlaceholderView(),
-        ShellRoute.Export => new ExportPlaceholderView(),
         _ => new DashboardPlaceholderView()
     };
 
@@ -337,3 +554,4 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         return $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
     }
 }
+

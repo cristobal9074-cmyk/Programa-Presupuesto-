@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace PresupuestoElectrico;
 
-public sealed class ExportarWorkspacePage : WorkspacePageBase
+public sealed partial class ExportarWorkspacePage : WorkspacePageBase
 {
     private readonly ExportarPageDeps _deps;
     private readonly TableLayoutPanel _left;
@@ -175,111 +175,18 @@ public sealed class ExportarWorkspacePage : WorkspacePageBase
             WrapContents = false,
             Dock = DockStyle.Top,
             BackColor = AppTheme.Panel,
-            Padding = AppTheme.Pad(AppTheme.SpaceSM)
+            Padding = AppTheme.Pad(AppTheme.SpaceSM),
+            Width = 300
         };
         scroll.Controls.Add(flow);
 
-        flow.Controls.Add(SectionHeader("Oferta para cliente"));
-
-        flow.Controls.Add(ExportCard(
-            "Oferta PDF",
-            "Resumen de partidas para el cliente",
-            AppTheme.Red,
-            "Generar PDF",
-            AppTheme.Navy,
-            AppTheme.OnPrimary,
-            btn => { if (_deps.RequestExport != null) btn.Click += (_, _) => _deps.RequestExport("PDF"); }
-        ));
-        flow.Controls.Add(ExportCard(
-            "Editar oferta",
-            "Ajusta portada, notas y márgenes del PDF",
-            AppTheme.Amber,
-            "Editar",
-            AppTheme.Panel,
-            AppTheme.Navy,
-            btn => { if (_deps.ShowOfferPdfSettings != null) btn.Click += (_, _) => _deps.ShowOfferPdfSettings(); }
-        ));
-        flow.Controls.Add(ExportCard(
-            "Carta (Word)",
-            "Carta de presentación editable",
-            AppTheme.Blue,
-            "Exportar Word",
-            AppTheme.Panel,
-            AppTheme.Navy,
-            btn => { if (_deps.ExportPresentationLetterDocx != null) btn.Click += (_, _) => _deps.ExportPresentationLetterDocx(); }
-        ));
-        flow.Controls.Add(ExportCard(
-            "Emitir versión",
-            "Congela el presupuesto en revisión final",
-            AppTheme.Orange,
-            "Ir a revisión",
-            AppTheme.Orange,
-            AppTheme.OnPrimary,
-            btn => btn.Click += (_, _) => _deps.Navigate(NavigationPage.RevisionFinal)
-        ));
-
-        flow.Controls.Add(SectionSeparator());
-        flow.Controls.Add(SectionHeader("Control interno"));
-
-        flow.Controls.Add(ExportCard(
-            "Excel de presupuesto",
-            "Hoja completa de cubicación y costos",
-            AppTheme.Green,
-            "Exportar Excel",
-            AppTheme.Navy,
-            AppTheme.OnPrimary,
-            btn => { if (_deps.RequestExport != null) btn.Click += (_, _) => _deps.RequestExport("Excel"); }
-        ));
-        flow.Controls.Add(ExportCard(
-            "Memoria cubicación (Excel)",
-            "Detalle de cantidades por área",
-            Color.FromArgb(0x00, 0x82, 0x99),
-            "Exportar",
-            AppTheme.Panel,
-            AppTheme.Navy,
-            btn => { if (_deps.ExportCubicacionReportExcel != null) btn.Click += (_, _) => _deps.ExportCubicacionReportExcel(); }
-        ));
-        flow.Controls.Add(ExportCard(
-            "Memoria cubicación (PDF)",
-            "Versión imprimible de la memoria",
-            Color.FromArgb(0x00, 0x82, 0x99),
-            "Exportar PDF",
-            AppTheme.Panel,
-            AppTheme.Navy,
-            btn => { if (_deps.ExportCubicacionReportPdf != null) btn.Click += (_, _) => _deps.ExportCubicacionReportPdf(); }
-        ));
-
-        flow.Controls.Add(SectionSeparator());
-
-        var toggleAdv = new Button
-        {
-            Text = "▶  Opciones avanzadas",
-            Width = 248,
-            Height = 28,
-            BackColor = AppTheme.Panel,
-            ForeColor = AppTheme.Muted,
-            FlatStyle = FlatStyle.Flat,
-            FlatAppearance = { BorderSize = 0 },
-            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-            Cursor = Cursors.Hand,
-            TextAlign = ContentAlignment.MiddleLeft,
-            Margin = AppTheme.Pad(0, 2, 0, 2)
-        };
-        flow.Controls.Add(toggleAdv);
-
-        var exportJson = ActionButton("Exportación avanzada (.pepro)", AppTheme.Panel, AppTheme.Muted, 248);
-        if (_deps.ExportToJson != null)
-            exportJson.Click += async (_, _) => await _deps.ExportToJson();
-        exportJson.Visible = false;
-        flow.Controls.Add(exportJson);
-
-        bool advExpanded = false;
-        toggleAdv.Click += (_, _) =>
-        {
-            advExpanded = !advExpanded;
-            toggleAdv.Text = (advExpanded ? "▼" : "▶") + "  Opciones avanzadas";
-            exportJson.Visible = advExpanded;
-        };
+        flow.Controls.Add(BuildExportOverviewPanel());
+        flow.Controls.Add(SectionHeader("Paquete de entrega"));
+        flow.Controls.Add(BuildDeliveryPackagePanel());
+        flow.Controls.Add(SectionHeader("Acciones de exportacion"));
+        flow.Controls.Add(BuildExportCardsPanel());
+        flow.Controls.Add(SectionHeader("Herramientas internas"));
+        flow.Controls.Add(BuildInternalToolsPanel());
 
         return scroll;
     }

@@ -228,8 +228,8 @@ public static partial class AppTheme
 
     public static class Metrics
     {
-        public const int TitleBarHeight       = 28;
-        public const int NavigationBarHeight  = 30;
+        public const int TitleBarHeight       = 48;
+        public const int NavigationBarHeight  = 44;
         public const int PageHeaderHeight     = 40;
         public const int ToolbarHeight        = 0;
         public const int StatusBarHeight      = 34;

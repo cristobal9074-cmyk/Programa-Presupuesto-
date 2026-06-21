@@ -101,9 +101,9 @@ public static class GridConditionalFormatter
         using var border = new Pen(Mix(color, Color.Black, 0.18F));
 
         var track = new Rectangle(bounds.Left, bounds.Top + Math.Max(0, bounds.Height / 2 - 4), bounds.Width, 8);
-        e.Graphics.FillRoundedRectangle(bg, track, 4);
+        GridGraphicsExtensions.FillRoundedRectangle(e.Graphics, bg, track, 4);
         var bar = new Rectangle(track.Left, track.Top, Math.Max(3, (int)(track.Width * ratio)), track.Height);
-        e.Graphics.FillRoundedRectangle(fill, bar, 4);
+        GridGraphicsExtensions.FillRoundedRectangle(e.Graphics, fill, bar, 4);
         e.Graphics.DrawRoundedRectangle(border, track, 4);
 
         string text = string.IsNullOrWhiteSpace(label) ? Convert.ToString(e.FormattedValue) ?? string.Empty : label;

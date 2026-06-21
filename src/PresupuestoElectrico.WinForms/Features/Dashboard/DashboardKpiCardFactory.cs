@@ -10,92 +10,33 @@ internal static class DashboardKpiCardFactory
 {
     public static Panel BuildRow(IReadOnlyList<DashboardExecutiveKpiDefinition> kpis, ToolTip toolTip, Func<DashboardExecutiveKpiDefinition, string> formatValue)
     {
-        var wrap = new SmoothPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = AppTheme.Bg,
-            Padding = AppTheme.Pad(0, 0, 0, 4),
-            Margin = AppTheme.Pad(0)
-        };
-
         var row = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = kpis.Count,
             RowCount = 1,
-            BackColor = AppTheme.Bg,
-            Margin = AppTheme.Pad(0)
+            BackColor = QBuilder.Canvas,
+            Margin = new Padding(0, 0, 0, 14)
         };
         for (int i = 0; i < kpis.Count; i++)
             row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / kpis.Count));
         row.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
         for (int i = 0; i < kpis.Count; i++)
-            row.Controls.Add(BuildCard(kpis[i], toolTip, formatValue), i, 0);
-
-        wrap.Controls.Add(row);
-        return wrap;
+        {
+            var card = BuildCard(kpis[i], toolTip, formatValue);
+            card.Margin = i < kpis.Count - 1 ? new Padding(0, 0, 14, 0) : Padding.Empty;
+            row.Controls.Add(card, i, 0);
+        }
+        return row;
     }
 
-    public static Panel BuildCard(DashboardExecutiveKpiDefinition kpi, ToolTip toolTip, Func<DashboardExecutiveKpiDefinition, string> formatValue)
+    public static Control BuildCard(DashboardExecutiveKpiDefinition kpi, ToolTip toolTip, Func<DashboardExecutiveKpiDefinition, string> formatValue)
     {
         string value = formatValue(kpi);
-        Color accent = ResolveAccent(kpi.Accent);
-        bool primary = kpi.IsPrimary;
-        Color bg = primary ? AppTheme.Navy : AppTheme.Panel;
-        Color main = primary ? AppTheme.OnPrimary : AppTheme.TextDark;
-        Color muted = primary ? AppTheme.Surfaces.KpiOnPrimaryMuted : AppTheme.Muted;
-
-        var card = new SmoothPanel
-        {
-            Dock = DockStyle.Fill,
-            Margin = AppTheme.Pad(AppTheme.SpaceSM),
-            Padding = AppTheme.Pad(14, 12, 14, 10),
-            BackColor = bg
-        };
-
-        card.Paint += (_, e) => PaintCard(card, e, primary, accent);
-
-        var titleLbl = new Label
-        {
-            Text = kpi.Title,
-            Dock = DockStyle.Top,
-            Height = 24,
-            ForeColor = muted,
-            BackColor = Color.Transparent,
-            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
-            TextAlign = ContentAlignment.BottomLeft,
-            AutoEllipsis = true
-        };
-        bool isConfigValue = IsConfigurationMessage(value);
-        var valueLbl = new Label
-        {
-            Text = value,
-            Tag = value,
-            Dock = DockStyle.Top,
-            Height = isConfigValue ? 52 : 44,
-            ForeColor = main,
-            BackColor = Color.Transparent,
-            Font = isConfigValue ? AppTheme.Fonts.Body(FontStyle.Bold) : AppTheme.Fonts.DisplaySmall(FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleLeft,
-            AutoEllipsis = !isConfigValue,
-            UseMnemonic = false
-        };
-        valueLbl.SizeChanged += (_, _) => ApplyResponsiveValueLabel(valueLbl, centerText: false);
-        var capLbl = new Label
-        {
-            Text = kpi.Caption,
-            Dock = DockStyle.Fill,
-            ForeColor = muted,
-            BackColor = Color.Transparent,
-            Font = AppTheme.Fonts.Caption(FontStyle.Regular),
-            TextAlign = ContentAlignment.TopLeft,
-            AutoEllipsis = true
-        };
-
-        card.Controls.Add(capLbl);
-        card.Controls.Add(valueLbl);
-        card.Controls.Add(titleLbl);
+        bool positive = kpi.Accent == DashboardExecutiveKpiAccent.RiskLow;
+        bool negative = kpi.Accent == DashboardExecutiveKpiAccent.RiskHigh;
+        var card = QBuilder.KpiCard(kpi.Title, value, kpi.Caption, positive, negative);
         toolTip.SetToolTip(card, kpi.HelpTooltip);
         return card;
     }
@@ -108,119 +49,5 @@ internal static class DashboardKpiCardFactory
             DashboardExecutiveKpiValueKind.ConfigurationHint => "Configurar m²",
             _ => kpi.TextValue ?? string.Empty
         };
-    }
-
-    private static Color ResolveAccent(DashboardExecutiveKpiAccent accent) => accent switch
-    {
-        DashboardExecutiveKpiAccent.Primary => AppTheme.Blue,
-        DashboardExecutiveKpiAccent.Blue => AppTheme.Blue,
-        DashboardExecutiveKpiAccent.Orange => AppTheme.Orange,
-        DashboardExecutiveKpiAccent.RiskHigh => AppTheme.Red,
-        DashboardExecutiveKpiAccent.RiskMedium => AppTheme.Orange,
-        DashboardExecutiveKpiAccent.RiskLow => AppTheme.Green,
-        _ => AppTheme.Blue
-    };
-
-    private static void PaintCard(SmoothPanel card, PaintEventArgs e, bool primary, Color accent)
-    {
-        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        e.Graphics.Clear(AppTheme.Bg);
-
-        if (card.Width < 8 || card.Height < 8)
-            return;
-
-        var shadowRect = new Rectangle(4, 6, Math.Max(1, card.Width - 10), Math.Max(1, card.Height - 12));
-        var rect = new Rectangle(1, 1, Math.Max(1, card.Width - 7), Math.Max(1, card.Height - 9));
-        int glassRadius = Math.Max(2, Math.Min(18, Math.Min(rect.Width, rect.Height) / 2));
-
-        using var shadowPath = AppTheme.RoundedRect(shadowRect, glassRadius);
-        using var shadow = new SolidBrush(AppTheme.Surfaces.KpiShadow(primary));
-        e.Graphics.FillPath(shadow, shadowPath);
-
-        using var path = AppTheme.RoundedRect(rect, glassRadius);
-        using var fill = new SolidBrush(AppTheme.Panel);
-        using var border = new Pen(AppTheme.Border, 1F);
-        e.Graphics.FillPath(fill, path);
-        e.Graphics.DrawPath(border, path);
-
-        // Qubi-style horizontal accent stripe at top (3px)
-        var stripeRect = new Rectangle(rect.X + 1, rect.Y + 1, rect.Width - 2, 3);
-        using var stripeBrush = new LinearGradientBrush(
-            stripeRect,
-            AppTheme.WithAlpha(accent, 230),
-            AppTheme.WithAlpha(accent, 180),
-            LinearGradientMode.Horizontal);
-        e.Graphics.FillRectangle(stripeBrush, stripeRect);
-    }
-
-    private static bool IsConfigurationMessage(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return false;
-        return value.Contains("Configurar", StringComparison.OrdinalIgnoreCase)
-            || value.Contains("Sin m²", StringComparison.OrdinalIgnoreCase)
-            || value.Contains("Sin m2", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static void ApplyResponsiveValueLabel(Label label, bool centerText)
-    {
-        if (label == null || label.IsDisposed) return;
-
-        string raw = label.Tag as string ?? label.Text ?? string.Empty;
-        bool isConfigMessage = IsConfigurationMessage(raw);
-        int availableWidth = Math.Max(1, label.ClientSize.Width - label.Padding.Horizontal - 2);
-
-        label.TextAlign = centerText ? ContentAlignment.MiddleCenter : ContentAlignment.MiddleLeft;
-        label.AutoEllipsis = !isConfigMessage;
-
-        if (isConfigMessage && raw.Contains(' '))
-        {
-            Size bodySize = TextRenderer.MeasureText(
-                raw,
-                AppTheme.Fonts.Body(FontStyle.Bold),
-                new Size(int.MaxValue, int.MaxValue),
-                TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
-
-            if (bodySize.Width > availableWidth)
-            {
-                label.Text = raw.Replace(" ", Environment.NewLine);
-                label.Font = AppTheme.Fonts.MutedText(FontStyle.Bold);
-                label.AutoEllipsis = false;
-                return;
-            }
-        }
-
-        label.Text = raw;
-
-        Font[] candidates = isConfigMessage
-            ? new[]
-            {
-                AppTheme.Fonts.Body(FontStyle.Bold),
-                AppTheme.Fonts.MutedText(FontStyle.Bold),
-                AppTheme.Fonts.Table(FontStyle.Bold),
-                AppTheme.Fonts.Micro(FontStyle.Bold)
-            }
-            : new[]
-            {
-                AppTheme.Fonts.DisplaySmall(FontStyle.Bold),
-                AppTheme.Fonts.Body(FontStyle.Bold),
-                AppTheme.Fonts.MutedText(FontStyle.Bold),
-                AppTheme.Fonts.Table(FontStyle.Bold)
-            };
-
-        label.Font = candidates[^1];
-        foreach (Font font in candidates)
-        {
-            Size textSize = TextRenderer.MeasureText(
-                raw,
-                font,
-                new Size(int.MaxValue, int.MaxValue),
-                TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
-
-            if (textSize.Width <= availableWidth)
-            {
-                label.Font = font;
-                break;
-            }
-        }
     }
 }

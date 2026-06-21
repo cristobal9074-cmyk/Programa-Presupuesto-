@@ -54,6 +54,7 @@ public interface IItemizadoService
     ItemizadoMutationResult AddTitle(List<ItemizadoRow> itemizado);
     ItemizadoMutationResult Move(List<ItemizadoRow> itemizado, int selectedIndex, int direction);
     ItemizadoMutationResult MoveTo(List<ItemizadoRow> itemizado, int fromIndex, int toIndex);
+    ItemizadoMutationResult DuplicateAt(List<ItemizadoRow> itemizado, int selectedIndex);
     ItemizadoMutationResult DeleteAt(List<ItemizadoRow> itemizado, List<CubicacionRow> cubicacion, Dictionary<string, string[]> qtyHeadersByItem, int selectedIndex);
     void Clear(List<ItemizadoRow> itemizado, List<CubicacionRow> cubicacion, Dictionary<string, string[]> qtyHeadersByItem);
     void ReplaceAll(List<ItemizadoRow> itemizado, List<CubicacionRow> cubicacion, Dictionary<string, string[]> qtyHeadersByItem, IEnumerable<ItemizadoRow> newRows);
@@ -83,12 +84,22 @@ public interface IProjectRepository
     bool RestoreSQLiteBackup(string backupPath, string databasePath);
 }
 
+public interface IVersionComparisonService
+{
+    BudgetVersionComparisonSummary Compare(
+        BudgetVersionData baseline,
+        ProjectFileData current,
+        string baselineLabel = "Versión base",
+        string currentLabel = "Estado actual");
+}
+
 public interface IPriceBankRepository
 {
     System.Collections.Generic.IReadOnlyList<PriceBankEntry> GetAll();
     PriceBankEntry? GetByCodigo(string codigo);
     System.Collections.Generic.IReadOnlyList<PriceBankEntry> Search(string text);
     void Upsert(PriceBankEntry entry);
+    bool Delete(string codigo);
     int UpsertMany(System.Collections.Generic.IEnumerable<PriceBankEntry> entries);
     int Count();
     int SeedIfEmpty(System.Collections.Generic.IEnumerable<PriceBankEntry> entries);
@@ -100,6 +111,7 @@ public interface IPriceBankStore
     PriceBankEntry? GetByCodigo(string codigo);
     System.Collections.Generic.IReadOnlyList<PriceBankEntry> Search(string text);
     void Upsert(PriceBankEntry entry);
+    bool Delete(string codigo);
     int UpsertMany(System.Collections.Generic.IEnumerable<PriceBankEntry> entries);
     int Count();
     /// <summary>Inserta las entradas solo si el banco está vacío. Idempotente: no actúa si ya hay datos.</summary>

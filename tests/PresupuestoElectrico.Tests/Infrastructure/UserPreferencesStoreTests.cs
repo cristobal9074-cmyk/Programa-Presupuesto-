@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Linq;
 using PresupuestoElectrico;
 using Xunit;
 
@@ -6,12 +8,14 @@ namespace PresupuestoElectrico.Tests.Infrastructure;
 
 public sealed class UserPreferencesStoreTests
 {
+    private static string TempPath() =>
+        Path.Combine(Path.GetTempPath(), $"prefs_test_{Guid.NewGuid():N}", "preferences.json");
+
     [Fact]
     public void SaveAndLoad_RoundTripsGlobalVisualPreferences()
     {
+        using var scope = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
         string path = UserPreferencesStore.PreferencesFilePath;
-        string? backup = File.Exists(path) ? File.ReadAllText(path) : null;
-
         try
         {
             var prefs = new UserPreferences
@@ -40,14 +44,14 @@ public sealed class UserPreferencesStoreTests
         }
         finally
         {
-            if (backup == null)
+            try
             {
                 if (File.Exists(path)) File.Delete(path);
+                string? dir = Path.GetDirectoryName(path);
+                if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+                    Directory.Delete(dir);
             }
-            else
-            {
-                File.WriteAllText(path, backup);
-            }
+            catch { }
         }
     }
 }

@@ -9,7 +9,7 @@ namespace PresupuestoElectrico;
 /// </summary>
 public sealed class ShellBuilder
 {
-    public (SmoothPanel TitleBar, SmoothPanel Body, SmoothPanel Main, SmoothPanel Sidebar) CreateBaseShell(int sidebarWidth)
+    public (SmoothPanel TitleBar, SmoothPanel Body, SmoothPanel Main, SmoothPanel Sidebar) CreateBaseShell(int navBarHeight)
     {
         var titleBar = new SmoothPanel
         {
@@ -22,10 +22,10 @@ public sealed class ShellBuilder
         var main = new SmoothPanel { Dock = DockStyle.Fill, BackColor = AppTheme.Bg };
         var sidebar = new SmoothPanel
         {
-            Dock = DockStyle.Left,
-            Width = sidebarWidth,
-            BackColor = AppTheme.SidebarDark,
-            Name = "sidebar"
+            Dock = DockStyle.Top,
+            Height = navBarHeight,
+            BackColor = AppTheme.Panel,
+            Name = "navigationBarHost"
         };
 
         body.Controls.Add(main);

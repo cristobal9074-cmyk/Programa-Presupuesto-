@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 
 namespace PresupuestoElectrico;
@@ -105,6 +106,31 @@ public sealed class PriceBankStore : IPriceBankStore
         catch (Exception ex)
         {
             AppLog.Error("BancoPrecios", $"Falló el upsert del código '{entry.Codigo}'", ex);
+            tx.Rollback();
+            throw;
+        }
+    }
+
+    public bool Delete(string codigo)
+    {
+        string code = (codigo ?? "").Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(code)) return false;
+
+        using var cn = Open();
+        using var tx = cn.BeginTransaction();
+        try
+        {
+            using var cmd = cn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "DELETE FROM price_bank WHERE codigo = $codigo;";
+            cmd.Parameters.AddWithValue("$codigo", code);
+            int rows = cmd.ExecuteNonQuery();
+            tx.Commit();
+            return rows > 0;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("BancoPrecios", $"Falló la eliminación del código '{code}'", ex);
             tx.Rollback();
             throw;
         }

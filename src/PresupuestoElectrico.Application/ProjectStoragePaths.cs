@@ -1,4 +1,3 @@
-using System;
 using System.IO;
 
 namespace PresupuestoElectrico;
@@ -26,13 +25,13 @@ public static class ProjectStoragePaths
         return Path.GetExtension(path).Equals(".json", StringComparison.OrdinalIgnoreCase);
     }
 
-    internal static string AutoSaveDirectory()
+    public static string AutoSaveDirectory()
     {
         string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         return Path.Combine(root, "PresupuestoElectricoPRO", "Autosave");
     }
 
-    internal static string SQLiteDirectory()
+    public static string SQLiteDirectory()
     {
         string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         return Path.Combine(root, "PresupuestoElectricoPRO", "Database");
@@ -48,7 +47,7 @@ public static class ProjectStoragePaths
         return Path.Combine(dir, name + ".pepro.autosave");
     }
 
-    internal static string GetSqliteSidecarPath(IProjectRepository repository, string projectPath, string fallbackProjectName)
+    public static string GetSqliteSidecarPath(IProjectRepository repository, string projectPath, string fallbackProjectName)
     {
         return repository.GetSQLiteDatabasePathForProject(
             projectPath,

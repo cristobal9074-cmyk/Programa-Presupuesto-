@@ -1,0 +1,371 @@
+using System;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Linq;
+using System.Windows.Data;
+using System.Windows.Input;
+using PresupuestoElectrico;
+using QubiCostElectrical.Wpf.Features.Dashboard;
+using QubiCostElectrical.Wpf.Infrastructure;
+
+namespace QubiCostElectrical.Wpf.Features.Versions;
+
+public sealed class VersionRowVm
+{
+    public VersionRowVm(BudgetVersionRow source, bool isActive, decimal deltaUf)
+    {
+        Source = source;
+        IsActive = isActive;
+        DeltaUf = deltaUf;
+    }
+
+    public BudgetVersionRow Source { get; }
+    public bool IsActive { get; }
+    public decimal DeltaUf { get; }
+    public string Codigo => Source.Codigo;
+    public string Nombre => Source.Nombre;
+    public string Estado => Source.Estado;
+    public string CreadoPor => Source.CreadoPor;
+    public DateTime FechaCreacion => Source.FechaCreacion;
+    public DateTime FechaModificacion => Source.FechaModificacion;
+    public decimal MontoVentaUf => Source.MontoVentaUf;
+    public string DeltaText => DeltaUf == 0m ? "—" : $"{(DeltaUf > 0m ? "+" : string.Empty)}{DeltaUf:N3}";
+}
+
+public sealed class VersionComparisonRowVm
+{
+    public VersionComparisonRowVm(BudgetVersionComparisonRow source)
+    {
+        Source = source;
+    }
+
+    public BudgetVersionComparisonRow Source { get; }
+    public string ItemId => Source.ItemId;
+    public string Item => Source.Item;
+    public string Descripcion => Source.Descripcion;
+    public decimal BaselineUf => Source.BaselineUf;
+    public decimal CurrentUf => Source.CurrentUf;
+    public decimal DeltaUf => Source.DeltaUf;
+    public decimal DeltaPct => Source.DeltaPct;
+    public string Estado => Source.Estado;
+}
+
+public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
+{
+    private readonly WpfAppHost host;
+    private readonly IVersionComparisonService versionComparison;
+    private readonly ObservableCollection<VersionRowVm> versions = new();
+    private readonly ObservableCollection<VersionComparisonRowVm> comparisonRows = new();
+    private readonly ICollectionView versionsView;
+    private readonly ICollectionView comparisonRowsView;
+    private readonly RelayCommand refreshCommand;
+    private readonly RelayCommand newCommand;
+    private readonly RelayCommand activateCommand;
+    private readonly RelayCommand renameCommand;
+    private readonly RelayCommand deleteCommand;
+    private readonly RelayCommand refreshComparisonCommand;
+
+    private VersionRowVm? selectedVersion;
+    private VersionComparisonRowVm? selectedComparisonRow;
+    private string summaryText = "0 versiones";
+    private string activeVersionText = "Sin versión activa";
+    private string statusMessage = "Gestión de versiones no calculada.";
+    private string comparisonSummaryText = "Sin comparación";
+    private string comparisonStatusText = "Selecciona una versión para comparar con el estado actual.";
+    private string comparisonTotalsText = "—";
+    private string comparisonAddedText = "0 nuevas";
+    private string comparisonChangedText = "0 modificadas";
+    private string comparisonRemovedText = "0 eliminadas";
+
+    public VersionsViewModel()
+    {
+        host = WpfAppHost.Current;
+        versionComparison = host.Services.VersionComparison;
+
+        refreshCommand = new RelayCommand(Refresh);
+        newCommand = new RelayCommand(CreateVersion);
+        activateCommand = new RelayCommand(ActivateVersion);
+        renameCommand = new RelayCommand(RenameVersion);
+        deleteCommand = new RelayCommand(DeleteVersion);
+        refreshComparisonCommand = new RelayCommand(RefreshComparison);
+
+        versionsView = CollectionViewSource.GetDefaultView(versions);
+        versionsView.SortDescriptions.Add(new SortDescription(nameof(VersionRowVm.FechaCreacion), ListSortDirection.Descending));
+        versionsView.SortDescriptions.Add(new SortDescription(nameof(VersionRowVm.Codigo), ListSortDirection.Ascending));
+
+        comparisonRowsView = CollectionViewSource.GetDefaultView(comparisonRows);
+        comparisonRowsView.SortDescriptions.Add(new SortDescription(nameof(VersionComparisonRowVm.DeltaUf), ListSortDirection.Descending));
+        comparisonRowsView.SortDescriptions.Add(new SortDescription(nameof(VersionComparisonRowVm.Item), ListSortDirection.Ascending));
+
+        host.Session.Changed += (_, _) => Refresh();
+        Refresh();
+    }
+
+    public ObservableCollection<VersionRowVm> Versions => versions;
+    public ICollectionView FilteredVersions => versionsView;
+    public ObservableCollection<VersionComparisonRowVm> ComparisonRows => comparisonRows;
+    public ICollectionView FilteredComparisonRows => comparisonRowsView;
+
+    public VersionRowVm? SelectedVersion
+    {
+        get => selectedVersion;
+        set
+        {
+            if (!SetProperty(ref selectedVersion, value))
+                return;
+
+            RefreshComparison();
+            activateCommand.RaiseCanExecuteChanged();
+            renameCommand.RaiseCanExecuteChanged();
+            deleteCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public VersionComparisonRowVm? SelectedComparisonRow
+    {
+        get => selectedComparisonRow;
+        set => SetProperty(ref selectedComparisonRow, value);
+    }
+
+    public string SummaryText
+    {
+        get => summaryText;
+        private set => SetProperty(ref summaryText, value);
+    }
+
+    public string ActiveVersionText
+    {
+        get => activeVersionText;
+        private set => SetProperty(ref activeVersionText, value);
+    }
+
+    public string StatusMessage
+    {
+        get => statusMessage;
+        private set => SetProperty(ref statusMessage, value);
+    }
+
+    public string ComparisonSummaryText
+    {
+        get => comparisonSummaryText;
+        private set => SetProperty(ref comparisonSummaryText, value);
+    }
+
+    public string ComparisonStatusText
+    {
+        get => comparisonStatusText;
+        private set => SetProperty(ref comparisonStatusText, value);
+    }
+
+    public string ComparisonTotalsText
+    {
+        get => comparisonTotalsText;
+        private set => SetProperty(ref comparisonTotalsText, value);
+    }
+
+    public string ComparisonAddedText
+    {
+        get => comparisonAddedText;
+        private set => SetProperty(ref comparisonAddedText, value);
+    }
+
+    public string ComparisonChangedText
+    {
+        get => comparisonChangedText;
+        private set => SetProperty(ref comparisonChangedText, value);
+    }
+
+    public string ComparisonRemovedText
+    {
+        get => comparisonRemovedText;
+        private set => SetProperty(ref comparisonRemovedText, value);
+    }
+
+    public ICommand RefreshCommand => refreshCommand;
+    public ICommand NewCommand => newCommand;
+    public ICommand ActivateCommand => activateCommand;
+    public ICommand RenameCommand => renameCommand;
+    public ICommand DeleteCommand => deleteCommand;
+    public ICommand RefreshComparisonCommand => refreshComparisonCommand;
+
+    public void Refresh()
+    {
+        string? selectedVersionId = SelectedVersion?.Source.Id;
+        var sorted = host.Session.Versiones
+            .OrderByDescending(x => x.FechaCreacion)
+            .ThenBy(x => x.Codigo, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        versions.Clear();
+        for (int i = 0; i < sorted.Count; i++)
+        {
+            var current = sorted[i];
+            bool isActive = string.Equals(current.Id, host.Session.ActiveVersionId, StringComparison.OrdinalIgnoreCase);
+            decimal delta = i + 1 < sorted.Count
+                ? current.MontoVentaUf - sorted[i + 1].MontoVentaUf
+                : 0m;
+
+            versions.Add(new VersionRowVm(current, isActive, delta));
+        }
+
+        if (versions.Count == 0)
+        {
+            SelectedVersion = null;
+        }
+        else
+        {
+            var match = versions.FirstOrDefault(v => string.Equals(v.Source.Id, selectedVersionId, StringComparison.OrdinalIgnoreCase));
+            SelectedVersion = match ?? versions.FirstOrDefault(v => v.IsActive) ?? versions[0];
+        }
+
+        UpdateSummary();
+        RefreshComparison();
+    }
+
+    private void UpdateSummary()
+    {
+        SummaryText = versions.Count == 0
+            ? "Sin versiones guardadas"
+            : $"{versions.Count:N0} versiones · {versions.Count(v => v.IsActive):N0} activa(s)";
+
+        var active = versions.FirstOrDefault(v => v.IsActive);
+        ActiveVersionText = active != null
+            ? $"Activa: {active.Codigo} · {active.Nombre}"
+            : "Sin versión activa";
+
+        StatusMessage = versions.Count == 0
+            ? "Crea la primera versión para congelar un estado del presupuesto."
+            : "Usa una versión para comparar, congelar o restaurar estados del proyecto.";
+    }
+
+    private void RefreshComparison()
+    {
+        comparisonRows.Clear();
+
+        var selected = SelectedVersion?.Source;
+        if (selected == null)
+        {
+            ComparisonSummaryText = "Sin comparación";
+            ComparisonStatusText = "Selecciona una versión para comparar con el estado actual.";
+            ComparisonTotalsText = "—";
+            ComparisonAddedText = "0 nuevas";
+            ComparisonChangedText = "0 modificadas";
+            ComparisonRemovedText = "0 eliminadas";
+            SelectedComparisonRow = null;
+            return;
+        }
+
+        var summary = versionComparison.Compare(
+            selected.Snapshot,
+            host.Session.CreateSnapshot(),
+            $"{selected.Codigo} · {selected.Nombre}",
+            "Estado actual");
+
+        foreach (var row in summary.Rows)
+            comparisonRows.Add(new VersionComparisonRowVm(row));
+
+        SelectedComparisonRow = comparisonRows.FirstOrDefault();
+
+        ComparisonSummaryText = $"{summary.Rows.Count:N0} partidas comparadas";
+        ComparisonStatusText = summary.Rows.Count == 0
+            ? "No hay diferencias entre la versión seleccionada y el estado actual."
+            : $"Comparando {summary.BaselineLabel} contra {summary.CurrentLabel}.";
+        ComparisonTotalsText = $"Base {summary.BaselineUf:N3} UF · Actual {summary.CurrentUf:N3} UF · Delta {summary.DeltaUf:N3} UF ({summary.DeltaPct:N2}%)";
+        ComparisonAddedText = $"{summary.AddedCount:N0} nuevas";
+        ComparisonChangedText = $"{summary.ChangedCount:N0} modificadas";
+        ComparisonRemovedText = $"{summary.RemovedCount:N0} eliminadas";
+    }
+
+    private void CreateVersion()
+    {
+        int nextNum = host.Session.Versiones.Count + 1;
+        string codigo = $"V{nextNum}";
+        string nombre = $"Versión {nextNum}";
+
+        if (!PromptVersionDialog("Nueva versión", ref codigo, ref nombre))
+            return;
+
+        var snapshot = BudgetVersionData.FromProjectFileData(host.Session.CreateSnapshot());
+        decimal ventaUf = host.Dashboard.BuildPageState().Cost.TotalVentaUf;
+        var version = new BudgetVersionRow
+        {
+            Codigo = string.IsNullOrWhiteSpace(codigo) ? $"V{nextNum}" : codigo.Trim(),
+            Nombre = string.IsNullOrWhiteSpace(nombre) ? $"Versión {nextNum}" : nombre.Trim(),
+            Estado = "Preliminar",
+            CreadoPor = host.Session.ProjectInfo.UsuarioNombre,
+            FechaCreacion = AppClock.Now,
+            FechaModificacion = AppClock.Now,
+            MontoVentaUf = ventaUf,
+            Snapshot = snapshot
+        };
+
+        host.Session.Versiones.Add(version);
+        host.Session.ActiveVersionId = version.Id;
+        host.Session.MarkDirty("versiones");
+        Refresh();
+    }
+
+    private void ActivateVersion()
+    {
+        var version = SelectedVersion?.Source;
+        if (version == null)
+            return;
+
+        host.Session.ActiveVersionId = version.Id;
+        host.Session.MarkDirty("versiones");
+        Refresh();
+    }
+
+    private void RenameVersion()
+    {
+        var version = SelectedVersion?.Source;
+        if (version == null)
+            return;
+
+        string codigo = version.Codigo;
+        string nombre = version.Nombre;
+        if (!PromptVersionDialog("Renombrar versión", ref codigo, ref nombre))
+            return;
+
+        version.Codigo = string.IsNullOrWhiteSpace(codigo) ? version.Codigo : codigo.Trim();
+        version.Nombre = string.IsNullOrWhiteSpace(nombre) ? version.Nombre : nombre.Trim();
+        version.FechaModificacion = AppClock.Now;
+        host.Session.MarkDirty("versiones");
+        Refresh();
+    }
+
+    private void DeleteVersion()
+    {
+        var version = SelectedVersion?.Source;
+        if (version == null)
+            return;
+
+        if (!WpfDialogService.Confirm(
+                "Eliminar versión",
+                $"¿Eliminar la versión «{version.Codigo} — {version.Nombre}»?",
+                isWarning: true))
+            return;
+
+        host.Session.Versiones.Remove(version);
+        if (string.Equals(host.Session.ActiveVersionId, version.Id, StringComparison.OrdinalIgnoreCase))
+            host.Session.ActiveVersionId = host.Session.Versiones.LastOrDefault()?.Id ?? string.Empty;
+
+        host.Session.MarkDirty("versiones");
+        Refresh();
+    }
+
+    private static bool PromptVersionDialog(string title, ref string codigo, ref string nombre)
+    {
+        string? responseCodigo = WpfDialogService.PromptText(title, "Código de versión", codigo);
+        if (responseCodigo == null)
+            return false;
+
+        string? responseNombre = WpfDialogService.PromptText(title, "Nombre de versión", nombre);
+        if (responseNombre == null)
+            return false;
+
+        codigo = responseCodigo;
+        nombre = responseNombre;
+        return true;
+    }
+}

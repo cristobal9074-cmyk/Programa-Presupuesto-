@@ -23,6 +23,8 @@ public sealed class PriceBankRepository : IPriceBankRepository
 
     public void Upsert(PriceBankEntry entry) => store.Upsert(entry);
 
+    public bool Delete(string codigo) => store.Delete(codigo);
+
     public int UpsertMany(IEnumerable<PriceBankEntry> entries) => store.UpsertMany(entries);
 
     public int Count() => store.Count();

@@ -23,7 +23,7 @@ public sealed class ShellServicesTests
         var services = new AppServicesBuilder().Build();
         var shell = ShellServices.From(services);
         var budget = BudgetPresenterServices.From(services);
-        var dashboard = DashboardPresenterServices.From(services);
+        var dashboard = DashboardPresenterServiceFactory.From(services);
 
         Assert.Same(shell.Budget.Calculation, budget.BudgetCalculation);
         Assert.Same(shell.FinalReview.FinalReview, dashboard.FinalReview);

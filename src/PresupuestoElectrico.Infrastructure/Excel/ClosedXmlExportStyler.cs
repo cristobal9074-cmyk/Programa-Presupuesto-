@@ -21,6 +21,28 @@ public static class ClosedXmlExportStyler
         corporateTheme = theme?.Enabled == true ? theme : null;
     }
 
+    public static void ConfigureCorporateTheme(ExportCorporateThemeSettings? theme)
+    {
+        if (theme?.Enabled == true)
+        {
+            corporateTheme = new CorporateThemePreferences
+            {
+                Enabled = true,
+                Name = theme.Name,
+                CompanyName = theme.CompanyName,
+                LogoPath = theme.LogoPath,
+                PrimaryHex = theme.PrimaryHex,
+                AccentHex = theme.AccentHex,
+                BackgroundHex = theme.BackgroundHex,
+                FontFamily = theme.FontFamily
+            };
+        }
+        else
+        {
+            corporateTheme = null;
+        }
+    }
+
     private static Color ThemeNavy => ParseHex(corporateTheme?.PrimaryHex, Navy);
     private static Color ThemeBlue => ParseHex(corporateTheme?.AccentHex, Blue);
     private static string ThemeFont => string.IsNullOrWhiteSpace(corporateTheme?.FontFamily) ? "Segoe UI" : corporateTheme!.FontFamily.Trim();

@@ -23,10 +23,10 @@ public sealed record ItemizadoCubicacionNavigation(
 
 public sealed class ItemizadoPresenter
 {
-    private readonly ItemizadoPageServices _services;
+    private readonly ItemizadoPresenterServices _services;
     private readonly BudgetProjectSession _session;
 
-    public ItemizadoPresenter(ItemizadoPageServices services, BudgetProjectSession session)
+    public ItemizadoPresenter(ItemizadoPresenterServices services, BudgetProjectSession session)
     {
         _services = services ?? throw new ArgumentNullException(nameof(services));
         _session = session ?? throw new ArgumentNullException(nameof(session));
@@ -38,6 +38,13 @@ public sealed class ItemizadoPresenter
         var completion = _services.PartidaCompletion.Build(rows, _session.Cubicacion);
         return new ItemizadoGridState(rows, completion);
     }
+
+    public CostBreakdown BuildCostBreakdown()
+        => _services.BudgetCalculation.CalculateBudget(
+            _session.Cubicacion,
+            BudgetSettings.FromProject(_session.ProjectInfo),
+            _session.Apus,
+            _session.Itemizado);
 
     public void SyncFromView(IReadOnlyList<ItemizadoEditableCell> cells)
         => _services.Itemizado.SyncEditableRows(_session.Itemizado, cells);
@@ -77,16 +84,19 @@ public sealed class ItemizadoPresenter
             _session.QtyHeadersByItem,
             rows);
         _session.ClearCubicacionCompositionLayers();
+        _session.MarkDirty("itemizado", "cubicacion", "qty_headers");
     }
 
     public string BuildReplaceConfirmationMessage(int currentRowCount, string actionLabel)
         => $"Esto reemplazará el itemizado actual ({currentRowCount:N0} filas) y borrará la cubicación asociada.\n\n¿Continuar?";
 
-    public string BuildDeleteConfirmationMessage(string description)
-        => $"¿Eliminar?\n\n{description}";
+    public string BuildDeleteConfirmationMessage(string description, int affectedRows)
+        => affectedRows > 1
+            ? $"¿Eliminar {affectedRows:N0} filas?\n\n{description}"
+            : $"¿Eliminar?\n\n{description}";
 
-    public string BuildClearConfirmationMessage()
-        => "¿Vaciar todo el itemizado?\n\nEsto también eliminará la cubicación asociada.";
+    public string BuildClearConfirmationMessage(int rowCount)
+        => $"¿Vaciar todo el itemizado ({rowCount:N0} filas)?\n\nEsto también eliminará la cubicación asociada.";
 
     public string BuildImportStatusMessage(int partidas, int titulos)
     {
@@ -97,32 +107,64 @@ public sealed class ItemizadoPresenter
     }
 
     public ItemizadoMutationResult AddBelow(int selectedIndex, string desc, string unidad)
-        => _services.Itemizado.AddBelow(_session.Itemizado, selectedIndex, desc, unidad);
+    {
+        var result = _services.Itemizado.AddBelow(_session.Itemizado, selectedIndex, desc, unidad);
+        _session.MarkDirty("itemizado");
+        return result;
+    }
 
     public ItemizadoMutationResult AddTitle()
-        => _services.Itemizado.AddTitle(_session.Itemizado);
+    {
+        var result = _services.Itemizado.AddTitle(_session.Itemizado);
+        _session.MarkDirty("itemizado");
+        return result;
+    }
 
     public ItemizadoMutationResult Move(int selectedIndex, int direction)
-        => _services.Itemizado.Move(_session.Itemizado, selectedIndex, direction);
+    {
+        var result = _services.Itemizado.Move(_session.Itemizado, selectedIndex, direction);
+        _session.MarkDirty("itemizado");
+        return result;
+    }
 
     public ItemizadoMutationResult MoveTo(int fromIndex, int toIndex)
-        => _services.Itemizado.MoveTo(_session.Itemizado, fromIndex, toIndex);
+    {
+        var result = _services.Itemizado.MoveTo(_session.Itemizado, fromIndex, toIndex);
+        _session.MarkDirty("itemizado");
+        return result;
+    }
 
     public ItemizadoMutationResult DeleteAt(int selectedIndex)
-        => _services.Itemizado.DeleteAt(
+    {
+        var result = _services.Itemizado.DeleteAt(
             _session.Itemizado,
             _session.Cubicacion,
             _session.QtyHeadersByItem,
             selectedIndex);
+        _session.ClearCubicacionCompositionLayers();
+        _session.MarkDirty("itemizado", "cubicacion", "qty_headers");
+        return result;
+    }
+
+    public ItemizadoMutationResult DuplicateAt(int selectedIndex)
+    {
+        var result = _services.Itemizado.DuplicateAt(_session.Itemizado, selectedIndex);
+        _session.MarkDirty("itemizado");
+        return result;
+    }
 
     public void ClearAll()
     {
         _services.Itemizado.Clear(_session.Itemizado, _session.Cubicacion, _session.QtyHeadersByItem);
         _session.ClearCubicacionCompositionLayers();
+        _session.MarkDirty("itemizado", "cubicacion", "qty_headers");
     }
 
     public void ApplyAssistedPartida(int rowIndex, string code, string description, string unit)
-        => _services.Itemizado.ApplyAssistedPartidaDetails(_session.Itemizado, rowIndex, code, description, unit);
+    {
+        _services.Itemizado.ApplyAssistedPartidaDetails(_session.Itemizado, rowIndex, code, description, unit);
+        _session.MarkDirty("itemizado");
+    }
 
     public ItemizadoCubicacionNavigation? TryBuildCubicacionNavigation(string itemId)
     {
@@ -147,6 +189,18 @@ public sealed class ItemizadoPresenter
 
     public ItemizadoRow? GetRowAt(int index)
         => index >= 0 && index < _session.Itemizado.Count ? _session.Itemizado[index] : null;
+
+    public int CountAffectedRows(int selectedIndex)
+    {
+        var row = GetRowAt(selectedIndex);
+        if (row == null)
+            return 0;
+        if (!row.EsTitulo)
+            return 1;
+        return _session.Itemizado.Count(x =>
+            string.Equals(x.Id, row.Id, StringComparison.OrdinalIgnoreCase) ||
+            (x.Id ?? "").StartsWith(row.Id + ".", StringComparison.Ordinal));
+    }
 
     private ItemizadoImportPlan BuildImportPlan(IReadOnlyList<ItemizadoRow> rows, string actionLabel)
     {

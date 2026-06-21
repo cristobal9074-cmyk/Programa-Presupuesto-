@@ -1,0 +1,404 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Linq;
+using System.Windows.Data;
+using System.Windows.Input;
+using PresupuestoElectrico;
+using QubiCostElectrical.Wpf.Features.Dashboard;
+using QubiCostElectrical.Wpf.Infrastructure;
+using QubiCostElectrical.Wpf.Shell;
+
+namespace QubiCostElectrical.Wpf.Features.Quotes;
+
+public sealed class QuoteProviderSummaryVm
+{
+    public string Proveedor { get; init; } = "";
+    public int Materiales { get; init; }
+    public int Categorias { get; init; }
+    public decimal PrecioPromedioUf { get; init; }
+    public decimal PrecioMinUf { get; init; }
+    public decimal PrecioMaxUf { get; init; }
+    public DateTime UltimaFechaPrecio { get; init; }
+}
+
+public sealed class QuoteEntryVm
+{
+    public QuoteEntryVm(PriceBankEntry source)
+    {
+        Source = source;
+    }
+
+    public PriceBankEntry Source { get; }
+    public string Codigo => Source.Codigo;
+    public string Descripcion => Source.Descripcion;
+    public string Unidad => Source.Unidad;
+    public string Categoria => Source.Categoria;
+    public decimal MatUf => Source.MatUf;
+    public decimal MoUf => Source.MoUf;
+    public decimal PrecioUf => Source.MatUf + Source.MoUf;
+    public string Proveedor => Source.Proveedor;
+    public string Marca => Source.Marca;
+    public string Moneda => Source.MonedaPrecio;
+    public DateTime FechaPrecio => Source.FechaPrecio;
+    public string Origen => Source.OrigenPrecio;
+}
+
+public sealed class QuoteComparisonRowVm
+{
+    public QuoteComparisonRowVm(
+        string codigo,
+        string descripcion,
+        string proveedorSeleccionado,
+        decimal precioSeleccionado,
+        string proveedorMejor,
+        decimal precioMejor,
+        string categoria)
+    {
+        Codigo = codigo;
+        Descripcion = descripcion;
+        ProveedorSeleccionado = proveedorSeleccionado;
+        PrecioSeleccionado = precioSeleccionado;
+        ProveedorMejor = proveedorMejor;
+        PrecioMejor = precioMejor;
+        Categoria = categoria;
+    }
+
+    public string Codigo { get; }
+    public string Descripcion { get; }
+    public string ProveedorSeleccionado { get; }
+    public decimal PrecioSeleccionado { get; }
+    public string ProveedorMejor { get; }
+    public decimal PrecioMejor { get; }
+    public decimal DeltaUf => PrecioSeleccionado - PrecioMejor;
+    public decimal DeltaPct => PrecioMejor <= 0m ? 0m : (PrecioSeleccionado - PrecioMejor) / PrecioMejor * 100m;
+    public string Categoria { get; }
+}
+
+public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
+{
+    private readonly WpfAppHost host;
+    private readonly IPriceBankStore store;
+    private readonly ObservableCollection<QuoteProviderSummaryVm> providerSummaries = new();
+    private readonly ObservableCollection<QuoteEntryVm> providerEntries = new();
+    private readonly ObservableCollection<QuoteComparisonRowVm> comparisonRows = new();
+    private readonly ObservableCollection<string> categoryOptions = new();
+    private readonly ICollectionView providerSummaryView;
+    private readonly RelayCommand refreshCommand;
+    private readonly RelayCommand clearFiltersCommand;
+
+    private string searchText = "";
+    private string selectedCategory = "Todas";
+    private QuoteProviderSummaryVm? selectedProvider;
+    private string statusMessage = "Cotizaciones no cargadas.";
+    private string summaryText = "0 proveedores";
+    private string projectSummary = "Sin proyecto abierto.";
+    private bool showEmptyState = true;
+    private IReadOnlyList<PriceBankEntry> allEntries = Array.Empty<PriceBankEntry>();
+
+    public QuotesViewModel()
+    {
+        host = WpfAppHost.Current;
+        store = host.Services.PriceBankStore;
+
+        refreshCommand = new RelayCommand(Refresh);
+        clearFiltersCommand = new RelayCommand(ClearFilters);
+
+        providerSummaryView = CollectionViewSource.GetDefaultView(providerSummaries);
+        providerSummaryView.Filter = FilterProvider;
+        providerSummaryView.SortDescriptions.Add(new SortDescription(nameof(QuoteProviderSummaryVm.Materiales), ListSortDirection.Descending));
+        providerSummaryView.SortDescriptions.Add(new SortDescription(nameof(QuoteProviderSummaryVm.Proveedor), ListSortDirection.Ascending));
+
+        host.Session.Changed += (_, _) => UpdateProjectSummary();
+        Refresh();
+    }
+
+    public ObservableCollection<QuoteProviderSummaryVm> ProviderSummaries => providerSummaries;
+    public ICollectionView FilteredProviderSummaries => providerSummaryView;
+    public ObservableCollection<QuoteEntryVm> ProviderEntries => providerEntries;
+    public ObservableCollection<QuoteComparisonRowVm> ComparisonRows => comparisonRows;
+    public ObservableCollection<string> CategoryOptions => categoryOptions;
+
+    public string SearchText
+    {
+        get => searchText;
+        set
+        {
+            if (!SetProperty(ref searchText, value))
+                return;
+            providerSummaryView.Refresh();
+            RefreshSelectedProvider();
+            UpdateSummary();
+        }
+    }
+
+    public string SelectedCategory
+    {
+        get => selectedCategory;
+        set
+        {
+            if (!SetProperty(ref selectedCategory, value))
+                return;
+            providerSummaryView.Refresh();
+            RefreshSelectedProvider();
+            UpdateSummary();
+        }
+    }
+
+    public QuoteProviderSummaryVm? SelectedProvider
+    {
+        get => selectedProvider;
+        set
+        {
+            if (!SetProperty(ref selectedProvider, value))
+                return;
+            RefreshSelectedProvider();
+            UpdateSummary();
+        }
+    }
+
+    public string StatusMessage
+    {
+        get => statusMessage;
+        private set => SetProperty(ref statusMessage, value);
+    }
+
+    public string SummaryText
+    {
+        get => summaryText;
+        private set => SetProperty(ref summaryText, value);
+    }
+
+    public string ProjectSummary
+    {
+        get => projectSummary;
+        private set => SetProperty(ref projectSummary, value);
+    }
+
+    public bool ShowEmptyState
+    {
+        get => showEmptyState;
+        private set => SetProperty(ref showEmptyState, value);
+    }
+
+    public ICommand RefreshCommand => refreshCommand;
+    public ICommand ClearFiltersCommand => clearFiltersCommand;
+
+    public void Refresh()
+    {
+        BuildProviderSummaries();
+        UpdateProjectSummary();
+
+        if (SelectedProvider == null)
+            SelectedProvider = providerSummaries.FirstOrDefault();
+
+        RefreshSelectedProvider();
+        UpdateSummary();
+    }
+
+    private void BuildProviderSummaries()
+    {
+        allEntries = store.GetAll()
+            .Where(x => !string.IsNullOrWhiteSpace(x.Proveedor))
+            .ToList();
+
+        var summaries = allEntries
+            .GroupBy(x => Normalize(x.Proveedor))
+            .Select(g =>
+            {
+                var rows = g.ToList();
+                var prices = rows.Select(x => x.MatUf + x.MoUf).Where(x => x > 0m).ToList();
+                return new QuoteProviderSummaryVm
+                {
+                    Proveedor = rows.Select(x => x.Proveedor).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? g.Key,
+                    Materiales = rows.Count,
+                    Categorias = rows.Select(x => x.Categoria).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+                    PrecioPromedioUf = prices.Count == 0 ? 0m : prices.Average(),
+                    PrecioMinUf = prices.Count == 0 ? 0m : prices.Min(),
+                    PrecioMaxUf = prices.Count == 0 ? 0m : prices.Max(),
+                    UltimaFechaPrecio = rows.Max(x => x.FechaPrecio)
+                };
+            })
+            .OrderByDescending(x => x.Materiales)
+            .ThenBy(x => x.Proveedor, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        providerSummaries.Clear();
+        foreach (var item in summaries)
+            providerSummaries.Add(item);
+
+        BuildCategoryOptions(allEntries);
+        providerSummaryView.Refresh();
+        showEmptyState = providerSummaries.Count == 0;
+    }
+
+    private void BuildCategoryOptions(IEnumerable<PriceBankEntry> allEntries)
+    {
+        var values = allEntries
+            .Select(x => string.IsNullOrWhiteSpace(x.Categoria) ? "Sin categoría" : x.Categoria.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        categoryOptions.Clear();
+        categoryOptions.Add("Todas");
+        foreach (var value in values)
+            categoryOptions.Add(value);
+
+        if (!categoryOptions.Contains(SelectedCategory, StringComparer.OrdinalIgnoreCase))
+            SelectedCategory = "Todas";
+    }
+
+    private bool FilterProvider(object obj)
+    {
+        if (obj is not QuoteProviderSummaryVm provider)
+            return false;
+
+        string query = host.Services.MaterialSearch.Normalize(SearchText);
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            string searchable = host.Services.MaterialSearch.Normalize(string.Join(' ', new[]
+            {
+                provider.Proveedor,
+                provider.Materiales.ToString(),
+                provider.Categorias.ToString()
+            }));
+
+            if (!searchable.Contains(query, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+
+        if (!string.Equals(SelectedCategory, "Todas", StringComparison.OrdinalIgnoreCase))
+        {
+            var categoryMatch = allEntries.Any(x =>
+                string.Equals(Normalize(x.Proveedor), Normalize(provider.Proveedor), StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(string.IsNullOrWhiteSpace(x.Categoria) ? "Sin categoría" : x.Categoria.Trim(), SelectedCategory, StringComparison.OrdinalIgnoreCase));
+            if (!categoryMatch)
+                return false;
+        }
+
+        return true;
+    }
+
+    private void RefreshSelectedProvider()
+    {
+        providerEntries.Clear();
+        comparisonRows.Clear();
+
+        if (SelectedProvider == null)
+        {
+            showEmptyState = providerSummaries.Count == 0;
+            return;
+        }
+
+        var selected = allEntries
+            .Where(x => string.Equals(Normalize(x.Proveedor), Normalize(SelectedProvider.Proveedor), StringComparison.OrdinalIgnoreCase))
+            .Where(FilterEntry)
+            .OrderBy(x => x.Categoria, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(x => x.Codigo, StringComparer.OrdinalIgnoreCase)
+            .Select(x => new QuoteEntryVm(x))
+            .ToList();
+
+        foreach (var item in selected)
+            providerEntries.Add(item);
+
+        BuildComparisonRows(allEntries, selected);
+        showEmptyState = providerEntries.Count == 0;
+        StatusMessage = providerEntries.Count == 0
+            ? "El proveedor seleccionado no tiene cotizaciones visibles con estos filtros."
+            : $"Proveedor {SelectedProvider.Proveedor} con {providerEntries.Count:N0} materiales.";
+    }
+
+    private bool FilterEntry(PriceBankEntry entry)
+    {
+        if (!string.IsNullOrWhiteSpace(SearchText))
+        {
+            string query = host.Services.MaterialSearch.Normalize(SearchText);
+            string searchable = host.Services.MaterialSearch.Normalize(string.Join(' ', new[]
+            {
+                entry.Codigo,
+                entry.Descripcion,
+                entry.Categoria,
+                entry.Marca,
+                entry.OrigenPrecio
+            }));
+
+            if (!searchable.Contains(query, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+
+        if (!string.Equals(SelectedCategory, "Todas", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(string.IsNullOrWhiteSpace(entry.Categoria) ? "Sin categoría" : entry.Categoria.Trim(), SelectedCategory, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return true;
+    }
+
+    private void BuildComparisonRows(IReadOnlyList<PriceBankEntry> all, IReadOnlyList<QuoteEntryVm> selected)
+    {
+        var byCode = all
+            .GroupBy(x => Normalize(x.Codigo), StringComparer.OrdinalIgnoreCase)
+            .Where(g => !string.IsNullOrWhiteSpace(g.Key))
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+
+        var selectedByCode = selected
+            .GroupBy(x => Normalize(x.Codigo), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+        var rows = new List<QuoteComparisonRowVm>();
+
+        foreach (var (code, selectedEntry) in selectedByCode)
+        {
+            if (!byCode.TryGetValue(code, out var candidates) || candidates.Count == 0)
+                continue;
+
+            var best = candidates
+                .OrderBy(x => x.MatUf + x.MoUf)
+                .First();
+
+            rows.Add(new QuoteComparisonRowVm(
+                selectedEntry.Codigo,
+                selectedEntry.Descripcion,
+                selectedEntry.Proveedor,
+                selectedEntry.PrecioUf,
+                best.Proveedor,
+                best.MatUf + best.MoUf,
+                selectedEntry.Categoria));
+        }
+
+        rows = rows
+            .OrderByDescending(x => x.DeltaUf)
+            .ThenBy(x => x.Codigo, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        comparisonRows.Clear();
+        foreach (var item in rows)
+            comparisonRows.Add(item);
+    }
+
+    private void UpdateSummary()
+    {
+        SummaryText = providerSummaries.Count == 0
+            ? "0 proveedores"
+            : $"{providerSummaries.Count:N0} proveedores · {providerEntries.Count:N0} materiales visibles · {comparisonRows.Count:N0} comparaciones";
+    }
+
+    private void UpdateProjectSummary()
+    {
+        ProjectSummary = host.ProjectWorkspace.HasOpenProject
+            ? $"{host.Session.ProjectInfo.Nombre} · banco activo"
+            : "Sin proyecto abierto";
+    }
+
+    private void ClearFilters()
+    {
+        SearchText = "";
+        SelectedCategory = "Todas";
+        providerSummaryView.Refresh();
+        RefreshSelectedProvider();
+        UpdateSummary();
+    }
+
+    private static string Normalize(string? value) => (value ?? "").Trim().ToUpperInvariant();
+}

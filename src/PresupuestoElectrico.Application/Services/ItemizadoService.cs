@@ -130,6 +130,29 @@ public sealed class ItemizadoService : IItemizadoService
         return new ItemizadoMutationResult(toIndex, Array.Empty<string>());
     }
 
+    public ItemizadoMutationResult DuplicateAt(List<ItemizadoRow> itemizado, int selectedIndex)
+    {
+        if (itemizado == null || selectedIndex < 0 || selectedIndex >= itemizado.Count)
+            return new ItemizadoMutationResult(-1, Array.Empty<string>());
+
+        var source = itemizado[selectedIndex];
+        if (source.EsTitulo)
+            return new ItemizadoMutationResult(selectedIndex, Array.Empty<string>());
+
+        string parent = ParentOf(source.Id);
+        int pos = Math.Min(selectedIndex + 1, itemizado.Count);
+        itemizado.Insert(pos, new ItemizadoRow
+        {
+            Id = NextChildId(itemizado, parent),
+            Item = source.Item ?? "",
+            Descripcion = string.IsNullOrWhiteSpace(source.Descripcion) ? "Copia" : source.Descripcion.Trim() + " (copia)",
+            Unidad = source.Unidad ?? "GL",
+            Cantidad = source.Cantidad,
+            EsTitulo = false
+        });
+        return new ItemizadoMutationResult(pos, Array.Empty<string>());
+    }
+
     public ItemizadoMutationResult DeleteAt(List<ItemizadoRow> itemizado, List<CubicacionRow> cubicacion, Dictionary<string, string[]> qtyHeadersByItem, int selectedIndex)
     {
         if (selectedIndex < 0 || selectedIndex >= itemizado.Count)

@@ -14,6 +14,7 @@ public sealed class AppServicesBuilderTests
         Assert.NotNull(services.Itemizado);
         Assert.NotNull(services.Cubicacion);
         Assert.NotNull(services.ProjectRepository);
+        Assert.NotNull(services.PriceBankStore);
     }
 
     [Fact]

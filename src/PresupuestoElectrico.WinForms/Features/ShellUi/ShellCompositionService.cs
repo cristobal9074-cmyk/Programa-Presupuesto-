@@ -14,7 +14,7 @@ internal sealed class ShellCompositionService
     {
         _shell.ShellLayout.DisposeRootControls();
 
-        var layout = new ShellLayoutBuilder().Build(_shell.ShellLayout.SidebarWidth());
+        var layout = new ShellLayoutBuilder().Build();
         _shell.ShellLayout.AssignMain(layout.Main);
         _shell.ShellLayout.AssignSidebar(layout.Sidebar);
 
@@ -104,27 +104,26 @@ internal sealed class ShellCompositionService
 
     internal void BuildSidebar()
     {
-        var sidebar = _shell.ShellLayout.Sidebar;
-        sidebar.SuspendLayout();
-        sidebar.Controls.Clear();
-        sidebar.BackColor = AppTheme.SidebarDark;
+        var navHost = _shell.ShellLayout.Sidebar;
+        navHost.SuspendLayout();
+        navHost.Controls.Clear();
+        navHost.BackColor = AppTheme.Panel;
         _shell.ShellPresentation.InstallConnectivityStatusUpdates();
 
-        if (sidebar.Dock == DockStyle.Top)
+        if (navHost.Dock == DockStyle.Top)
         {
             BuildNavigationBar();
-            _shell.ShellPresentation.ApplySidebarCompactMode();
             _shell.ShellNavigation.UpdateSidebarSelection();
             _shell.ShellPresentation.UpdateAlertIndicators();
-            sidebar.ResumeLayout(true);
+            navHost.ResumeLayout(true);
         }
     }
 
     internal void BuildNavigationBar()
     {
-        var sidebar = _shell.ShellLayout.Sidebar;
-        sidebar.BackColor = AppTheme.Panel;
-        sidebar.Height = AppNavigationBar.TotalHeight;
+        var navHost = _shell.ShellLayout.Sidebar;
+        navHost.BackColor = AppTheme.Panel;
+        navHost.Height = AppNavigationBar.TotalHeight;
 
         var navBar = new AppNavigationBar();
         navBar.NavigationRequested += (_, page) =>
@@ -145,9 +144,23 @@ internal sealed class ShellCompositionService
         navBar.AutoSaveToggleRequested += (_, _) => _shell.ShellPersistence.ToggleAutoSaveEnabled();
         navBar.UndoRequested += (_, _) => _shell.ShellOps.UndoLastAction();
         navBar.RedoRequested += (_, _) => _shell.ShellOps.RedoLastAction();
+        navBar.ReviewClicked += (_, _) => _shell.ShellNavigation.Navigate(NavigationPage.RevisionFinal);
+        navBar.NotificationsClicked += (_, _) => _shell.ShellPresentation.ShowAlertsPanel();
+        navBar.MoreClicked += (_, _) => ShowUserMenu(navBar);
         _shell.ShellPresentation.UpdateNavBarData();
         _shell.ShellLayout.AssignAppNavigationBar(navBar);
-        sidebar.Controls.Add(navBar);
+        navHost.Controls.Add(navBar);
+    }
+
+    private void ShowUserMenu(Control anchor)
+    {
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Mi perfil", null, null).Enabled = false;
+        menu.Items.Add("Preferencias", null, (_, _) => _shell.ShellNavigation.Navigate(NavigationPage.Preferencias));
+        menu.Items.Add("Alertas", null, (_, _) => _shell.ShellPresentation.ShowAlertsPanel());
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Buscar / Ctrl+K", null, (_, _) => _shell.ShellNavigation.ShowGlobalCommandPalette(anchor));
+        menu.Show(anchor, new Point(anchor.Width - 96, anchor.Height));
     }
 
     internal void BuildMain()
@@ -156,12 +169,14 @@ internal sealed class ShellCompositionService
         WorkspaceControlLifecycle.ClearAndDispose(main);
 
         var shellBuilder = new ShellLayoutBuilder();
-        _shell.ShellLayout.AssignHeader(shellBuilder.BuildHeader());
+        var headerPanel = shellBuilder.BuildHeader();
+        _shell.ShellLayout.AssignHeader(headerPanel);
         // Hist.: toolbar físico eliminado. El panel queda solo por compatibilidad
         // con partials antiguos, pero no se agrega al árbol visual.
         _shell.ShellLayout.AssignToolbar(shellBuilder.BuildHiddenToolbarCompatibilityPanel());
         _shell.ShellLayout.AssignWorkspace(shellBuilder.BuildWorkspace());
         _shell.ShellLayout.RebindWorkspacePageNavigator();
+        main.Controls.Add(headerPanel);
         main.Controls.Add(_shell.ShellLayout.Workspace);
 
         // Registra AppToast para que cualquier capa de la app pueda disparar notificaciones

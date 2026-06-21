@@ -12,7 +12,7 @@ namespace PresupuestoElectrico;
 /// </summary>
 internal sealed class ShellLayoutBuilder
 {
-    public ShellLayoutParts Build(int sidebarWidth)
+    public ShellLayoutParts Build()
     {
         var titleBar = new SmoothPanel
         {
@@ -41,7 +41,7 @@ internal sealed class ShellLayoutBuilder
             Dock = DockStyle.Top,
             Height = AppTheme.Metrics.NavigationBarHeight,
             BackColor = AppTheme.Panel,
-            Name = "sidebar"
+            Name = "navigationBarHost"
         };
 
         body.Controls.Add(main);

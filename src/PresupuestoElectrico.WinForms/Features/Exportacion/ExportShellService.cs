@@ -180,6 +180,7 @@ internal sealed class ExportShellService
         EnsureDefaultOfferPdfData();
         var snapshot = _shell.ShellOps.CreateProjectSnapshot();
         var offer = CloneOfferPdfSettings(_shell.ShellState.OfferPdfSettings);
+        var reportTemplate = CloneReportTemplateSettings(_shell.Preferences.ReportTemplate);
         _shell.ShellOps.ApplyUserLetterheadTo(offer);
         snapshot.Proyecto.OfertaPdf = offer;
         return new ExportProjectContext
@@ -190,7 +191,8 @@ internal sealed class ExportShellService
             ExportedAt = AppClock.Now,
             SensitivityMaterialPct = 0m,
             OfferNetAmountUf = OfferNetAmountUf(),
-            ReviewSummary = _shell.ShellOps.BuildCurrentFinalReviewSummary()
+            ReviewSummary = _shell.ShellOps.BuildCurrentFinalReviewSummary(),
+            ReportTemplate = reportTemplate
         };
     }
 
@@ -235,6 +237,34 @@ internal sealed class ExportShellService
         catch
         {
             return new OfferPdfSettings();
+        }
+    }
+
+    internal ExportReportTemplateSettings CloneReportTemplateSettings(ReportTemplatePreferences source)
+    {
+        try
+        {
+            var json = JsonSerializer.Serialize(source ?? new ReportTemplatePreferences(), _shell.ShellOps.ProjectJsonOptions());
+            return JsonSerializer.Deserialize<ExportReportTemplateSettings>(json, _shell.ShellOps.ProjectJsonOptions()) ?? new ExportReportTemplateSettings();
+        }
+        catch
+        {
+            var fallback = new ReportTemplatePreferences();
+            return new ExportReportTemplateSettings
+            {
+                TemplateName = fallback.TemplateName,
+                CoverTitle = fallback.CoverTitle,
+                CoverSubtitle = fallback.CoverSubtitle,
+                ShowDraftWatermark = fallback.ShowDraftWatermark,
+                ShowCover = fallback.ShowCover,
+                ShowExecutiveSummary = fallback.ShowExecutiveSummary,
+                ShowItemizedDetail = fallback.ShowItemizedDetail,
+                ShowCubicacionDetail = fallback.ShowCubicacionDetail,
+                ShowPriceValidity = fallback.ShowPriceValidity,
+                ShowTermsAndConditions = fallback.ShowTermsAndConditions,
+                ShowCoverTraceability = fallback.ShowCoverTraceability,
+                OrderedFields = fallback.OrderedFields?.ToList() ?? new()
+            };
         }
     }
 

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using PresupuestoElectrico;
 using Xunit;
 
@@ -20,8 +21,8 @@ public sealed class EconomicIndicatorCacheTests
     [Fact]
     public void Write_And_TryRead_RoundTrips()
     {
+        using var scope = EconomicIndicatorCache.UseCachePathForTests(TempPath());
         string path = EconomicIndicatorCache.CachePath;
-        string? backup = File.Exists(path) ? File.ReadAllText(path) : null;
         try
         {
             decimal uf  = 37500.50m;
@@ -38,15 +39,15 @@ public sealed class EconomicIndicatorCacheTests
         }
         finally
         {
-            RestoreOrDelete(path, backup);
+            RestoreOrDelete(path);
         }
     }
 
     [Fact]
     public void TryRead_WithZeroUf_ReturnsNull()
     {
+        using var scope = EconomicIndicatorCache.UseCachePathForTests(TempPath());
         string path = EconomicIndicatorCache.CachePath;
-        string? backup = File.Exists(path) ? File.ReadAllText(path) : null;
         try
         {
             EconomicIndicatorCache.Write(0m, 900m, DateTime.UtcNow);
@@ -54,15 +55,15 @@ public sealed class EconomicIndicatorCacheTests
         }
         finally
         {
-            RestoreOrDelete(path, backup);
+            RestoreOrDelete(path);
         }
     }
 
     [Fact]
     public void TryRead_WithCorruptFile_ReturnsNull()
     {
+        using var scope = EconomicIndicatorCache.UseCachePathForTests(TempPath());
         string path = EconomicIndicatorCache.CachePath;
-        string? backup = File.Exists(path) ? File.ReadAllText(path) : null;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -71,7 +72,7 @@ public sealed class EconomicIndicatorCacheTests
         }
         finally
         {
-            RestoreOrDelete(path, backup);
+            RestoreOrDelete(path);
         }
     }
 
@@ -98,8 +99,8 @@ public sealed class EconomicIndicatorCacheTests
     [Fact]
     public void Write_IdempotentOverwrite()
     {
+        using var scope = EconomicIndicatorCache.UseCachePathForTests(TempPath());
         string path = EconomicIndicatorCache.CachePath;
-        string? backup = File.Exists(path) ? File.ReadAllText(path) : null;
         try
         {
             var at = new DateTime(2026, 6, 20, 12, 0, 0, DateTimeKind.Utc);
@@ -111,18 +112,19 @@ public sealed class EconomicIndicatorCacheTests
         }
         finally
         {
-            RestoreOrDelete(path, backup);
+            RestoreOrDelete(path);
         }
     }
 
-    private static void RestoreOrDelete(string path, string? backup)
+    private static void RestoreOrDelete(string path)
     {
         try
         {
-            if (backup != null)
-                File.WriteAllText(path, backup);
-            else if (File.Exists(path))
+            if (File.Exists(path))
                 File.Delete(path);
+            string? dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+                Directory.Delete(dir);
         }
         catch { }
     }

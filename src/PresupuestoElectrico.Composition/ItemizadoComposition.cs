@@ -16,3 +16,15 @@ public sealed record ItemizadoPageServices(
         services.ImportItemizado,
         services.PasteItemizado);
 }
+
+public static class ItemizadoPresenterFactory
+{
+    public static ItemizadoPresenter CreatePresenter(AppServices services, BudgetProjectSession session)
+        => new(new ItemizadoPresenterServices(
+            services.Itemizado,
+            services.PartidaCompletion,
+            services.ItemizadoSpreadsheet,
+            services.ImportItemizado,
+            services.PasteItemizado,
+            services.BudgetCalculation), session);
+}

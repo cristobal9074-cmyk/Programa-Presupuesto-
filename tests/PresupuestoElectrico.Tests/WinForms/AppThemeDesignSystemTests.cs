@@ -4,6 +4,7 @@ using Xunit;
 
 namespace PresupuestoElectrico.Tests.WinForms;
 
+[Collection("AppTheme")]
 public sealed class AppThemeDesignSystemTests
 {
     [Fact]

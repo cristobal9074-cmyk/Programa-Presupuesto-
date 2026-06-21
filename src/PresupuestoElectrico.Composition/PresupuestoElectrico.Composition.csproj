@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PresupuestoElectrico</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PresupuestoElectrico.Application\PresupuestoElectrico.Application.csproj" />
+    <ProjectReference Include="..\PresupuestoElectrico.Infrastructure\PresupuestoElectrico.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="PresupuestoElectrico.AppClock" Static="True" />
+  </ItemGroup>
+</Project>

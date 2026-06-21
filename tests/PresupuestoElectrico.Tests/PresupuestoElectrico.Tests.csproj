@@ -20,7 +20,9 @@
     <ProjectReference Include="..\..\src\PresupuestoElectrico.Domain\PresupuestoElectrico.Domain.csproj" />
     <ProjectReference Include="..\..\src\PresupuestoElectrico.Application\PresupuestoElectrico.Application.csproj" />
     <ProjectReference Include="..\..\src\PresupuestoElectrico.Infrastructure\PresupuestoElectrico.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\PresupuestoElectrico.Composition\PresupuestoElectrico.Composition.csproj" />
     <ProjectReference Include="..\..\src\PresupuestoElectrico.WinForms\PresupuestoElectrico.WinForms.csproj" />
+    <ProjectReference Include="..\..\src\QubiCostElectrical.Wpf\QubiCostElectrical.Wpf.csproj" />
   </ItemGroup>
 
   <ItemGroup>

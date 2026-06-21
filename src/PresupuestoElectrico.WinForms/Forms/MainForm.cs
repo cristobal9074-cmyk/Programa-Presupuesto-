@@ -78,7 +78,7 @@ public sealed partial class MainForm : Form, IProjectLifecycleShell, IProjectHub
         ShellPresentation = new ShellPresentationAccessor(this);
         ShellLayout = new ShellLayoutAccessor(this);
         budgetPresenter = new BudgetPresenter(BudgetPresenterServices.From(this.services), projectSession);
-        dashboardPresenter = new DashboardPresenter(DashboardPresenterServices.From(this.services), projectSession);
+        dashboardPresenter = new DashboardPresenter(DashboardPresenterServiceFactory.From(this.services), projectSession);
         cubicacionPresenter = new CubicacionPresenter(CubicacionPageServices.From(this.services), projectSession);
         apuPresenter = new ApuPresenter(ApuPresenterServices.From(this.services), projectSession);
         exportPresenter = new ExportPresenter(ExportPresenterServices.From(this.services), projectSession);

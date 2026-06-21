@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using QubiCostElectrical.Wpf.Navigation;
 
@@ -17,7 +18,10 @@ public partial class ShellWindow : Window
         {
             if (e.PropertyName is nameof(ShellViewModel.CurrentRoute))
                 UpdateNavVisuals();
+            if (e.PropertyName is nameof(ShellViewModel.IsSearchPaletteOpen))
+                QuickSearchPopup.IsOpen = _viewModel.IsSearchPaletteOpen;
         };
+        QuickSearchPopup.IsOpen = _viewModel.IsSearchPaletteOpen;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -64,8 +68,88 @@ public partial class ShellWindow : Window
 
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.K && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        {
+            _viewModel.OpenQuickSearch();
+            TopSearchBox.Focus();
+            TopSearchBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Escape)
+        {
+            if (_viewModel.IsSearchPaletteOpen)
+            {
+                _viewModel.CloseQuickSearch();
+                e.Handled = true;
+                return;
+            }
+
             CloseAllDropdowns();
+        }
+    }
+
+    private void OnSearchBoxGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        => _viewModel.OpenQuickSearch();
+
+    private void OnSearchBoxPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Down)
+        {
+            if (!_viewModel.IsSearchPaletteOpen)
+                _viewModel.OpenQuickSearch();
+
+            _viewModel.SelectQuickSearchIndex(1);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Up)
+        {
+            if (!_viewModel.IsSearchPaletteOpen)
+                _viewModel.OpenQuickSearch();
+
+            _viewModel.SelectQuickSearchIndex(-1);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Enter)
+        {
+            _ = _viewModel.ExecuteQuickSearchAsync();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Escape)
+        {
+            _viewModel.CloseQuickSearch();
+            e.Handled = true;
+        }
+    }
+
+    private void OnQuickSearchItemClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement element || element.DataContext is not ShellViewModel.QuickSearchItemVm item)
+            return;
+
+        _viewModel.SelectedQuickSearchItem = item;
+        _ = _viewModel.ExecuteQuickSearchAsync();
+    }
+
+    private void OnQuickSearchSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is not ListBox listBox)
+            return;
+
+        _viewModel.SelectedQuickSearchItem = listBox.SelectedItem as ShellViewModel.QuickSearchItemVm;
+    }
+
+    private void OnQuickSearchPopupClosed(object? sender, EventArgs e)
+    {
+        if (_viewModel.IsSearchPaletteOpen)
+            _viewModel.CloseQuickSearch();
     }
 
     private void CloseAllDropdowns()

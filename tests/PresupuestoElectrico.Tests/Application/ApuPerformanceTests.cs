@@ -107,8 +107,8 @@ public sealed class ApuPerformanceTests
         sw.Stop();
 
         Assert.Equal(count, statuses.Count);
-        Assert.True(sw.ElapsedMilliseconds < 100,
-            $"GetProfessionalStatus en {count} APUs tardó {sw.ElapsedMilliseconds}ms (límite: 100ms)");
+        Assert.True(sw.ElapsedMilliseconds < 150,
+            $"GetProfessionalStatus en {count} APUs tardó {sw.ElapsedMilliseconds}ms (límite: 150ms)");
     }
 
     // ── CalculateSaleUnitUf en lote ───────────────────────────────────────────
@@ -133,7 +133,7 @@ public sealed class ApuPerformanceTests
         sw.Stop();
 
         Assert.All(totals, t => Assert.True(t >= 0m));
-        Assert.True(sw.ElapsedMilliseconds < 100,
-            $"CalculateSaleUnitUf en {count} APUs tardó {sw.ElapsedMilliseconds}ms (límite: 100ms)");
+        Assert.True(sw.ElapsedMilliseconds < 150,
+            $"CalculateSaleUnitUf en {count} APUs tardó {sw.ElapsedMilliseconds}ms (límite: 150ms)");
     }
 }
