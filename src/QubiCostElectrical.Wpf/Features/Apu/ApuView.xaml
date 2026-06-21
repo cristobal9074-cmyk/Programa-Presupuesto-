@@ -1,0 +1,524 @@
+<UserControl x:Class="QubiCostElectrical.Wpf.Features.Apu.ApuView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:QubiCostElectrical.Wpf.Features.Apu"
+             xmlns:domain="clr-namespace:PresupuestoElectrico;assembly=PresupuestoElectrico.Domain"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+  <UserControl.Resources>
+    <x:Array x:Key="TipoRecursoValues" Type="{x:Type domain:ApuTipoRecurso}">
+      <domain:ApuTipoRecurso>MAT</domain:ApuTipoRecurso>
+      <domain:ApuTipoRecurso>MO</domain:ApuTipoRecurso>
+      <domain:ApuTipoRecurso>EQ</domain:ApuTipoRecurso>
+      <domain:ApuTipoRecurso>SC</domain:ApuTipoRecurso>
+      <domain:ApuTipoRecurso>HH</domain:ApuTipoRecurso>
+      <domain:ApuTipoRecurso>HERR</domain:ApuTipoRecurso>
+      <domain:ApuTipoRecurso>TR</domain:ApuTipoRecurso>
+    </x:Array>
+
+    <Style x:Key="LeftHeader" TargetType="Border">
+      <Setter Property="Background" Value="#F7F9FB"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}"/>
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+      <Setter Property="Padding" Value="10,8"/>
+    </Style>
+
+    <Style x:Key="PartidaItem" TargetType="ListBoxItem">
+      <Setter Property="Padding" Value="8,5"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="{StaticResource Brush.BlueSoft}"/>
+        </Trigger>
+        <Trigger Property="IsSelected" Value="True">
+          <Setter Property="Background" Value="{StaticResource Brush.BlueSoft}"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style x:Key="SummaryCard" TargetType="Border">
+      <Setter Property="Background" Value="{StaticResource Brush.Surface}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="Padding" Value="12,8"/>
+    </Style>
+
+    <Style x:Key="SummaryCardLabel" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.Muted}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,0,0,2"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <Style x:Key="SummaryCardValue" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.Ink}"/>
+    </Style>
+
+    <Style x:Key="TotalsLabel" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.Muted}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
+    <Style x:Key="TotalsValue" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.Ink}"/>
+    </Style>
+
+    <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource Btn.Secondary}">
+      <Setter Property="Padding" Value="10,5"/>
+      <Setter Property="Margin" Value="0,0,4,0"/>
+      <Setter Property="Height" Value="28"/>
+      <Setter Property="FontSize" Value="11"/>
+    </Style>
+
+    <Style x:Key="PrimaryActionButton" TargetType="Button" BasedOn="{StaticResource Btn.Primary}">
+      <Setter Property="Padding" Value="10,5"/>
+      <Setter Property="Margin" Value="0,0,4,0"/>
+      <Setter Property="Height" Value="28"/>
+      <Setter Property="FontSize" Value="11"/>
+    </Style>
+
+  </UserControl.Resources>
+
+  <!-- Root: Left list + Right detail -->
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="220" MinWidth="160"/>
+      <ColumnDefinition Width="4"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- ── Panel izquierdo: lista de partidas ─────────────────────────── -->
+    <Border Grid.Column="0" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,1,0" Background="#F7F9FB">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Encabezado izquierdo -->
+        <Border Grid.Row="0" Style="{StaticResource LeftHeader}">
+          <TextBlock Text="Partidas" FontWeight="Bold" FontSize="12"
+                     Foreground="{StaticResource Brush.Ink}"/>
+        </Border>
+
+        <!-- Filtro -->
+        <Border Grid.Row="1" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,0,1"
+                Padding="6,5" Background="White">
+          <TextBox Text="{Binding PartidaFilter, UpdateSourceTrigger=PropertyChanged}"
+                   FontSize="11" BorderThickness="1" Padding="4,3"
+                   BorderBrush="{StaticResource Brush.Line}"
+                   Background="White">
+            <TextBox.Style>
+              <Style TargetType="TextBox">
+                <Setter Property="Template">
+                  <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                      <Border Background="{TemplateBinding Background}"
+                              BorderBrush="{TemplateBinding BorderBrush}"
+                              BorderThickness="{TemplateBinding BorderThickness}"
+                              CornerRadius="3" Padding="{TemplateBinding Padding}">
+                        <ScrollViewer x:Name="PART_ContentHost"/>
+                      </Border>
+                    </ControlTemplate>
+                  </Setter.Value>
+                </Setter>
+              </Style>
+            </TextBox.Style>
+          </TextBox>
+        </Border>
+
+        <!-- Lista de partidas -->
+        <ListBox Grid.Row="2"
+                 ItemsSource="{Binding Partidas}"
+                 SelectedItem="{Binding SelectedPartida}"
+                 BorderThickness="0"
+                 Background="Transparent"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 VirtualizingStackPanel.IsVirtualizing="True"
+                 VirtualizingStackPanel.VirtualizationMode="Recycling">
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem" BasedOn="{StaticResource PartidaItem}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding EsTitulo}" Value="True">
+                  <Setter Property="IsEnabled" Value="False"/>
+                  <Setter Property="Padding" Value="8,7,8,4"/>
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="{x:Type local:ApuPartidaVm}">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Título -->
+                <TextBlock Grid.Row="0" Text="{Binding DisplayLabel}"
+                           FontSize="11" Foreground="{StaticResource Brush.Ink}"
+                           TextTrimming="CharacterEllipsis"
+                           FontWeight="{Binding EsTitulo, Converter={StaticResource BoolToFontWeight}}"/>
+
+                <!-- Badge de estado (solo para partidas, no títulos) -->
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,2,0,0"
+                            Visibility="{Binding EsTitulo, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+                  <Ellipse Width="6" Height="6" Margin="0,0,4,0" VerticalAlignment="Center">
+                    <Ellipse.Fill>
+                      <SolidColorBrush Color="{Binding EstadoColor}"/>
+                    </Ellipse.Fill>
+                  </Ellipse>
+                  <TextBlock Text="{Binding Estado}" FontSize="9"
+                             Foreground="{StaticResource Brush.Muted}"/>
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+      </Grid>
+    </Border>
+
+    <!-- Splitter -->
+    <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch"
+                  Background="{StaticResource Brush.Line}" ResizeBehavior="PreviousAndNext"/>
+
+    <!-- ── Panel derecho: detalle del APU ────────────────────────────── -->
+    <Grid Grid.Column="2">
+
+      <!-- Estado vacío: sin proyecto -->
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                  Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Text="Sin proyecto abierto" FontSize="16" FontWeight="SemiBold"
+                   Foreground="{StaticResource Brush.Muted}" HorizontalAlignment="Center"/>
+        <Button Content="Abrir proyecto…" Margin="0,16,0,0" HorizontalAlignment="Center"
+                Style="{StaticResource Btn.Primary}" Padding="16,8"
+                Command="{Binding GoToCubicacionCommand}"/>
+      </StackPanel>
+
+      <!-- Contenido del APU -->
+      <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>   <!-- Encabezado partida -->
+          <RowDefinition Height="Auto"/>   <!-- Tarjetas de resumen -->
+          <RowDefinition Height="Auto"/>   <!-- Barra de acciones -->
+          <RowDefinition Height="Auto"/>   <!-- Alertas -->
+          <RowDefinition Height="*"/>      <!-- Tabla de recursos -->
+          <RowDefinition Height="Auto"/>   <!-- Totales strip -->
+        </Grid.RowDefinitions>
+
+        <!-- Encabezado de la partida activa -->
+        <Border Grid.Row="0" Background="{StaticResource Brush.Surface}"
+                BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,0,1"
+                Padding="16,10">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0">
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
+                <TextBlock Text="{Binding ActiveItemCode}" FontSize="11" FontWeight="Bold"
+                           Foreground="{StaticResource Brush.Blue}" Margin="0,0,8,0"/>
+                <TextBlock Text="{Binding ActiveDescripcion}" FontSize="13" FontWeight="SemiBold"
+                           Foreground="{StaticResource Brush.Ink}" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Unidad:" FontSize="10" Foreground="{StaticResource Brush.Muted}" Margin="0,0,4,0"/>
+                <TextBlock Text="{Binding ActiveUnidad}" FontSize="10" Foreground="{StaticResource Brush.Ink2}" Margin="0,0,12,0"/>
+                <TextBlock Text="Cantidad:" FontSize="10" Foreground="{StaticResource Brush.Muted}" Margin="0,0,4,0"/>
+                <TextBlock Text="{Binding ActiveCantidad, StringFormat=N2}" FontSize="10" Foreground="{StaticResource Brush.Ink2}" Margin="0,0,12,0"/>
+                <TextBlock Text="Estado:" FontSize="10" Foreground="{StaticResource Brush.Muted}" Margin="0,0,4,0"/>
+                <TextBlock Text="{Binding ActiveEstado}" FontSize="10" FontWeight="SemiBold"
+                           Foreground="{StaticResource Brush.Ink2}"/>
+              </StackPanel>
+            </StackPanel>
+
+            <!-- Precio unitario destacado -->
+            <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+              <TextBlock Text="Precio unitario" FontSize="10" Foreground="{StaticResource Brush.Muted}"
+                         HorizontalAlignment="Right"/>
+              <TextBlock Text="{Binding PrecioUnit, StringFormat='N4 UF'}" FontSize="16" FontWeight="Bold"
+                         Foreground="{StaticResource Brush.Blue}" HorizontalAlignment="Right"/>
+              <TextBlock Text="{Binding TotalPartida, StringFormat='Total: N2 UF'}" FontSize="10"
+                         Foreground="{StaticResource Brush.Muted}" HorizontalAlignment="Right"/>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- Tarjetas de resumen (4 columnas) -->
+        <Border Grid.Row="1" Background="{StaticResource Brush.Canvas}"
+                BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,0,1"
+                Padding="12,8">
+          <UniformGrid Rows="1" Columns="5">
+            <!-- Materiales -->
+            <Border Style="{StaticResource SummaryCard}" Margin="0,0,6,0">
+              <StackPanel>
+                <TextBlock Text="Materiales" Style="{StaticResource SummaryCardLabel}"/>
+                <TextBlock Text="{Binding CostoMat, StringFormat='N4 UF'}" Style="{StaticResource SummaryCardValue}"/>
+              </StackPanel>
+            </Border>
+            <!-- Mano de obra -->
+            <Border Style="{StaticResource SummaryCard}" Margin="0,0,6,0">
+              <StackPanel>
+                <TextBlock Text="Mano de obra" Style="{StaticResource SummaryCardLabel}"/>
+                <TextBlock Text="{Binding CostoMo, StringFormat='N4 UF'}" Style="{StaticResource SummaryCardValue}"/>
+              </StackPanel>
+            </Border>
+            <!-- Equipos -->
+            <Border Style="{StaticResource SummaryCard}" Margin="0,0,6,0">
+              <StackPanel>
+                <TextBlock Text="Equipos" Style="{StaticResource SummaryCardLabel}"/>
+                <TextBlock Text="{Binding CostoEquipo, StringFormat='N4 UF'}" Style="{StaticResource SummaryCardValue}"/>
+              </StackPanel>
+            </Border>
+            <!-- Subcontratos -->
+            <Border Style="{StaticResource SummaryCard}" Margin="0,0,6,0">
+              <StackPanel>
+                <TextBlock Text="Subcontratos" Style="{StaticResource SummaryCardLabel}"/>
+                <TextBlock Text="{Binding CostoSc, StringFormat='N4 UF'}" Style="{StaticResource SummaryCardValue}"/>
+              </StackPanel>
+            </Border>
+            <!-- Costo directo -->
+            <Border Style="{StaticResource SummaryCard}" Background="{StaticResource Brush.BlueSoft}">
+              <StackPanel>
+                <TextBlock Text="Costo directo" Style="{StaticResource SummaryCardLabel}"/>
+                <TextBlock Text="{Binding CostoDirecto, StringFormat='N4 UF'}"
+                           Style="{StaticResource SummaryCardValue}"
+                           Foreground="{StaticResource Brush.Blue}"/>
+              </StackPanel>
+            </Border>
+          </UniformGrid>
+        </Border>
+
+        <!-- Barra de acciones -->
+        <Border Grid.Row="2" Background="{StaticResource Brush.Surface}"
+                BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,0,1"
+                Padding="12,6">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}"
+                    Content="Guardar" Command="{Binding SaveCommand}"
+                    Margin="4,0,0,0"/>
+            <StackPanel Orientation="Horizontal">
+              <Button Style="{StaticResource ActionButton}" Content="Agregar"
+                      Command="{Binding AddRecursoCommand}"/>
+              <Button Style="{StaticResource ActionButton}" Content="Duplicar"
+                      Command="{Binding DuplicateRecursoCommand}"
+                      CommandParameter="{Binding SelectedItem, ElementName=ResourceGrid}"/>
+              <Button Style="{StaticResource ActionButton}" Content="Quitar"
+                      Command="{Binding DeleteRecursoCommand}"
+                      CommandParameter="{Binding SelectedItem, ElementName=ResourceGrid}"/>
+              <Separator Width="1" Background="{StaticResource Brush.Line}" Margin="6,0"/>
+              <Button Style="{StaticResource ActionButton}" Content="Generar APU"
+                      Command="{Binding GenerarApuCommand}"
+                      ToolTip="Generar APU desde cubicación valorizada"/>
+              <Button Style="{StaticResource ActionButton}" Content="Actualizar precios"
+                      Command="{Binding RefrescarPreciosCommand}"/>
+              <Separator Width="1" Background="{StaticResource Brush.Line}" Margin="6,0"/>
+              <Button Style="{StaticResource ActionButton}" Content="Desde plantilla"
+                      Command="{Binding AplicarPlantillaCommand}"
+                      ToolTip="Aplicar recursos desde una plantilla APU guardada"/>
+              <Button Style="{StaticResource ActionButton}" Content="Guardar plantilla"
+                      Command="{Binding GuardarComoPlantillaCommand}"
+                      ToolTip="Guardar los recursos actuales como plantilla reutilizable"/>
+              <Button Style="{StaticResource ActionButton}" Content="Crear conjunto"
+                      Command="{Binding CrearConjuntoCommand}"
+                      ToolTip="Crear conjunto eléctrico reutilizable desde estos recursos"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+
+        <!-- Alertas -->
+        <Border Grid.Row="3"
+                Background="{StaticResource Brush.AmberSoft}"
+                BorderBrush="{StaticResource Brush.Amber}" BorderThickness="0,0,0,1"
+                Padding="12,6"
+                Visibility="{Binding HasAlerts, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Text="{Binding AlertText}" FontSize="10"
+                     Foreground="{StaticResource Brush.Amber}" TextWrapping="Wrap"/>
+        </Border>
+
+        <!-- Estado sin APU -->
+        <Grid Grid.Row="4">
+          <!-- Tabla de recursos -->
+          <DataGrid x:Name="ResourceGrid"
+                    ItemsSource="{Binding Recursos}"
+                    AutoGenerateColumns="False"
+                    CanUserAddRows="False" CanUserDeleteRows="False"
+                    CanUserSortColumns="False"
+                    CanUserReorderColumns="False"
+                    GridLinesVisibility="Horizontal"
+                    HeadersVisibility="Column"
+                    SelectionMode="Single"
+                    SelectionUnit="FullRow"
+                    EnableRowVirtualization="True"
+                    EnableColumnVirtualization="True"
+                    VirtualizingStackPanel.IsVirtualizing="True"
+                    VirtualizingStackPanel.VirtualizationMode="Recycling"
+                    RowHeight="30"
+                    FontSize="11"
+                    BorderThickness="0"
+                    Background="{StaticResource Brush.Surface}">
+
+            <DataGrid.Columns>
+
+              <!-- Tipo -->
+              <DataGridComboBoxColumn Header="Tipo"
+                                      SelectedItemBinding="{Binding Tipo, UpdateSourceTrigger=PropertyChanged}"
+                                      ItemsSource="{StaticResource TipoRecursoValues}"
+                                      Width="55">
+                <DataGridComboBoxColumn.ElementStyle>
+                  <Style TargetType="ComboBox">
+                    <Setter Property="IsEditable" Value="False"/>
+                    <Setter Property="Foreground" Value="{StaticResource Brush.Blue}"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="FontSize" Value="11"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                    <Setter Property="Background" Value="Transparent"/>
+                  </Style>
+                </DataGridComboBoxColumn.ElementStyle>
+                <DataGridComboBoxColumn.EditingElementStyle>
+                  <Style TargetType="ComboBox">
+                    <Setter Property="IsEditable" Value="False"/>
+                    <Setter Property="FontSize" Value="11"/>
+                  </Style>
+                </DataGridComboBoxColumn.EditingElementStyle>
+              </DataGridComboBoxColumn>
+
+              <!-- Código -->
+              <DataGridTextColumn Header="Código" Binding="{Binding CodigoMaterial}"
+                                  Width="90" IsReadOnly="False"/>
+
+              <!-- Descripción -->
+              <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}"
+                                  Width="*" IsReadOnly="False"/>
+
+              <!-- Unidad -->
+              <DataGridTextColumn Header="Ud" Binding="{Binding Unidad}"
+                                  Width="45" IsReadOnly="False"/>
+
+              <!-- Rendimiento -->
+              <DataGridTextColumn Header="Rend." Binding="{Binding Rendimiento, StringFormat=N4}"
+                                  Width="70" IsReadOnly="False">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+
+              <!-- Precio -->
+              <DataGridTextColumn Header="Precio UF" Binding="{Binding PrecioUf, StringFormat=N4}"
+                                  Width="80" IsReadOnly="False">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+
+              <!-- Merma % -->
+              <DataGridTextColumn Header="Merma%" Binding="{Binding MermaPct, StringFormat=N1}"
+                                  Width="60" IsReadOnly="False">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+
+              <!-- Costo unit (calculado, solo lectura) -->
+              <DataGridTextColumn Header="Costo UF" Binding="{Binding CostoUnitUf, StringFormat=N4, Mode=OneWay}"
+                                  Width="80" IsReadOnly="True">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                    <Setter Property="Foreground" Value="{StaticResource Brush.Ink2}"/>
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+
+              <!-- Estado -->
+              <DataGridTextColumn Header="Estado" Binding="{Binding Estado}"
+                                  Width="80" IsReadOnly="True">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+
+            </DataGrid.Columns>
+          </DataGrid>
+
+          <!-- Placeholder sin APU -->
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                      Visibility="{Binding TieneApu, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+            <TextBlock Text="Esta partida no tiene APU" FontSize="14" FontWeight="SemiBold"
+                       Foreground="{StaticResource Brush.Muted}" HorizontalAlignment="Center"/>
+            <TextBlock Text="Genere el APU desde la cubicación valorizada." FontSize="11"
+                       Foreground="{StaticResource Brush.Muted}" HorizontalAlignment="Center" Margin="0,4,0,16"/>
+            <Button Style="{StaticResource Btn.Primary}" Content="Generar APU desde cubicación"
+                    Command="{Binding GenerarApuCommand}" Padding="16,8" HorizontalAlignment="Center"/>
+          </StackPanel>
+        </Grid>
+
+        <!-- Totales strip -->
+        <Border Grid.Row="5" Background="{StaticResource Brush.Canvas}"
+                BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,1,0,0"
+                Padding="16,8">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <StackPanel Margin="0,0,20,0">
+                <TextBlock Text="PRECIO VENTA" Style="{StaticResource TotalsLabel}"/>
+                <TextBlock Text="{Binding VentaUnit, StringFormat=N4}" Style="{StaticResource TotalsValue}"
+                           Foreground="{StaticResource Brush.Green}"/>
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="TOTAL PARTIDA" Style="{StaticResource TotalsLabel}"/>
+                <TextBlock Text="{Binding TotalPartida, StringFormat=N2}" Style="{StaticResource TotalsValue}"
+                           FontSize="16" Foreground="{StaticResource Brush.Blue}"/>
+              </StackPanel>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal">
+              <StackPanel Margin="0,0,20,0">
+                <TextBlock Text="COSTO DIRECTO" Style="{StaticResource TotalsLabel}"/>
+                <TextBlock Text="{Binding CostoDirecto, StringFormat=N4}" Style="{StaticResource TotalsValue}"/>
+              </StackPanel>
+              <StackPanel Margin="0,0,20,0">
+                <TextBlock Text="HERRAMIENTAS" Style="{StaticResource TotalsLabel}"/>
+                <TextBlock Text="{Binding CostoHerr, StringFormat=N4}" Style="{StaticResource TotalsValue}"/>
+              </StackPanel>
+              <StackPanel Margin="0,0,20,0">
+                <TextBlock Text="IMPREVISTOS" Style="{StaticResource TotalsLabel}"/>
+                <TextBlock Text="{Binding Imprevistos, StringFormat=N4}" Style="{StaticResource TotalsValue}"/>
+              </StackPanel>
+              <StackPanel Margin="0,0,20,0">
+                <TextBlock Text="P. UNITARIO" Style="{StaticResource TotalsLabel}"/>
+                <TextBlock Text="{Binding PrecioUnit, StringFormat=N4}" Style="{StaticResource TotalsValue}"/>
+              </StackPanel>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+
+      </Grid>
+    </Grid>
+  </Grid>
+
+</UserControl>

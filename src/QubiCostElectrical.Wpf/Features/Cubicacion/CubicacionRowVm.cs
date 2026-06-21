@@ -1,0 +1,187 @@
+using System.Globalization;
+using PresupuestoElectrico;
+using QubiCostElectrical.Wpf.Infrastructure;
+
+namespace QubiCostElectrical.Wpf.Features.Cubicacion;
+
+public sealed class CubicacionRowVm : ViewModelBase
+{
+    private string tipo;
+    private string codigo;
+    private string descripcion;
+    private string unidad;
+    private decimal cantidad;
+    private decimal matUf;
+    private decimal moUf;
+    private string area;
+    private bool hasError;
+    private string errorMessage = "";
+    private bool isSelected;
+
+    public CubicacionRowVm(CubicacionRow source)
+    {
+        Source = source;
+        tipo = source.Tipo ?? "MAT";
+        codigo = source.Codigo ?? "";
+        descripcion = source.Descripcion ?? "";
+        unidad = source.Unidad ?? "";
+        cantidad = source.Cantidad;
+        matUf = source.MatUf;
+        moUf = source.MoUf;
+        area = string.IsNullOrWhiteSpace(source.Area) ? "General" : source.Area;
+    }
+
+    internal CubicacionRow Source { get; }
+
+    public string Id => Source.Id;
+    public string ItemId => Source.ItemId;
+
+    public bool IsSelected
+    {
+        get => isSelected;
+        set => SetProperty(ref isSelected, value);
+    }
+
+    public string Tipo
+    {
+        get => tipo;
+        set
+        {
+            if (SetProperty(ref tipo, value))
+                Source.Tipo = value;
+        }
+    }
+
+    public string Codigo
+    {
+        get => codigo;
+        set
+        {
+            if (SetProperty(ref codigo, value))
+            {
+                Source.Codigo = value;
+                OnPropertyChanged(nameof(HasContent));
+            }
+        }
+    }
+
+    public string Descripcion
+    {
+        get => descripcion;
+        set
+        {
+            if (SetProperty(ref descripcion, value))
+                Source.Descripcion = value;
+        }
+    }
+
+    public string Unidad
+    {
+        get => unidad;
+        set
+        {
+            if (SetProperty(ref unidad, value))
+                Source.Unidad = value;
+        }
+    }
+
+    public decimal Cantidad
+    {
+        get => cantidad;
+        set
+        {
+            if (SetProperty(ref cantidad, value))
+            {
+                Source.Cantidad = value;
+                OnPropertyChanged(nameof(UfTotal));
+                OnPropertyChanged(nameof(CantidadDisplay));
+            }
+        }
+    }
+
+    public decimal MatUf
+    {
+        get => matUf;
+        set
+        {
+            if (SetProperty(ref matUf, value))
+            {
+                Source.MatUf = value;
+                OnPropertyChanged(nameof(UfUnit));
+                OnPropertyChanged(nameof(UfTotal));
+            }
+        }
+    }
+
+    public decimal MoUf
+    {
+        get => moUf;
+        set
+        {
+            if (SetProperty(ref moUf, value))
+            {
+                Source.MoUf = value;
+                OnPropertyChanged(nameof(UfUnit));
+                OnPropertyChanged(nameof(UfTotal));
+            }
+        }
+    }
+
+    public string Area
+    {
+        get => area;
+        set
+        {
+            string v = string.IsNullOrWhiteSpace(value) ? "General" : value.Trim();
+            if (SetProperty(ref area, v))
+                Source.Area = v;
+        }
+    }
+
+    public decimal UfUnit => matUf + moUf;
+    public decimal UfTotal => cantidad * UfUnit;
+
+    public bool HasFormula =>
+        (Source.QtyExpressions != null && Source.QtyExpressions.Any(x => !string.IsNullOrWhiteSpace(x)))
+        || !string.IsNullOrWhiteSpace(Source.TotalExpression);
+
+    public bool HasContent => !string.IsNullOrWhiteSpace(codigo) || cantidad != 0m;
+
+    public bool HasError
+    {
+        get => hasError;
+        set => SetProperty(ref hasError, value);
+    }
+
+    public string ErrorMessage
+    {
+        get => errorMessage;
+        set => SetProperty(ref errorMessage, value);
+    }
+
+    public string CantidadDisplay => FormatDecimal(cantidad);
+
+    public string UfUnitDisplay => FormatUf(UfUnit);
+    public string UfTotalDisplay => FormatUf(UfTotal);
+    public string MatUfDisplay => FormatUf(matUf);
+    public string MoUfDisplay => FormatUf(moUf);
+
+    public void RefreshDisplayProperties()
+    {
+        OnPropertyChanged(nameof(HasFormula));
+        OnPropertyChanged(nameof(CantidadDisplay));
+        OnPropertyChanged(nameof(UfUnit));
+        OnPropertyChanged(nameof(UfTotal));
+        OnPropertyChanged(nameof(UfUnitDisplay));
+        OnPropertyChanged(nameof(UfTotalDisplay));
+    }
+
+    private static string FormatDecimal(decimal v)
+    {
+        if (v == Math.Floor(v) && Math.Abs(v) < 1_000_000m)
+            return v.ToString("N0", CultureInfo.CurrentCulture);
+        return v.ToString("N4", CultureInfo.CurrentCulture).TrimEnd('0').TrimEnd(',').TrimEnd('.');
+    }
+
+    private static string FormatUf(decimal v) => v.ToString("N4", CultureInfo.CurrentCulture);
+}

@@ -1,0 +1,201 @@
+<UserControl x:Class="QubiCostElectrical.Wpf.Features.Itemizado.ItemizadoView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pe="clr-namespace:PresupuestoElectrico;assembly=PresupuestoElectrico.Application">
+  <UserControl.Resources>
+    <DataTemplate x:Key="StatusBadgeTemplate">
+      <Border CornerRadius="10" Padding="8,3" HorizontalAlignment="Left">
+        <Border.Style>
+          <Style TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Brush.Line2}" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding StatusKind}" Value="ok">
+                <Setter Property="Background" Value="{StaticResource Brush.GreenSoft}" />
+              </DataTrigger>
+              <DataTrigger Binding="{Binding StatusKind}" Value="warn">
+                <Setter Property="Background" Value="{StaticResource Brush.AmberSoft}" />
+              </DataTrigger>
+              <DataTrigger Binding="{Binding StatusKind}" Value="info">
+                <Setter Property="Background" Value="{StaticResource Brush.BlueSoft}" />
+              </DataTrigger>
+              <DataTrigger Binding="{Binding StatusKind}" Value="bad">
+                <Setter Property="Background" Value="{StaticResource Brush.RedSoft}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+        <TextBlock Text="{Binding StatusLabel}" FontSize="11" FontWeight="SemiBold" />
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Lg}" Padding="32"
+            Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
+        <TextBlock Text="Sin proyecto abierto" Style="{StaticResource Text.ViewTitle}" HorizontalAlignment="Center" Margin="0,0,0,8" />
+        <TextBlock Text="Abra un proyecto para gestionar el itemizado, importar desde Excel o pegar partidas."
+                   Style="{StaticResource Text.Body}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,20" />
+        <Button Style="{StaticResource Button.Primary}" Content="Abrir proyecto…" Command="{Binding OpenProjectCommand}" HorizontalAlignment="Center" MinWidth="180" />
+      </StackPanel>
+    </Border>
+
+    <StackPanel Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+      <DockPanel Margin="0,0,0,12" LastChildFill="False">
+        <StackPanel DockPanel.Dock="Left">
+          <TextBlock Text="Itemizado" Style="{StaticResource Text.ViewTitle}" />
+          <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+            <TextBlock Text="{Binding HeaderSubtitle}" Style="{StaticResource Text.Body}" Margin="0,0,12,0" />
+            <Border Background="{StaticResource Brush.Line2}" CornerRadius="8" Padding="8,3" Margin="0,0,8,0">
+              <TextBlock Text="{Binding SaveStateLabel}" Style="{StaticResource Text.Caption}" />
+            </Border>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Style="{StaticResource Button.Secondary}" Content="Importar Excel" Command="{Binding ImportExcelCommand}" Margin="0,0,6,0" />
+          <Button Style="{StaticResource Button.Secondary}" Content="Pegar desde Excel" Command="{Binding PasteExcelCommand}" Margin="0,0,6,0" />
+          <Button Style="{StaticResource Button.Primary}" Content="+ Agregar partida" Command="{Binding AddPartidaCommand}" />
+        </StackPanel>
+      </DockPanel>
+
+      <Border Style="{StaticResource Card.Section}" Padding="10" Margin="0,0,0,10"
+              Visibility="{Binding ShowEmptyItemizado, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel HorizontalAlignment="Center" Margin="20">
+          <TextBlock Text="Itemizado vacío" Style="{StaticResource Text.SectionLabel}" HorizontalAlignment="Center" />
+          <TextBlock Text="Importe desde Excel, pegue partidas copiadas o agregue la primera partida o título."
+                     Style="{StaticResource Text.Body}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,16" MaxWidth="520" />
+          <WrapPanel HorizontalAlignment="Center">
+            <Button Style="{StaticResource Button.Secondary}" Content="Importar Excel" Command="{Binding ImportExcelCommand}" Margin="4" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Pegar desde Excel" Command="{Binding PasteExcelCommand}" Margin="4" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Agregar primera partida" Command="{Binding AddPartidaCommand}" Margin="4" />
+            <Button Style="{StaticResource Button.Ghost}" Content="Agregar título" Command="{Binding AddTitleCommand}" Margin="4" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card.Section}" Padding="10" Margin="0,0,0,10"
+              Visibility="{Binding ShowEmptyItemizado, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+        <DockPanel LastChildFill="True">
+          <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button Content="Todos" Margin="0,0,6,6">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource Button.Ghost}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsFilterTodos}" Value="True">
+                      <Setter Property="Background" Value="{StaticResource Brush.BlueSoft}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+              <Button.Command>
+                <Binding Path="SetFilterCommand" />
+              </Button.Command>
+              <Button.CommandParameter>
+                <x:Static Member="pe:ItemizadoFilterMode.Todos" />
+              </Button.CommandParameter>
+            </Button>
+            <Button Content="Incompletos" Margin="0,0,6,6" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static pe:ItemizadoFilterMode.Incompletos}" Style="{StaticResource Button.Ghost}" />
+            <Button Content="Completos" Margin="0,0,6,6" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static pe:ItemizadoFilterMode.Completos}" Style="{StaticResource Button.Ghost}" />
+            <Button Content="Sin cubicar" Margin="0,0,6,6" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static pe:ItemizadoFilterMode.SinCubicar}" Style="{StaticResource Button.Ghost}" />
+            <Button Content="Sin precio" Margin="0,0,6,6" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static pe:ItemizadoFilterMode.SinPrecio}" Style="{StaticResource Button.Ghost}" />
+            <Button Style="{StaticResource Button.Secondary}" Content="+ Título" Command="{Binding AddTitleCommand}" Margin="0,0,6,6" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Cubicar seleccionados" Command="{Binding CubicarCommand}" Margin="0,0,6,6" />
+            <Menu Margin="0,0,6,6" VerticalAlignment="Center">
+              <MenuItem Header="Más acciones ▾">
+                <MenuItem Header="Duplicar" Command="{Binding DuplicateCommand}" />
+                <MenuItem Header="Subir" Command="{Binding MoveUpCommand}" />
+                <MenuItem Header="Bajar" Command="{Binding MoveDownCommand}" />
+                <Separator />
+                <MenuItem Header="Eliminar" Command="{Binding DeleteCommand}" />
+                <MenuItem Header="Vaciar itemizado" Command="{Binding ClearAllCommand}" />
+              </MenuItem>
+            </Menu>
+            <TextBox Width="240" Style="{StaticResource Form.SearchBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,6" />
+            <Button Style="{StaticResource Button.Ghost}" Content="Limpiar" Command="{Binding ClearSearchCommand}" Margin="0,0,0,6" />
+          </WrapPanel>
+
+          <DataGrid x:Name="ItemGrid"
+                    ItemsSource="{Binding FilteredRows}"
+                    SelectedItem="{Binding SelectedRow}"
+                    Style="{StaticResource DataGrid.Workspace}"
+                    MinHeight="320"
+                    SelectionMode="Extended"
+                    SelectionUnit="FullRow"
+                    VirtualizingPanel.IsVirtualizing="True"
+                    VirtualizingPanel.VirtualizationMode="Recycling"
+                    EnableRowVirtualization="True"
+                    ScrollViewer.CanContentScroll="True"
+                    CellEditEnding="OnCellEditEnding"
+                    PreviewKeyDown="OnGridPreviewKeyDown">
+            <DataGrid.RowStyle>
+              <Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Prototype}">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsTitleRow}" Value="True">
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="Background" Value="#F4F7FB" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </DataGrid.RowStyle>
+            <DataGrid.Columns>
+              <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="36" />
+              <DataGridTextColumn Header="#" Binding="{Binding RowNumber}" Width="40" IsReadOnly="True" />
+              <DataGridTextColumn Header="Ítem" Binding="{Binding Item, UpdateSourceTrigger=PropertyChanged}" Width="100" />
+              <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="220" />
+              <DataGridTextColumn Header="Ud." Binding="{Binding Unidad, UpdateSourceTrigger=PropertyChanged}" Width="70" />
+              <DataGridTextColumn Header="Cantidad" Binding="{Binding CantidadText, UpdateSourceTrigger=PropertyChanged}" Width="90" />
+              <DataGridTemplateColumn Header="Estado" Width="110" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StatusBadgeTemplate}" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTemplateColumn Header="Cubicación" Width="110" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <ProgressBar Value="{Binding CompletionPct}" Maximum="100" Height="6" Margin="0,14,0,14" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTextColumn Header="P. unit. UF" Binding="{Binding UnitPriceText}" Width="90" IsReadOnly="True" />
+              <DataGridTextColumn Header="Total UF" Binding="{Binding TotalText}" Width="90" IsReadOnly="True" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card.Section}" Padding="12,10" Margin="0,0,0,8"
+              Visibility="{Binding ShowEmptyItemizado, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <TextBlock Text="Partidas" Style="{StaticResource Text.Caption}" />
+            <TextBlock Text="{Binding SummaryPartidas}" FontWeight="SemiBold" />
+          </StackPanel>
+          <StackPanel Grid.Column="1">
+            <TextBlock Text="Completas" Style="{StaticResource Text.Caption}" />
+            <TextBlock Text="{Binding SummaryCompletas}" FontWeight="SemiBold" />
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Text="Incompletas" Style="{StaticResource Text.Caption}" />
+            <TextBlock Text="{Binding SummaryIncompletas}" FontWeight="SemiBold" />
+          </StackPanel>
+          <StackPanel Grid.Column="3">
+            <TextBlock Text="Sin precio" Style="{StaticResource Text.Caption}" />
+            <TextBlock Text="{Binding SummarySinPrecio}" FontWeight="SemiBold" Foreground="{StaticResource Brush.Red}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <TextBlock Text="{Binding SummaryStripText}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,0,0,6"
+                 Visibility="{Binding ShowEmptyItemizado, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}" />
+      <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{StaticResource Brush.Amber}" />
+    </StackPanel>
+  </Grid>
+</UserControl>

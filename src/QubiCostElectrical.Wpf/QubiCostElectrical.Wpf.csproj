@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace>QubiCostElectrical.Wpf</RootNamespace>
+    <AssemblyName>QubiCostElectrical.Wpf</AssemblyName>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PresupuestoElectrico.Composition\PresupuestoElectrico.Composition.csproj" />
+    <ProjectReference Include="..\PresupuestoElectrico.Application\PresupuestoElectrico.Application.csproj" />
+    <ProjectReference Include="..\PresupuestoElectrico.Domain\PresupuestoElectrico.Domain.csproj" />
+    <ProjectReference Include="..\PresupuestoElectrico.Infrastructure\PresupuestoElectrico.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

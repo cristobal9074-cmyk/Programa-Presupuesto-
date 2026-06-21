@@ -1,0 +1,76 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <Color x:Key="Color.Navy">#0E1B2C</Color>
+    <Color x:Key="Color.Navy2">#14263C</Color>
+    <Color x:Key="Color.Navy3">#1C324C</Color>
+    <Color x:Key="Color.Blue">#2563EB</Color>
+    <Color x:Key="Color.Blue2">#3B82F6</Color>
+    <Color x:Key="Color.Blue3">#4B8DF7</Color>
+    <Color x:Key="Color.BlueSoft">#EAF1FF</Color>
+    <Color x:Key="Color.Cyan">#0891B2</Color>
+    <Color x:Key="Color.Green">#15803D</Color>
+    <Color x:Key="Color.GreenSoft">#EAF8EF</Color>
+    <Color x:Key="Color.Amber">#B45309</Color>
+    <Color x:Key="Color.AmberSoft">#FFF5DD</Color>
+    <Color x:Key="Color.Red">#C24141</Color>
+    <Color x:Key="Color.RedSoft">#FFF0F0</Color>
+    <Color x:Key="Color.Ink">#162235</Color>
+    <Color x:Key="Color.Ink2">#31465E</Color>
+    <Color x:Key="Color.Ink3">#66758A</Color>
+    <Color x:Key="Color.Muted">#66758A</Color>
+    <Color x:Key="Color.Line">#DFE5EE</Color>
+    <Color x:Key="Color.Line2">#EDF0F5</Color>
+    <Color x:Key="Color.Surface">#FFFFFF</Color>
+    <Color x:Key="Color.Canvas">#F3F5F8</Color>
+    <Color x:Key="Color.HeaderInk">#EEF4FB</Color>
+    <Color x:Key="Color.HeaderMuted">#9EB1C8</Color>
+    <Color x:Key="Color.HeaderNav">#AEBED0</Color>
+    <Color x:Key="Color.HeaderNavActive">#5B91FF</Color>
+    <Color x:Key="Color.SaveDot">#40C77D</Color>
+    <Color x:Key="Color.White">#FFFFFF</Color>
+
+    <SolidColorBrush x:Key="Brush.Navy" Color="{StaticResource Color.Navy}" />
+    <SolidColorBrush x:Key="Brush.Navy2" Color="{StaticResource Color.Navy2}" />
+    <SolidColorBrush x:Key="Brush.Blue" Color="{StaticResource Color.Blue}" />
+    <SolidColorBrush x:Key="Brush.Blue2" Color="{StaticResource Color.Blue2}" />
+    <SolidColorBrush x:Key="Brush.Blue3" Color="{StaticResource Color.Blue3}" />
+    <SolidColorBrush x:Key="Brush.BlueSoft" Color="{StaticResource Color.BlueSoft}" />
+    <SolidColorBrush x:Key="Brush.Green" Color="{StaticResource Color.Green}" />
+    <SolidColorBrush x:Key="Brush.GreenSoft" Color="{StaticResource Color.GreenSoft}" />
+    <SolidColorBrush x:Key="Brush.Amber" Color="{StaticResource Color.Amber}" />
+    <SolidColorBrush x:Key="Brush.AmberSoft" Color="{StaticResource Color.AmberSoft}" />
+    <SolidColorBrush x:Key="Brush.Red" Color="{StaticResource Color.Red}" />
+    <SolidColorBrush x:Key="Brush.RedSoft" Color="{StaticResource Color.RedSoft}" />
+    <SolidColorBrush x:Key="Brush.Ink" Color="{StaticResource Color.Ink}" />
+    <SolidColorBrush x:Key="Brush.Ink2" Color="{StaticResource Color.Ink2}" />
+    <SolidColorBrush x:Key="Brush.Ink3" Color="{StaticResource Color.Ink3}" />
+    <SolidColorBrush x:Key="Brush.Muted" Color="{StaticResource Color.Muted}" />
+    <SolidColorBrush x:Key="Brush.Line" Color="{StaticResource Color.Line}" />
+    <SolidColorBrush x:Key="Brush.Line2" Color="{StaticResource Color.Line2}" />
+    <SolidColorBrush x:Key="Brush.Surface" Color="{StaticResource Color.Surface}" />
+    <SolidColorBrush x:Key="Brush.Canvas" Color="{StaticResource Color.Canvas}" />
+    <SolidColorBrush x:Key="Brush.HeaderInk" Color="{StaticResource Color.HeaderInk}" />
+    <SolidColorBrush x:Key="Brush.HeaderMuted" Color="{StaticResource Color.HeaderMuted}" />
+    <SolidColorBrush x:Key="Brush.HeaderNav" Color="{StaticResource Color.HeaderNav}" />
+    <SolidColorBrush x:Key="Brush.HeaderNavActive" Color="{StaticResource Color.HeaderNavActive}" />
+    <SolidColorBrush x:Key="Brush.SaveDot" Color="{StaticResource Color.SaveDot}" />
+    <SolidColorBrush x:Key="Brush.White" Color="{StaticResource Color.White}" />
+
+    <LinearGradientBrush x:Key="Brush.HeaderBackground" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource Color.Navy}" Offset="0" />
+        <GradientStop Color="#0B1726" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="Brush.PrimaryButton" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource Color.Blue2}" Offset="0" />
+        <GradientStop Color="{StaticResource Color.Blue}" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="Brush.BrandMark" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="{StaticResource Color.Blue3}" Offset="0" />
+        <GradientStop Color="{StaticResource Color.Blue}" Offset="1" />
+    </LinearGradientBrush>
+
+</ResourceDictionary>

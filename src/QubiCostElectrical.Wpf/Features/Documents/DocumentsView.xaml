@@ -1,0 +1,69 @@
+<UserControl x:Class="QubiCostElectrical.Wpf.Features.Documents.DocumentsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid>
+    <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Lg}" Padding="32"
+            Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520">
+        <TextBlock Text="Sin proyecto abierto" Style="{StaticResource Text.ViewTitle}" HorizontalAlignment="Center" Margin="0,0,0,8" />
+        <TextBlock Text="Abra un proyecto para gestionar antecedentes técnicos, planos, addendas y consultas."
+                   Style="{StaticResource Text.Body}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,20" />
+        <Button Style="{StaticResource Button.Primary}" Content="Abrir proyecto…" Command="{Binding OpenProjectCommand}" HorizontalAlignment="Center" MinWidth="180" />
+      </StackPanel>
+    </Border>
+
+    <StackPanel Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+      <TextBlock Text="Antecedentes y planos" Style="{StaticResource Text.ViewTitle}" />
+      <TextBlock Text="{Binding SummaryText}" Style="{StaticResource Text.Body}" Margin="0,4,0,12" />
+
+      <Border Style="{StaticResource Card.Section}" Padding="12" Margin="0,0,0,10">
+        <DockPanel LastChildFill="True">
+          <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="Fecha de corte" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <DatePicker x:Name="FechaCortePicker" SelectedDate="{Binding FechaCorte}" Width="130" Margin="0,0,12,0" />
+            <CheckBox Content="Sin fecha de corte" IsChecked="{Binding SinFechaCorte}" VerticalAlignment="Center" />
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <TextBox Width="200" Style="{StaticResource Form.SearchBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
+            <ComboBox Width="140" ItemsSource="{Binding TipoOptions}" SelectedItem="{Binding TipoFilter}" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <WrapPanel Margin="0,0,0,8">
+        <Button Style="{StaticResource Button.Secondary}" Content="Agregar plano" Command="{Binding AddPlanoCommand}" Margin="0,0,6,6" />
+        <Button Style="{StaticResource Button.Secondary}" Content="Addenda" Command="{Binding AddAddendaCommand}" Margin="0,0,6,6" />
+        <Button Style="{StaticResource Button.Secondary}" Content="Consulta" Command="{Binding AddConsultaCommand}" Margin="0,0,6,6" />
+        <Button Style="{StaticResource Button.Secondary}" Content="Duplicar" Command="{Binding DuplicateCommand}" Margin="0,0,6,6" />
+        <Button Style="{StaticResource Button.Secondary}" Content="Quitar" Command="{Binding RemoveCommand}" Margin="0,0,6,6" />
+        <Button Style="{StaticResource Button.Secondary}" Content="Marcar vigente" Command="{Binding MarkVigenteCommand}" Margin="0,0,6,6" />
+        <Button Style="{StaticResource Button.Secondary}" Content="Adjuntar archivo" Command="{Binding AttachFileCommand}" Margin="0,0,6,6" />
+        <Button Style="{StaticResource Button.Secondary}" Content="Sincronizar planos a oferta" Command="{Binding SyncPlanosCommand}" ToolTip="{Binding SyncPlanosHelp}" Margin="0,0,6,6" />
+        <Button Style="{StaticResource Button.Ghost}" Content="Incorporar exclusiones" Command="{Binding AppendExclusionsCommand}" ToolTip="{Binding AppendExclusionsHelp}" Margin="0,0,6,6" />
+      </WrapPanel>
+
+      <DataGrid ItemsSource="{Binding FilteredRows}" SelectedItem="{Binding SelectedRow}" AutoGenerateColumns="False"
+                Style="{StaticResource DataGrid.Workspace}" MinHeight="260" Margin="0,0,0,10"
+                CellEditEnding="OnCellEditEnding">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="Tipo" Binding="{Binding Tipo, UpdateSourceTrigger=PropertyChanged}" Width="110" />
+          <DataGridTextColumn Header="Código" Binding="{Binding Codigo, UpdateSourceTrigger=PropertyChanged}" Width="90" />
+          <DataGridTextColumn Header="Rev." Binding="{Binding Revision, UpdateSourceTrigger=PropertyChanged}" Width="60" />
+          <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion, UpdateSourceTrigger=PropertyChanged}" Width="*" />
+          <DataGridTextColumn Header="Fecha" Binding="{Binding FechaDocumentoText, UpdateSourceTrigger=PropertyChanged}" Width="90" />
+          <DataGridTextColumn Header="Estado" Binding="{Binding EstadoLabel, Mode=OneWay}" Width="120" IsReadOnly="True" />
+          <DataGridCheckBoxColumn Header="Pend." Binding="{Binding EsPendienteMandante, UpdateSourceTrigger=PropertyChanged}" Width="50" />
+          <DataGridCheckBoxColumn Header="Excl." Binding="{Binding EsExclusion, UpdateSourceTrigger=PropertyChanged}" Width="50" />
+        </DataGrid.Columns>
+      </DataGrid>
+
+      <TextBlock Text="{Binding ImportHelp}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,0,0,8" />
+      <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{StaticResource Brush.Amber}" Margin="0,0,0,8" />
+
+      <StackPanel Orientation="Horizontal">
+        <Button Style="{StaticResource Button.Secondary}" Content="Cancelar" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+        <Button Style="{StaticResource Button.Primary}" Content="Guardar antecedentes" Command="{Binding SaveCommand}" />
+      </StackPanel>
+    </StackPanel>
+  </Grid>
+</UserControl>

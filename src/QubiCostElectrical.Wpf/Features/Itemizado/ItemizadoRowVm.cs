@@ -1,0 +1,138 @@
+using System.Globalization;
+using PresupuestoElectrico;
+using QubiCostElectrical.Wpf.Infrastructure;
+
+namespace QubiCostElectrical.Wpf.Features.Itemizado;
+
+public sealed class ItemizadoRowVm : ViewModelBase
+{
+    private readonly ItemizadoRow model;
+    private int rowNumber;
+    private PartidaCompletionState completionState;
+    private decimal completionPct;
+    private decimal unitPriceUf;
+    private decimal totalUf;
+    private string statusLabel = "";
+    private string statusKind = "neutral";
+    private bool isSelected;
+    private bool isTitleRow;
+
+    public ItemizadoRowVm(ItemizadoRow model) => this.model = model;
+
+    public ItemizadoRow Model => model;
+    public string Id => model.Id ?? "";
+
+    public int RowNumber
+    {
+        get => rowNumber;
+        set => SetProperty(ref rowNumber, value);
+    }
+
+    public string Item
+    {
+        get => model.Item ?? "";
+        set { model.Item = value; OnPropertyChanged(); }
+    }
+
+    public string Descripcion
+    {
+        get => model.Descripcion ?? "";
+        set { model.Descripcion = value; OnPropertyChanged(); }
+    }
+
+    public string Unidad
+    {
+        get => model.Unidad ?? "";
+        set { model.Unidad = value; OnPropertyChanged(); }
+    }
+
+    public decimal Cantidad
+    {
+        get => model.Cantidad;
+        set { model.Cantidad = value; OnPropertyChanged(); OnPropertyChanged(nameof(CantidadText)); }
+    }
+
+    public string CantidadText
+    {
+        get => model.Cantidad.ToString("N2", CultureInfo.CurrentCulture);
+        set
+        {
+            if (decimal.TryParse(value, NumberStyles.Number, CultureInfo.CurrentCulture, out var parsed))
+                Cantidad = parsed;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool EsTitulo => model.EsTitulo;
+
+    public bool IsTitleRow
+    {
+        get => isTitleRow;
+        set => SetProperty(ref isTitleRow, value);
+    }
+
+    public bool IsPartidaEditable => !model.EsTitulo;
+
+    public bool IsSelected
+    {
+        get => isSelected;
+        set => SetProperty(ref isSelected, value);
+    }
+
+    public PartidaCompletionState CompletionState
+    {
+        get => completionState;
+        set => SetProperty(ref completionState, value);
+    }
+
+    public decimal CompletionPct
+    {
+        get => completionPct;
+        set => SetProperty(ref completionPct, value);
+    }
+
+    public decimal UnitPriceUf
+    {
+        get => unitPriceUf;
+        set { SetProperty(ref unitPriceUf, value); OnPropertyChanged(nameof(UnitPriceText)); }
+    }
+
+    public decimal TotalUf
+    {
+        get => totalUf;
+        set { SetProperty(ref totalUf, value); OnPropertyChanged(nameof(TotalText)); }
+    }
+
+    public string UnitPriceText => UnitPriceUf > 0m ? UnitPriceUf.ToString("N3", CultureInfo.CurrentCulture) : "—";
+    public string TotalText => TotalUf > 0m ? TotalUf.ToString("N2", CultureInfo.CurrentCulture) : "—";
+
+    public string StatusLabel
+    {
+        get => statusLabel;
+        set => SetProperty(ref statusLabel, value);
+    }
+
+    public string StatusKind
+    {
+        get => statusKind;
+        set => SetProperty(ref statusKind, value);
+    }
+
+    public void ApplyPresentation(ItemizadoRowPresentation presentation)
+    {
+        RowNumber = presentation.SourceIndex + 1;
+        CompletionState = presentation.CompletionState;
+        CompletionPct = presentation.CompletionPct;
+        UnitPriceUf = presentation.UnitPriceUf;
+        TotalUf = presentation.TotalUf;
+        StatusLabel = presentation.StatusLabel;
+        StatusKind = presentation.StatusKind;
+        IsTitleRow = presentation.EsTitulo;
+        OnPropertyChanged(nameof(Item));
+        OnPropertyChanged(nameof(Descripcion));
+        OnPropertyChanged(nameof(Unidad));
+        OnPropertyChanged(nameof(CantidadText));
+        OnPropertyChanged(nameof(IsPartidaEditable));
+        OnPropertyChanged(nameof(EsTitulo));
+    }
+}
