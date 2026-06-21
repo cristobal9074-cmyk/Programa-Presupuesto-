@@ -138,23 +138,19 @@ internal static class DashboardKpiCardFactory
         e.Graphics.FillPath(shadow, shadowPath);
 
         using var path = AppTheme.RoundedRect(rect, glassRadius);
-        Color top = primary ? AppTheme.Surfaces.KpiPrimaryGradientTop : AppTheme.Surfaces.KpiNeutralTop;
-        Color bottom = primary ? AppTheme.Navy : AppTheme.Panel;
-        using var fill = new LinearGradientBrush(rect, top, bottom, LinearGradientMode.Vertical);
-        using var border = new Pen(primary ? AppTheme.Surfaces.KpiPrimaryBorder : AppTheme.Surfaces.KpiNeutralBorder, 1.15F);
+        using var fill = new SolidBrush(AppTheme.Panel);
+        using var border = new Pen(AppTheme.Border, 1F);
         e.Graphics.FillPath(fill, path);
         e.Graphics.DrawPath(border, path);
 
-        using var sheenPath = AppTheme.RoundedRect(new Rectangle(rect.X + 1, rect.Y + 1, Math.Max(1, rect.Width - 2), Math.Max(10, rect.Height / 2)), glassRadius);
-        using var sheen = new SolidBrush(AppTheme.Surfaces.KpiSheen(primary));
-        e.Graphics.FillPath(sheen, sheenPath);
-
-        using var accentBrush = new LinearGradientBrush(
-            new Rectangle(rect.X, rect.Y, 5, Math.Max(1, rect.Height)),
-            AppTheme.WithAlpha(accent, 235),
-            AppTheme.WithAlpha(accent, 125),
-            LinearGradientMode.Vertical);
-        e.Graphics.FillRectangle(accentBrush, rect.X, rect.Y + 10, 5, Math.Max(1, rect.Height - 20));
+        // Qubi-style horizontal accent stripe at top (3px)
+        var stripeRect = new Rectangle(rect.X + 1, rect.Y + 1, rect.Width - 2, 3);
+        using var stripeBrush = new LinearGradientBrush(
+            stripeRect,
+            AppTheme.WithAlpha(accent, 230),
+            AppTheme.WithAlpha(accent, 180),
+            LinearGradientMode.Horizontal);
+        e.Graphics.FillRectangle(stripeBrush, stripeRect);
     }
 
     private static bool IsConfigurationMessage(string? value)

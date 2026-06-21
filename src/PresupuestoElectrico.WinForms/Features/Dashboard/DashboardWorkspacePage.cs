@@ -48,10 +48,10 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
             Padding = AppTheme.Pad(AppTheme.SpaceSM),
             Margin = AppTheme.Pad(0)
         };
-        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 144));
-        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 52F));
-        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 48F));
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 144)); // KPI cards
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));  // Workflow stepper
+        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 38F));  // Chart + Alerts
+        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 62F));  // Tabla de partidas
         Controls.Add(_root);
     }
 
@@ -151,10 +151,10 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
             page.SuspendLayout();
             ClearControls(page);
 
-            page.Controls.Add(DashboardServices.BuildAlertPanel(review, cost.Inconsistencias), 0, 0);
-            page.Controls.Add(BuildExecutiveKpiCards(executive), 0, 1);
+            page.Controls.Add(BuildExecutiveKpiCards(executive), 0, 0);
+            page.Controls.Add(BuildQubiWorkflowStepper(review), 0, 1);
 
-            var top = new TableLayoutPanel
+            var middle = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 2,
@@ -162,29 +162,14 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
                 BackColor = AppTheme.Bg,
                 Margin = AppTheme.Pad(0)
             };
-            top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55F));
-            top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45F));
-            page.Controls.Add(top, 0, 2);
+            middle.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42F));
+            middle.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58F));
+            page.Controls.Add(middle, 0, 2);
 
-            top.Controls.Add(BuildTopPartidasEjecutivoCard(executive.TopPartidas), 0, 0);
-            top.Controls.Add(BuildTopMaterialesCriticosCard(executive.TopMateriales), 1, 0);
+            middle.Controls.Add(BuildQubiAlertasCard(review), 0, 0);
+            middle.Controls.Add(BuildSensitivityExecutiveCard(cost, executive), 1, 0);
 
-            var bottom = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 3,
-                RowCount = 1,
-                BackColor = AppTheme.Bg,
-                Margin = AppTheme.Pad(0)
-            };
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.34F));
-            page.Controls.Add(bottom, 0, 3);
-
-            bottom.Controls.Add(BuildAreaDistributionEjecutivoCard(cost), 0, 0);
-            bottom.Controls.Add(BuildAlertasCriticasEjecutivoCard(review), 1, 0);
-            bottom.Controls.Add(BuildSensitivityExecutiveCard(cost, executive), 2, 0);
+            page.Controls.Add(BuildQubiTopPartidasFullCard(executive.TopPartidas, cost), 0, 3);
         }
         catch (Exception ex)
         {
@@ -196,46 +181,255 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         }
     }
 
+    private Panel BuildQubiWorkflowStepper(FinalReviewSummary review)
+    {
+        var bar = new WorkflowTimelineBar
+        {
+            Dock = DockStyle.Fill,
+            BackColor = AppTheme.Panel,
+            Margin = AppTheme.Pad(0),
+            Padding = AppTheme.Pad(0)
+        };
+
+        var session = _deps.Session;
+        var items = session.Itemizado;
+        int totalPartidas = items.Count(x => !x.EsTitulo);
+        var proj = session.ProjectInfo;
+        bool hasName = !string.IsNullOrWhiteSpace(proj?.Nombre) && proj?.Nombre != "Proyecto sin nombre";
+
+        var steps = new List<WorkflowStepStatusRow>
+        {
+            new() { Step = "1 Proyecto", NavPage = "Proyecto", Status = hasName ? "OK" : "Pendiente", Detail = proj?.Nombre ?? "Sin nombre" },
+            new() { Step = "2 Itemizado", NavPage = "Itemizado", Status = totalPartidas > 0 ? "OK" : "Pendiente", Detail = $"{totalPartidas:N0} partidas" },
+            new() { Step = "3 Cubicación", NavPage = "Cubicacion", Status = review.EmptyPartidas == 0 && totalPartidas > 0 ? "OK" : "Revisar", Detail = $"{Math.Max(0, totalPartidas - review.EmptyPartidas):N0} cubiertas" },
+            new() { Step = "4 Costos", NavPage = "HojaCosto", Status = review.MissingApus == 0 && totalPartidas > 0 ? "OK" : "Revisar", Detail = $"{Math.Max(0, totalPartidas - review.MissingApus):N0} APUs" },
+            new() { Step = "5 Revisión", NavPage = "RevisionFinal", Status = review.ReadyToExport ? "OK" : "Bloqueado", Detail = $"{review.BlockingCount} bloqueantes", IsBlocked = !review.ReadyToExport },
+            new() { Step = "6 Exportar", NavPage = "Exportar", Status = review.ReadyToExport ? "Disponible" : "Bloqueado", Detail = review.ReadyToExport ? "Listo" : "Corregir", IsBlocked = !review.ReadyToExport }
+        };
+
+        bar.SetSteps(steps);
+        bar.StepClicked += step =>
+        {
+            if (!string.IsNullOrEmpty(step.NavPage)
+                && NavigationPageCatalog.TryFromKey(step.NavPage, out NavigationPage target))
+            {
+                _deps.Host.NavigateTo(target);
+            }
+        };
+
+        var wrapper = new SmoothPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = AppTheme.Panel,
+            Margin = AppTheme.Pad(AppTheme.SpaceSM)
+        };
+        wrapper.Paint += (_, e) =>
+        {
+            var rect = new Rectangle(0, 0, wrapper.Width - 1, wrapper.Height - 1);
+            AppTheme.DrawElevatedCard(e.Graphics, rect, AppTheme.Radius.Lg, AppTheme.Elevation.Card, AppTheme.Panel, AppTheme.Border);
+        };
+        wrapper.Controls.Add(bar);
+        return wrapper;
+    }
+
     private Panel BuildExecutiveKpiCards(DashboardExecutiveViewModel executive)
         => DashboardKpiCardFactory.BuildRow(
             executive.Kpis,
             pageToolTip,
             kpi => DashboardKpiCardFactory.FormatKpiValue(kpi, FormatMoneyFromUf));
 
-    private Panel BuildTopPartidasEjecutivoCard(IReadOnlyList<DashboardExecutivePartidaRow> rows)
+    private Panel BuildQubiAlertasCard(FinalReviewSummary review)
     {
-        var card = DashboardSectionCardFactory.Create("TOP 10 PARTIDAS MÁS CARAS", "Pareto ejecutivo: identifica dónde se concentra el costo");
+        var card = DashboardSectionCardFactory.Create("ATENCIÓN REQUERIDA", "Corrige estos puntos antes de ofertar");
+        var flow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoScroll = true,
+            BackColor = AppTheme.Panel,
+            Padding = AppTheme.Pad(6, 6, 6, 6)
+        };
+        card.Controls.Add(flow);
+        flow.BringToFront();
+        card.Padding = AppTheme.Pad(14, 48, 14, 14);
+
+        var issues = review.Issues
+            .OrderBy(x => x.Severity == FinalReviewSeverity.Blocker ? 0 : x.Severity == FinalReviewSeverity.Critical ? 1 : x.Severity == FinalReviewSeverity.Warning ? 2 : 3)
+            .Take(6)
+            .ToList();
+
+        if (issues.Count == 0)
+        {
+            var okPanel = CreateAlertCard(FinalReviewSeverity.Info, "Todo en orden", "Sin hallazgos bloqueantes. Puedes pasar a oferta PDF / Excel.", null, null);
+            flow.Controls.Add(okPanel);
+        }
+
+        foreach (var issue in issues)
+        {
+            var pnl = CreateAlertCard(issue.Severity, issue.Problem, issue.Recommendation, issue, () => DashboardServices.CorrectIssue(issue));
+            flow.Controls.Add(pnl);
+        }
+
+        return card;
+    }
+
+    private static Panel CreateAlertCard(FinalReviewSeverity severity, string problem, string recommendation, FinalReviewIssue? issue, Action? onCorrect)
+    {
+        Color accentColor = severity switch
+        {
+            FinalReviewSeverity.Blocker => AppTheme.Red,
+            FinalReviewSeverity.Critical => AppTheme.Amber,
+            FinalReviewSeverity.Warning => AppTheme.Qubi.WarningText,
+            _ => AppTheme.Blue
+        };
+
+        var panel = new SmoothPanel
+        {
+            Width = 320,
+            Height = 56,
+            Margin = AppTheme.Pad(0, 0, 0, 6),
+            BackColor = AppTheme.Panel,
+            Padding = AppTheme.Pad(0)
+        };
+        panel.Paint += (_, e) =>
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using var b = new SolidBrush(AppTheme.Panel);
+            using var border = new Pen(AppTheme.Border, 1F);
+            var r = new Rectangle(0, 0, panel.Width - 1, panel.Height - 1);
+            using var path = AppTheme.RoundedRect(r, 6);
+            if (path != null)
+            {
+                g.FillPath(b, path);
+                g.DrawPath(border, path);
+            }
+
+            using var accent = new SolidBrush(AppTheme.WithAlpha(accentColor, 220));
+            g.FillRectangle(accent, 0, 0, 4, panel.Height);
+
+            string icon = severity switch
+            {
+                FinalReviewSeverity.Blocker => "✕",
+                FinalReviewSeverity.Critical => "!",
+                FinalReviewSeverity.Warning => "▲",
+                _ => "i"
+            };
+            TextRenderer.DrawText(g, icon, AppTheme.Fonts.Body(FontStyle.Bold), new Rectangle(14, 6, 20, 20), accentColor, TextFormatFlags.HorizontalCenter);
+
+            var problemRect = new Rectangle(38, 5, panel.Width - 80, 20);
+            TextRenderer.DrawText(g, problem, AppTheme.Fonts.Table(FontStyle.Bold), problemRect, AppTheme.TextDark, TextFormatFlags.EndEllipsis);
+            var recRect = new Rectangle(38, 26, panel.Width - 80, 20);
+            TextRenderer.DrawText(g, recommendation, AppTheme.Fonts.Caption(), recRect, AppTheme.Muted, TextFormatFlags.EndEllipsis);
+        };
+
+        if (onCorrect != null && issue != null)
+        {
+            var btn = new Button
+            {
+                Text = "Corregir",
+                FlatStyle = FlatStyle.Flat,
+                BackColor = AppTheme.Qubi.Blue,
+                ForeColor = AppTheme.Qubi.OnPrimary,
+                Font = AppTheme.Fonts.Micro(FontStyle.Bold),
+                Size = new Size(68, 22),
+                Location = new Point(panel.Width - 76, 17),
+                FlatAppearance = { BorderSize = 0 },
+                Cursor = Cursors.Hand,
+                TextAlign = ContentAlignment.MiddleCenter
+            };
+            btn.Click += (_, _) => onCorrect();
+            panel.Controls.Add(btn);
+            panel.Resize += (_, _) => btn.Location = new Point(panel.Width - 76, 17);
+        }
+
+        return panel;
+    }
+
+    private Panel BuildQubiTopPartidasCard(IReadOnlyList<DashboardExecutivePartidaRow> rows, CostBreakdown cost)
+    {
+        var card = DashboardSectionCardFactory.Create("PARTIDAS CON MAYOR IMPACTO", "Ítem, estado, avance y costo por partida");
         var grid = DashboardSectionCardFactory.CreateGrid();
         grid.Dock = DockStyle.Fill;
         grid.ReadOnly = true;
+
         grid.Columns.Add("Item", "ÍTEM");
-        grid.Columns.Add("Partida", "PARTIDA");
+        grid.Columns.Add("Partida", "DESCRIPCIÓN");
+        grid.Columns.Add("Avance", "% AVANCE");
         grid.Columns.Add("Total", $"TOTAL {ProjectCurrencyLabel()}");
-        grid.Columns.Add("Pct", "% COSTO");
-        grid.Columns.Add("Acum", "% ACUM.");
         grid.Columns[0].Width = 82;
-        grid.Columns[1].Width = 330;
-        grid.Columns[2].Width = 120;
-        grid.Columns[3].Width = 80;
-        grid.Columns[4].Width = 80;
+        grid.Columns[1].Width = 250;
+        grid.Columns[2].Width = 100;
+        grid.Columns[3].Width = 120;
+
+        grid.RowPrePaint += (_, e) =>
+        {
+            if (e.RowIndex < 0 || e.RowIndex >= grid.Rows.Count) return;
+            e.PaintParts &= ~DataGridViewPaintParts.Focus;
+        };
+
+        grid.CellPainting += (_, e) =>
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex != 2) return;
+            e.PaintBackground(e.ClipBounds, true);
+            var rect = e.CellBounds;
+            int barPad = 8;
+            int barW = Math.Max(20, rect.Width - barPad * 2 - 40);
+            int barH = 10;
+            var barRect = new Rectangle(rect.X + barPad, rect.Y + (rect.Height - barH) / 2, barW, barH);
+
+            var val = e.FormattedValue?.ToString();
+            int pct = 0;
+            if (decimal.TryParse(val?.Replace("%", "").Replace(",", "."), out decimal dv))
+                pct = Math.Min(100, Math.Max(0, (int)(dv * 100m)));
+
+            using var bgBrush = new SolidBrush(AppTheme.Qubi.ContextBorder);
+            using var bgPath = AppTheme.RoundedRect(barRect, 3);
+            if (bgPath != null)
+                e.Graphics.FillPath(bgBrush, bgPath);
+
+            if (pct > 0)
+            {
+                var fillRect = new Rectangle(barRect.X, barRect.Y, Math.Max(4, barRect.Width * pct / 100), barH);
+                Color barColor = pct >= 80 ? AppTheme.Green : pct >= 50 ? AppTheme.Amber : AppTheme.Red;
+                using var fillBrush = new SolidBrush(barColor);
+                using var fillPath = AppTheme.RoundedRect(fillRect, 3);
+                e.Graphics.FillPath(fillBrush, fillPath);
+            }
+
+            TextRenderer.DrawText(e.Graphics, val ?? "", AppTheme.Fonts.Micro(), new Rectangle(rect.X + barPad + barW + 4, rect.Y, 36, rect.Height), AppTheme.Muted, TextFormatFlags.VerticalCenter);
+            e.Handled = true;
+        };
+
         card.Controls.Add(grid);
         grid.BringToFront();
 
         var topRows = rows.Take(10).ToList();
         decimal total = Math.Max(0m, topRows.Sum(x => x.TotalUf));
         decimal acumulado = 0m;
+
+        var itemIds = cost.Origenes
+            .Where(o => !string.IsNullOrWhiteSpace(o.ItemId))
+            .GroupBy(o => o.ItemId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Sum(o => o.MaterialesUf + o.ManoObraUf), StringComparer.OrdinalIgnoreCase);
+
         foreach (var row in topRows)
         {
             acumulado += row.TotalUf;
             decimal pct = total > 0m ? row.TotalUf / total : 0m;
-            decimal accPct = total > 0m ? acumulado / total : 0m;
-            int idx = grid.Rows.Add(row.Item, row.Partida, FormatMoneyFromUf(row.TotalUf), pct.ToString("P1"), accPct.ToString("P1"));
-            if (accPct <= 0.80m)
+
+            string itemKey = string.IsNullOrWhiteSpace(row.Item) ? row.Partida : row.Item;
+            decimal itemTotalCost = itemIds.TryGetValue(itemKey, out var ic) ? ic : row.TotalUf;
+            decimal avance = itemTotalCost > 0m ? Math.Min(100m, row.TotalUf / itemTotalCost * 100m) : 0m;
+
+            int idx = grid.Rows.Add(row.Item, row.Partida, (avance / 100m).ToString("P0"), FormatMoneyFromUf(row.TotalUf));
+            if (pct >= 0.05m)
                 grid.Rows[idx].DefaultCellStyle.Font = AppTheme.Fonts.Body(FontStyle.Bold);
         }
 
         if (grid.Rows.Count == 0)
-            grid.Rows.Add("-", "Sin partidas valorizadas todavía", "-", "-", "-");
+            grid.Rows.Add("-", "Sin partidas valorizadas todavía", "-", "-");
 
         return card;
     }
@@ -264,75 +458,6 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
 
         if (grid.Rows.Count == 0)
             grid.Rows.Add("-", "Sin materiales valorizados todavía", "-", "-", "-");
-
-        return card;
-    }
-
-    private Panel BuildAreaDistributionEjecutivoCard(CostBreakdown cost)
-    {
-        var card = DashboardSectionCardFactory.Create("DISTRIBUCIÓN POR ÁREA", "Costo directo agrupado por área / sector del proyecto");
-        var grid = DashboardSectionCardFactory.CreateGrid();
-        grid.Dock = DockStyle.Fill;
-        grid.ReadOnly = true;
-        grid.Columns.Add("Area", "ÁREA");
-        grid.Columns.Add("Total", $"TOTAL {ProjectCurrencyLabel()}");
-        grid.Columns.Add("Pct", "%");
-        grid.Columns[0].Width = 210;
-        grid.Columns[1].Width = 120;
-        grid.Columns[2].Width = 70;
-        card.Controls.Add(grid);
-        grid.BringToFront();
-
-        var areas = cost.Origenes
-            .GroupBy(x => string.IsNullOrWhiteSpace(x.Area) ? "General" : x.Area.Trim(), StringComparer.OrdinalIgnoreCase)
-            .Select(g => new { Area = g.Key, TotalUf = g.Sum(x => x.TotalUf) })
-            .OrderByDescending(x => x.TotalUf)
-            .Take(12)
-            .ToList();
-        decimal total = areas.Sum(x => x.TotalUf);
-        foreach (var a in areas)
-        {
-            decimal pct = total > 0m ? a.TotalUf / total : 0m;
-            grid.Rows.Add(a.Area, FormatMoneyFromUf(a.TotalUf), pct.ToString("P1"));
-        }
-        if (grid.Rows.Count == 0)
-            grid.Rows.Add("General", "Sin datos", "-");
-        return card;
-    }
-
-    private Panel BuildAlertasCriticasEjecutivoCard(FinalReviewSummary review)
-    {
-        var card = DashboardSectionCardFactory.Create("ALERTAS CRÍTICAS PARA OFERTAR", "Qué falta corregir antes de enviar al cliente");
-        var grid = DashboardSectionCardFactory.CreateGrid();
-        grid.Dock = DockStyle.Fill;
-        grid.ReadOnly = true;
-        grid.Columns.Add("Nivel", "NIVEL");
-        grid.Columns.Add("Problema", "PROBLEMA");
-        grid.Columns.Add("Accion", "ACCIÓN RECOMENDADA");
-        grid.Columns[0].Width = 84;
-        grid.Columns[1].Width = 260;
-        grid.Columns[2].Width = 330;
-        card.Controls.Add(grid);
-        grid.BringToFront();
-
-        foreach (var issue in review.Issues
-                     .OrderBy(x => x.Severity == FinalReviewSeverity.Blocker ? 0 : x.Severity == FinalReviewSeverity.Critical ? 1 : x.Severity == FinalReviewSeverity.Warning ? 2 : 3)
-                     .Take(8))
-        {
-            string nivel = issue.Severity == FinalReviewSeverity.Blocker ? "BLOQUEANTE" : issue.Severity == FinalReviewSeverity.Critical ? "CRÍTICO" : issue.Severity == FinalReviewSeverity.Warning ? "REVISAR" : "INFO";
-            int idx = grid.Rows.Add(nivel, issue.Problem, issue.Recommendation);
-            grid.Rows[idx].Tag = issue;
-            grid.Rows[idx].DefaultCellStyle.ForeColor = issue.Severity == FinalReviewSeverity.Blocker || issue.Severity == FinalReviewSeverity.Critical ? AppTheme.Red : issue.Severity == FinalReviewSeverity.Warning ? AppTheme.Orange : AppTheme.TextDark;
-        }
-
-        if (grid.Rows.Count == 0)
-            grid.Rows.Add("OK", "Sin hallazgos bloqueantes", "Puedes pasar a oferta PDF / Excel");
-
-        grid.CellDoubleClick += (_, e) =>
-        {
-            if (e.RowIndex >= 0 && grid.Rows[e.RowIndex].Tag is FinalReviewIssue issue)
-                DashboardServices.CorrectIssue(issue);
-        };
 
         return card;
     }
@@ -399,6 +524,136 @@ public sealed class DashboardWorkspacePage : WorkspacePageBase
         decimal delta10 = total10 - cost.TotalVentaUf;
         string text = $"+10% materiales = {FormatMoneyFromUf(total10)}  ({(cost.TotalVentaUf > 0m ? delta10 / cost.TotalVentaUf : 0m):P1})";
         g.DrawString(text, smallFont, textBrush, 16, c.Height - 32);
+    }
+
+    private Panel BuildQubiTopPartidasFullCard(IReadOnlyList<DashboardExecutivePartidaRow> rows, CostBreakdown cost)
+    {
+        var card = DashboardSectionCardFactory.Create("PARTIDAS CON MAYOR IMPACTO", "Ítem · descripción · estado · avance · costos por partida");
+        var grid = DashboardSectionCardFactory.CreateGrid();
+        grid.Dock = DockStyle.Fill;
+        grid.ReadOnly = true;
+
+        grid.Columns.Add("Num",        "#");
+        grid.Columns.Add("Item",       "ÍTEM");
+        grid.Columns.Add("Partida",    "DESCRIPCIÓN");
+        grid.Columns.Add("Estado",     "ESTADO");
+        grid.Columns.Add("Avance",     "% AVANCE");
+        grid.Columns.Add("Materiales", $"MATERIALES {ProjectCurrencyLabel()}");
+        grid.Columns.Add("ManoObra",   $"M. OBRA {ProjectCurrencyLabel()}");
+        grid.Columns.Add("Total",      $"TOTAL {ProjectCurrencyLabel()}");
+
+        grid.Columns[0].Width = 36;
+        grid.Columns[1].Width = 72;
+        grid.Columns[2].MinimumWidth = 180;
+        grid.Columns[2].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+        grid.Columns[3].Width = 88;
+        grid.Columns[4].Width = 96;
+        grid.Columns[5].Width = 120;
+        grid.Columns[6].Width = 100;
+        grid.Columns[7].Width = 120;
+
+        grid.RowPrePaint += (_, e) =>
+        {
+            if (e.RowIndex >= 0) e.PaintParts &= ~DataGridViewPaintParts.Focus;
+        };
+
+        // Progress bar en columna Avance
+        grid.CellPainting += (_, e) =>
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex != 4) return;
+            e.PaintBackground(e.ClipBounds, true);
+            var rect = e.CellBounds;
+            int pad = 6;
+            int barW = Math.Max(20, rect.Width - pad * 2 - 36);
+            int barH = 8;
+            var barRect = new Rectangle(rect.X + pad, rect.Y + (rect.Height - barH) / 2, barW, barH);
+
+            var val = e.FormattedValue?.ToString() ?? "";
+            int pct = 0;
+            if (decimal.TryParse(val.Replace("%", "").Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out decimal dv))
+                pct = Math.Min(100, Math.Max(0, (int)(dv * 100m)));
+
+            using var bgBrush = new SolidBrush(AppTheme.Qubi.ContextBorder);
+            using var bgPath = AppTheme.RoundedRect(barRect, 3);
+            if (bgPath != null) e.Graphics.FillPath(bgBrush, bgPath);
+            if (pct > 0)
+            {
+                var fillRect = new Rectangle(barRect.X, barRect.Y, Math.Max(4, barRect.Width * pct / 100), barH);
+                Color barColor = pct >= 80 ? AppTheme.Green : pct >= 50 ? AppTheme.Amber : AppTheme.Red;
+                using var fillBrush = new SolidBrush(barColor);
+                using var fillPath = AppTheme.RoundedRect(fillRect, 3);
+                if (fillPath != null) e.Graphics.FillPath(fillBrush, fillPath);
+            }
+            TextRenderer.DrawText(e.Graphics, val, AppTheme.Fonts.Micro(), new Rectangle(rect.X + pad + barW + 2, rect.Y, 34, rect.Height), AppTheme.Muted, TextFormatFlags.VerticalCenter);
+            e.Handled = true;
+        };
+
+        // Status badge en columna Estado
+        grid.CellPainting += (_, e) =>
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex != 3) return;
+            e.PaintBackground(e.ClipBounds, true);
+            string status = e.FormattedValue?.ToString() ?? "";
+            (Color bg, Color fg) = status switch
+            {
+                "Completo"   => (AppTheme.Qubi.SuccessBg, AppTheme.Qubi.SuccessText),
+                "En revisión"=> (AppTheme.Qubi.WarningBg, AppTheme.Qubi.WarningText),
+                "Sin precio" => (AppTheme.Qubi.ErrorBg,   AppTheme.Qubi.ErrorText),
+                _            => (AppTheme.Qubi.InfoBg,    AppTheme.Qubi.InfoText),
+            };
+            var rect = e.CellBounds;
+            int bw = Math.Min(80, rect.Width - 8), bh = 18;
+            var badgeRect = new Rectangle(rect.X + (rect.Width - bw) / 2, rect.Y + (rect.Height - bh) / 2, bw, bh);
+            using var bgBrush = new SolidBrush(bg);
+            using var badgePath = AppTheme.RoundedRect(badgeRect, 4);
+            if (badgePath != null) e.Graphics.FillPath(bgBrush, badgePath);
+            TextRenderer.DrawText(e.Graphics, status, AppTheme.Fonts.Micro(FontStyle.Bold), badgeRect, fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            e.Handled = true;
+        };
+
+        card.Controls.Add(grid);
+        grid.BringToFront();
+
+        var topRows = rows.Take(12).ToList();
+        decimal total = Math.Max(0m, topRows.Sum(x => x.TotalUf));
+
+        var itemTotals = cost.Origenes
+            .Where(o => !string.IsNullOrWhiteSpace(o.ItemId))
+            .GroupBy(o => o.ItemId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => (Mat: g.Sum(o => o.MaterialesUf), Mo: g.Sum(o => o.ManoObraUf)), StringComparer.OrdinalIgnoreCase);
+
+        for (int i = 0; i < topRows.Count; i++)
+        {
+            var row = topRows[i];
+            string itemKey = string.IsNullOrWhiteSpace(row.Item) ? row.Partida : row.Item;
+            var (matUf, moUf) = itemTotals.TryGetValue(itemKey, out var t) ? t : (row.TotalUf * 0.6m, row.TotalUf * 0.4m);
+
+            decimal itemCost = matUf + moUf;
+            decimal avance = itemCost > 0m ? Math.Min(100m, row.TotalUf / itemCost) : 0m;
+
+            string estado = avance >= 0.8m ? "Completo"
+                : avance >= 0.1m ? "En revisión"
+                : matUf == 0m ? "Sin precio"
+                : "Cubicando";
+
+            int idx = grid.Rows.Add(
+                i + 1,
+                row.Item,
+                row.Partida,
+                estado,
+                (avance).ToString("P0"),
+                FormatMoneyFromUf(matUf),
+                FormatMoneyFromUf(moUf),
+                FormatMoneyFromUf(row.TotalUf));
+
+            if (row.TotalUf / Math.Max(1m, total) >= 0.05m)
+                grid.Rows[idx].DefaultCellStyle.Font = AppTheme.Fonts.Body(FontStyle.Bold);
+        }
+
+        if (grid.Rows.Count == 0)
+            grid.Rows.Add("-", "-", "Sin partidas valorizadas", "-", "-", "-", "-", "-");
+
+        return card;
     }
 
     private static void ClearControls(Control? parent)
