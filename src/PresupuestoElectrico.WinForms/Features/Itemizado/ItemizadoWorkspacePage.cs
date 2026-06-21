@@ -15,6 +15,8 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
     private Label lblItemizadoCubicacionPreviewTitle = new();
     private Label lblItemizadoCubicacionPreviewTotals = new();
     private int itemizadoDragRowIndex = -1;
+    private string _filterMode = "Todos";
+    private Label _lblSummary = null!;
 
     public override NavigationPage Page => NavigationPage.Itemizado;
 
@@ -140,13 +142,15 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 2,
+            RowCount = 4,
             BackColor = AppTheme.Panel,
             Margin = AppTheme.Pad(0),
             Padding = AppTheme.Pad(0)
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));  // toolbar de acciones
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));  // filtros
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F)); // grid
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));  // summary strip
         card.Controls.Add(root);
         root.BringToFront();
 
@@ -195,6 +199,7 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
 
         actions.Controls.AddRange(new Control[] { importar, pegar, add, titulo, otros, sep1, up, down, sep2, del, clear });
         root.Controls.Add(actions, 0, 0);
+        root.Controls.Add(BuildFilterStrip(), 0, 1);
 
         gridItemizado = MakeGrid();
         gridItemizado.Dock = DockStyle.Fill;
@@ -221,7 +226,8 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
         gridItemizado.DragOver += GridItemizado_DragOver;
         gridItemizado.DragDrop += GridItemizado_DragDrop;
         InstallItemizadoSmartPasteHook();
-        root.Controls.Add(gridItemizado, 0, 1);
+        root.Controls.Add(gridItemizado, 0, 2);
+        root.Controls.Add(BuildSummaryStrip(), 0, 3);
         ConfigureItemizadoColumns();
         LoadItemizadoGrid();
         UpdateGridEmptyState(
@@ -304,10 +310,27 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
         var gridState = _presenter.BuildGridState();
         var completion = gridState.Completion;
 
+        int totalPartidas = 0, completadas = 0;
+
         foreach (var x in gridState.Rows)
         {
             var state = completion.GetState(x.Id);
             var detail = completion.GetDetail(x.Id);
+
+            if (!x.EsTitulo)
+            {
+                totalPartidas++;
+                if (state == PartidaCompletionState.Completed) completadas++;
+
+                bool skip = _filterMode switch
+                {
+                    "Incompletos" => state == PartidaCompletionState.Completed || x.ExcluidoCubicacion,
+                    "Pendientes"  => state != PartidaCompletionState.Empty,
+                    _ => false
+                };
+                if (skip) continue;
+            }
+
             int r = gridItemizado.Rows.Add(x.Id, x.Item, x.Descripcion, x.Unidad, FormatCompletionBadge(state, detail, x.EsTitulo, x.ExcluidoCubicacion), x.EsTitulo ? "" : "Cubicar");
             gridItemizado.Rows[r].Cells["Estado"].ToolTipText = FormatCompletionTooltip(state, detail, x.EsTitulo, x.ExcluidoCubicacion);
             if (x.EsTitulo) MarkTitleRow(gridItemizado.Rows[r]);
@@ -321,6 +344,16 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
             "Importa o crea partidas para comenzar a preparar la cubicacion.",
             "Importar",
             ImportItemizadoFromExcel);
+
+        UpdateSummaryStrip(totalPartidas, completadas);
+    }
+
+    private void UpdateSummaryStrip(int total, int completed)
+    {
+        if (_lblSummary == null || _lblSummary.IsDisposed) return;
+        int pct = total > 0 ? (int)Math.Round(completed * 100.0 / total) : 0;
+        decimal totalUf = projectSession.Cubicacion.Sum(x => x.UfTotal);
+        _lblSummary.Text = $"{total} partidas   ·   {completed} completas   ·   {pct}% listo   ·   {totalUf:N3} UF cubicadas";
     }
 
     private void ApplyFixedItemizadoGridLayout()
@@ -714,6 +747,124 @@ public sealed partial class ItemizadoWorkspacePage : WorkspacePageBase, IItemiza
             _ => $"{prefix} sin cubicación todavía."
         };
     }
+    private Panel BuildFilterStrip()
+    {
+        var strip = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = AppTheme.Bg,
+            Padding = AppTheme.Pad(8, 4, 8, 4)
+        };
+        strip.Paint += (_, e) =>
+        {
+            using var pen = new Pen(AppTheme.Border);
+            e.Graphics.DrawLine(pen, 0, strip.Height - 1, strip.Width, strip.Height - 1);
+        };
+
+        var flow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Padding = AppTheme.Pad(0)
+        };
+
+        Button? activeBtn = null;
+
+        Button MakeFilter(string label, string mode)
+        {
+            bool isActive = _filterMode == mode;
+            var btn = new Button
+            {
+                Text = label,
+                AutoSize = false,
+                Width = label == "Mostrar todos" ? 112 : 104,
+                Height = 26,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = isActive ? AppTheme.Qubi.Blue : AppTheme.Panel,
+                ForeColor = isActive ? AppTheme.Qubi.OnPrimary : AppTheme.TextDark,
+                Font = AppTheme.Fonts.Micro(FontStyle.Bold),
+                Margin = AppTheme.Pad(0, 0, 6, 0),
+                Cursor = Cursors.Hand
+            };
+            btn.FlatAppearance.BorderColor = isActive ? AppTheme.Qubi.Blue : AppTheme.Border;
+            btn.FlatAppearance.BorderSize = 1;
+            if (isActive) activeBtn = btn;
+
+            btn.Click += (_, _) =>
+            {
+                if (activeBtn != null)
+                {
+                    activeBtn.BackColor = AppTheme.Panel;
+                    activeBtn.ForeColor = AppTheme.TextDark;
+                    activeBtn.FlatAppearance.BorderColor = AppTheme.Border;
+                }
+                _filterMode = mode;
+                btn.BackColor = AppTheme.Qubi.Blue;
+                btn.ForeColor = AppTheme.Qubi.OnPrimary;
+                btn.FlatAppearance.BorderColor = AppTheme.Qubi.Blue;
+                activeBtn = btn;
+                LoadItemizadoGrid();
+            };
+            return btn;
+        }
+
+        var btnTodos = MakeFilter("Mostrar todos", "Todos");
+        var btnIncompletos = MakeFilter("Incompletos", "Incompletos");
+        var btnPendientes = MakeFilter("Sin cubicar", "Pendientes");
+        var sep = new Label
+        {
+            Text = "|",
+            Width = 14,
+            Height = 26,
+            ForeColor = AppTheme.Border,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Margin = AppTheme.Pad(0, 0, 6, 0)
+        };
+        var lblCount = new Label
+        {
+            AutoSize = false,
+            Width = 220,
+            Height = 26,
+            ForeColor = AppTheme.Muted,
+            Font = AppTheme.Fonts.Micro(),
+            TextAlign = ContentAlignment.MiddleLeft,
+            BackColor = Color.Transparent,
+            Text = "Filtra la lista por estado de avance"
+        };
+
+        flow.Controls.AddRange(new Control[] { btnTodos, btnIncompletos, btnPendientes, sep, lblCount });
+        strip.Controls.Add(flow);
+        return strip;
+    }
+
+    private Panel BuildSummaryStrip()
+    {
+        var strip = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = AppTheme.Bg,
+            Padding = AppTheme.Pad(12, 0, 12, 0)
+        };
+        strip.Paint += (_, e) =>
+        {
+            using var pen = new Pen(AppTheme.Border);
+            e.Graphics.DrawLine(pen, 0, 0, strip.Width, 0);
+        };
+
+        _lblSummary = new Label
+        {
+            Dock = DockStyle.Fill,
+            Text = "Cargando resumen...",
+            ForeColor = AppTheme.Muted,
+            Font = AppTheme.Fonts.Micro(),
+            TextAlign = ContentAlignment.MiddleLeft,
+            BackColor = Color.Transparent
+        };
+        strip.Controls.Add(_lblSummary);
+        return strip;
+    }
+
     // ─── UI Helpers ───────────────────────────────────────────────────────
 
     private static Panel CleanCard(string title, string subtitle = "")
