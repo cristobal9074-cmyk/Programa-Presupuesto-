@@ -74,23 +74,31 @@ public static partial class AppTheme
         if (g == null || bounds.Width <= 0 || bounds.Height <= 0) return;
 
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        int shadow = Math.Max(0, elevation);
-        Rectangle surface = Rectangle.Inflate(bounds, -shadow, -shadow);
-        surface.Offset(0, -Math.Max(0, shadow / 3));
-        if (surface.Width <= 0 || surface.Height <= 0) surface = bounds;
 
-        for (int i = shadow; i >= 1; i--)
+        // Simulate box-shadow: 0 8px 24px rgba(22,34,53,0.08)
+        // Layered semi-transparent rounded rects offset downward
+        if (elevation > 0)
         {
-            int alpha = Math.Max(4, 26 - i * 2);
-            Rectangle shadowRect = Rectangle.Inflate(surface, i, i);
-            shadowRect.Offset(0, Math.Max(1, i / 2));
-            using var shadowPath = RoundedRect(shadowRect, radius + i);
-            g.DrawPath(GdiResources.Pen(Color.FromArgb(alpha, Color.Black), 1F), shadowPath);
+            int layers = Math.Min(elevation, 8);
+            for (int i = layers; i >= 1; i--)
+            {
+                float t = (float)i / layers;
+                int alpha = (int)(20 * t * t);
+                int expand = i;
+                int offsetY = (int)(8 * t);
+                var sr = Rectangle.Inflate(bounds, expand, expand);
+                sr.Offset(0, offsetY);
+                if (sr.Width <= 0 || sr.Height <= 0) continue;
+                using var sp = RoundedRect(sr, radius + expand);
+                using var sb = new SolidBrush(Color.FromArgb(alpha, 22, 34, 53));
+                g.FillPath(sb, sp);
+            }
         }
 
-        using var cardPath = RoundedRect(surface, radius);
+        using var cardPath = RoundedRect(bounds, radius);
         g.FillPath(GdiResources.Brush(fill ?? Panel), cardPath);
-        g.DrawPath(GdiResources.Pen(border ?? Border, 1F), cardPath);
+        using var borderPen = new Pen(border ?? Border, 1F);
+        g.DrawPath(borderPen, cardPath);
     }
 
     public static void DrawSparkline(Graphics g, Rectangle rect, IReadOnlyList<decimal>? values, Color lineColor, Color? fillColor = null)

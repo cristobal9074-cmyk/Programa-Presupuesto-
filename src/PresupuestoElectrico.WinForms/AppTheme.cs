@@ -67,10 +67,10 @@ public static partial class AppTheme
     public static Color GridAlt        => IsDarkMode ? Color.FromArgb(24, 34, 52)   : Color.FromArgb(242, 247, 253);
     public static Color GridHover      => IsDarkMode ? Color.FromArgb(30, 50, 78)   : Color.FromArgb(222, 237, 255);
     public static Color GridHeaderSoft => IsDarkMode ? Color.FromArgb(31, 41, 55)   : Color.FromArgb(232, 238, 247);
-    public static Color InfoSoft       => IsDarkMode ? Color.FromArgb(24, 46, 77)   : Color.FromArgb(230, 240, 255);
-    public static Color SuccessSoft    => IsDarkMode ? Color.FromArgb(15, 67, 51)   : Color.FromArgb(232, 248, 238);
-    public static Color WarningSoft    => IsDarkMode ? Color.FromArgb(77, 54, 18)   : Color.FromArgb(255, 248, 225);
-    public static Color ErrorSoft      => IsDarkMode ? Color.FromArgb(77, 31, 38)   : Color.FromArgb(255, 235, 235);
+    public static Color InfoSoft       => IsDarkMode ? Color.FromArgb(24, 46, 77)   : Color.FromArgb(235, 241, 255);
+    public static Color SuccessSoft    => IsDarkMode ? Color.FromArgb(15, 67, 51)   : Color.FromArgb(236, 253, 245);
+    public static Color WarningSoft    => IsDarkMode ? Color.FromArgb(77, 54, 18)   : Color.FromArgb(255, 251, 235);
+    public static Color ErrorSoft      => IsDarkMode ? Color.FromArgb(77, 31, 38)   : Color.FromArgb(254, 242, 242);
     public static Color DisabledSurface=> IsDarkMode ? Color.FromArgb(31, 41, 55)   : Color.FromArgb(239, 244, 249);
     public static Color SuccessFg      => IsDarkMode ? Green : Color.FromArgb(10, 80, 46);
     public static Color WarningFg      => IsDarkMode ? Amber : Color.FromArgb(135, 92, 12);
@@ -91,8 +91,8 @@ public static partial class AppTheme
         public static Color SoftBorder => BorderSoft;
         public static Color Ink => TextDark;
         public static Color InkMuted => Muted;
-        public static Color ChipFill => IsDarkMode ? PanelSoft : Color.FromArgb(243, 247, 252);
-        public static Color ChipBorder => IsDarkMode ? Border : Color.FromArgb(224, 232, 243);
+        public static Color ChipFill => IsDarkMode ? PanelSoft : Color.FromArgb(248, 250, 252);
+        public static Color ChipBorder => IsDarkMode ? Border : Color.FromArgb(228, 232, 239);
         public static Color RibbonIcon => IsDarkMode ? Color.FromArgb(203, 213, 225) : Color.FromArgb(40, 52, 70);
         public static Color RibbonSeparator => IsDarkMode ? Border : Color.FromArgb(210, 221, 236);
         public static Color BrandGradientStart => Blue;
@@ -174,6 +174,35 @@ public static partial class AppTheme
     public const float FontBody  = 11.0F;
     public const float FontTitle = 14.0F;
 
+    // Tokens de color Qubi exactos para badges y estados
+    public static class Qubi
+    {
+        public static Color HeaderTop    => Color.FromArgb(0x0E, 0x1B, 0x2C);
+        public static Color HeaderBot    => Color.FromArgb(0x0B, 0x17, 0x26);
+        public static Color NavBg        => Color.FromArgb(0x0E, 0x1B, 0x2C);
+        public static Color Blue         => Color.FromArgb(0x25, 0x63, 0xEB);
+        public static Color BlueHover    => Color.FromArgb(0x1D, 0x4E, 0xD8);
+        public static Color NavText      => Color.FromArgb(0xAE, 0xBE, 0xD0);
+        public static Color OnPrimary    => Color.White;
+        public static Color SaveGreen    => Color.FromArgb(0x40, 0xC7, 0x7D);
+        public static Color Canvas       => Color.FromArgb(0xF3, 0xF5, 0xF8);
+        public static Color CardBg       => Color.White;
+        public static Color ContextBorder=> Color.FromArgb(0xDF, 0xE5, 0xEE);
+        public static Color PageTitle    => Color.FromArgb(0x0E, 0x1B, 0x2C);
+        public static Color BodyText     => Color.FromArgb(0x31, 0x46, 0x5E);
+        public static Color MutedText    => Color.FromArgb(0x66, 0x75, 0x8A);
+        public static Color SuccessBg    => Color.FromArgb(0xEC, 0xFD, 0xF5);
+        public static Color SuccessText  => Color.FromArgb(0x05, 0x96, 0x69);
+        public static Color WarningBg    => Color.FromArgb(0xFF, 0xFB, 0xEB);
+        public static Color WarningText  => Color.FromArgb(0xD9, 0x77, 0x06);
+        public static Color ErrorBg      => Color.FromArgb(0xFE, 0xF2, 0xF2);
+        public static Color ErrorText    => Color.FromArgb(0xDC, 0x26, 0x26);
+        public static Color InfoBg       => Color.FromArgb(0xEB, 0xF1, 0xFF);
+        public static Color InfoText     => Color.FromArgb(0x1A, 0x4E, 0xD8);
+        public static Color Description  => Color.FromArgb(0x1E, 0x30, 0x50);
+        public static Color CodeText     => Color.FromArgb(0x8A, 0x9C, 0xB5);
+    }
+
     public static class Spacing
     {
         public const int None = 0;
@@ -190,10 +219,10 @@ public static partial class AppTheme
 
     public static class Radius
     {
-        public const int Sm   = 4;
-        public const int Md   = 8;
-        public const int Lg   = 12;
-        public const int Xl   = 16;
+        public const int Sm   = 6;
+        public const int Md   = 9;
+        public const int Lg   = 14;
+        public const int Xl   = 18;
         public const int Pill = 999;
     }
 
@@ -201,7 +230,7 @@ public static partial class AppTheme
     {
         public const int TitleBarHeight       = 28;
         public const int NavigationBarHeight  = 30;
-        public const int PageHeaderHeight     = 0;
+        public const int PageHeaderHeight     = 40;
         public const int ToolbarHeight        = 0;
         public const int StatusBarHeight      = 34;
         public const int ButtonHeight         = 36;
