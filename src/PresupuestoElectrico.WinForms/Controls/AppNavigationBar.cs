@@ -12,14 +12,14 @@ public sealed class AppNavigationBar : UserControl
     public const int CommandBarHeight = 50;
     public const int TotalHeight = CommandBarHeight + AppTheme.Metrics.NavigationBarHeight;
 
-    // Qubi header palette (fixed — no dependencia del AppTheme dinámico)
-    private static readonly Color HeaderTop    = Color.FromArgb(0x0C, 0x18, 0x28);
-    private static readonly Color HeaderBot    = Color.FromArgb(0x0F, 0x22, 0x41);
-    private static readonly Color NavBg        = Color.FromArgb(0x09, 0x14, 0x24);
-    private static readonly Color QubiBlue     = Color.FromArgb(0x3B, 0x78, 0xF5);
-    private static readonly Color QubiBlueHov  = Color.FromArgb(0x1A, 0x52, 0xD8);
-    private static readonly Color NavText      = Color.FromArgb(0x8A, 0xAA, 0xBE);
-    private static readonly Color SaveGreen    = Color.FromArgb(0x34, 0xD3, 0x99);
+    // Qubi header palette — delegado a AppTheme.Qubi
+    private static Color HeaderTop    => AppTheme.Qubi.HeaderTop;
+    private static Color HeaderBot    => AppTheme.Qubi.HeaderBot;
+    private static Color NavBg        => AppTheme.Qubi.NavBg;
+    private static Color QubiBlue     => AppTheme.Qubi.Blue;
+    private static Color QubiBlueHov  => AppTheme.Qubi.BlueHover;
+    private static Color NavText      => AppTheme.Qubi.NavText;
+    private static Color SaveGreen    => AppTheme.Qubi.SaveGreen;
 
     public event EventHandler<string>? NavigationRequested;
     public event EventHandler? SaveRequested;
@@ -63,9 +63,9 @@ public sealed class AppNavigationBar : UserControl
         "inicio" or "dashboard" => "Resumen",
         "proyecto" => "Proyecto",
         "itemizado" or "cubicacion" or "cubicacionsc" or "hojacosto" or "plantillas" or "conjuntoselectricos" => "Presupuesto",
-        "buscador" or "listacompra" or "auditoriaprecios" or "monedas" => "Precios",
+        "buscador" or "listacompra" or "auditoriaprecios" or "monedas" or "cotizaciones" => "Precios",
         "revisionfinal" or "versiones" or "ordenescambio" => "Cierre",
-        "exportar" => "Entrega",
+        "exportar" or "ofertacomercial" or "paqueteFinal" => "Entrega",
         _ => page
     };
 
@@ -168,8 +168,8 @@ public sealed class AppNavigationBar : UserControl
         };
         right.Controls.Add(BuildAvatar());
         right.Controls.Add(BuildCtaButton());
-        right.Controls.Add(BuildTopIconBtn("", "Ayuda", () => { }));
-        right.Controls.Add(BuildTopIconBtn("", "Notificaciones", () => { }));
+        right.Controls.Add(BuildTopIconBtn("", "Ayuda", () => SettingsRequested?.Invoke(this, EventArgs.Empty)));
+        right.Controls.Add(BuildTopIconBtn("", "Notificaciones", () => RecentProjectsRequested?.Invoke(this, EventArgs.Empty)));
         right.Controls.Add(BuildSaveStateControl());
 
         // CENTER: search
@@ -232,7 +232,7 @@ public sealed class AppNavigationBar : UserControl
             e.Graphics.FillPath(grad2, path);
             TextRenderer.DrawText(e.Graphics, "Q",
                 AppTheme.Fonts.Body(FontStyle.Bold),
-                rect, Color.White,
+                rect, AppTheme.OnPrimary,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         box.Click += (_, _) => NavigationRequested?.Invoke(this, "Dashboard");
@@ -256,7 +256,7 @@ public sealed class AppNavigationBar : UserControl
             TextRenderer.DrawText(e.Graphics, "QUBI COST",
                 AppTheme.Fonts.Table(FontStyle.Bold),
                 new Rectangle(0, cy - 16, brand.Width, 15),
-                Color.White, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                AppTheme.OnPrimary, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
             TextRenderer.DrawText(e.Graphics, "ELECTRICAL ESTIMATING",
                 AppTheme.Fonts.Micro(FontStyle.Regular),
                 new Rectangle(0, cy, brand.Width, 13),
@@ -399,7 +399,7 @@ public sealed class AppNavigationBar : UserControl
             TextRenderer.DrawText(e.Graphics, glyph,
                 AppTheme.Fonts.Icon(15F, FontStyle.Regular),
                 btn.ClientRectangle,
-                hov ? Color.White : NavText,
+                hov ? AppTheme.OnPrimary : NavText,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         btn.MouseEnter += (_, _) => { hov = true;  btn.Invalidate(); };
@@ -429,7 +429,7 @@ public sealed class AppNavigationBar : UserControl
             e.Graphics.FillPath(fill, path);
             TextRenderer.DrawText(e.Graphics, "Revisar presupuesto",
                 AppTheme.Fonts.Micro(FontStyle.Bold),
-                r, Color.White,
+                r, AppTheme.OnPrimary,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         btn.MouseEnter += (_, _) => { hov = true;  btn.Invalidate(); };
@@ -458,7 +458,7 @@ public sealed class AppNavigationBar : UserControl
             e.Graphics.FillPath(fill, path);
             TextRenderer.DrawText(e.Graphics, "QC",
                 AppTheme.Fonts.Micro(FontStyle.Bold),
-                r, Color.White,
+                r, AppTheme.OnPrimary,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         btn.Click += (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty);
@@ -499,28 +499,44 @@ public sealed class AppNavigationBar : UserControl
             Margin = Padding.Empty
         };
 
-        AddNavGroup(flow, "Resumen",           null,     "Resumen",    new (string, string)[] { ("Resumen / Dashboard", "Dashboard") });
-        AddNavGroup(flow, "Proyecto",          "", "Proyecto",   new (string, string)[] { ("Proyecto", "Proyecto") });
+        AddNavGroup(flow, "Resumen",           null,     "Resumen",   new (string, string)[] { ("Resumen del presupuesto", "Dashboard") });
+        AddNavGroup(flow, "Proyecto",          "", "Proyecto",  new (string, string)[] {
+            ("Datos del proyecto",        "Proyecto"),
+            ("Antecedentes",              "Proyecto"),
+            ("Alcances",                  "Proyecto"),
+            ("Exclusiones",               "Proyecto"),
+            ("Condiciones comerciales",   "Proyecto")
+        });
         AddNavGroup(flow, "Presupuesto",       "", "Presupuesto", new (string, string)[] {
-            ("Itemizado",            "Itemizado"),
-            ("Cubicación",           "Cubicacion"),
-            ("Cubicación SC",        "CubicacionSC"),
-            ("Hoja de Costo (APU)", "HojaCosto"),
-            ("Plantillas",           "Plantillas"),
-            ("Conjuntos Eléctricos", "ConjuntosElectricos")
+            ("Itemizado",               "Itemizado"),
+            ("Cubicación",             "Cubicacion"),
+            ("APU",                     "HojaCosto"),
+            ("Plantillas",              "Plantillas"),
+            ("Conjuntos eléctricos",   "ConjuntosElectricos"),
+            ("Servicios comunes",       "CubicacionSC")
         });
-        AddNavGroup(flow, "Precios y compras", "", "Precios", new (string, string)[] {
-            ("Banco de Precios",    "Buscador"),
-            ("Lista de Compra",     "ListaCompra"),
-            ("Auditoría Precios",   "AuditoriaPrecios"),
-            ("Monedas",             "Monedas")
+        AddNavGroup(flow, "Precios y compras", "", "Precios",    new (string, string)[] {
+            ("Banco de precios",        "Buscador"),
+            ("Buscador de materiales",  "Buscador"),
+            ("Cotizaciones",            "Cotizaciones"),
+            ("Comparación proveedores", "ComparacionProveedores"),
+            ("Lista de compra",         "ListaCompra"),
+            ("Monedas",                 "Monedas")
         });
-        AddNavGroup(flow, "Cierre",            "", "Cierre", new (string, string)[] {
-            ("Revisión Final",      "RevisionFinal"),
-            ("Versiones",           "Versiones"),
-            ("Órdenes de Cambio",   "OrdenesCambio")
+        AddNavGroup(flow, "Cierre",            "", "Cierre",     new (string, string)[] {
+            ("Revisión final",          "RevisionFinal"),
+            ("Hallazgos",               "Hallazgos"),
+            ("Congelamiento de precios","Congelamiento"),
+            ("Versiones",               "Versiones"),
+            ("Órdenes de cambio",       "OrdenesCambio")
         });
-        AddNavGroup(flow, "Entrega",           null,     "Entrega",    new (string, string)[] { ("Exportar", "Exportar") });
+        AddNavGroup(flow, "Entrega",           "", "Entrega",    new (string, string)[] {
+            ("Oferta comercial",        "OfertaComercial"),
+            ("Exportar PDF",            "ExportarPDF"),
+            ("Exportar Excel",          "ExportarExcel"),
+            ("Exportar Word",           "ExportarWord"),
+            ("Paquete final",           "PaqueteFinal")
+        });
 
         // Right side: total + recalculate + settings
         var rightFlow = new FlowLayoutPanel
@@ -566,7 +582,7 @@ public sealed class AppNavigationBar : UserControl
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             bool active = string.Equals(_activeGroup, groupKey, StringComparison.OrdinalIgnoreCase);
-            Color fg = (active || hov) ? Color.White : NavText;
+            Color fg = (active || hov) ? AppTheme.OnPrimary : NavText;
 
             if (hov && !active)
             {
@@ -641,7 +657,7 @@ public sealed class AppNavigationBar : UserControl
             TextRenderer.DrawText(e.Graphics, glyph,
                 AppTheme.Fonts.Icon(12F, FontStyle.Regular),
                 btn.ClientRectangle,
-                hov ? Color.White : NavText,
+                hov ? AppTheme.OnPrimary : NavText,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         btn.MouseEnter += (_, _) => { hov = true;  btn.Invalidate(); };

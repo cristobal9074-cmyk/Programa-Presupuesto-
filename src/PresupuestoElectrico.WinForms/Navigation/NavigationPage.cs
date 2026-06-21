@@ -19,5 +19,8 @@ public enum NavigationPage
     RevisionFinal,
     Exportar,
     Versiones,
-    OrdenesCambio
+    OrdenesCambio,
+    Cotizaciones,
+    OfertaComercial,
+    PaqueteFinal
 }

@@ -25,6 +25,19 @@ public sealed partial class MainForm
         workspacePageFactory.Register(NavigationPage.Inicio, () => new InicioWorkspacePage(host => projectHub.PopulateProjectCenter(host)));
         workspacePageFactory.Register(NavigationPage.Preferencias, () => new PreferenciasWorkspacePage(CreatePreferenciasPageDeps()));
         workspacePageFactory.Register(NavigationPage.Versiones, () => new VersionesWorkspacePage(CreateVersionesPageDeps()));
+        workspacePageFactory.Register(NavigationPage.OrdenesCambio, () => new OrdenesCambioWorkspacePage(CreateOrdenesCambioPageDeps()));
+        workspacePageFactory.Register(NavigationPage.Cotizaciones, () => new PendingWorkspacePage(
+            NavigationPage.Cotizaciones,
+            "Cotizaciones de proveedores",
+            "Gestión de cotizaciones y comparación de proveedores. Disponible próximamente."));
+        workspacePageFactory.Register(NavigationPage.OfertaComercial, () => new PendingWorkspacePage(
+            NavigationPage.OfertaComercial,
+            "Oferta comercial",
+            "Vista de oferta comercial con resumen ejecutivo, alcance y condiciones. Disponible próximamente."));
+        workspacePageFactory.Register(NavigationPage.PaqueteFinal, () => new PendingWorkspacePage(
+            NavigationPage.PaqueteFinal,
+            "Paquete final del proyecto",
+            "Generación del paquete completo de entrega con todos los documentos del proyecto. Disponible próximamente."));
     }
 
     private MonedasPageDeps CreateMonedasPageDeps() => new(
@@ -188,6 +201,7 @@ public sealed partial class MainForm
         void IApuPageHost.ReportError(Exception ex, string context, bool showUser) => _form.ReportHandledException(ex, context, showUser);
 
         void IDashboardPageHost.ReportError(Exception ex, string context, bool showUser) => _form.ReportHandledException(ex, context, showUser);
+        void IDashboardPageHost.NavigateTo(NavigationPage page) => _form.Navigate(page);
 
         void IProyectoPageHost.PushUndoPoint(string description) => _form.PushUndoPoint(description);
         void IProyectoPageHost.MarkProjectDirty(params string[] scopes) => _form.MarkProjectDirty(scopes);
