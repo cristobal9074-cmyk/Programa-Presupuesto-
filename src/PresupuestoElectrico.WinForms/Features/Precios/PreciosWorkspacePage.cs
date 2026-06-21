@@ -33,6 +33,8 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
     private ComboBox cboMaterialTipoInstalacion = new();
     private SearchBox txtMaterialSpecFilter = new();
 
+    private Label? lblMaterialSummary;
+
     private bool updatingMaterialFilterControls;
     private bool materialFilterOptionsDirty = true;
     private string materialGridFilter = "";
@@ -590,7 +592,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 4,
+            RowCount = 5,
             BackColor = BudgetSurface,
             Margin = AppTheme.Pad(0),
             Padding = AppTheme.Pad(0)
@@ -599,6 +601,7 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         body.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
         body.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
         body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
         card.Controls.Add(body);
         body.BringToFront();
 
@@ -693,6 +696,9 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
         InstallMaterialesVirtualMode();
         InstallMaterialesExcelPasteHook();
         body.Controls.Add(gridMateriales, 0, 3);
+
+        lblMaterialSummary = BuildSummaryStrip();
+        body.Controls.Add(lblMaterialSummary, 0, 4);
 
         LoadMaterialesGrid(materialGridFilter, resetPage: false);
         return card;
@@ -1245,6 +1251,13 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
                 }));
 
             _deps.Host.SetStatus($"Catálogo: {materialGridTotalVisible:N0} materiales visibles de {Materiales.Count:N0} totales · página {materialGridPageIndex + 1:N0}/{MaterialGridPageCount():N0} · {MaterialAdvancedFilterInfo()}.");
+
+            if (lblMaterialSummary != null && !lblMaterialSummary.IsDisposed)
+            {
+                int sinPrecio = Materiales.Count(m => m.MatUf <= 0m && m.MoUf <= 0m);
+                int categorias = Materiales.Select(m => m.Categoria).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+                lblMaterialSummary.Text = $"{Materiales.Count:N0} materiales en catálogo   ·   {sinPrecio:N0} sin precio   ·   {categorias} categorías   ·   {materialGridTotalVisible:N0} visibles";
+            }
         }
         catch (Exception ex)
         {
@@ -1440,6 +1453,26 @@ public sealed partial class PreciosWorkspacePage : WorkspacePageBase
     }
 
     // ── Grid/UI helpers ─────────────────────────────────────────────────────
+
+    private static Label BuildSummaryStrip()
+    {
+        var strip = new Label
+        {
+            Dock = DockStyle.Fill,
+            Text = "Cargando...",
+            ForeColor = AppTheme.Muted,
+            Font = AppTheme.Fonts.Micro(),
+            TextAlign = ContentAlignment.MiddleLeft,
+            BackColor = AppTheme.Bg,
+            Padding = AppTheme.Pad(12, 0, 12, 0)
+        };
+        strip.Paint += (_, e) =>
+        {
+            using var pen = new Pen(AppTheme.Border);
+            e.Graphics.DrawLine(pen, 0, 0, strip.Width, 0);
+        };
+        return strip;
+    }
 
     private static Panel CleanCard(string title, string subtitle = "")
     {

@@ -11,6 +11,7 @@ public sealed partial class PreciosWorkspacePage
     private decimal listaCompraToleranciaPct = 5m;
     private DataGridView gridListaCompra = new();
     private NumericUpDown? nudListaCompraTolerancia;
+    private Label? lblListaCompraSummary;
 
     private Panel BuildListaCompraCard()
     {
@@ -22,7 +23,7 @@ public sealed partial class PreciosWorkspacePage
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 4,
             BackColor = AppTheme.Panel,
             Padding = AppTheme.Pad(AppTheme.SpaceMD),
             Margin = AppTheme.Pad(0)
@@ -30,6 +31,7 @@ public sealed partial class PreciosWorkspacePage
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
         card.Controls.Add(root);
         root.BringToFront();
 
@@ -127,6 +129,9 @@ public sealed partial class PreciosWorkspacePage
         EnableDoubleBuffer(gridListaCompra);
         root.Controls.Add(gridListaCompra, 0, 2);
 
+        lblListaCompraSummary = BuildSummaryStrip();
+        root.Controls.Add(lblListaCompraSummary, 0, 3);
+
         ConfigureListaCompraGridColumns();
         LoadListaCompraGrid();
 
@@ -205,7 +210,12 @@ public sealed partial class PreciosWorkspacePage
                 gridListaCompra.Rows[idx].DefaultCellStyle.BackColor = AppTheme.WarningSoft;
         }
 
+        decimal totalNeto = rows.Sum(r => r.TotalNetoUf);
+        decimal totalCompra = rows.Sum(r => r.TotalCompraUf);
         _deps.Host.SetStatus($"Lista de compra consolidada: {rows.Count:N0} materiales · tolerancia {listaCompraToleranciaPct:N1}%");
+
+        if (lblListaCompraSummary != null && !lblListaCompraSummary.IsDisposed)
+            lblListaCompraSummary.Text = $"{rows.Count:N0} materiales   ·   Neto: {totalNeto:N3} UF   ·   Compra (con tolerancia {listaCompraToleranciaPct:N1}%): {totalCompra:N3} UF";
     }
 
     private async Task ExportListaCompraWithDialog()
