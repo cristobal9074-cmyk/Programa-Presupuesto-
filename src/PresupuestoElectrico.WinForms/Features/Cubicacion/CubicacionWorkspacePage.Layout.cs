@@ -29,9 +29,12 @@ partial class CubicacionWorkspacePage
         workspace.Controls.Add(mainLayout);
         var left = BuildLeftPartidasPanel();
         mainLayout.Controls.Add(left, 0, 0);
-        var right = BuildRightDetailPanel();
-        mainLayout.Controls.Add(right, 1, 0);
+        var center = BuildRightDetailPanel();
+        mainLayout.Controls.Add(center, 1, 0);
+        mainLayout.Controls.Add(BuildMaterialInfoPanel(), 2, 0);
         InitialPartidasLoad();
+
+        gridFixed.SelectionChanged += (_, _) => UpdateMaterialInfoPanel();
     }
 
     private TableLayoutPanel BuildCubicacionRootLayout()
@@ -39,7 +42,7 @@ partial class CubicacionWorkspacePage
         var mainLayout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
+            ColumnCount = 3,
             RowCount = 1,
             BackColor = AppTheme.Bg,
             Margin = AppTheme.Pad(0),
@@ -47,6 +50,7 @@ partial class CubicacionWorkspacePage
         };
         mainLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, _cubicacionLeftPanelWidth));
         mainLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        mainLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 256));
         cubicacionRootLayout = mainLayout;
         return mainLayout;
     }
@@ -878,6 +882,158 @@ partial class CubicacionWorkspacePage
         // Método conservado solo para compatibilidad interna.
     }
 
+
+    private Panel BuildMaterialInfoPanel()
+    {
+        var card = new SmoothPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = AppTheme.Panel,
+            Margin = AppTheme.Pad(8, 0, 0, 0)
+        };
+        card.Paint += (_, e) =>
+        {
+            var rect = new Rectangle(0, 0, card.Width - 1, card.Height - 1);
+            AppTheme.DrawElevatedCard(e.Graphics, rect, AppTheme.Radius.Md, AppTheme.Elevation.Card, AppTheme.Panel, AppTheme.Border);
+        };
+
+        var root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = Color.Transparent,
+            Padding = AppTheme.Pad(14, 12, 14, 14)
+        };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 30)); // título
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); // cuerpo
+
+        var header = new Label
+        {
+            Text = "MATERIAL SELECCIONADO",
+            Dock = DockStyle.Fill,
+            ForeColor = AppTheme.Muted,
+            Font = AppTheme.Fonts.Micro(FontStyle.Bold),
+            TextAlign = ContentAlignment.MiddleLeft,
+            BackColor = Color.Transparent
+        };
+        root.Controls.Add(header, 0, 0);
+
+        var body = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 10,
+            BackColor = Color.Transparent,
+            Padding = AppTheme.Pad(0)
+        };
+        for (int i = 0; i < 10; i++)
+            body.RowStyles.Add(new RowStyle(SizeType.Absolute, i % 2 == 0 ? 18 : 28));
+
+        Label MakeFieldLabel(string text) => new Label
+        {
+            Text = text,
+            Dock = DockStyle.Fill,
+            ForeColor = AppTheme.Muted,
+            Font = AppTheme.Fonts.Micro(),
+            TextAlign = ContentAlignment.BottomLeft,
+            BackColor = Color.Transparent
+        };
+        Label MakeValueLabel() => new Label
+        {
+            Text = "—",
+            Dock = DockStyle.Fill,
+            ForeColor = AppTheme.TextDark,
+            Font = AppTheme.Fonts.Table(FontStyle.Bold),
+            TextAlign = ContentAlignment.TopLeft,
+            AutoEllipsis = true,
+            BackColor = Color.Transparent
+        };
+
+        body.Controls.Add(MakeFieldLabel("CÓDIGO"), 0, 0);
+        lblRightCodigo = MakeValueLabel(); body.Controls.Add(lblRightCodigo, 0, 1);
+        body.Controls.Add(MakeFieldLabel("DESCRIPCIÓN"), 0, 2);
+        lblRightDescripcion = MakeValueLabel();
+        lblRightDescripcion.Font = AppTheme.Fonts.Caption();
+        lblRightDescripcion.Height = 36;
+        body.Controls.Add(lblRightDescripcion, 0, 3);
+        body.Controls.Add(MakeFieldLabel("UNIDAD"), 0, 4);
+        lblRightUnidad = MakeValueLabel(); body.Controls.Add(lblRightUnidad, 0, 5);
+        body.Controls.Add(MakeFieldLabel("CANTIDAD"), 0, 6);
+        lblRightCantidad = MakeValueLabel(); body.Controls.Add(lblRightCantidad, 0, 7);
+
+        var divider = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Border, Height = 1, Margin = AppTheme.Pad(0, 4, 0, 4) };
+        body.Controls.Add(divider, 0, 8);
+
+        var kpiPanel = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 3,
+            BackColor = Color.Transparent,
+            Padding = AppTheme.Pad(0, 4, 0, 0)
+        };
+        kpiPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        kpiPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        kpiPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+
+        Panel MakeKpiBlock(string label, ref Label valueLabel, bool primary = false)
+        {
+            var p = new Panel { Dock = DockStyle.Fill, BackColor = primary ? AppTheme.Qubi.Blue : AppTheme.Bg, Padding = AppTheme.Pad(8, 4, 8, 4) };
+            p.Paint += (_, e) =>
+            {
+                var r2 = new Rectangle(0, 0, p.Width - 1, p.Height - 1);
+                using var path = AppTheme.RoundedRect(r2, AppTheme.Radius.Sm);
+                using var b = new SolidBrush(primary ? AppTheme.Qubi.Blue : AppTheme.Bg);
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                e.Graphics.FillPath(b, path);
+                if (!primary)
+                {
+                    using var pen = new Pen(AppTheme.Border);
+                    e.Graphics.DrawPath(pen, path);
+                }
+            };
+            var lbl = new Label { Text = label, Dock = DockStyle.Top, Height = 14, ForeColor = primary ? AppTheme.WithAlpha(AppTheme.OnPrimary, 180) : AppTheme.Muted, Font = AppTheme.Fonts.Micro(), BackColor = Color.Transparent };
+            var val = new Label { Text = "—", Dock = DockStyle.Fill, ForeColor = primary ? AppTheme.OnPrimary : AppTheme.TextDark, Font = AppTheme.Fonts.Body(FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, BackColor = Color.Transparent };
+            p.Controls.Add(val);
+            p.Controls.Add(lbl);
+            valueLabel = val;
+            return p;
+        }
+
+        kpiPanel.Controls.Add(MakeKpiBlock("MATERIALES", ref lblRightMat), 0, 0);
+        kpiPanel.Controls.Add(MakeKpiBlock("MANO DE OBRA", ref lblRightMo), 0, 1);
+        kpiPanel.Controls.Add(MakeKpiBlock("TOTAL FILA", ref lblRightTotal, primary: true), 0, 2);
+        body.Controls.Add(kpiPanel, 0, 9);
+
+        root.Controls.Add(body, 0, 1);
+        card.Controls.Add(root);
+        return card;
+    }
+
+    private void UpdateMaterialInfoPanel()
+    {
+        try
+        {
+            if (gridFixed == null || gridFixed.IsDisposed || gridFixed.Columns.Count == 0) return;
+            if (gridFixed.SelectedRows.Count == 0 || gridFixed.CurrentRow == null) return;
+
+            var row = gridFixed.CurrentRow;
+            string GetCell(string col) => gridFixed.Columns.Contains(col)
+                ? Convert.ToString(row.Cells[col].Value) ?? "—"
+                : "—";
+
+            string OrDash(string s) => string.IsNullOrWhiteSpace(s) ? "—" : s;
+            lblRightCodigo.Text      = OrDash(GetCell("Codigo"));
+            lblRightDescripcion.Text = OrDash(GetCell("Descripcion"));
+            lblRightUnidad.Text      = OrDash(GetCell("Unidad"));
+            lblRightCantidad.Text    = OrDash(GetCell("Cantidad"));
+            lblRightMat.Text         = OrDash(GetCell("Mat"));
+            lblRightMo.Text          = OrDash(GetCell("Mo"));
+            lblRightTotal.Text       = OrDash(GetCell("Total"));
+        }
+        catch { }
+    }
 
     private Label BoxBand(string text, Color bg, Color fg, float size)
     {

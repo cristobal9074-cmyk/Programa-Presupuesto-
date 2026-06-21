@@ -276,6 +276,15 @@ public sealed partial class CubicacionWorkspacePage : WorkspacePageBase, IWin32W
     private Label lblKpiMat = new();
     private Label lblKpiMo = new();
     private Label lblKpiTotal = new();
+
+    // ── Right info panel fields ──
+    private Label lblRightCodigo = new();
+    private Label lblRightDescripcion = new();
+    private Label lblRightUnidad = new();
+    private Label lblRightCantidad = new();
+    private Label lblRightMat = new();
+    private Label lblRightMo = new();
+    private Label lblRightTotal = new();
     private ProgressBar progressCubicacion = new();
     private int cubicacionGridPageSize = 50;
     private HashSet<string> collapsedTitleIds = new();
