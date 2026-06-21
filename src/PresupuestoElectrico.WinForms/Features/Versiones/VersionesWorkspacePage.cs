@@ -85,6 +85,7 @@ public sealed class VersionesWorkspacePage : WorkspacePageBase
         _grid.EnableHeadersVisualStyles = false;
         _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         _grid.CellDoubleClick += (_, _) => ActivarVersion();
+        _grid.CellPainting += OnEstadoCellPainting;
 
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Activa",      HeaderText = "★",           FillWeight = 28 });
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Codigo",      HeaderText = "CÓDIGO",      FillWeight = 60 });
@@ -387,6 +388,46 @@ public sealed class VersionesWorkspacePage : WorkspacePageBase
         }
 
         return true;
+    }
+
+    private void OnEstadoCellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+        if (_grid.Columns[e.ColumnIndex].Name != "Estado") return;
+
+        e.PaintBackground(e.ClipBounds, true);
+
+        string estado = e.FormattedValue?.ToString() ?? "";
+        (Color bg, Color fg) = estado switch
+        {
+            "Activa"      => (AppTheme.Qubi.SuccessBg, AppTheme.Qubi.SuccessText),
+            "Aprobada"    => (AppTheme.Qubi.SuccessBg, AppTheme.Qubi.SuccessText),
+            "Congelada"   => (AppTheme.Qubi.InfoBg,    AppTheme.Qubi.InfoText),
+            "Oficial"     => (AppTheme.Qubi.InfoBg,    AppTheme.Qubi.InfoText),
+            "Rechazada"   => (AppTheme.Qubi.ErrorBg,   AppTheme.Qubi.ErrorText),
+            _             => (AppTheme.Qubi.WarningBg,  AppTheme.Qubi.WarningText)
+        };
+
+        var g = e.Graphics;
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+        using var font = new Font(e.CellStyle.Font, FontStyle.Regular);
+        var sz = g.MeasureString(estado, font);
+        float pw = sz.Width + 16f;
+        float ph = Math.Min(sz.Height + 6f, e.CellBounds.Height - 6f);
+        float px = e.CellBounds.X + (e.CellBounds.Width - pw) / 2f;
+        float py = e.CellBounds.Y + (e.CellBounds.Height - ph) / 2f;
+
+        using var bgBrush = new SolidBrush(bg);
+        g.FillEllipse(bgBrush, new RectangleF(px, py, ph, ph));
+        g.FillEllipse(bgBrush, new RectangleF(px + pw - ph, py, ph, ph));
+        g.FillRectangle(bgBrush, new RectangleF(px + ph / 2f, py, pw - ph, ph));
+
+        using var textBrush = new SolidBrush(fg);
+        g.DrawString(estado, font, textBrush, new RectangleF(px + 8f, py + 2f, pw - 16f, ph),
+            new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center });
+
+        e.Handled = true;
     }
 
     private static FlowLayoutPanel Toolbar(params (string Text, Action Action, bool Primary, bool Danger)[] buttons)

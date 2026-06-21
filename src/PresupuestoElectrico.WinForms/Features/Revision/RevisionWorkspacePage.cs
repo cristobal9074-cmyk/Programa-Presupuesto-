@@ -122,7 +122,7 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
         panel.Controls.Add(BuildKpi("Bloqueantes", summary.BlockingCount.ToString("N0"), "Impiden oferta final", summary.BlockingCount == 0 ? AppTheme.Green : AppTheme.Red), 1, 0);
         panel.Controls.Add(BuildKpi("Criticos", summary.CriticalCount.ToString("N0"), "Revisar antes de ofertar", summary.CriticalCount == 0 ? AppTheme.Green : AppTheme.Orange), 2, 0);
         panel.Controls.Add(BuildKpi("Advertencias", summary.WarningCount.ToString("N0"), "Areas / trazabilidad", summary.WarningCount == 0 ? AppTheme.Green : AppTheme.Orange), 3, 0);
-        panel.Controls.Add(BuildKpi("Confianza", summary.ConfidencePct.ToString("N0") + "%", "Score de revision", summary.ConfidencePct >= 85m ? AppTheme.Green : AppTheme.Orange), 4, 0);
+        panel.Controls.Add(BuildConfidenceRingKpi(summary.ConfidencePct), 4, 0);
         panel.Controls.Add(BuildKpi("Total hallazgos", summary.TotalIssues.ToString("N0"), "Checklist completo", AppTheme.Blue), 5, 0);
 
         return panel;
@@ -170,6 +170,59 @@ public sealed class RevisionWorkspacePage : WorkspacePageBase
             Font = AppTheme.Fonts.Caption(),
             TextAlign = ContentAlignment.TopLeft,
             AutoEllipsis = true
+        });
+
+        return p;
+    }
+
+    private Control BuildConfidenceRingKpi(decimal pct)
+    {
+        Color ringColor = pct >= 85m ? AppTheme.Green : pct >= 60m ? AppTheme.Amber : AppTheme.Red;
+        var p = new SmoothPanel
+        {
+            Dock = DockStyle.Fill,
+            Margin = Pad(5),
+            BackColor = AppTheme.InfoSoft
+        };
+        p.Paint += (_, e) =>
+        {
+            var g = e.Graphics;
+            DrawCard(p, g);
+            using var accentBrush = new SolidBrush(ringColor);
+            g.FillRectangle(accentBrush, 0, 0, 5, p.Height);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            int topOffset = 20;
+            int cx = p.Width / 2;
+            int availH = p.Height - topOffset - 8;
+            int r = Math.Max(0, Math.Min(cx - 16, availH / 2) - 2);
+            if (r < 10) return;
+
+            int cy = topOffset + availH / 2;
+            var rect = new RectangleF(cx - r, cy - r, r * 2, r * 2);
+
+            using var bgPen = new Pen(Color.FromArgb(40, ringColor), 8f);
+            g.DrawArc(bgPen, rect, 180, 180);
+
+            float sweep = (float)(pct / 100m * 180m);
+            using var fillPen = new Pen(ringColor, 8f);
+            g.DrawArc(fillPen, rect, 180, sweep);
+
+            string txt = pct.ToString("N0") + "%";
+            using var font = AppTheme.Fonts.Title(FontStyle.Bold);
+            using var textBrush = new SolidBrush(ringColor);
+            var sz = g.MeasureString(txt, font);
+            g.DrawString(txt, font, textBrush, cx - sz.Width / 2f, cy - sz.Height / 2f + 4);
+        };
+
+        p.Controls.Add(new Label
+        {
+            Dock = DockStyle.Top,
+            Height = 20,
+            Text = "Confianza",
+            ForeColor = AppTheme.Muted,
+            Font = AppTheme.Fonts.Caption(FontStyle.Bold),
+            TextAlign = ContentAlignment.BottomLeft
         });
 
         return p;
