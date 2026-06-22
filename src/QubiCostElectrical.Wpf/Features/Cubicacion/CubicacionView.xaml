@@ -101,6 +101,7 @@
                  SelectionChanged="OnPartidaSelectionChanged"
                  BorderThickness="0" Background="Transparent"
                  VirtualizingStackPanel.IsVirtualizing="True"
+                 VirtualizingStackPanel.VirtualizationMode="Recycling"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ItemContainerStyle="{StaticResource PartidaItem}">
           <ListBox.ItemTemplate>
@@ -245,10 +246,6 @@
                 CanUserAddRows="False" CanUserDeleteRows="False"
                 SelectionMode="Extended" SelectionUnit="FullRow"
                 AutoGenerateColumns="False"
-                VirtualizingStackPanel.IsVirtualizing="True"
-                VirtualizingStackPanel.VirtualizationMode="Recycling"
-                EnableRowVirtualization="True"
-                EnableColumnVirtualization="True"
                 ScrollViewer.IsDeferredScrollingEnabled="False"
                 RowHeight="28"
                 BeginningEdit="OnGridBeginningEdit"

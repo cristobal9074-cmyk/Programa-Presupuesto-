@@ -177,7 +177,8 @@
                          ItemContainerStyle="{StaticResource ListItem}"
                          BorderThickness="0"
                          Background="White"
-                         VirtualizingPanel.IsVirtualizing="True">
+                         VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling">
                   <ListBox.ItemTemplate>
                     <DataTemplate>
                       <Grid>
@@ -292,7 +293,11 @@
                           FontSize="12"
                           BorderThickness="0"
                           Background="White"
-                          VirtualizingPanel.IsVirtualizing="True">
+                          EnableRowVirtualization="True"
+                          EnableColumnVirtualization="True"
+                          VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling"
+                          ScrollViewer.CanContentScroll="True">
                   <DataGrid.Columns>
                     <DataGridTextColumn Header="Tipo" Binding="{Binding Tipo}" Width="55"/>
                     <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="80"/>
@@ -379,7 +384,8 @@
                          ItemContainerStyle="{StaticResource ListItem}"
                          BorderThickness="0"
                          Background="White"
-                         VirtualizingPanel.IsVirtualizing="True">
+                         VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling">
                   <ListBox.ItemTemplate>
                     <DataTemplate>
                       <Grid>
@@ -513,7 +519,11 @@
                           FontSize="12"
                           BorderThickness="0"
                           Background="White"
-                          VirtualizingPanel.IsVirtualizing="True">
+                          EnableRowVirtualization="True"
+                          EnableColumnVirtualization="True"
+                          VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling"
+                          ScrollViewer.CanContentScroll="True">
                   <DataGrid.Columns>
                     <DataGridTextColumn Header="Tipo" Binding="{Binding Tipo}" Width="55"/>
                     <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="80"/>
@@ -545,5 +555,4 @@
       </TabControl>
     </Grid>
   </Grid>
-
 </UserControl>

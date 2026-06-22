@@ -23,6 +23,11 @@
     <Setter Property="CanUserDeleteRows" Value="False" />
     <Setter Property="SelectionMode" Value="Single" />
     <Setter Property="SelectionUnit" Value="FullRow" />
+    <Setter Property="EnableRowVirtualization" Value="True" />
+    <Setter Property="EnableColumnVirtualization" Value="True" />
+    <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+    <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+    <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
   </Style>
 
   <Style x:Key="DataGridColumnHeader.Prototype" TargetType="DataGridColumnHeader">

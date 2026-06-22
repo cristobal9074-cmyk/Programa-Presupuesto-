@@ -40,8 +40,17 @@
       </StackPanel>
     </Border>
 
-    <StackPanel Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
-      <DockPanel Margin="0,0,0,12" LastChildFill="False">
+    <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
         <StackPanel DockPanel.Dock="Left">
           <TextBlock Text="Itemizado" Style="{StaticResource Text.ViewTitle}" />
           <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
@@ -58,7 +67,7 @@
         </StackPanel>
       </DockPanel>
 
-      <Border Style="{StaticResource Card.Section}" Padding="10" Margin="0,0,0,10"
+      <Border Grid.Row="1" Style="{StaticResource Card.Section}" Padding="10" Margin="0,0,0,10"
               Visibility="{Binding ShowEmptyItemizado, Converter={StaticResource BoolToVisibility}}">
         <StackPanel HorizontalAlignment="Center" Margin="20">
           <TextBlock Text="Itemizado vacío" Style="{StaticResource Text.SectionLabel}" HorizontalAlignment="Center" />
@@ -73,7 +82,7 @@
         </StackPanel>
       </Border>
 
-      <Border Style="{StaticResource Card.Section}" Padding="10" Margin="0,0,0,10"
+      <Border Grid.Row="2" Style="{StaticResource Card.Section}" Padding="10" Margin="0,0,0,10"
               Visibility="{Binding ShowEmptyItemizado, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
         <DockPanel LastChildFill="True">
           <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
@@ -121,10 +130,6 @@
                     MinHeight="320"
                     SelectionMode="Extended"
                     SelectionUnit="FullRow"
-                    VirtualizingPanel.IsVirtualizing="True"
-                    VirtualizingPanel.VirtualizationMode="Recycling"
-                    EnableRowVirtualization="True"
-                    ScrollViewer.CanContentScroll="True"
                     CellEditEnding="OnCellEditEnding"
                     PreviewKeyDown="OnGridPreviewKeyDown">
             <DataGrid.RowStyle>
@@ -165,7 +170,7 @@
         </DockPanel>
       </Border>
 
-      <Border Style="{StaticResource Card.Section}" Padding="12,10" Margin="0,0,0,8"
+      <Border Grid.Row="3" Style="{StaticResource Card.Section}" Padding="12,10" Margin="0,0,0,8"
               Visibility="{Binding ShowEmptyItemizado, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
         <Grid>
           <Grid.ColumnDefinitions>
@@ -193,9 +198,9 @@
         </Grid>
       </Border>
 
-      <TextBlock Text="{Binding SummaryStripText}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,0,0,6"
+      <TextBlock Grid.Row="4" Text="{Binding SummaryStripText}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,0,0,6"
                  Visibility="{Binding ShowEmptyItemizado, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}" />
-      <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{StaticResource Brush.Amber}" />
-    </StackPanel>
+      <TextBlock Grid.Row="5" Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{StaticResource Brush.Amber}" />
+    </Grid>
   </Grid>
 </UserControl>

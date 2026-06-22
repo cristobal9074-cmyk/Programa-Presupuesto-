@@ -12,9 +12,20 @@
       </StackPanel>
     </Border>
 
-    <StackPanel Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+    <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
       <!-- View header -->
-      <DockPanel Margin="0,0,0,14" LastChildFill="False">
+      <DockPanel Grid.Row="0" Margin="0,0,0,14" LastChildFill="False">
         <StackPanel DockPanel.Dock="Left">
           <TextBlock Text="Antecedentes y planos" Style="{StaticResource Text.ViewTitle}" />
           <TextBlock Text="Control documental por revisión, fecha de corte y relación directa con el presupuesto."
@@ -27,7 +38,7 @@
       </DockPanel>
 
       <!-- 4 KPI cards -->
-      <UniformGrid Columns="4" Margin="0,0,0,14">
+      <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14">
         <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,0">
           <StackPanel>
             <TextBlock Text="PLANOS VIGENTES" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
@@ -55,7 +66,7 @@
       </UniformGrid>
 
       <!-- Date/filter bar -->
-      <Border Style="{StaticResource Card.Section}" Padding="12" Margin="0,0,0,10">
+      <Border Grid.Row="2" Style="{StaticResource Card.Section}" Padding="12" Margin="0,0,0,10">
         <DockPanel LastChildFill="True">
           <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
             <TextBlock Text="Fecha de corte" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -69,7 +80,7 @@
         </DockPanel>
       </Border>
 
-      <WrapPanel Margin="0,0,0,8">
+      <WrapPanel Grid.Row="3" Margin="0,0,0,8">
         <Button Style="{StaticResource Button.Secondary}" Content="Agregar plano" Command="{Binding AddPlanoCommand}" Margin="0,0,6,6" />
         <Button Style="{StaticResource Button.Secondary}" Content="Addenda" Command="{Binding AddAddendaCommand}" Margin="0,0,6,6" />
         <Button Style="{StaticResource Button.Secondary}" Content="Consulta" Command="{Binding AddConsultaCommand}" Margin="0,0,6,6" />
@@ -81,7 +92,7 @@
         <Button Style="{StaticResource Button.Ghost}" Content="Incorporar exclusiones" Command="{Binding AppendExclusionsCommand}" ToolTip="{Binding AppendExclusionsHelp}" Margin="0,0,6,6" />
       </WrapPanel>
 
-      <DataGrid ItemsSource="{Binding FilteredRows}" SelectedItem="{Binding SelectedRow}" AutoGenerateColumns="False"
+      <DataGrid Grid.Row="4" ItemsSource="{Binding FilteredRows}" SelectedItem="{Binding SelectedRow}" AutoGenerateColumns="False"
                 Style="{StaticResource DataGrid.Workspace}" MinHeight="260" Margin="0,0,0,10"
                 CellEditEnding="OnCellEditEnding">
         <DataGrid.Columns>
@@ -96,13 +107,13 @@
         </DataGrid.Columns>
       </DataGrid>
 
-      <TextBlock Text="{Binding ImportHelp}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,0,0,8" />
-      <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{StaticResource Brush.Amber}" Margin="0,0,0,8" />
+      <TextBlock Grid.Row="5" Text="{Binding ImportHelp}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,0,0,8" />
+      <TextBlock Grid.Row="6" Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{StaticResource Brush.Amber}" Margin="0,0,0,8" />
 
-      <StackPanel Orientation="Horizontal">
+      <StackPanel Grid.Row="7" Orientation="Horizontal">
         <Button Style="{StaticResource Button.Secondary}" Content="Cancelar" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
         <Button Style="{StaticResource Button.Primary}" Content="Guardar antecedentes" Command="{Binding SaveCommand}" />
       </StackPanel>
-    </StackPanel>
+    </Grid>
   </Grid>
 </UserControl>

@@ -33,9 +33,7 @@
       <DataGrid x:Name="PreviewGrid"
                 Style="{StaticResource DataGrid.Workspace}"
                 CanUserAddRows="False" CanUserDeleteRows="False"
-                IsReadOnly="True" AutoGenerateColumns="False"
-                VirtualizingStackPanel.IsVirtualizing="True"
-                VirtualizingStackPanel.VirtualizationMode="Recycling">
+                IsReadOnly="True" AutoGenerateColumns="False">
         <DataGrid.Columns>
           <DataGridTemplateColumn Header="" Width="32">
             <DataGridTemplateColumn.CellTemplate>

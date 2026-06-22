@@ -1,6 +1,7 @@
 <UserControl x:Class="QubiCostElectrical.Wpf.Features.Dashboard.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
   <Grid>
     <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Lg}" Padding="32"
             Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}">
@@ -227,4 +228,5 @@
       </Border>
     </StackPanel>
   </Grid>
+</ScrollViewer>
 </UserControl>

@@ -14,6 +14,7 @@
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
@@ -200,42 +201,35 @@
       </StackPanel>
     </Border>
 
-    <Grid Grid.Row="1">
-      <Grid.RowDefinitions>
-        <RowDefinition Height="{StaticResource Layout.ContextBarRowHeight}" />
-        <RowDefinition Height="*" />
-      </Grid.RowDefinitions>
-
-      <Border Grid.Row="0" Background="#F5FFFFFF" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,0,1" Padding="{StaticResource Padding.ContextBar}">
-        <DockPanel LastChildFill="False">
-          <StackPanel DockPanel.Dock="Left" MinWidth="240" VerticalAlignment="Center">
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-              <TextBlock Text="{Binding BreadcrumbGroup, Mode=OneWay}" FontSize="9" FontWeight="SemiBold" Foreground="#476075" />
-              <TextBlock Text=" / " FontSize="9" Foreground="#8A96A6" />
-              <TextBlock Text="{Binding BreadcrumbProject, Mode=OneWay}" FontSize="9" Foreground="#8A96A6" />
+    <Border Grid.Row="1" Background="#F5FFFFFF" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,0,1" Padding="{StaticResource Padding.ContextBar}">
+      <DockPanel LastChildFill="False">
+        <StackPanel DockPanel.Dock="Left" MinWidth="240" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+            <TextBlock Text="{Binding BreadcrumbGroup, Mode=OneWay}" FontSize="9" FontWeight="SemiBold" Foreground="#476075" />
+            <TextBlock Text=" / " FontSize="9" Foreground="#8A96A6" />
+            <TextBlock Text="{Binding BreadcrumbProject, Mode=OneWay}" FontSize="9" Foreground="#8A96A6" />
+          </StackPanel>
+          <TextBlock Text="{Binding PageTitle, Mode=OneWay}" Style="{StaticResource Text.PageTitle}" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Style="{StaticResource Context.Chip}" Margin="0,0,6,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="Estado " FontSize="8" Foreground="#53687E" />
+              <TextBlock Text="{Binding StatusChip, Mode=OneWay}" FontSize="8" FontWeight="Bold" Foreground="#263C53" />
             </StackPanel>
-            <TextBlock Text="{Binding PageTitle, Mode=OneWay}" Style="{StaticResource Text.PageTitle}" />
-          </StackPanel>
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-            <Border Style="{StaticResource Context.Chip}" Margin="0,0,6,0">
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="Estado " FontSize="8" Foreground="#53687E" />
-                <TextBlock Text="{Binding StatusChip, Mode=OneWay}" FontSize="8" FontWeight="Bold" Foreground="#263C53" />
-              </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Context.Chip}" Margin="0,0,6,0">
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="Versión " FontSize="8" Foreground="#53687E" />
-                <TextBlock Text="{Binding VersionChip, Mode=OneWay}" FontSize="8" FontWeight="Bold" Foreground="#263C53" />
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </DockPanel>
-      </Border>
+          </Border>
+          <Border Style="{StaticResource Context.Chip}" Margin="0,0,6,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="Versión " FontSize="8" Foreground="#53687E" />
+              <TextBlock Text="{Binding VersionChip, Mode=OneWay}" FontSize="8" FontWeight="Bold" Foreground="#263C53" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </DockPanel>
+    </Border>
 
-      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="{StaticResource Padding.Page}">
-        <ContentControl Content="{Binding CurrentView, Mode=OneWay}" HorizontalAlignment="Stretch" />
-      </ScrollViewer>
-    </Grid>
+    <Border Grid.Row="2" Padding="{StaticResource Padding.Page}">
+      <ContentControl Content="{Binding CurrentView, Mode=OneWay}" HorizontalAlignment="Stretch" />
+    </Border>
   </Grid>
 </Window>
