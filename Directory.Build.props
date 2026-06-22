@@ -5,6 +5,10 @@
     <AssemblyVersion>3.140.2.0</AssemblyVersion>
     <FileVersion>3.140.2.0</FileVersion>
     <InformationalVersion>3.140.2</InformationalVersion>
+    <Company>QubiCost Electrical</Company>
+    <Product>Presupuesto Eléctrico PRO</Product>
+    <Copyright>© $(Company) 2024-2026. Todos los derechos reservados.</Copyright>
+    <Description>Software profesional de presupuestos eléctricos con cubicación, APU, cotizaciones y ofertas comerciales.</Description>
     <DatabaseSchemaVersion>20</DatabaseSchemaVersion>
     <ProjectFormatVersion>6</ProjectFormatVersion>
     <CalculationEngineVersion>2</CalculationEngineVersion>

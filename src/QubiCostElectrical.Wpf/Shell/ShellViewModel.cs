@@ -43,6 +43,9 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     }
 
     private readonly WpfAppHost host;
+    private readonly AutoSaveService autoSave;
+    private readonly ProjectLockService projectLock;
+    private bool isReadOnly;
     private readonly RelayCommand<QuickSearchItemVm> executeQuickSearchItemCommand;
     private ShellRoute currentRoute = ShellRoute.Dashboard;
     private UserControl? currentView;
@@ -62,13 +65,21 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     public ShellViewModel()
     {
         host = WpfAppHost.Current;
+        autoSave = new AutoSaveService();
+        projectLock = new ProjectLockService();
         executeQuickSearchItemCommand = new RelayCommand<QuickSearchItemVm>(item => _ = ExecuteQuickSearchItemAsync(item), item => item != null);
         host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
-        host.Session.Saved += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
+        host.Session.Saved += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(OnSaved);
         ProductVersion = $"v{ProductVersionInfo.ProductVersion}";
         UserInitials = BuildInitials(host.Session.ProjectInfo.UsuarioNombre);
         RefreshChrome();
         RefreshQuickSearchResults();
+    }
+
+    public bool IsReadOnly
+    {
+        get => isReadOnly;
+        private set => SetProperty(ref isReadOnly, value);
     }
 
     public string ApplicationName => "QUBI COST";
@@ -280,11 +291,38 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         if (path == null)
             return;
 
+        var lockCheck = projectLock.CheckLock(path);
+        if (lockCheck == LockCheckResult.LockedBySameMachineAlive ||
+            lockCheck == LockCheckResult.LockedBySameMachineDead)
+        {
+            if (!WpfDialogService.Confirm("Proyecto bloqueado",
+                    $"Este proyecto ya está abierto en otra ventana en este equipo.{Environment.NewLine}¿Desea abrirlo igualmente como solo lectura?",
+                    isWarning: true))
+                return;
+            isReadOnly = true;
+        }
+        else if (lockCheck == LockCheckResult.LockedByOtherMachine)
+        {
+            if (!WpfDialogService.Confirm("Proyecto bloqueado",
+                    $"El proyecto está siendo editado desde otro equipo.{Environment.NewLine}¿Desea forzar el bloqueo?",
+                    isWarning: true))
+                return;
+            projectLock.RemoveStaleLock(path);
+            projectLock.TryAcquireLock(path);
+            isReadOnly = false;
+        }
+        else
+        {
+            projectLock.TryAcquireLock(path);
+            isReadOnly = false;
+        }
+
         try
         {
             await host.ProjectWorkspace.OpenAsync(path);
             host.ProjectEdit.Discard();
             host.Documents.DiscardChanges();
+            autoSave.Start();
             RefreshChrome();
             RefreshCurrentPage();
         }
@@ -305,6 +343,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         try
         {
             await host.ProjectWorkspace.SaveAsync();
+            AutoSaveService.DeleteAutoSave(host.Session.CurrentProjectPath);
             RefreshChrome();
             WpfDialogService.Info("Guardar", "Proyecto guardado correctamente.");
         }
@@ -331,6 +370,9 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         try
         {
             await host.ProjectWorkspace.SaveAsAsync(path);
+            projectLock.ReleaseLock();
+            projectLock.TryAcquireLock(path);
+            autoSave.Start();
             RefreshChrome();
             RefreshCurrentPage();
             WpfDialogService.Info("Guardar como", $"Copia guardada en:{Environment.NewLine}{path}");
@@ -339,6 +381,12 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         {
             WpfDialogService.Error("Guardar como", ex.Message);
         }
+    }
+
+    private void OnSaved()
+    {
+        AutoSaveService.DeleteAutoSave(host.Session.CurrentProjectPath);
+        System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
     }
 
     public void RefreshChrome()

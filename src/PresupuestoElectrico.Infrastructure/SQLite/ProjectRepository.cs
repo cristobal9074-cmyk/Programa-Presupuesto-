@@ -24,15 +24,9 @@ public sealed class ProjectRepository : IProjectRepository
 
     public async Task SaveProjectFileAsync(string path, ProjectFileData data, JsonSerializerOptions options, CancellationToken cancellationToken = default)
     {
-        string json = JsonSerializer.Serialize(data, options);
-        string? directory = Path.GetDirectoryName(path);
-        if (!string.IsNullOrWhiteSpace(directory))
-            Directory.CreateDirectory(directory);
-
-        string tmp = path + ".tmp";
-        await File.WriteAllTextAsync(tmp, json, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
-        File.Copy(tmp, path, overwrite: true);
-        File.Delete(tmp);
+        var result = await SafeSaveService.SaveJsonFileAsync(path, data, options, cancellationToken).ConfigureAwait(false);
+        if (!result.IsSuccess)
+            throw new InvalidOperationException(result.ErrorMessage ?? "Error al guardar el archivo del proyecto.");
     }
 
     public async Task<ProjectFileData> LoadProjectFileAsync(string path, JsonSerializerOptions options, CancellationToken cancellationToken = default)

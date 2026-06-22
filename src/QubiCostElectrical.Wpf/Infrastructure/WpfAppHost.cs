@@ -1,4 +1,5 @@
 using PresupuestoElectrico;
+using QubiCostElectrical.Wpf.Infrastructure.Diagnostics;
 
 namespace QubiCostElectrical.Wpf.Infrastructure;
 
@@ -43,9 +44,12 @@ public sealed class WpfAppHost
     FileOpener = fileOpener;
   }
 
+  public static FileLogger? Logger { get; private set; }
+
   public static void Initialize()
   {
     QuestPdfBootstrap.EnsureCommunityLicense();
+    Logger = new FileLogger();
     var services = AppServices.CreateDefault();
     var session = new BudgetProjectSession();
     var projectWorkspace = new ProjectWorkspaceService(session, services.ProjectRepository, services.Validation);
