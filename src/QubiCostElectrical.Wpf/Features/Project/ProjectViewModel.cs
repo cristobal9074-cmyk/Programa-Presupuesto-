@@ -8,7 +8,7 @@ using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.Project;
 
-public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, IRefreshablePage
+public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, IPageWithCommitChanges, IRefreshablePage
 {
     private readonly IShellNavigationHost shell;
     private readonly WpfAppHost host;
@@ -139,6 +139,12 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
             return true;
         Cancel();
         return true;
+    }
+
+    public bool TryApplyChanges()
+    {
+        Save();
+        return !HasPendingChanges;
     }
 
     private void Save()

@@ -10,6 +10,11 @@ public interface IPageWithPendingChanges
     bool TryDiscardChanges();
 }
 
+public interface IPageWithCommitChanges
+{
+    bool TryApplyChanges();
+}
+
 public static class ShellRouteMapper
 {
     public static ShellRoute FromReviewTarget(WorkspaceReviewTarget target) => target switch

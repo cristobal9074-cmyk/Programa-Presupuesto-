@@ -32,7 +32,11 @@ public sealed class ShellNavigationTests
             return true;
         }
 
+        public Task NewProjectAsync() => Task.CompletedTask;
         public Task OpenProjectAsync() => Task.CompletedTask;
+        public Task<bool> CloseProjectAsync() => Task.FromResult(true);
+        public Task OpenRecentProjectAsync(string path) => Task.CompletedTask;
+        public void RemoveRecentProject(string path) { }
         public Task SaveProjectAsync() => Task.CompletedTask;
         public Task SaveProjectAsAsync() => Task.CompletedTask;
         public void RefreshChrome() { }

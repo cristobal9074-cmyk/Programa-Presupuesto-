@@ -25,6 +25,12 @@
 
 
   <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>PresupuestoElectrico.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup>
 
     <ProjectReference Include="..\PresupuestoElectrico.Composition\PresupuestoElectrico.Composition.csproj" />
 

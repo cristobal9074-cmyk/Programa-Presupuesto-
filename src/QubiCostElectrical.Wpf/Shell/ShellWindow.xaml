@@ -37,7 +37,7 @@
             </StackPanel>
           </StackPanel>
 
-          <Button DockPanel.Dock="Left" Margin="14,0,0,0" Height="34" MinWidth="220" Cursor="Hand" Background="#0DFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" Padding="10,0" Click="OnOpenProjectClick">
+          <Button x:Name="ProjectPickerButton" DockPanel.Dock="Left" Margin="14,0,0,0" Height="34" MinWidth="220" Cursor="Hand" Background="#0DFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" Padding="10,0" Click="OnProjectPickerClick" AutomationProperties.Name="Selector de proyectos" AutomationProperties.HelpText="{Binding ActiveProjectLabel, Mode=OneWay}">
             <StackPanel Orientation="Horizontal">
               <Border Width="22" Height="22" CornerRadius="6" Background="#2B5992FF" Margin="0,0,8,0">
                 <Viewbox Width="14" Height="14">
@@ -165,6 +165,268 @@
               </StackPanel>
             </Border>
           </Popup>
+
+          <!-- ═══ POPUP SELECTOR DE PROYECTOS ═══ -->
+          <Popup x:Name="ProjectPickerPopup"
+                 PlacementTarget="{Binding ElementName=ProjectPickerButton}"
+                 Placement="Bottom"
+                 HorizontalOffset="0"
+                 VerticalOffset="8"
+                 AllowsTransparency="True"
+                 PopupAnimation="None"
+                 StaysOpen="False"
+                 Opened="OnProjectPickerPopupOpened"
+                 Closed="OnProjectPickerPopupClosed">
+            <Border x:Name="ProjectPickerRoot"
+                    Width="400"
+                    Background="{StaticResource Brush.Surface}"
+                    BorderBrush="{StaticResource Brush.Line}"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    SnapsToDevicePixels="True"
+                    FocusManager.IsFocusScope="True"
+                    KeyboardNavigation.TabNavigation="Cycle"
+                    KeyboardNavigation.ControlTabNavigation="Cycle"
+                    PreviewKeyDown="OnProjectPickerKeyDown"
+                    Focusable="True">
+              <Border.Effect>
+                <DropShadowEffect BlurRadius="24" ShadowDepth="8" Direction="270" Color="#30000000" Opacity="0.30" />
+              </Border.Effect>
+              <StackPanel Margin="14,12">
+
+                <!-- Header -->
+                <TextBlock Text="PROYECTO" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" Margin="4,0,0,10" />
+
+                <!-- Acciones principales -->
+                <Button x:Name="NewProjectBtn"
+                        Height="38" Margin="0,0,0,4"
+                        Background="Transparent" BorderThickness="0" Padding="0"
+                        HorizontalContentAlignment="Stretch"
+                        Cursor="Hand"
+                        Click="OnNewProjectClick"
+                        IsEnabled="{Binding CanExecuteActions}"
+                        AutomationProperties.Name="Nuevo proyecto"
+                        AutomationProperties.HelpText="Crear un nuevo presupuesto">
+                  <Border CornerRadius="10" Padding="12,0" Height="38">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                            <Setter Property="Background" Value="#F0F5FF" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <DockPanel>
+                      <Border Width="26" Height="26" CornerRadius="7" Background="#E8F0FE" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="+" FontSize="16" FontWeight="Bold" Foreground="#3B82F6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Nuevo proyecto" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink2}" />
+                        <TextBlock Text="Crear un nuevo presupuesto" FontSize="8" Foreground="#74889B" />
+                      </StackPanel>
+                      <Border DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,2" CornerRadius="5" Background="#EDF3FA" BorderBrush="#D8E3EE" BorderThickness="1" VerticalAlignment="Center">
+                        <TextBlock Text="Ctrl+N" FontSize="7" FontWeight="SemiBold" Foreground="#56708A" />
+                      </Border>
+                    </DockPanel>
+                  </Border>
+                </Button>
+
+                <Button x:Name="OpenProjectBtn" Height="38" Margin="0,0,0,4"
+                        Background="Transparent" BorderThickness="0" Padding="0"
+                        HorizontalContentAlignment="Stretch"
+                        Cursor="Hand"
+                        Click="OnOpenProjectFromPickerClick"
+                        IsEnabled="{Binding CanExecuteActions}"
+                        AutomationProperties.Name="Abrir archivo"
+                        AutomationProperties.HelpText="Abrir un presupuesto existente">
+                  <Border CornerRadius="10" Padding="12,0" Height="38">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                            <Setter Property="Background" Value="#F0F5FF" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <DockPanel>
+                      <Border Width="26" Height="26" CornerRadius="7" Background="#E8F4EE" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="↗" FontSize="13" Foreground="#22C55E" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Abrir archivo" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink2}" />
+                        <TextBlock Text="Abrir un presupuesto existente" FontSize="8" Foreground="#74889B" />
+                      </StackPanel>
+                      <Border DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,2" CornerRadius="5" Background="#EDF3FA" BorderBrush="#D8E3EE" BorderThickness="1" VerticalAlignment="Center">
+                        <TextBlock Text="Ctrl+O" FontSize="7" FontWeight="SemiBold" Foreground="#56708A" />
+                      </Border>
+                    </DockPanel>
+                  </Border>
+                </Button>
+
+                <!-- Cerrar proyecto (solo si hay proyecto abierto) -->
+                <Button x:Name="CloseProjectBtn" Height="38" Margin="0,0,0,0"
+                        Background="Transparent" BorderThickness="0" Padding="0"
+                        HorizontalContentAlignment="Stretch"
+                        Cursor="Hand"
+                        Click="OnCloseProjectFromPickerClick"
+                        Visibility="{Binding HasOpenProject, Converter={StaticResource BoolToVisibility}}"
+                        IsEnabled="{Binding CanExecuteActions}"
+                        AutomationProperties.Name="Cerrar proyecto"
+                        AutomationProperties.HelpText="{Binding ActiveProjectLabel, Mode=OneWay}">
+                  <Border CornerRadius="10" Padding="12,0" Height="38">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                            <Setter Property="Background" Value="#FFF5F5" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <DockPanel>
+                      <Border Width="26" Height="26" CornerRadius="7" Background="#FEECEC" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="×" FontSize="14" FontWeight="Bold" Foreground="#EF4444" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Cerrar proyecto" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink2}" />
+                        <TextBlock Text="{Binding ActiveProjectLabel, Mode=OneWay}" FontSize="8" Foreground="#74889B" TextTrimming="CharacterEllipsis" MaxWidth="200" />
+                      </StackPanel>
+                      <Border DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,2" CornerRadius="5" Background="#EDF3FA" BorderBrush="#D8E3EE" BorderThickness="1" VerticalAlignment="Center">
+                        <TextBlock Text="Ctrl+W" FontSize="7" FontWeight="SemiBold" Foreground="#56708A" />
+                      </Border>
+                    </DockPanel>
+                  </Border>
+                </Button>
+
+                <!-- Separador -->
+                <Border Height="1" Background="{StaticResource Brush.Line}" Margin="4,10,4,10" />
+
+                <!-- Sección Recientes -->
+                <Grid Margin="4,0,4,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="RECIENTES" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding RecentProjects.Count, Mode=OneWay, StringFormat='{}{0}/8'}"
+                             FontSize="8" Foreground="#A8B8C8" VerticalAlignment="Center" />
+                </Grid>
+
+                <!-- Estado vacío -->
+                <TextBlock Text="No hay proyectos recientes"
+                           FontSize="10" Foreground="#A8B8C8" HorizontalAlignment="Center" Margin="0,8,0,8"
+                           Visibility="{Binding RecentProjects.Count, Converter={StaticResource NullToVisibility}, ConverterParameter=Empty}" />
+
+                <!-- Lista de recientes -->
+                <ItemsControl ItemsSource="{Binding RecentProjects}" MaxHeight="280"
+                              Focusable="False">
+                  <ItemsControl.Template>
+                    <ControlTemplate TargetType="ItemsControl">
+                      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsPresenter />
+                      </ScrollViewer>
+                    </ControlTemplate>
+                  </ItemsControl.Template>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border x:Name="RecentItemBorder"
+                              CornerRadius="10"
+                              Margin="0,0,0,3"
+                              Padding="2">
+                        <Border.Style>
+                          <Style TargetType="Border">
+                            <Style.Triggers>
+                              <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#F2F6FB" />
+                              </Trigger>
+                            </Style.Triggers>
+                          </Style>
+                        </Border.Style>
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                          </Grid.ColumnDefinitions>
+
+                          <!-- Botón abrir (solo si no falta) -->
+                          <Button Grid.Column="0"
+                                  Background="Transparent" BorderThickness="0" Padding="10,6"
+                                  HorizontalContentAlignment="Left"
+                                  Cursor="Hand"
+                                  Tag="{Binding Path}"
+                                  Click="OnOpenRecentClick"
+                                  IsEnabled="{Binding CanExecuteActions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  Visibility="{Binding IsMissing, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}"
+                                  AutomationProperties.Name="{Binding Name}"
+                                  AutomationProperties.HelpText="{Binding Path}"
+                                  ToolTip="{Binding Path}">
+                            <StackPanel>
+                              <DockPanel>
+                                <Ellipse Width="7" Height="7" Fill="#3B82F6" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Name}" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink2}" TextTrimming="CharacterEllipsis" />
+                              </DockPanel>
+                              <TextBlock Text="{Binding Path}" FontSize="7.5" Foreground="#8A9CB0" Margin="14,2,0,0" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Text="{Binding DisplayDate}" FontSize="7.5" Foreground="#A0B0C0" Margin="14,1,0,0" />
+                            </StackPanel>
+                          </Button>
+
+                          <!-- Área de no disponible (solo si falta) -->
+                          <StackPanel Grid.Column="0" Margin="10,6,4,6"
+                                      Visibility="{Binding IsMissing, Converter={StaticResource BoolToVisibility}}"
+                                      Opacity="0.55">
+                            <DockPanel>
+                              <Ellipse Width="7" Height="7" Fill="#CBD5E1" Margin="0,0,7,0" VerticalAlignment="Center" />
+                              <TextBlock Text="{Binding Name}" FontSize="10" FontWeight="SemiBold" Foreground="#64748B" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding Path}" FontSize="7.5" Foreground="#94A3B8" Margin="14,2,0,0" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Margin="14,2,0,0">
+                              <Border CornerRadius="4" Padding="4,1" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1">
+                                <TextBlock Text="No encontrado" FontSize="7" Foreground="#EF4444" FontWeight="SemiBold" />
+                              </Border>
+                            </StackPanel>
+                          </StackPanel>
+
+                          <!-- Botón quitar -->
+                          <Button Grid.Column="1"
+                                  Width="26" Height="26"
+                                  Background="Transparent" BorderThickness="0"
+                                  Margin="4,0,6,0"
+                                  Cursor="Hand"
+                                  ToolTip="Quitar de recientes"
+                                  Tag="{Binding Path}"
+                                  Click="OnRemoveRecentClick"
+                                  VerticalAlignment="Center"
+                                  AutomationProperties.Name="Quitar de recientes">
+                            <Button.Style>
+                              <Style TargetType="Button">
+                                <Setter Property="Opacity" Value="0" />
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border, AncestorLevel=1}}" Value="True">
+                                    <Setter Property="Opacity" Value="1" />
+                                  </DataTrigger>
+                                  <!-- siempre visible en entradas faltantes -->
+                                  <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                                    <Setter Property="Opacity" Value="0.7" />
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </Button.Style>
+                            <Border Width="22" Height="22" CornerRadius="6" Background="#F1F5F9">
+                              <TextBlock Text="×" FontSize="12" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                          </Button>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+              </StackPanel>
+            </Border>
+          </Popup>
+
 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Margin="0,0,10,0" VerticalAlignment="Center">
               <Ellipse Width="5" Height="5" Fill="{StaticResource Brush.SaveDot}" Margin="0,0,5,0" />
