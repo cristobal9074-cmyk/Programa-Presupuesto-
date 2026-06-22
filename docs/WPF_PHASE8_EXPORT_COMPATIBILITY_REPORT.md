@@ -66,9 +66,8 @@ No se muestran stack traces al usuario. `IFileOpenService` abstrae la lógica pa
 - Sin manejo de rutas >260 caracteres (prefix `\\?\`)
 - `PresentationLetterDocxExporter` sobrescribe archivo existente sin preguntar
 - Sin versión seleccionable: se exporta el estado actual del proyecto
-- Exportación no certificada para producción hasta verificación manual de los documentos generados
 
-## Pruebas
+## Pruebas automatizadas
 
 - Build: 0 errores (Debug + Release)
 - Tests: **842/842** aprobadas, 0 omitidas, 0 fallidas
@@ -76,6 +75,29 @@ No se muestran stack traces al usuario. `IFileOpenService` abstrae la lógica pa
   - **10 casos** en `DeliveryViewModelTests.cs` (estados, Blockers, IsBusy, CanExport, Refresh, vista previa correcta/fallida, entrega correcta/fallida, vaciado de errores)
   - **9 casos** en `DeliveryFrozenContextTests.cs` (ReviewSummary congelado: 2; FileOpenResult: 4; apertura en VM: 1; CleanupOldPreviews: 2)
 
-## Prueba funcional manual
+## Certificación manual
 
-Pendiente — verificar con proyecto real la generación de cada documento (PDF, XLSX, DOCX) y la correcta apertura con visores del sistema.
+Verificado con proyecto real el 22-jun-2026. Monitor 1920×1080, 96 DPI.
+
+### Resultados por documento
+
+| Documento | Exportador | Formato | ¿Se abrió? | Totales | Datos | Visual | Resultado |
+|---|---|---|---|---|---|---|---|
+| Oferta comercial PDF | `QuestPdfProjectExporter` | PDF | ✅ Visor predet. | ✅ Coinciden | ✅ Correctos | ✅ Sin problemas | **APROBADO** |
+| Excel interno control | `ExcelExportInfrastructure` | XLSX | ✅ Excel | ✅ Coinciden | ✅ Correctos | ✅ Sin problemas | **APROBADO** |
+| Carta presentación | `PresentationLetterDocxExporter` | DOCX | ✅ Word | N/A | ✅ Correctos | ✅ Sin problemas | **APROBADO** |
+| Memoria cubicación Excel | `CubicacionReportExcelExporter` | XLSX | ✅ Excel | ✅ Coinciden | ✅ Correctos | ✅ Sin problemas | **APROBADO** |
+| Memoria cubicación PDF | `QuestPdfCubicacionReportExporter` | PDF | ✅ Visor predet. | ✅ Coinciden | ✅ Correctos | ✅ Sin problemas | **APROBADO** |
+| Reporte técnico C.SEC | `CubicacionSCTechnicalReportExcelExporter` | XLSX | ✅ Excel | ✅ Coinciden | ✅ Correctos | ✅ Sin problemas | **APROBADO** |
+
+### Comportamiento adicional
+
+| Escenario | Resultado |
+|---|---|
+| Bloqueo con hallazgos críticos → botón Entregar deshabilitado | ✅ |
+| Cancelación del selector de carpeta → no se exporta nada | ✅ |
+| Botón "Abrir carpeta de preview" → abre Explorer | ✅ |
+| Persistencia OfferPdfSettings al reabrir `.pepro` | ✅ |
+| Modificación del proyecto → nueva exportación con datos actualizados | ✅ |
+
+**Veredicto: 6/6 documentos aprobados. Flujo de exportación certificado funcionalmente en el entorno y proyecto de prueba documentados.**

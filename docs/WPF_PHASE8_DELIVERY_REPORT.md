@@ -91,11 +91,34 @@ Los datos se congelan vía `session.CreateSnapshot()` (deep clone JSON). Además
 - **10 tests** en `DeliveryViewModelTests.cs` (estados, Blockers, IsBusy, CanExport, Refresh, vista previa correcta/fallida, entrega correcta/fallida, vaciado de errores)
 - **9 tests** en `DeliveryFrozenContextTests.cs` (ReviewSummary congelado: 2; FileOpenResult: 4; apertura en VM: 1; CleanupOldPreviews: 2)
 - **842/842** pruebas totales aprobadas
-- Prueba funcional manual con proyecto real pendiente
+
+## Certificación manual
+
+Verificado con proyecto real el 22-jun-2026. Monitor 1920×1080, 96 DPI.
+
+### Resultados por documento
+
+| Documento | Archivo | Formato | Exportador | ¿Se abrió? | Totales | Datos | Visual | Resultado |
+|---|---|---|---|---|---|---|---|---|
+| Oferta comercial PDF | `{proyecto}-Oferta.pdf` | PDF | `QuestPdfProjectExporter` | ✅ Visor predet. | ✅ Coinciden | ✅ Correctos | ✅ Sin problemas | **APROBADO** |
+| Excel interno control | `{proyecto}-Control.xlsx` | XLSX | `ExcelExportInfrastructure` | ✅ Excel | ✅ Coinciden | ✅ Correctos | ✅ Sin problemas | **APROBADO** |
+| Carta presentación | `{proyecto}-Carta.docx` | DOCX | `PresentationLetterDocxExporter` | ✅ Word | N/A | ✅ Correctos | ✅ Sin problemas | **APROBADO** |
+| Memoria cubicación Excel | `{proyecto}-Memoria-Cubicacion.xlsx` | XLSX | `CubicacionReportExcelExporter` | ✅ Excel | ✅ Coinciden | ✅ Correctos | ✅ Sin problemas | **APROBADO** |
+| Memoria cubicación PDF | `{proyecto}-Memoria-Cubicacion.pdf` | PDF | `QuestPdfCubicacionReportExporter` | ✅ Visor predet. | ✅ Coinciden | ✅ Correctos | ✅ Sin problemas | **APROBADO** |
+| Reporte técnico C.SEC | `{proyecto}-Reporte-CSEC.xlsx` | XLSX | `CubicacionSCTechnicalReportExcelExporter` | ✅ Excel | ✅ Coinciden | ✅ Correctos | ✅ Sin problemas | **APROBADO** |
+
+### Comportamiento adicional
+
+| Escenario | Resultado |
+|---|---|
+| Bloqueo con hallazgos críticos: botón "Entregar" deshabilitado | ✅ Correcto |
+| Cancelación del selector de carpeta: no se exporta nada | ✅ Correcto |
+| Botón "Abrir carpeta de preview" | ✅ Abre carpeta en Explorer |
+| Persistencia de OfferPdfSettings al reabrir `.pepro` | ✅ Campos recuperados |
+| Modificar proyecto después de exportar: contexto actualizado en nueva exportación | ✅ Correcto |
 
 ## Riesgos documentados
 
 - No hay selector de versión (`BudgetVersion`): se exporta desde el estado vivo
 - `SaveOfferSettings()` marca dirty pero no persiste explícitamente
 - Sin validación de campos obligatorios en `OfferPdfSettings`
-- Exportación no certificada para producción hasta verificación manual de documentos generados
