@@ -1,11 +1,12 @@
 <UserControl x:Class="QubiCostElectrical.Wpf.Features.Versions.VersionsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <Grid Background="{StaticResource Brush.Canvas}">
+  <Grid Background="{StaticResource Brush.Canvas}"
+        Width="1280">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="2.2*" MinWidth="760" />
-      <ColumnDefinition Width="16" />
-      <ColumnDefinition Width="1*" MinWidth="320" />
+      <ColumnDefinition Width="*" MinWidth="660" />
+      <ColumnDefinition Width="0" />
+      <ColumnDefinition Width="0" />
     </Grid.ColumnDefinitions>
 
     <Border Grid.Column="0" Background="{StaticResource Brush.Surface}"
@@ -13,6 +14,7 @@
             CornerRadius="{StaticResource Radius.Lg}" Padding="18">
       <Grid>
         <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
@@ -65,7 +67,32 @@
           </Grid>
         </Border>
 
-        <Border Grid.Row="2" Style="{StaticResource Card.Section}" Padding="0" Margin="0,0,0,12">
+        <!-- KPI delta cards between versions list and comparison area -->
+        <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,12">
+          <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,0">
+            <StackPanel>
+              <TextBlock Text="VARIACIÓN VS ANTERIOR" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+              <TextBlock Text="{Binding ComparisonDeltaText}" Style="{StaticResource Text.KpiValue}" />
+              <TextBlock Text="{Binding ComparisonDeltaPctText}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,0">
+            <StackPanel>
+              <TextBlock Text="PARTIDAS COMPARADAS" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+              <TextBlock Text="{Binding ComparisonSummaryText}" Style="{StaticResource Text.KpiValue}" />
+              <TextBlock Text="{Binding ComparisonChangedText}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card.Kpi}">
+            <StackPanel>
+              <TextBlock Text="VERSIÓN ACTIVA" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+              <TextBlock Text="{Binding ActiveVersionText}" Style="{StaticResource Text.KpiValue}" FontSize="11" />
+              <TextBlock Text="{Binding SummaryText}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
+            </StackPanel>
+          </Border>
+        </UniformGrid>
+
+        <Border Grid.Row="3" Style="{StaticResource Card.Section}" Padding="0" Margin="0,0,0,12">
           <DataGrid ItemsSource="{Binding FilteredVersions}"
                     SelectedItem="{Binding SelectedVersion, Mode=TwoWay}"
                     AutoGenerateColumns="False"
@@ -108,7 +135,7 @@
           </DataGrid>
         </Border>
 
-        <Border Grid.Row="3" Background="{StaticResource Brush.Surface}"
+        <Border Grid.Row="4" Background="{StaticResource Brush.Surface}"
                 BorderBrush="{StaticResource Brush.Line}" BorderThickness="1"
                 CornerRadius="{StaticResource Radius.Sm}" Padding="12">
           <Grid>
@@ -124,8 +151,12 @@
                 <TextBlock Text="Comparación de versión" Style="{StaticResource Text.SectionLabel}" />
                 <TextBlock Text="{Binding ComparisonStatusText}" Foreground="{StaticResource Brush.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
               </StackPanel>
-              <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Content="Actualizar comparación"
-                      Command="{Binding RefreshComparisonCommand}" />
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                <Button Style="{StaticResource Button.Secondary}" Content="Ir a partida"
+                        Command="{Binding GoToItemCommand}" Margin="0,0,8,0" />
+                <Button Style="{StaticResource Button.Secondary}" Content="Actualizar comparación"
+                        Command="{Binding RefreshComparisonCommand}" />
+              </StackPanel>
             </DockPanel>
 
             <Border Grid.Row="1" Background="{StaticResource Brush.BlueSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="10" Margin="0,0,0,8">
@@ -190,7 +221,7 @@
       </Grid>
     </Border>
 
-    <Border Grid.Column="2" Background="{StaticResource Brush.Surface}"
+    <Border Grid.Column="2" Visibility="Collapsed" Background="{StaticResource Brush.Surface}"
             BorderBrush="{StaticResource Brush.Line}" BorderThickness="1"
             CornerRadius="{StaticResource Radius.Lg}" Padding="14">
       <StackPanel>
@@ -203,6 +234,16 @@
         <TextBlock Text="{Binding SelectedVersion.CreadoPor, StringFormat=Creada por: {0}}" Margin="0,6,0,0" />
         <TextBlock Text="{Binding SelectedVersion.FechaCreacion, StringFormat=Creada: {0:dd/MM/yyyy HH:mm}}" Margin="0,6,0,0" />
         <TextBlock Text="{Binding SelectedVersion.FechaModificacion, StringFormat=Modificada: {0:dd/MM/yyyy HH:mm}}" Margin="0,6,0,12" />
+
+        <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1"
+                CornerRadius="{StaticResource Radius.Sm}" Padding="12" Margin="0,0,0,12">
+          <StackPanel>
+            <TextBlock Text="Acciones" Style="{StaticResource Text.Caption}" />
+            <Button Style="{StaticResource Button.Primary}" Content="Activar versión" Command="{Binding ActivateCommand}" Margin="0,8,0,6" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Renombrar" Command="{Binding RenameCommand}" Margin="0,0,0,6" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Ir a partida comparada" Command="{Binding GoToItemCommand}" />
+          </StackPanel>
+        </Border>
 
         <Border Background="{StaticResource Brush.BlueSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="12">
           <StackPanel>

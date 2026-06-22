@@ -48,7 +48,7 @@
 
   </UserControl.Resources>
 
-  <Grid>
+  <Grid Width="1280">
     <!-- Empty state cuando no hay proyecto -->
     <Border Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}"
             Background="{StaticResource Brush.Surface}"
@@ -70,11 +70,50 @@
     <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
         <RowDefinition Height="*"/>
       </Grid.RowDefinitions>
 
+      <!-- View header -->
+      <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
+        <StackPanel DockPanel.Dock="Left">
+          <TextBlock Text="Plantillas y conjuntos" Style="{StaticResource Text.ViewTitle}" />
+          <TextBlock Text="Biblioteca reutilizable para transformar partidas repetitivas en pocos clics."
+                     Style="{StaticResource Text.Body}" Margin="0,4,0,0" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Style="{StaticResource Button.Secondary}" Content="Importar biblioteca" Margin="0,0,6,0" IsEnabled="False" />
+          <Button Style="{StaticResource Button.Primary}" Content="+ Nueva plantilla" Command="{Binding CreateTemplateCommand}" />
+        </StackPanel>
+      </DockPanel>
+
+      <!-- 3 stat cards -->
+      <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,12">
+        <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,0">
+          <StackPanel>
+            <TextBlock Text="CONJUNTOS ELÉCTRICOS" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+            <TextBlock Text="{Binding KpiConjuntosCount}" Style="{StaticResource Text.KpiValue}" />
+            <TextBlock Text="Combinaciones de materiales y MO" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,0">
+          <StackPanel>
+            <TextBlock Text="PLANTILLAS APU" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+            <TextBlock Text="{Binding KpiTemplatesCount}" Style="{StaticResource Text.KpiValue}" />
+            <TextBlock Text="Fórmulas y criterios de cantidad" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card.Kpi}">
+          <StackPanel>
+            <TextBlock Text="RECURSOS TOTALES" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+            <TextBlock Text="{Binding KpiTotalRecursos}" Style="{StaticResource Text.KpiValue}" />
+            <TextBlock Text="Materiales, MO y equipos en biblioteca" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+
       <!-- Tabs -->
-      <TabControl Grid.Row="0" Grid.RowSpan="2"
+      <TabControl Grid.Row="2"
                   SelectedIndex="{Binding ActiveTab}"
                   Background="Transparent"
                   BorderThickness="0">
@@ -271,7 +310,7 @@
                         BorderBrush="{StaticResource Brush.Line}"
                         BorderThickness="0,1,0,0">
                   <TextBlock FontSize="11" Foreground="{StaticResource Brush.Muted}">
-                    <Run Text="{Binding SelectedTemplate.RecursoCount, StringFormat={}{0} recursos · }"/>
+                    <Run Text="{Binding SelectedTemplate.RecursoCount, Mode=OneWay, StringFormat={}{0} recursos · }"/>
                     <Run Text="Unidad: "/>
                     <Run Text="{Binding SelectedTemplate.Unidad}" FontWeight="SemiBold"/>
                   </TextBlock>
@@ -493,7 +532,7 @@
                         BorderBrush="{StaticResource Brush.Line}"
                         BorderThickness="0,1,0,0">
                   <TextBlock FontSize="11" Foreground="{StaticResource Brush.Muted}">
-                    <Run Text="{Binding SelectedConjunto.RecursoCount, StringFormat={}{0} recursos · }"/>
+                    <Run Text="{Binding SelectedConjunto.RecursoCount, Mode=OneWay, StringFormat={}{0} recursos · }"/>
                     <Run Text="Unidad: "/>
                     <Run Text="{Binding SelectedConjunto.Unidad}" FontWeight="SemiBold"/>
                   </TextBlock>

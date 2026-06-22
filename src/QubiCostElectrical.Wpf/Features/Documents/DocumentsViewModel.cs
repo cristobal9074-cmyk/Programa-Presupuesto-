@@ -163,6 +163,12 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
 
     public bool HasPendingChanges => isDirty;
 
+    public int KpiPlanosCount => allRows.Count(r => string.Equals(r.Tipo, AntecedenteTecnicoTipo.Plano, StringComparison.OrdinalIgnoreCase));
+    public int KpiEspecCount => allRows.Count(r => string.Equals(r.Tipo, AntecedenteTecnicoTipo.Especificacion, StringComparison.OrdinalIgnoreCase));
+    public int KpiAddendasCount => allRows.Count(r => string.Equals(r.Tipo, AntecedenteTecnicoTipo.Addenda, StringComparison.OrdinalIgnoreCase));
+    public int KpiConsultasCount => allRows.Count(r => string.Equals(r.Tipo, AntecedenteTecnicoTipo.Consulta, StringComparison.OrdinalIgnoreCase));
+    public bool HasPendingAddendas => KpiAddendasCount > 0;
+
     public string SyncPlanosHelp => "Copia planos vigentes al listado de planos de la oferta PDF.";
     public string AppendExclusionsHelp => "Agrega exclusiones marcadas al texto de exclusiones de la oferta.";
     public string ImportHelp => "Importación masiva desde carpeta: disponible en WinForms hasta migrar esta operación.";
@@ -210,6 +216,10 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         StatusMessage = "";
         ApplyFilter();
         NotifyDirty();
+        OnPropertyChanged(nameof(KpiPlanosCount));
+        OnPropertyChanged(nameof(KpiEspecCount));
+        OnPropertyChanged(nameof(KpiAddendasCount));
+        OnPropertyChanged(nameof(KpiConsultasCount));
     }
 
     public bool TryDiscardChanges()

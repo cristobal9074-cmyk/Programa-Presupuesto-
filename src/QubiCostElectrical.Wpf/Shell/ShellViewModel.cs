@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -51,8 +51,8 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     private string breadcrumbGroup = "Proyecto";
     private string saveStateText = "Sin proyecto abierto";
     private string alertCount = "0";
-    private string statusChip = "â€”";
-    private string versionChip = "â€”";
+    private string statusChip = "—";
+    private string versionChip = "—";
     private string searchText = "";
     private bool isSearchPaletteOpen;
     private QuickSearchItemVm? selectedQuickSearchItem;
@@ -62,16 +62,16 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     {
         host = WpfAppHost.Current;
         executeQuickSearchItemCommand = new RelayCommand<QuickSearchItemVm>(item => _ = ExecuteQuickSearchItemAsync(item), item => item != null);
-        host.Session.Changed += (_, _) => RefreshChrome();
-        host.Session.Saved += (_, _) => RefreshChrome();
+        host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
+        host.Session.Saved += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
         ProductVersion = $"v{ProductVersionInfo.ProductVersion}";
         UserInitials = BuildInitials(host.Session.ProjectInfo.UsuarioNombre);
         RefreshChrome();
         RefreshQuickSearchResults();
     }
 
-    public string ApplicationName => "PRESUPUESTO ELÃ‰CTRICO";
-    public string ApplicationSub => "PRO";
+    public string ApplicationName => "QUBI COST";
+    public string ApplicationSub => "ELECTRICAL";
     public string ProductVersion { get; }
 
     public string ActiveProjectLabel
@@ -246,6 +246,12 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             return true;
         }
 
+        if (context is PriceBankNavigationContext pbCtx && currentView is PriceBankView pbView)
+        {
+            pbView.ApplyNavContext(pbCtx);
+            return true;
+        }
+
         if (route == currentRoute && currentView != null && context == null)
             return true;
 
@@ -343,8 +349,8 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         {
             SaveStateText = "Sin proyecto abierto";
             AlertCount = "0";
-            StatusChip = "â€”";
-            VersionChip = "â€”";
+            StatusChip = "—";
+            VersionChip = "—";
             return;
         }
 
@@ -506,12 +512,12 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             }
             case ShellRoute.Quotes:
             {
-                var vm = new QuotesFeature.QuotesViewModel();
+                var vm = new QuotesFeature.QuotesViewModel(shell);
                 return (new QuotesFeature.QuotesView { DataContext = vm }, vm);
             }
             case ShellRoute.Purchases:
             {
-                var vm = new PurchasesFeature.PurchaseListViewModel();
+                var vm = new PurchasesFeature.PurchaseListViewModel(shell);
                 return (new PurchasesFeature.PurchaseListView { DataContext = vm }, vm);
             }
             case ShellRoute.Review:
@@ -521,7 +527,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             }
             case ShellRoute.Versions:
             {
-                var vm = new VersionsFeature.VersionsViewModel();
+                var vm = new VersionsFeature.VersionsViewModel(shell);
                 return (new VersionsFeature.VersionsView { DataContext = vm }, vm);
             }
             case ShellRoute.Export:

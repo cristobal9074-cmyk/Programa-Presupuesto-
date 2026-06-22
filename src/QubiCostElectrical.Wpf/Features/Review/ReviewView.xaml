@@ -149,6 +149,49 @@
             BorderBrush="{StaticResource Brush.Line}" BorderThickness="1"
             CornerRadius="{StaticResource Radius.Lg}" Padding="14">
       <StackPanel>
+        <!-- Score ring de confianza -->
+        <Border HorizontalAlignment="Center" Margin="0,8,0,14">
+          <Grid Width="100" Height="100">
+            <Ellipse Width="100" Height="100" Stroke="{StaticResource Brush.Line2}" StrokeThickness="8" />
+            <Ellipse Width="86" Height="86" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Ellipse.Style>
+                <Style TargetType="Ellipse">
+                  <Setter Property="Fill" Value="{StaticResource Brush.GreenSoft}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding ConfidenceLabel}" Value="Confianza media">
+                      <Setter Property="Fill" Value="{StaticResource Brush.AmberSoft}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding ConfidenceLabel}" Value="Baja confianza">
+                      <Setter Property="Fill" Value="{StaticResource Brush.RedSoft}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Ellipse.Style>
+            </Ellipse>
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+              <TextBlock Text="{Binding ConfidencePct, StringFormat={}{0:N0}%}"
+                         HorizontalAlignment="Center" FontSize="20" FontWeight="Bold">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{StaticResource Brush.Green}" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding ConfidenceLabel}" Value="Confianza media">
+                        <Setter Property="Foreground" Value="{StaticResource Brush.Amber}" />
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding ConfidenceLabel}" Value="Baja confianza">
+                        <Setter Property="Foreground" Value="{StaticResource Brush.Red}" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+              <TextBlock Text="{Binding ConfidenceLabel}"
+                         HorizontalAlignment="Center" FontSize="9"
+                         Foreground="{StaticResource Brush.Muted}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
         <TextBlock Text="Bloqueos y alertas" Style="{StaticResource Text.SectionLabel}" />
         <TextBlock Text="{Binding SummaryText}" Foreground="{StaticResource Brush.Muted}" TextWrapping="Wrap" Margin="0,6,0,12" />
 

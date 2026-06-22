@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows.Data;
 using System.Windows.Input;
 using PresupuestoElectrico;
+using QubiCostElectrical.Wpf.Features.Apu;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
@@ -82,7 +83,7 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
         issuesView.SortDescriptions.Add(new SortDescription(nameof(ReviewIssueVm.ItemId), ListSortDirection.Ascending));
         issuesView.SortDescriptions.Add(new SortDescription(nameof(ReviewIssueVm.Codigo), ListSortDirection.Ascending));
 
-        host.Session.Changed += (_, _) => Refresh();
+        host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
         Refresh();
     }
 
@@ -155,6 +156,8 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
     }
 
     public string ExportStateText => ReadyToExport ? "Listo" : "Bloqueado";
+    public string ConfidenceColor => ConfidencePct >= 85 ? "#15803D" : ConfidencePct >= 60 ? "#B45309" : "#C24141";
+    public string ConfidenceLabel => ConfidencePct >= 85 ? "Alta confianza" : ConfidencePct >= 60 ? "Confianza media" : "Baja confianza";
 
     public decimal ConfidencePct
     {
@@ -218,6 +221,8 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
         ReadyToExport = summary.ReadyToExport;
         ConfidencePct = summary.ConfidencePct;
         OnPropertyChanged(nameof(ExportStateText));
+        OnPropertyChanged(nameof(ConfidenceColor));
+        OnPropertyChanged(nameof(ConfidenceLabel));
     }
 
     private void UpdateProjectSummary()
@@ -277,9 +282,22 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
 
         var target = FinalReviewRouteResolver.Resolve(issue.Category);
         var route = ShellRouteMapper.FromReviewTarget(target);
+
         if (route == ShellRoute.Takeoff)
         {
             shell.RequestNavigate(route, new TakeoffNavigationContext(issue.ItemId, issue.Codigo, issue.Descripcion));
+            return;
+        }
+
+        if (route == ShellRoute.Apu)
+        {
+            shell.RequestNavigate(route, new ApuNavContext(issue.ItemId, issue.Codigo, issue.Descripcion));
+            return;
+        }
+
+        if (route == ShellRoute.Prices)
+        {
+            shell.RequestNavigate(route, new PriceBankNavigationContext(issue.Codigo));
             return;
         }
 

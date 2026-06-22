@@ -75,7 +75,8 @@
         </TabItem>
 
         <TabItem Header="Parámetros comerciales">
-          <Grid Margin="0,12,0,0">
+          <DockPanel LastChildFill="False">
+          <Grid DockPanel.Dock="Top" Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="*" />
@@ -102,6 +103,35 @@
               <TextBox Text="{Binding ValidityDaysText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" />
             </StackPanel>
           </Grid>
+
+          <!-- Metric strip -->
+          <Border DockPanel.Dock="Bottom" Background="{StaticResource Brush.Canvas}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,1,0,0" Padding="12,10">
+            <UniformGrid Columns="4">
+              <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="GASTOS GENERALES" Style="{StaticResource Text.Caption}" />
+                <TextBlock FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource Brush.Ink}">
+                  <Run Text="{Binding GastosGeneralesText, Mode=OneWay}" /><Run Text="%" />
+                </TextBlock>
+              </StackPanel>
+              <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="UTILIDAD OBJETIVO" Style="{StaticResource Text.Caption}" />
+                <TextBlock FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource Brush.Ink}">
+                  <Run Text="{Binding UtilidadText, Mode=OneWay}" /><Run Text="%" />
+                </TextBlock>
+              </StackPanel>
+              <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="MONEDA" Style="{StaticResource Text.Caption}" />
+                <TextBlock Text="{Binding MonedaPresupuesto, Mode=OneWay}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource Brush.Ink}" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="VALIDEZ OFERTA" Style="{StaticResource Text.Caption}" />
+                <TextBlock FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource Brush.Ink}">
+                  <Run Text="{Binding ValidityDaysText, Mode=OneWay}" /><Run Text=" días" />
+                </TextBlock>
+              </StackPanel>
+            </UniformGrid>
+          </Border>
+          </DockPanel>
         </TabItem>
 
         <TabItem Header="Alcance y exclusiones">

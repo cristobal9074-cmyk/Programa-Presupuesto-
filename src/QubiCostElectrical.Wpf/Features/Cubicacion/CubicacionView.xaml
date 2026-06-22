@@ -381,7 +381,7 @@
         <DockPanel LastChildFill="False">
           <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
             <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,10,0">
-              <Run Text="{Binding Rows.Count}" /><Run Text=" recursos" />
+              <Run Text="{Binding Rows.Count, Mode=OneWay}" /><Run Text=" recursos" />
             </TextBlock>
           </StackPanel>
           <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">

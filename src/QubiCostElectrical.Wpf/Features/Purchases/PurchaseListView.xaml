@@ -1,11 +1,12 @@
 <UserControl x:Class="QubiCostElectrical.Wpf.Features.Purchases.PurchaseListView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <Grid Background="{StaticResource Brush.Canvas}">
+  <Grid Background="{StaticResource Brush.Canvas}"
+        Width="1280">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="3*" MinWidth="760" />
-      <ColumnDefinition Width="16" />
-      <ColumnDefinition Width="340" MinWidth="300" />
+      <ColumnDefinition Width="*" MinWidth="640" />
+      <ColumnDefinition Width="0" />
+      <ColumnDefinition Width="0" />
     </Grid.ColumnDefinitions>
 
     <Border Grid.Column="0" Background="{StaticResource Brush.Surface}"
@@ -29,6 +30,9 @@
           </StackPanel>
 
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+            <Button Style="{StaticResource Button.Secondary}" Content="Agrupar por proveedor"
+                    IsEnabled="False" Margin="0,0,6,0"
+                    ToolTip="Disponible cuando los materiales tengan proveedor asignado en el banco de precios." />
             <Button Style="{StaticResource Button.Secondary}" Content="Actualizar" Command="{Binding RefreshCommand}" Margin="0,0,6,0" />
             <Button Style="{StaticResource Button.Primary}" Content="Exportar Excel" Command="{Binding ExportExcelCommand}" />
           </StackPanel>
@@ -111,6 +115,7 @@
           </Border>
 
           <DataGrid ItemsSource="{Binding FilteredRows}"
+                    SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                     Style="{StaticResource DataGrid.Workspace}"
                     AutoGenerateColumns="False"
                     CanUserAddRows="False"
@@ -140,7 +145,7 @@
       </Grid>
     </Border>
 
-    <Border Grid.Column="2" Background="{StaticResource Brush.Surface}"
+    <Border Grid.Column="2" Visibility="Collapsed" Background="{StaticResource Brush.Surface}"
             BorderBrush="{StaticResource Brush.Line}" BorderThickness="1"
             CornerRadius="{StaticResource Radius.Lg}" Padding="14">
       <StackPanel>
@@ -167,6 +172,7 @@
           <StackPanel>
             <TextBlock Text="Acciones" Style="{StaticResource Text.Caption}" />
             <Button Style="{StaticResource Button.Primary}" Content="Exportar Excel" Command="{Binding ExportExcelCommand}" Margin="0,8,0,6" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Ir a partida" Command="{Binding GoToOriginCommand}" Margin="0,0,0,6" />
             <Button Style="{StaticResource Button.Secondary}" Content="Actualizar" Command="{Binding RefreshCommand}" />
           </StackPanel>
         </Border>

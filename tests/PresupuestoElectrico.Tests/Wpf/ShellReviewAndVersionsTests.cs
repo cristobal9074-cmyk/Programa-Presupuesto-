@@ -147,7 +147,7 @@ public sealed class ShellReviewAndVersionsTests
         host.Session.Cubicacion[0].Cantidad = 12m;
         host.Session.MarkDirty("cubicacion");
 
-        var vm = new VersionsViewModel();
+        var vm = new VersionsViewModel(new FakeShellHost());
 
         Assert.NotNull(vm.SelectedVersion);
         Assert.True(vm.SelectedVersion!.IsActive);
@@ -175,7 +175,7 @@ public sealed class ShellReviewAndVersionsTests
         {
             Id = "P1",
             Item = "1.1",
-            Descripcion = "CanalizaciÃ³n"
+            Descripcion = "Canalización"
         });
         host.Session.Cubicacion.Add(new CubicacionRow
         {

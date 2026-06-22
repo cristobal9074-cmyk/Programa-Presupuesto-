@@ -10,6 +10,7 @@ using Microsoft.Win32;
 using PresupuestoElectrico;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Infrastructure;
+using QubiCostElectrical.Wpf.Navigation;
 using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.Purchases;
@@ -17,6 +18,7 @@ namespace QubiCostElectrical.Wpf.Features.Purchases;
 public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
 {
     private readonly WpfAppHost host;
+    private readonly IShellNavigationHost shell;
     private readonly IPurchaseListService purchaseList;
     private readonly IPurchaseListExcelExporter purchaseListExcel;
     private readonly ObservableCollection<CompraMaterialViewModel> rows = new();
@@ -25,6 +27,7 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
     private readonly RelayCommand refreshCommand;
     private readonly RelayCommand exportExcelCommand;
     private readonly RelayCommand clearFiltersCommand;
+    private readonly RelayCommand goToOriginCommand;
 
     private string searchText = "";
     private string selectedCategory = "Todas";
@@ -33,23 +36,26 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
     private string summaryText = "0 materiales";
     private string projectSummary = "Sin proyecto abierto.";
     private bool showEmptyState = true;
+    private CompraMaterialViewModel? selectedRow;
 
-    public PurchaseListViewModel()
+    public PurchaseListViewModel(IShellNavigationHost shell)
     {
         host = WpfAppHost.Current;
+        this.shell = shell;
         purchaseList = host.Services.PurchaseList;
         purchaseListExcel = host.Services.PurchaseListExcel;
 
         refreshCommand = new RelayCommand(Refresh);
         exportExcelCommand = new RelayCommand(ExportExcel, CanExportExcel);
         clearFiltersCommand = new RelayCommand(ClearFilters);
+        goToOriginCommand = new RelayCommand(GoToOrigin, () => selectedRow != null);
 
         rowsView = CollectionViewSource.GetDefaultView(rows);
         rowsView.Filter = FilterRow;
         rowsView.SortDescriptions.Add(new SortDescription(nameof(CompraMaterialViewModel.TotalCompraUf), ListSortDirection.Descending));
         rowsView.SortDescriptions.Add(new SortDescription(nameof(CompraMaterialViewModel.Codigo), ListSortDirection.Ascending));
 
-        host.Session.Changed += (_, _) => Refresh();
+        host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
         Refresh();
     }
 
@@ -116,9 +122,21 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
         private set => SetProperty(ref showEmptyState, value);
     }
 
+    public CompraMaterialViewModel? SelectedRow
+    {
+        get => selectedRow;
+        set
+        {
+            if (!SetProperty(ref selectedRow, value))
+                return;
+            goToOriginCommand.RaiseCanExecuteChanged();
+        }
+    }
+
     public ICommand RefreshCommand => refreshCommand;
     public ICommand ExportExcelCommand => exportExcelCommand;
     public ICommand ClearFiltersCommand => clearFiltersCommand;
+    public ICommand GoToOriginCommand => goToOriginCommand;
 
     public void Refresh()
     {
@@ -242,6 +260,27 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
         SelectedCategory = "Todas";
         rowsView.Refresh();
         UpdateSummary();
+    }
+
+    private void GoToOrigin()
+    {
+        if (selectedRow == null)
+            return;
+
+        var itemId = host.Session.Cubicacion
+            .Where(c => string.Equals(c.Codigo, selectedRow.Codigo, StringComparison.OrdinalIgnoreCase))
+            .Select(c => c.ItemId)
+            .FirstOrDefault();
+
+        if (itemId == null)
+        {
+            shell.RequestNavigate(ShellRoute.Takeoff);
+            return;
+        }
+
+        shell.RequestNavigate(
+            ShellRoute.Takeoff,
+            new TakeoffNavigationContext(itemId, selectedRow.Codigo, selectedRow.Descripcion));
     }
 
     private static string? PromptSaveFile()

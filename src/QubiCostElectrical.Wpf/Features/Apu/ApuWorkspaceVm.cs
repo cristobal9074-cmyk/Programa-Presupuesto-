@@ -21,6 +21,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     private readonly IApuTemplateStore? templateStore;
 
     private ApuPartidaVm? selectedPartida;
+    private ApuRecursoVm? selectedRecurso;
     private ApuRow? currentApu;
     private string partidaFilter = "";
     private bool showEmptyState = true;
@@ -65,6 +66,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
         DeleteRecursoCommand = new RelayCommand<ApuRecursoVm>(DeleteRecurso, r => r != null && currentApu != null);
         DuplicateRecursoCommand = new RelayCommand<ApuRecursoVm>(DuplicateRecurso, r => r != null && currentApu != null);
         GoToCubicacionCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Takeoff));
+        GoToPriceBankCommand = new RelayCommand(GoToPriceBank, () => selectedRecurso != null && !string.IsNullOrWhiteSpace(selectedRecurso.CodigoMaterial));
         RefrescarPreciosCommand = new RelayCommand(RefrescarPrecios, () => currentApu != null);
         GuardarComoPlantillaCommand = new RelayCommand(GuardarComoPlantilla, () => currentApu != null && templateStore != null);
         AplicarPlantillaCommand = new RelayCommand(AplicarPlantilla, () => currentApu != null && templateStore != null);
@@ -90,6 +92,16 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
         {
             if (!SetProperty(ref selectedPartida, value)) return;
             LoadApu(value);
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    public ApuRecursoVm? SelectedRecurso
+    {
+        get => selectedRecurso;
+        set
+        {
+            if (!SetProperty(ref selectedRecurso, value)) return;
             CommandManager.InvalidateRequerySuggested();
         }
     }
@@ -123,6 +135,9 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     public string AlertText { get => alertText; private set => SetProperty(ref alertText, value); }
     public bool HasAlerts { get => hasAlerts; private set => SetProperty(ref hasAlerts, value); }
     public int RecursoCount => currentApu?.Recursos?.Count ?? 0;
+    public int KpiApuGenerados => Partidas.Count(p => !p.EsTitulo && p.TieneApu);
+    public int KpiPrecioOk => Partidas.Count(p => !p.EsTitulo && p.Estado == "OK");
+    public int KpiRequierenRevision => Partidas.Count(p => !p.EsTitulo && p.TieneApu && p.Estado != "OK");
 
     public string PartidaFilter
     {
@@ -141,6 +156,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     public ICommand DeleteRecursoCommand { get; }
     public ICommand DuplicateRecursoCommand { get; }
     public ICommand GoToCubicacionCommand { get; }
+    public ICommand GoToPriceBankCommand { get; }
     public ICommand RefrescarPreciosCommand { get; }
     public ICommand GuardarComoPlantillaCommand { get; }
     public ICommand AplicarPlantillaCommand { get; }
@@ -152,6 +168,15 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     // ─── IPageWithPendingChanges ─────────────────────────────────────────────
     bool IPageWithPendingChanges.HasPendingChanges => hasPendingChanges;
     bool IPageWithPendingChanges.TryDiscardChanges() { MarkClean(); return true; }
+
+    private void GoToPriceBank()
+    {
+        var recurso = selectedRecurso;
+        if (recurso == null || string.IsNullOrWhiteSpace(recurso.CodigoMaterial))
+            return;
+
+        shell.RequestNavigate(ShellRoute.Prices, new PriceBankNavigationContext(recurso.CodigoMaterial));
+    }
 
     // ─── Carga ───────────────────────────────────────────────────────────────
     public void Load()
@@ -179,6 +204,9 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
         }
 
         ApplyFilter();
+        OnPropertyChanged(nameof(KpiApuGenerados));
+        OnPropertyChanged(nameof(KpiPrecioOk));
+        OnPropertyChanged(nameof(KpiRequierenRevision));
 
         var toSelect = string.IsNullOrWhiteSpace(prevSelectedId)
             ? null

@@ -13,9 +13,48 @@
     </Border>
 
     <StackPanel Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
-      <TextBlock Text="Antecedentes y planos" Style="{StaticResource Text.ViewTitle}" />
-      <TextBlock Text="{Binding SummaryText}" Style="{StaticResource Text.Body}" Margin="0,4,0,12" />
+      <!-- View header -->
+      <DockPanel Margin="0,0,0,14" LastChildFill="False">
+        <StackPanel DockPanel.Dock="Left">
+          <TextBlock Text="Antecedentes y planos" Style="{StaticResource Text.ViewTitle}" />
+          <TextBlock Text="Control documental por revisión, fecha de corte y relación directa con el presupuesto."
+                     Style="{StaticResource Text.Body}" Margin="0,4,0,0" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Style="{StaticResource Button.Secondary}" Content="Crear consulta" Command="{Binding AddConsultaCommand}" Margin="0,0,6,0" />
+          <Button Style="{StaticResource Button.Primary}" Content="+ Agregar antecedente" Command="{Binding AddPlanoCommand}" />
+        </StackPanel>
+      </DockPanel>
 
+      <!-- 4 KPI cards -->
+      <UniformGrid Columns="4" Margin="0,0,0,14">
+        <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,0">
+          <StackPanel>
+            <TextBlock Text="PLANOS VIGENTES" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+            <TextBlock Text="{Binding KpiPlanosCount}" Style="{StaticResource Text.KpiValue}" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,0">
+          <StackPanel>
+            <TextBlock Text="ESPECIFICACIONES" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+            <TextBlock Text="{Binding KpiEspecCount}" Style="{StaticResource Text.KpiValue}" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,0">
+          <StackPanel>
+            <TextBlock Text="ADDENDAS" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+            <TextBlock Text="{Binding KpiAddendasCount}" Style="{StaticResource Text.KpiValue}" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card.Kpi}">
+          <StackPanel>
+            <TextBlock Text="CONSULTAS ABIERTAS" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+            <TextBlock Text="{Binding KpiConsultasCount}" Style="{StaticResource Text.KpiValue}" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+
+      <!-- Date/filter bar -->
       <Border Style="{StaticResource Card.Section}" Padding="12" Margin="0,0,0,10">
         <DockPanel LastChildFill="True">
           <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">

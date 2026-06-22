@@ -87,6 +87,7 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         TemplateRecursos = new ObservableCollection<ApuRecursoRow>();
         ConjuntoRecursos = new ObservableCollection<ConjuntoRecursoRow>();
 
+        CreateTemplateCommand = new RelayCommand(CreateTemplate, () => templateStore != null);
         DeleteTemplateCommand = new RelayCommand<ApuTemplateItemVm>(DeleteTemplate,
             t => t != null);
         DuplicateTemplateCommand = new RelayCommand<ApuTemplateItemVm>(DuplicateTemplate,
@@ -135,7 +136,11 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
     public bool ShowEmptyState { get => showEmptyState; private set => SetProperty(ref showEmptyState, value); }
     public int ActiveTab { get => activeTab; set => SetProperty(ref activeTab, value); }
     public bool HasTemplateStore => templateStore != null;
+    public int KpiConjuntosCount => Conjuntos.Count;
+    public int KpiTemplatesCount => Templates.Count;
+    public int KpiTotalRecursos => Conjuntos.Sum(c => c.RecursoCount) + Templates.Sum(t => t.RecursoCount);
 
+    public ICommand CreateTemplateCommand { get; }
     public ICommand DeleteTemplateCommand { get; }
     public ICommand DuplicateTemplateCommand { get; }
 
@@ -146,6 +151,9 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         ShowEmptyState = !WpfAppHost.Current.ProjectWorkspace.HasOpenProject;
         LoadTemplates();
         LoadConjuntos();
+        OnPropertyChanged(nameof(KpiConjuntosCount));
+        OnPropertyChanged(nameof(KpiTemplatesCount));
+        OnPropertyChanged(nameof(KpiTotalRecursos));
     }
 
     private void LoadTemplates()
@@ -196,6 +204,30 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
 
     private void ApplyTemplateFilter() => LoadTemplates();
     private void ApplyConjuntoFilter() => LoadConjuntos();
+
+    private void CreateTemplate()
+    {
+        if (templateStore == null) return;
+
+        string? nombre = WpfDialogService.PromptText("Nueva plantilla", "Nombre de la plantilla:", "");
+        if (string.IsNullOrWhiteSpace(nombre)) return;
+
+        string? categoria = WpfDialogService.PromptText("Nueva plantilla", "Categoría:", "APU");
+        if (categoria == null) return;
+
+        var row = new ApuTemplateRow
+        {
+            Nombre = nombre.Trim(),
+            Categoria = string.IsNullOrWhiteSpace(categoria) ? "APU" : categoria.Trim(),
+            Descripcion = "",
+            Unidad = "GL",
+            JsonRecursos = "[]",
+        };
+        templateStore.Save(row);
+        LoadTemplates();
+        SelectedTemplate = Templates.FirstOrDefault(t =>
+            string.Equals(t.Source.Id, row.Id, StringComparison.OrdinalIgnoreCase));
+    }
 
     private void DeleteTemplate(ApuTemplateItemVm? item)
     {

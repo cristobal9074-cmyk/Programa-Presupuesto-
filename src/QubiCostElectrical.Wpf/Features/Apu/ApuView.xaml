@@ -72,14 +72,14 @@
       <Setter Property="Foreground" Value="{StaticResource Brush.Ink}"/>
     </Style>
 
-    <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource Btn.Secondary}">
+    <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
       <Setter Property="Padding" Value="10,5"/>
       <Setter Property="Margin" Value="0,0,4,0"/>
       <Setter Property="Height" Value="28"/>
       <Setter Property="FontSize" Value="11"/>
     </Style>
 
-    <Style x:Key="PrimaryActionButton" TargetType="Button" BasedOn="{StaticResource Btn.Primary}">
+    <Style x:Key="PrimaryActionButton" TargetType="Button" BasedOn="{StaticResource Button.Primary}">
       <Setter Property="Padding" Value="10,5"/>
       <Setter Property="Margin" Value="0,0,4,0"/>
       <Setter Property="Height" Value="28"/>
@@ -202,13 +202,14 @@
         <TextBlock Text="Sin proyecto abierto" FontSize="16" FontWeight="SemiBold"
                    Foreground="{StaticResource Brush.Muted}" HorizontalAlignment="Center"/>
         <Button Content="Abrir proyecto…" Margin="0,16,0,0" HorizontalAlignment="Center"
-                Style="{StaticResource Btn.Primary}" Padding="16,8"
+                Style="{StaticResource Button.Primary}" Padding="16,8"
                 Command="{Binding GoToCubicacionCommand}"/>
       </StackPanel>
 
       <!-- Contenido del APU -->
       <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
         <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>   <!-- KPI globales -->
           <RowDefinition Height="Auto"/>   <!-- Encabezado partida -->
           <RowDefinition Height="Auto"/>   <!-- Tarjetas de resumen -->
           <RowDefinition Height="Auto"/>   <!-- Barra de acciones -->
@@ -217,8 +218,34 @@
           <RowDefinition Height="Auto"/>   <!-- Totales strip -->
         </Grid.RowDefinitions>
 
+        <!-- KPI globales: APU generados / Precio OK / Requieren revisión -->
+        <Border Grid.Row="0" Background="{StaticResource Brush.Canvas}"
+                BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,0,1"
+                Padding="12,8">
+          <UniformGrid Rows="1" Columns="3">
+            <Border Style="{StaticResource SummaryCard}" Margin="0,0,6,0">
+              <StackPanel>
+                <TextBlock Text="APU GENERADOS" Style="{StaticResource SummaryCardLabel}"/>
+                <TextBlock Text="{Binding KpiApuGenerados}" Style="{StaticResource SummaryCardValue}"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource SummaryCard}" Margin="0,0,6,0">
+              <StackPanel>
+                <TextBlock Text="PRECIO UNITARIO OK" Style="{StaticResource SummaryCardLabel}"/>
+                <TextBlock Text="{Binding KpiPrecioOk}" Style="{StaticResource SummaryCardValue}" Foreground="{StaticResource Brush.Green}"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource SummaryCard}">
+              <StackPanel>
+                <TextBlock Text="REQUIEREN REVISIÓN" Style="{StaticResource SummaryCardLabel}"/>
+                <TextBlock Text="{Binding KpiRequierenRevision}" Style="{StaticResource SummaryCardValue}" Foreground="{StaticResource Brush.Amber}"/>
+              </StackPanel>
+            </Border>
+          </UniformGrid>
+        </Border>
+
         <!-- Encabezado de la partida activa -->
-        <Border Grid.Row="0" Background="{StaticResource Brush.Surface}"
+        <Border Grid.Row="1" Background="{StaticResource Brush.Surface}"
                 BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,0,1"
                 Padding="16,10">
           <Grid>
@@ -258,7 +285,7 @@
         </Border>
 
         <!-- Tarjetas de resumen (4 columnas) -->
-        <Border Grid.Row="1" Background="{StaticResource Brush.Canvas}"
+        <Border Grid.Row="2" Background="{StaticResource Brush.Canvas}"
                 BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,0,1"
                 Padding="12,8">
           <UniformGrid Rows="1" Columns="5">
@@ -303,7 +330,7 @@
         </Border>
 
         <!-- Barra de acciones -->
-        <Border Grid.Row="2" Background="{StaticResource Brush.Surface}"
+        <Border Grid.Row="3" Background="{StaticResource Brush.Surface}"
                 BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,0,1"
                 Padding="12,6">
           <DockPanel>
@@ -340,7 +367,7 @@
         </Border>
 
         <!-- Alertas -->
-        <Border Grid.Row="3"
+        <Border Grid.Row="4"
                 Background="{StaticResource Brush.AmberSoft}"
                 BorderBrush="{StaticResource Brush.Amber}" BorderThickness="0,0,0,1"
                 Padding="12,6"
@@ -350,7 +377,7 @@
         </Border>
 
         <!-- Estado sin APU -->
-        <Grid Grid.Row="4">
+        <Grid Grid.Row="5">
           <!-- Tabla de recursos -->
           <DataGrid x:Name="ResourceGrid"
                     ItemsSource="{Binding Recursos}"
@@ -473,13 +500,13 @@
                        Foreground="{StaticResource Brush.Muted}" HorizontalAlignment="Center"/>
             <TextBlock Text="Genere el APU desde la cubicación valorizada." FontSize="11"
                        Foreground="{StaticResource Brush.Muted}" HorizontalAlignment="Center" Margin="0,4,0,16"/>
-            <Button Style="{StaticResource Btn.Primary}" Content="Generar APU desde cubicación"
+            <Button Style="{StaticResource Button.Primary}" Content="Generar APU desde cubicación"
                     Command="{Binding GenerarApuCommand}" Padding="16,8" HorizontalAlignment="Center"/>
           </StackPanel>
         </Grid>
 
         <!-- Totales strip -->
-        <Border Grid.Row="5" Background="{StaticResource Brush.Canvas}"
+        <Border Grid.Row="6" Background="{StaticResource Brush.Canvas}"
                 BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,1,0,0"
                 Padding="16,8">
           <DockPanel>
