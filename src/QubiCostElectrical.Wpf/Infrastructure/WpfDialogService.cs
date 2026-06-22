@@ -45,6 +45,9 @@ public static class WpfDialogService
     return result == MessageBoxResult.Yes;
   }
 
+  public static void Warning(string title, string message) =>
+      MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+
   public static void Info(string title, string message) =>
       MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Information);
 

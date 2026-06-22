@@ -190,6 +190,7 @@
           <shell:NavDropdownGroup x:Name="NavBudgetGroup" GroupTitle="Presupuesto" SectionLabel="Desarrollo del presupuesto" Margin="3,0,0,0" />
           <shell:NavDropdownGroup x:Name="NavPricesGroup" GroupTitle="Precios y compras" SectionLabel="Costos y abastecimiento" Margin="3,0,0,0" />
           <shell:NavDropdownGroup x:Name="NavCloseGroup" GroupTitle="Cierre" SectionLabel="Control y aprobación" Margin="3,0,0,0" />
+          <Button x:Name="DeliveryButton" Style="{StaticResource Button.NavHome}" Content="Oferta" Margin="3,0,0,0" Click="OnDeliveryClick" />
           <Button x:Name="ExportButton" Style="{StaticResource Button.NavHome}" Content="Entrega" Margin="3,0,0,0" Click="OnExportClick" />
           <Button DockPanel.Dock="Right" Height="26" Margin="8,0,0,0" Padding="8,0" Background="#0BFFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1" Foreground="#ADBED1" FontSize="8" Cursor="Hand" Click="OnReviewClick">
             <StackPanel Orientation="Horizontal">

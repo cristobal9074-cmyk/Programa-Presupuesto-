@@ -17,6 +17,7 @@ using QubiCostElectrical.Wpf.Features.Project;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
 using QubiCostElectrical.Wpf.Views.Placeholder;
+using DeliveryFeature = QubiCostElectrical.Wpf.Features.Delivery;
 using ExportFeature = QubiCostElectrical.Wpf.Features.Export;
 using ReviewFeature = QubiCostElectrical.Wpf.Features.Review;
 using VersionsFeature = QubiCostElectrical.Wpf.Features.Versions;
@@ -152,6 +153,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             if (!SetProperty(ref currentRoute, value))
                 return;
             OnPropertyChanged(nameof(IsDashboardActive));
+            OnPropertyChanged(nameof(IsDeliveryActive));
             OnPropertyChanged(nameof(IsExportActive));
         }
     }
@@ -181,6 +183,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     }
 
     public bool IsDashboardActive => CurrentRoute == ShellRoute.Dashboard;
+    public bool IsDeliveryActive => CurrentRoute == ShellRoute.Delivery;
     public bool IsExportActive => CurrentRoute == ShellRoute.Export;
 
     public void Navigate(ShellRoute route) => RequestNavigate(route);
@@ -428,6 +431,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             new QuickSearchItemVm("Lista de compra", "Consolidar materiales por comprar", "Alt+8", () => NavigateAsync(ShellRoute.Purchases)),
             new QuickSearchItemVm("Revisión", "Validar pendientes y alertas", "Alt+9", () => NavigateAsync(ShellRoute.Review)),
             new QuickSearchItemVm("Versiones", "Administrar versiones del presupuesto", "Alt+0", () => NavigateAsync(ShellRoute.Versions)),
+            new QuickSearchItemVm("Oferta", "Preparar oferta comercial y configuración", "Alt+O", () => NavigateAsync(ShellRoute.Delivery)),
             new QuickSearchItemVm("Entrega", "Exportar Excel, PDF y paquete final", "Alt+E", () => NavigateAsync(ShellRoute.Export)),
             new QuickSearchItemVm("Abrir proyecto", "Abrir un presupuesto existente", "Ctrl+O", OpenProjectAsync),
             new QuickSearchItemVm("Guardar proyecto", "Guardar los cambios actuales", "Ctrl+S", SaveProjectAsync),
@@ -529,6 +533,11 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             {
                 var vm = new VersionsFeature.VersionsViewModel(shell);
                 return (new VersionsFeature.VersionsView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Delivery:
+            {
+                var vm = new DeliveryFeature.DeliveryViewModel();
+                return (new DeliveryFeature.DeliveryView(vm), vm);
             }
             case ShellRoute.Export:
             {

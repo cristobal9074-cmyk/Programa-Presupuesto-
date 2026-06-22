@@ -14,6 +14,7 @@ public enum ShellRoute
     Purchases,
     Review,
     Versions,
+    Delivery,
     Export
 }
 
@@ -40,6 +41,7 @@ public static class ShellRouteCatalog
           [ShellRoute.Purchases] = new(ShellRoute.Purchases, "Precios", "Lista de compra"),
           [ShellRoute.Review] = new(ShellRoute.Review, "Cierre", "Revisión final"),
           [ShellRoute.Versions] = new(ShellRoute.Versions, "Cierre", "Versiones"),
+          [ShellRoute.Delivery] = new(ShellRoute.Delivery, "Entrega", "Preparación de oferta"),
           [ShellRoute.Export] = new(ShellRoute.Export, "Entrega", "Entrega y exportación")
       };
 
