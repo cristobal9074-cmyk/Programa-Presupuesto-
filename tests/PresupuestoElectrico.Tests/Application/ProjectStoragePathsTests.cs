@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace PresupuestoElectrico.Tests.WinForms;
+namespace PresupuestoElectrico.Tests.Application;
 
 public sealed class ProjectStoragePathsTests
 {

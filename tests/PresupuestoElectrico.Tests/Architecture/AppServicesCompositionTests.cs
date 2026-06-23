@@ -1,9 +1,9 @@
 using PresupuestoElectrico;
 using Xunit;
 
-namespace PresupuestoElectrico.Tests.Composition;
+namespace PresupuestoElectrico.Tests.Architecture;
 
-public sealed class AppServicesBuilderTests
+public sealed class AppServicesCompositionTests
 {
     [Fact]
     public void Build_default_produces_all_core_services()
@@ -39,12 +39,11 @@ public sealed class AppServicesBuilderTests
     }
 
     [Fact]
-    public void WithCubicacion_override_is_used_by_page_services()
+    public void WithCubicacion_override_persists_in_services()
     {
         var custom = new CubicacionService();
         var services = new AppServicesBuilder().WithCubicacion(custom).Build();
-        var pageServices = CubicacionPageServices.From(services);
 
-        Assert.Same(custom, pageServices.Cubicacion);
+        Assert.Same(custom, services.Cubicacion);
     }
 }

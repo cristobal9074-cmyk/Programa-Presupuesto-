@@ -1472,6 +1472,108 @@ Condicionado a la ejecución de las **tareas 1 y 2** (migración de 23 tests A+D
 
 ---
 
+---
+
+## FASE 10D.14 — Eliminación de bloqueos de pruebas
+
+**Commit base:** `9fa72d5`  
+**Fecha:** 2026-06-23
+
+### Archivos originales eliminados
+
+| Archivo | Tests | Ubicación original |
+|---|:---:|---|
+| `tests/PresupuestoElectrico.WinForms.Tests/ProjectStoragePathsTests.cs` | 19 | Migrado |
+| `tests/PresupuestoElectrico.WinForms.Tests/AppServicesBuilderTests.cs` | 4 | Convertido |
+
+### Archivos nuevos creados
+
+| Archivo | Tests | Tipo |
+|---|:---:|---|
+| `tests/PresupuestoElectrico.Tests/Application/ProjectStoragePathsTests.cs` | 19 | Migrado (traslado directo) |
+| `tests/PresupuestoElectrico.Tests/Architecture/AppServicesCompositionTests.cs` | 4 | Convertido a guardias neutras |
+
+### Pruebas de ProjectStoragePaths migradas (19)
+
+Traslado directo sin cambio de lógica. Namespace cambiado de `PresupuestoElectrico.Tests.WinForms` a `PresupuestoElectrico.Tests.Application`.
+
+| Test | Comportamiento conservado |
+|---|---|
+| `IsSqliteProjectFile_DetectsDatabaseExtensions` (9 casos) | Detección de `.db`, `.pepro.db`, `.pepro` |
+| `IsJsonProjectFile_DetectsJsonExtensions` (7 casos) | Detección de `.json`, rechazo de otros |
+| `GetAutoSavePathForProject_UsesSidecarNextToProject` | Autosave junto al proyecto |
+| `GetAutoSavePathForProject_UsesFallbackNameWhenPathIsEmpty` | Fallback cuando la ruta está vacía |
+| `GetAutoSavePathForProject_AutosaveExtensionAlwaysPresent` | Extensión `.pepro.autosave` siempre presente |
+
+`ProjectStoragePaths` vive en `PresupuestoElectrico.Application` — referenciado directamente por `PresupuestoElectrico.Tests`. Sin helpers, sin variables de entorno, sin filesystem real. Los tests usan rutas literales de cadena.
+
+### Pruebas de AppServicesBuilder convertidas (4)
+
+| Test original | Test nuevo | Cambio |
+|---|---|---|
+| `Build_default_produces_all_core_services` | Sin cambio | Neutral en origen |
+| `CreateDefault_matches_builder_default` | Sin cambio | Neutral en origen |
+| `WithItemizado_override_is_used_by_page_services` | Sin cambio | Usa `ItemizadoPageServices` de Composition |
+| `WithCubicacion_override_is_used_by_page_services` | `WithCubicacion_override_persists_in_services` | Eliminada dependencia a `CubicacionPageServices` (WinForms); sustituida por aserción directa sobre `services.Cubicacion` |
+
+`CubicacionPageServices` residía en `src/PresupuestoElectrico.WinForms/` — la nueva guardia prueba el contrato equivalente sin referenciar tipos WinForms.
+
+Namespace: `PresupuestoElectrico.Tests.Architecture`.
+
+### Verificación arquitectónica
+
+- Ningún `using` referencia `System.Windows.Forms`, `PresupuestoElectrico.WinForms` ni tipos de shell legacy.
+- Sin copia duplicada en WinForms.Tests (verificado con filtro de runner — 0 coincidencias).
+- Sin nueva `ProjectReference` hacia WinForms en `PresupuestoElectrico.Tests.csproj`.
+- Sin ciclos de referencia.
+- Tests de rutas no tocan filesystem real — solo operaciones sobre cadenas.
+
+### Conteos antes y después
+
+| Suite | Antes | Después | Diferencia |
+|---|:---:|:---:|:---:|
+| Shared/WPF (`PresupuestoElectrico.Tests`) | 1121 | **1144** | +23 |
+| WinForms (`PresupuestoElectrico.WinForms.Tests`) | 97 | **74** | -23 |
+| **Total único** | **1218** | **1218** | 0 |
+
+### Resultados de pruebas específicas
+
+| Comando | Resultado |
+|---|---|
+| `--filter FullyQualifiedName~ProjectStoragePaths` en Tests | ✓ 19/19 |
+| `--filter FullyQualifiedName~AppServices\|Composition` en Tests | ✓ 9/9 (4 nuevos + 5 preexistentes) |
+| `--filter FullyQualifiedName~ProjectStoragePaths\|AppServicesBuilder` en WinForms.Tests | ✓ 0 coincidencias — CORRECTO |
+
+### Build y baterías completas
+
+| Comando | Resultado |
+|---|---|
+| `dotnet build QubiCostElectrical.Wpf.sln -c Debug` | ✓ 0 errores |
+| `dotnet build QubiCostElectrical.Wpf.sln -c Release` | ✓ 0 errores |
+| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-build -v minimal` | ✓ 1144/1144 |
+| `dotnet test PresupuestoElectrico.WinForms.Tests -c Debug --no-build -v minimal` | ✓ 74/74 |
+
+### Riesgos pendientes
+
+- `ApuPerformanceTests` sigue siendo intermitente en suite completa (JIT warmup) — pre-existente.
+- Los 74 tests restantes en WinForms.Tests son todos Categoría C: se eliminarán junto con el proyecto WinForms.
+
+---
+
+## Veredicto final
+
+**LISTO PARA RETIRO FÍSICO DE WINFORMS — SIN BLOQUEOS DE CÓDIGO NI PRUEBAS**
+
+Los dos últimos bloqueos identificados en la FASE 10D.13 han sido resueltos:
+- Las 19 pruebas de `ProjectStoragePaths` están en la suite compartida.
+- Las 4 pruebas de composición son guardias neutras.
+- Ninguna prueba imprescindible permanece dentro de `tests/PresupuestoElectrico.WinForms.Tests`.
+- Los 74 tests restantes son WinForms-específicos y se eliminan con el proyecto.
+
+El proyecto `src/PresupuestoElectrico.WinForms` puede eliminarse físicamente. Previamente deben aplicarse los cambios de entrega documentados en la FASE 10D.13 (CI, instalador, scripts, ejecutable).
+
+---
+
 ## Veredicto provisional
 
 **INVENTARIO COMPLETADO — MIGRACION INICIADA CON BLOQUES CONTROLADOS**
