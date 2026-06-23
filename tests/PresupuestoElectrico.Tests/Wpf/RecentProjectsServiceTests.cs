@@ -211,19 +211,13 @@ public sealed class RecentProjectsServiceTests : IDisposable
     {
         svc.AddProject(@"C:\sentinel\check.pepro");
 
-        // Verificar que el archivo real de la app NO fue modificado
-        var realPath = System.IO.Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "PresupuestoElectricoPRO",
-            "preferences.json");
+        Assert.Equal(tempFile, UserPreferencesStore.PreferencesFilePath);
+        Assert.StartsWith(Path.GetTempPath(), tempFile, StringComparison.OrdinalIgnoreCase);
+        Assert.True(File.Exists(tempFile));
 
-        if (File.Exists(realPath))
-        {
-            var realContent = File.ReadAllText(realPath);
-            Assert.DoesNotContain(@"sentinel\check.pepro", realContent,
-                StringComparison.OrdinalIgnoreCase);
-        }
-        // Si no existe el archivo real, la prueba pasa trivialmente.
+        var loaded = UserPreferencesStore.Load();
+        Assert.Contains(@"C:\sentinel\check.pepro", loaded.RecentFiles, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain("PresupuestoElectricoPRO", tempFile, StringComparison.OrdinalIgnoreCase);
     }
 
     // ─── GetProjects: no reinserta rutas eliminadas ───────────────────────

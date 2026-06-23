@@ -28,6 +28,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="PresupuestoElectrico.Tests" />
+    <InternalsVisibleTo Include="PresupuestoElectrico.WinForms.Tests" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="PresupuestoElectrico.AppClock" Static="True" />

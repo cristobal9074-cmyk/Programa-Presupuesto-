@@ -18,6 +18,7 @@ public sealed partial class FileLogger : IAppLogger
 
     private readonly LogConfiguration config;
     private readonly string errorIdPrefix;
+    private readonly Action<AppLogSeverity, string, string, Exception?, IReadOnlyDictionary<string, string>?>? previousSink;
     private readonly object sync = new();
     private StreamWriter? currentWriter;
     private string? currentDate;
@@ -38,6 +39,7 @@ public sealed partial class FileLogger : IAppLogger
     {
         this.config = config ?? new LogConfiguration();
         errorIdPrefix = this.config.SessionId[..8];
+        previousSink = AppLog.Sink;
         AppLog.Sink = OnAppLog;
     }
 
@@ -63,7 +65,7 @@ public sealed partial class FileLogger : IAppLogger
         lock (sync)
         {
             if (AppLog.Sink == OnAppLog)
-                AppLog.Sink = null;
+                AppLog.Sink = previousSink;
             currentWriter?.Flush();
             currentWriter?.Dispose();
             currentWriter = null;

@@ -11,30 +11,33 @@ public sealed class LogConfiguration
     public const int RetentionDays = 30;
     public const int MaxOldFiles = 10;
 
+    private readonly string logsFolderPath;
+
     public string SessionId { get; } = Guid.NewGuid().ToString("N");
     public string AppVersion { get; }
     public string MachineName { get; }
     public string OsDescription { get; }
     public string ProcessArchitecture { get; }
 
-    public LogConfiguration()
+    public LogConfiguration(string? logsFolderPath = null)
     {
         AppVersion = ProductVersionInfo.ProductVersionLabel;
         MachineName = Environment.MachineName;
         OsDescription = RuntimeInformation.OSDescription;
         ProcessArchitecture = RuntimeInformation.ProcessArchitecture.ToString();
+        this.logsFolderPath = string.IsNullOrWhiteSpace(logsFolderPath)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName, "Logs")
+            : logsFolderPath;
     }
 
     public string LogsFolderPath()
     {
-        var baseDir = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Path.Combine(baseDir, AppName, "Logs");
+        return logsFolderPath;
     }
 
     public string GetLogFilePath(DateTime date)
     {
-        var folder = LogsFolderPath();
-        Directory.CreateDirectory(folder);
-        return Path.Combine(folder, $"app_{date:yyyyMMdd}.jsonl");
+        Directory.CreateDirectory(logsFolderPath);
+        return Path.Combine(logsFolderPath, $"app_{date:yyyyMMdd}.jsonl");
     }
 }

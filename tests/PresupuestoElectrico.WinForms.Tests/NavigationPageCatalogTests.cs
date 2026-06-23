@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace PresupuestoElectrico.Tests.Application;
+namespace PresupuestoElectrico.Tests.WinForms;
 
 public sealed class NavigationPageCatalogTests
 {
