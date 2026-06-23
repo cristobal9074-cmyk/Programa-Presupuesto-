@@ -445,6 +445,45 @@ Veredicto del bloque:
 - La politica util ya vive en `ProjectStoragePaths`, y lo que queda aqui es coordinacion con shell visual WinForms.
 - No se creo ningun archivo nuevo ni se movio codigo.
 
+## Matriz de disposición del código WinForms restante
+
+### Estado actual verificado
+
+| Verificacion | Resultado |
+|---|---|
+| `git status --short` | Limpio |
+| `git rev-parse --short HEAD` | `10e02e3` |
+| `dotnet test tests\\PresupuestoElectrico.WinForms.Tests\\PresupuestoElectrico.WinForms.Tests.csproj -c Debug --no-restore --no-build --list-tests -v minimal` | `97` pruebas WinForms listadas |
+| `dotnet test tests\\PresupuestoElectrico.Tests\\PresupuestoElectrico.Tests.csproj -c Debug --no-restore --no-build --list-tests` | `1012` pruebas compartidas/WPF listadas |
+| Inventario total unico | `1109` pruebas |
+
+### Disposición por bloque
+
+| Categoria | Estado | Bloques representativos | Lectura tecnica |
+|---|---|---|---|
+| MIGRAR A CAPA NEUTRAL | Sin candidato limpio adicional | La politica neutral ya fue extraida en fases previas (`ProjectStoragePaths`, `ValidationHelper`, `LastSaveStatusFormatter`). Lo restante vive mezclado dentro de servicios de shell o UI. | No queda un archivo standalone que justifique otra extraccion pequena sin arrastrar adaptadores WinForms. |
+| REEMPLAZADO POR WPF | Confirmado | `Navigation/AppNavigationService.cs`, `Navigation/NavigationCatalog.cs`, `Navigation/PageNavigator.cs`, `Navigation/WorkspaceNavigationCoordinator.cs`, `Features/ProjectHub/ProjectHubService.cs`, `Features/Preferences/UserPreferencesController.cs`, `Features/Dashboard/DashboardPageServices.cs`, `Features/Proyecto/ProyectoPageServices.cs`, `Features/Cubicacion/CubicacionPageServices.cs`, `Features/Apus/ApuPageServices.cs`, `Features/Revision/RevisionPageServices.cs` | WPF ya tiene equivalentes directos en `ShellViewModel`, `ProjectViewModel`, `DashboardViewModel`, `Cubicacion*Vm`, `ApuWorkspaceVm`, `ReviewViewModel` y `PreferencesViewModel`. Estas superficies son duplicacion legacy, no fuente de verdad futura. |
+| DIVIDIR | Confirmado | `Features/ProjectLifecycle/ProjectLifecycleService.cs`, `ProjectOpenService.cs`, `ProjectSaveService.cs`, `Features/ProjectPersistence/ProjectPersistenceService.cs`, `ProjectAutoSaveService.cs`, `ProjectBackupService.cs`, `Features/Exportacion/ExportShellService.cs`, `Features/Workflow/WorkflowUiService.cs` | Mezclan politica, persistencia y shell visual. Tienen fragmentos reutilizables, pero la implementacion actual sigue acoplada a WinForms. |
+| MANTENER HASTA CERRAR PARIDAD | Confirmado | `Features/Plantillas/*`, `Features/Precios/*`, `Features/Versiones/*`, `Features/Exportacion/*`, `Features/Conjuntos/*`, `Features/CubicacionSC/*`, `Features/OrdenesCambio/*`, `Features/Monedas/*` | Son las superficies que siguen vivas mientras se cierra la paridad funcional. Esto incluye las cinco pantallas que el usuario marco como pendientes: Plantillas, Cotizaciones, Lista de compra, Versiones y Exportacion. |
+| RETIRAR CON WINFORMS | Confirmado | `Forms/MainForm.*`, `Forms/CompanySetupForm.cs`, `Forms/LoadingForm.cs`, `Onboarding/NewProjectWizardForm.cs`, `Controls/*`, `Shell/*`, `AppTheme*`, `Program.cs`, `Features/ProjectLifecycle/ProjectFileDialogService.cs` | Son chrome, controles o utilidades WinForms puras. No deberian migrarse a WPF uno por uno; se retiran cuando WinForms desaparezca como host. |
+
+### Clasificacion de las 97 pruebas WinForms
+
+| Categoria | Pruebas | Clases incluidas |
+|---|---:|---|
+| Composicion / servicios compartidos | 6 | `AppServicesBuilderTests`, `ShellServicesTests` |
+| Navegacion / catalogo / registro | 39 | `AppNavigationServiceTests`, `NavigationPageCatalogTests`, `WorkspaceNavigationCoordinatorTests`, `WorkspaceNavigationRegistrationTests` |
+| Persistencia / rutas / autosave | 19 | `ProjectStoragePathsTests` |
+| Visual / tema / layout | 18 | `AppThemeDesignSystemTests`, `ExportPlantillasThemeTests`, `ShellLayoutMetricsTests`, `WinFormsThemeCompletenessTests` |
+| Limpieza y guardias legacy | 15 | `MainFormArchitectureGuardTests`, `MainFormShellLeanTests`, `WinFormsLegacyCleanupTests` |
+
+### Lectura ejecutiva
+
+- Las superficies shell y de chrome WinForms ya estan claramente condenadas a retiro.
+- Las facades que duplican ViewModels WPF no deberian expandirse mas.
+- La unica extraccion neutral nueva claramente util en esta fase no aparece como archivo standalone; el resto ya esta absorbido o sigue acoplado al shell.
+- Las cinco pantallas aun medianas de paridad siguen justificando mantener sus bloques WinForms hasta cerrar equivalencia.
+
 ## Gaps y riesgos
 
 | Hallazgo | Severidad | Comentario |
