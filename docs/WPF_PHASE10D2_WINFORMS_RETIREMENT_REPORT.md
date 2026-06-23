@@ -359,6 +359,92 @@ Veredicto del bloque:
 - Se mantiene en WinForms por ahora, con la logica neutral ya concentrada en Infrastructure.
 - No se creo un commit porque no hubo extraccion segura que justificara el traslado.
 
+### Bloque de auditoria 5 - ProjectAutoSaveService
+
+`ProjectAutoSaveService` se clasifico como `DEPENDIENTE DE WINFORMS`.
+
+Motivos reales de la clasificacion:
+
+- El servicio recibe `IProjectLifecycleShell`, que esta definido en el arbol WinForms y expone el shell visual completo.
+- Usa `ShellPresentation` para confirmar recuperaciones, reportar errores y actualizar la barra de estado.
+- Usa `ShellLayout` para persistir estado visual y escribir mensajes en la UI.
+- Usa `ShellOps` para obtener el nombre visible del proyecto, verificar contenido util, crear snapshots y aplicar recuperaciones.
+- La politica neutral util ya esta en `src/PresupuestoElectrico.Application/ProjectStoragePaths.cs` y no queda una pieza aislada con suficiente valor para mover sin arrastrar el adaptador visual.
+- El temporizador real del autoguardado no vive aqui, sino en `ProjectPersistenceService`, por lo que este archivo funciona como ejecutor del flujo y no como politica pura independiente.
+
+Conclusion arquitectonica:
+
+- No existe una extraccion segura y pequena hacia Application sin introducir otro contrato intermedio para el shell.
+- No conviene moverlo a Infrastructure porque la responsabilidad restante no es filesystem pura, sino coordinacion del autoguardado con UI, restauracion y feedback al usuario.
+- El componente debe permanecer en WinForms como adaptador de autoguardado y restauracion.
+
+Ubicacion actual:
+
+- `src/PresupuestoElectrico.WinForms/Features/ProjectPersistence/ProjectAutoSaveService.cs`
+
+Consumidores directos:
+
+- `src/PresupuestoElectrico.WinForms/Features/ProjectPersistence/ProjectPersistenceService.cs`
+
+Consumo indirecto:
+
+- `src/PresupuestoElectrico.WinForms/Features/ProjectLifecycle/ProjectSaveService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ProjectLifecycle/ProjectOpenService.cs`
+
+Dependencias observadas:
+
+- `IProjectLifecycleShell`
+- `MainForm.ShellPresentationAccessor`
+- `MainForm.ShellLayoutAccessor`
+- `MainForm.ShellOpsAccessor`
+- `ProjectStoragePaths`
+- `System.IO.File`
+- `System.IO.Directory`
+- `System.IO.Path`
+- `System.Text.Json.JsonSerializer`
+- `AppClock`
+
+Comportamiento preservado:
+
+- No guarda si ya hay una operacion en curso.
+- No guarda si no hay cambios, incluso con `force`.
+- No guarda si no hay contenido util de proyecto.
+- Usa `ProjectStoragePaths.AutoSaveDirectory()` para autoguardado sin proyecto.
+- Usa `ProjectStoragePaths.GetAutoSavePathForProject(...)` para sidecar junto al `.pepro`.
+- Crea directorio antes de escribir.
+- Escribe archivo temporal `.tmp`, copia al destino y elimina el temporal.
+- Actualiza `lastSavedAt` solo al terminar bien.
+- Conserva confirmacion para restaurar autoguardado reciente.
+- Conserva el borrado del autoguardado cuando el usuario descarta la recuperacion.
+- Conserva el limite de 30 dias para autoguardados viejos al iniciar.
+- Conserva el mensaje de estado y el flujo de recuperacion por proyecto.
+
+Pruebas y verificaciones relacionadas:
+
+| Comando | Resultado |
+|---|---|
+| `dotnet test tests\\PresupuestoElectrico.Tests\\PresupuestoElectrico.Tests.csproj -c Debug --no-restore --filter "FullyQualifiedName~AutoSave" -v minimal` | `5/5` pruebas superadas, `0` fallos, exit code `0` |
+| `dotnet test tests\\PresupuestoElectrico.WinForms.Tests\\PresupuestoElectrico.WinForms.Tests.csproj -c Debug --no-restore --filter "FullyQualifiedName~AutoSave" -v minimal` | `3/3` pruebas superadas, `0` fallos, exit code `0` |
+| `dotnet test tests\\PresupuestoElectrico.Tests\\PresupuestoElectrico.Tests.csproj -c Debug --no-restore --no-build --list-tests` | `1012` pruebas listadas en la bateria compartida/WPF |
+| `dotnet test tests\\PresupuestoElectrico.WinForms.Tests\\PresupuestoElectrico.WinForms.Tests.csproj -c Debug --no-restore --no-build --list-tests` | `97` pruebas listadas en WinForms |
+| `dotnet build QubiCostElectrical.Wpf.sln -c Debug --no-restore` | `0` errores |
+| `dotnet build QubiCostElectrical.Wpf.sln -c Release --no-restore` | `0` errores, `92` advertencias |
+| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v minimal` | `1012/1012`, `0` fallos, `0` omitidos, exit code `0`, `4 m 21 s` |
+| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v normal` | `1012/1012`, `0` fallos, `0` omitidos, exit code `0`, `4 m 21 s` |
+| `dotnet test tests\\PresupuestoElectrico.WinForms.Tests\\PresupuestoElectrico.WinForms.Tests.csproj -c Debug --no-restore -v minimal` | `97/97`, `0` fallos, `0` omitidos, exit code `0`, `8 s` |
+
+Inventario confirmado:
+
+- Shared/WPF: `1012`
+- WinForms: `97`
+- Total unico: `1109`
+
+Veredicto del bloque:
+
+- No se realizo traslado de `ProjectAutoSaveService`.
+- La politica util ya vive en `ProjectStoragePaths`, y lo que queda aqui es coordinacion con shell visual WinForms.
+- No se creo ningun archivo nuevo ni se movio codigo.
+
 ## Gaps y riesgos
 
 | Hallazgo | Severidad | Comentario |
