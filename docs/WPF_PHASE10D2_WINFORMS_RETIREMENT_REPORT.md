@@ -464,10 +464,11 @@ Veredicto del bloque:
 | MIGRAR A CAPA NEUTRAL | Sin candidato limpio adicional | La politica neutral ya fue extraida en fases previas (`ProjectStoragePaths`, `ValidationHelper`, `LastSaveStatusFormatter`). Lo restante vive mezclado dentro de servicios de shell o UI. | No queda un archivo standalone que justifique otra extraccion pequena sin arrastrar adaptadores WinForms. |
 | REEMPLAZADO POR WPF | Confirmado | `Navigation/AppNavigationService.cs`, `Navigation/NavigationCatalog.cs`, `Navigation/PageNavigator.cs`, `Navigation/WorkspaceNavigationCoordinator.cs`, `Features/ProjectHub/ProjectHubService.cs`, `Features/Preferences/UserPreferencesController.cs`, `Features/Dashboard/DashboardPageServices.cs`, `Features/Proyecto/ProyectoPageServices.cs`, `Features/Cubicacion/CubicacionPageServices.cs`, `Features/Apus/ApuPageServices.cs`, `Features/Revision/RevisionPageServices.cs` | WPF ya tiene equivalentes directos en `ShellViewModel`, `ProjectViewModel`, `DashboardViewModel`, `Cubicacion*Vm`, `ApuWorkspaceVm`, `ReviewViewModel` y `PreferencesViewModel`. Estas superficies son duplicacion legacy, no fuente de verdad futura. |
 | DIVIDIR | Confirmado | `Features/ProjectLifecycle/ProjectLifecycleService.cs`, `ProjectOpenService.cs`, `ProjectSaveService.cs`, `Features/ProjectPersistence/ProjectPersistenceService.cs`, `ProjectAutoSaveService.cs`, `ProjectBackupService.cs`, `Features/Exportacion/ExportShellService.cs`, `Features/Workflow/WorkflowUiService.cs` | Mezclan politica, persistencia y shell visual. Tienen fragmentos reutilizables, pero la implementacion actual sigue acoplada a WinForms. |
-| MANTENER HASTA CERRAR PARIDAD | Confirmado | `Features/Plantillas/*`, `Features/Exportacion/*`, `Features/Conjuntos/*`, `Features/CubicacionSC/*`, `Features/OrdenesCambio/*`, `Features/Monedas/*` | Son las superficies que siguen vivas mientras se cierra la paridad funcional. Lista de compra cerrada (Fase 10D.8). Versiones cerrada (Fase 10D.9). Cotizaciones cerrada (Fase 10D.10). |
+| MANTENER HASTA CERRAR PARIDAD | Confirmado | `Features/Exportacion/*`, `Features/Conjuntos/*`, `Features/CubicacionSC/*`, `Features/OrdenesCambio/*`, `Features/Monedas/*` | Son las superficies que siguen vivas mientras se cierra la paridad funcional. Lista de compra cerrada (Fase 10D.8). Versiones cerrada (Fase 10D.9). Cotizaciones cerrada (Fase 10D.10). Plantillas cerrada (Fase 10D.11). |
 | REEMPLAZADO POR WPF (Lista de compra) | Completado Fase 10D.8 | `Features/Precios/PreciosWorkspacePage.PurchaseList.cs` | WPF tiene `PurchaseListViewModel` + `PurchaseListView` con paridad funcional completa. Ver sección "Cierre de paridad WPF — Lista de compra". |
 | REEMPLAZADO POR WPF (Versiones) | Completado Fase 10D.9 | `Features/Versiones/VersionesWorkspacePage.cs` | WPF tiene `VersionsViewModel` + `VersionsView` con paridad funcional completa. Ver sección "Cierre de paridad WPF — Versiones". |
 | REEMPLAZADO POR WPF (Cotizaciones) | Completado Fase 10D.10 | `Features/Precios/ImportarCotizacionDialog.cs` | WPF tiene `QuotesViewModel` + `QuotesView` con importación, comparación y aplicación de precios. Ver sección "Cierre de paridad WPF — Cotizaciones". |
+| REEMPLAZADO POR WPF (Plantillas) | Completado Fase 10D.11 | `Features/Plantillas/PlantillasWorkspacePage*.cs` | WPF tiene `PlantillasVm` + `PlantillasView` con CRUD, import/export JSON, rename, conjuntos eléctricos. Ver sección "Cierre de paridad WPF — Plantillas". |
 | RETIRAR CON WINFORMS | Confirmado | `Forms/MainForm.*`, `Forms/CompanySetupForm.cs`, `Forms/LoadingForm.cs`, `Onboarding/NewProjectWizardForm.cs`, `Controls/*`, `Shell/*`, `AppTheme*`, `Program.cs`, `Features/ProjectLifecycle/ProjectFileDialogService.cs` | Son chrome, controles o utilidades WinForms puras. No deberian migrarse a WPF uno por uno; se retiran cuando WinForms desaparezca como host. |
 
 ### Clasificacion de las 97 pruebas WinForms
@@ -816,6 +817,147 @@ No ejecutada (entorno sin pantalla WPF disponible en esta sesión).
 ### Clasificación final
 
 **Cotizaciones: REEMPLAZADO POR WPF**
+
+---
+
+## Cierre de paridad WPF — Plantillas
+
+**Fase:** 10D.11  
+**Commit base:** `a55e693` (Cotizaciones)  
+**Shared/WPF base:** 1065  
+**WinForms base:** 97  
+**Fecha:** 2026-06-23  
+
+### Diferencia crítica: dos sistemas distintos
+
+"Plantillas" en WinForms y "Plantillas" en WPF son funcionalidades distintas con propósitos diferentes:
+
+| Aspecto | WinForms (TemplateRow) | WPF (ApuTemplateRow) |
+|---|---|---|
+| Propósito | Plantillas de cubicación (insumos/recursos composables) | Plantillas APU (fórmulas de análisis de precios unitarios) |
+| Almacenamiento | JSON dentro del proyecto (.pepro) | SQLite global (banco_precios.db en AppData) |
+| Scope | Por proyecto | Global (entre proyectos) |
+| Jerarquía | Composable, referencias cruzadas, detección de ciclos | Recursos simples en JSON |
+| Import/Export | JSON + XLSX via TemplateSpreadsheetService | JSON nativo (nuevo en 10D.11) |
+
+WPF también tiene **Conjuntos Eléctricos** (lectura del proyecto) como segunda pestaña.
+
+### Letterhead (Membrete)
+
+No es parte de Plantillas. Es identidad de empresa global (razón social, RUT, logo, firma). Se administra en Preferencias y vive en `UserPreferences`. `LetterheadApplicator` lo aplica a los exportadores. Ya tenía paridad funcional completa en WPF (26 tests en `LetterheadTests.cs`).
+
+### Estado WPF antes de la fase
+
+`PlantillasVm` ya tenía:
+- CRUD (Crear, Eliminar, Duplicar)
+- Filtro/búsqueda en tiempo real
+- KPIs (conteo plantillas, conjuntos, recursos)
+- Conjuntos eléctricos read-only
+- Navegación registrada en `ShellRouteCatalog`
+
+Brechas:
+1. `ShowEmptyState` requería `HasOpenProject` — incorrecto para APU templates globales
+2. "Importar biblioteca" deshabilitado (`IsEnabled="False"`)
+3. Sin export
+4. Sin rename
+
+### Brechas cerradas
+
+| Comportamiento | WinForms | WPF anterior | WPF 10D.11 |
+|---|---|---|---|
+| Navegación | Sí | Sí | Validado |
+| Listado | Sí | Sí | Validado |
+| Crear | Sí | Sí | Validado |
+| Duplicar | Manual | Sí | Validado |
+| Renombrar | Sí | No | Implementado |
+| Eliminar con confirmación | Sí | Sí | Validado |
+| Importar | JSON + XLSX | Deshabilitado | Implementado (JSON) |
+| Exportar | JSON + XLSX | No | Implementado (JSON) |
+| Estado vacío correcto | N/A | Requería proyecto | Corregido (global) |
+| Conjuntos eléctricos | No | Sí (read-only) | Validado |
+| StatusMessage | Sí | No | Implementado |
+
+### Arquitectura
+
+- `PlantillasVm` — global (no requiere proyecto). APU templates de SQLite, conjuntos del proyecto.
+- `ApuTemplateLibraryFile` — formato JSON nativo para import/export (internal sealed class).
+- `WpfDialogService.PromptOpenJson()` / `.PromptSaveJson()` — nuevos métodos de diálogo.
+- `ApuTemplateStore` (Infrastructure) — reutilizado sin cambios.
+- `IApuTemplateStore` (Application) — contrato existente, sin cambios.
+
+### Archivos modificados
+
+| Archivo | Cambio |
+|---|---|
+| `src/QubiCostElectrical.Wpf/Features/Templates/PlantillasVm.cs` | Fix ShowEmptyState, RenameCommand, ImportCommand, ExportCommand, StatusMessage |
+| `src/QubiCostElectrical.Wpf/Features/Templates/PlantillasView.xaml` | Botones Import/Export/Rename cableados, empty state corregido, StatusMessage |
+| `src/QubiCostElectrical.Wpf/Infrastructure/WpfDialogService.cs` | `PromptOpenJson()`, `PromptSaveJson()` |
+| `docs/WPF_PHASE10D2_WINFORMS_RETIREMENT_REPORT.md` | Sección Plantillas y tabla de disposición actualizada |
+
+### Archivos creados
+
+| Archivo | Contenido |
+|---|---|
+| `tests/PresupuestoElectrico.Tests/Wpf/PlantillasVmTests.cs` | 28 pruebas unitarias |
+
+### Pruebas
+
+- Pruebas nuevas: 28 (en `PlantillasVmTests`)
+- Inventario Shared/WPF: 1093/1093
+- Inventario WinForms: 97/97
+- Filtro Template|Plantilla|Letterhead: 113/113
+
+Cobertura de pruebas:
+
+| Área | Tests |
+|---|---|
+| Construcción, colecciones, comandos | 5 |
+| ShowEmptyState — global, sin proyecto | 2 |
+| ApuTemplateItemVm (propiedades, RecursoCount) | 4 |
+| ConjuntoItemVm | 1 |
+| KPIs y filtros | 3 |
+| SelectedTemplate, TemplateRecursos | 2 |
+| CanExecute de comandos (Delete, Duplicate, Rename, Import) | 4 |
+| Refresh/Load idempotente | 2 |
+| ActiveTab | 1 |
+| Registro ShellRouteCatalog | 1 |
+| Sin referencias WinForms | 1 |
+| Parsing JSON (formato library y lista directa) | 2 |
+| Store FakeApuStore (Duplicate crea nuevo Id, Delete funciona) | 2 |
+
+### Integración con exportación
+
+Los exportadores WinForms consumen `TemplateRow` (cubicación, en proyecto). Los exportadores WPF que requieran APU templates pueden inyectar `IApuTemplateStore` directamente — ya está registrado en `WpfAppHost.Services`. No requiere trabajo adicional en esta fase.
+
+La fase de Exportación general (pendiente) deberá:
+- Resolver plantilla APU activa para generar APU en PDF/Excel
+- Resolver `LetterheadApplicator` para membrete (ya funcional)
+
+### Builds
+
+- Debug: 0 errores
+- Release: 0 errores, 111 advertencias (pre-existentes)
+
+### Verificación manual
+
+No ejecutada (entorno sin pantalla WPF disponible en esta sesión).
+
+### Diferencias menores con WinForms
+
+- WinForms importa TemplateRow (cubicación). WPF importa ApuTemplateRow (APU). Son modelos distintos — la diferencia es intencional.
+- WinForms soporta XLSX via `TemplateSpreadsheetService`. WPF usa JSON nativo en esta fase — extensible a XLSX si se requiere.
+- WinForms tiene jerarquía composable (sub-plantillas con detección de ciclos). WPF no — no corresponde para APU templates.
+- WinForms no tiene Export en la misma pantalla (es acción del toolbar). WPF agrega Export como botón de la vista.
+
+### Riesgos pendientes
+
+- Import desde XLSX no implementado en WPF (WinForms sí lo tiene para TemplateRow). No es bloqueante — son modelos distintos.
+- Editor inline de recursos APU no implementado (solo visualización read-only). WinForms sí edita inline.
+- Conjuntos eléctricos son read-only en WPF. WinForms permite gestión desde Cubicación.
+
+### Clasificación final
+
+**Plantillas: REEMPLAZADO POR WPF**
 
 ---
 

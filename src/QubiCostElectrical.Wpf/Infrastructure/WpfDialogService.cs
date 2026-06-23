@@ -171,4 +171,28 @@ public static class WpfDialogService
     };
     return dialog.ShowDialog() == true ? dialog.FileName : null;
   }
+
+  public static string? PromptOpenJson(string title = "Abrir archivo JSON")
+  {
+    var dialog = new Microsoft.Win32.OpenFileDialog
+    {
+      Title = title,
+      Filter = "Biblioteca JSON (*.json)|*.json|Todos los archivos (*.*)|*.*"
+    };
+    return dialog.ShowDialog() == true ? dialog.FileName : null;
+  }
+
+  public static string? PromptSaveJson(string defaultName)
+  {
+    var dialog = new Microsoft.Win32.SaveFileDialog
+    {
+      Title = "Guardar biblioteca JSON",
+      Filter = "Biblioteca JSON (*.json)|*.json",
+      FileName = defaultName,
+      AddExtension = true,
+      DefaultExt = ".json",
+      OverwritePrompt = true
+    };
+    return dialog.ShowDialog() == true ? dialog.FileName : null;
+  }
 }

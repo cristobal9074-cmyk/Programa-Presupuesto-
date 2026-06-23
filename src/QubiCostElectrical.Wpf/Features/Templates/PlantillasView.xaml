@@ -49,18 +49,18 @@
   </UserControl.Resources>
 
   <Grid Width="1280">
-    <!-- Empty state cuando no hay proyecto -->
+    <!-- Empty state solo cuando no hay store disponible -->
     <Border Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}"
             Background="{StaticResource Brush.Surface}"
             CornerRadius="8" Margin="24"
             HorizontalAlignment="Center" VerticalAlignment="Center"
             Width="360" Padding="32">
       <StackPanel HorizontalAlignment="Center">
-        <TextBlock Text="Sin proyecto abierto"
+        <TextBlock Text="Banco de plantillas no disponible"
                    FontSize="15" FontWeight="SemiBold"
                    Foreground="{StaticResource Brush.Ink}"
                    HorizontalAlignment="Center" Margin="0,0,0,6"/>
-        <TextBlock Text="Abre o crea un proyecto para gestionar plantillas APU y conjuntos eléctricos."
+        <TextBlock Text="No se pudo acceder al almacenamiento de plantillas APU. Verifica los permisos de la carpeta de datos de la aplicación."
                    FontSize="12" Foreground="{StaticResource Brush.Muted}"
                    TextWrapping="Wrap" TextAlignment="Center"/>
       </StackPanel>
@@ -82,7 +82,8 @@
                      Style="{StaticResource Text.Body}" Margin="0,4,0,0" />
         </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Style="{StaticResource Button.Secondary}" Content="Importar biblioteca" Margin="0,0,6,0" IsEnabled="False" />
+          <Button Style="{StaticResource Button.Ghost}" Content="Exportar" Margin="0,0,6,0" Command="{Binding ExportCommand}" />
+          <Button Style="{StaticResource Button.Secondary}" Content="Importar biblioteca" Margin="0,0,6,0" Command="{Binding ImportCommand}" />
           <Button Style="{StaticResource Button.Primary}" Content="+ Nueva plantilla" Command="{Binding CreateTemplateCommand}" />
         </StackPanel>
       </DockPanel>
@@ -259,6 +260,11 @@
                     </StackPanel>
                     <!-- Acciones -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                      <Button Content="Renombrar"
+                              Command="{Binding RenameTemplateCommand}"
+                              CommandParameter="{Binding SelectedTemplate}"
+                              Style="{StaticResource Button.Ghost}"
+                              Margin="0,0,6,0"/>
                       <Button Content="Duplicar"
                               Command="{Binding DuplicateTemplateCommand}"
                               CommandParameter="{Binding SelectedTemplate}"
@@ -553,6 +559,16 @@
         </TabItem>
 
       </TabControl>
+
+      <!-- Barra de estado -->
+      <Border Grid.Row="2" VerticalAlignment="Bottom" DockPanel.Dock="Bottom"
+              Background="{StaticResource Brush.Canvas}"
+              BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,1,0,0"
+              Padding="12,4"
+              Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}, ConverterParameter=NonEmpty}">
+        <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Text.Caption}"
+                   Foreground="{StaticResource Brush.Muted}" />
+      </Border>
     </Grid>
   </Grid>
 </UserControl>

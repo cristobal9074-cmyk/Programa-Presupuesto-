@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Windows.Input;
 using PresupuestoElectrico;
@@ -10,6 +12,15 @@ using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.Templates;
+
+// ─── Formato de intercambio de biblioteca APU ─────────────────────────────────
+internal sealed class ApuTemplateLibraryFile
+{
+    public string Format { get; set; } = "PresupuestoElectrico.ApuTemplateLibrary";
+    public int Version { get; set; } = 1;
+    public DateTime ExportedAt { get; set; } = AppClock.Now;
+    public List<ApuTemplateRow> Templates { get; set; } = new();
+}
 
 // ─── VM de un ítem de plantilla APU ──────────────────────────────────────────
 public sealed class ApuTemplateItemVm : ViewModelBase
@@ -72,7 +83,8 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
     private ConjuntoItemVm? selectedConjunto;
     private string templateFilter = "";
     private string conjuntoFilter = "";
-    private bool showEmptyState = true;
+    private bool showEmptyState = false;
+    private string statusMessage = "";
     private int activeTab;
 
     public PlantillasVm(IShellNavigationHost shell)
@@ -88,10 +100,11 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         ConjuntoRecursos = new ObservableCollection<ConjuntoRecursoRow>();
 
         CreateTemplateCommand = new RelayCommand(CreateTemplate, () => templateStore != null);
-        DeleteTemplateCommand = new RelayCommand<ApuTemplateItemVm>(DeleteTemplate,
-            t => t != null);
-        DuplicateTemplateCommand = new RelayCommand<ApuTemplateItemVm>(DuplicateTemplate,
-            t => t != null);
+        DeleteTemplateCommand = new RelayCommand<ApuTemplateItemVm>(DeleteTemplate, t => t != null);
+        DuplicateTemplateCommand = new RelayCommand<ApuTemplateItemVm>(DuplicateTemplate, t => t != null);
+        RenameTemplateCommand = new RelayCommand<ApuTemplateItemVm>(RenameTemplate, t => t != null);
+        ImportCommand = new RelayCommand(ImportLibrary, () => templateStore != null);
+        ExportCommand = new RelayCommand(ExportLibrary, () => templateStore != null && Templates.Count > 0);
 
         Load();
     }
@@ -108,6 +121,9 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         {
             if (!SetProperty(ref selectedTemplate, value)) return;
             LoadTemplateRecursos(value);
+            ((RelayCommand<ApuTemplateItemVm>)DeleteTemplateCommand).RaiseCanExecuteChanged();
+            ((RelayCommand<ApuTemplateItemVm>)DuplicateTemplateCommand).RaiseCanExecuteChanged();
+            ((RelayCommand<ApuTemplateItemVm>)RenameTemplateCommand).RaiseCanExecuteChanged();
         }
     }
 
@@ -134,6 +150,7 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
     }
 
     public bool ShowEmptyState { get => showEmptyState; private set => SetProperty(ref showEmptyState, value); }
+    public string StatusMessage { get => statusMessage; private set => SetProperty(ref statusMessage, value); }
     public int ActiveTab { get => activeTab; set => SetProperty(ref activeTab, value); }
     public bool HasTemplateStore => templateStore != null;
     public int KpiConjuntosCount => Conjuntos.Count;
@@ -143,17 +160,21 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
     public ICommand CreateTemplateCommand { get; }
     public ICommand DeleteTemplateCommand { get; }
     public ICommand DuplicateTemplateCommand { get; }
+    public ICommand RenameTemplateCommand { get; }
+    public ICommand ImportCommand { get; }
+    public ICommand ExportCommand { get; }
 
     public void Refresh() => Load();
 
     public void Load()
     {
-        ShowEmptyState = !WpfAppHost.Current.ProjectWorkspace.HasOpenProject;
         LoadTemplates();
         LoadConjuntos();
-        OnPropertyChanged(nameof(KpiConjuntosCount));
-        OnPropertyChanged(nameof(KpiTemplatesCount));
-        OnPropertyChanged(nameof(KpiTotalRecursos));
+        // APU templates son globales; no requieren proyecto abierto.
+        // Conjuntos eléctricos sí son del proyecto, pero la vista muestra ambas pestañas.
+        ShowEmptyState = templateStore == null && Conjuntos.Count == 0;
+        UpdateKpis();
+        ((RelayCommand)ExportCommand).RaiseCanExecuteChanged();
     }
 
     private void LoadTemplates()
@@ -192,7 +213,7 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             if (rows != null) foreach (var r in rows) TemplateRecursos.Add(r);
         }
-        catch { /* json inválido */ }
+        catch { /* json inválido — ignorar */ }
     }
 
     private void LoadConjuntoRecursos(ConjuntoItemVm? item)
@@ -204,6 +225,13 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
 
     private void ApplyTemplateFilter() => LoadTemplates();
     private void ApplyConjuntoFilter() => LoadConjuntos();
+
+    private void UpdateKpis()
+    {
+        OnPropertyChanged(nameof(KpiConjuntosCount));
+        OnPropertyChanged(nameof(KpiTemplatesCount));
+        OnPropertyChanged(nameof(KpiTotalRecursos));
+    }
 
     private void CreateTemplate()
     {
@@ -227,6 +255,8 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         LoadTemplates();
         SelectedTemplate = Templates.FirstOrDefault(t =>
             string.Equals(t.Source.Id, row.Id, StringComparison.OrdinalIgnoreCase));
+        UpdateKpis();
+        ((RelayCommand)ExportCommand).RaiseCanExecuteChanged();
     }
 
     private void DeleteTemplate(ApuTemplateItemVm? item)
@@ -238,6 +268,9 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         templateStore.Delete(item.Source.Id);
         Templates.Remove(item);
         if (SelectedTemplate == item) SelectedTemplate = null;
+        UpdateKpis();
+        ((RelayCommand)ExportCommand).RaiseCanExecuteChanged();
+        StatusMessage = $"Plantilla '{item.Nombre}' eliminada.";
     }
 
     private void DuplicateTemplate(ApuTemplateItemVm? item)
@@ -253,6 +286,134 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         };
         templateStore.Save(clone);
         Templates.Add(new ApuTemplateItemVm(clone));
+        UpdateKpis();
+        ((RelayCommand)ExportCommand).RaiseCanExecuteChanged();
+    }
+
+    private void RenameTemplate(ApuTemplateItemVm? item)
+    {
+        if (item == null || templateStore == null) return;
+
+        string? nuevoNombre = WpfDialogService.PromptText(
+            "Renombrar plantilla", "Nuevo nombre:", item.Nombre);
+        if (string.IsNullOrWhiteSpace(nuevoNombre) ||
+            string.Equals(nuevoNombre.Trim(), item.Nombre, StringComparison.Ordinal))
+            return;
+
+        item.Source.Nombre = nuevoNombre.Trim();
+        item.Source.ActualizadoEn = AppClock.Now;
+        templateStore.Save(item.Source);
+        LoadTemplates();
+        SelectedTemplate = Templates.FirstOrDefault(t =>
+            string.Equals(t.Source.Id, item.Source.Id, StringComparison.OrdinalIgnoreCase));
+        StatusMessage = $"Plantilla renombrada a '{nuevoNombre.Trim()}'.";
+    }
+
+    private void ImportLibrary()
+    {
+        if (templateStore == null) return;
+
+        string? path = WpfDialogService.PromptOpenJson("Importar biblioteca de plantillas APU");
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
+
+        try
+        {
+            var imported = ParseLibraryFile(path);
+            if (imported.Count == 0)
+            {
+                WpfDialogService.Info("Importar biblioteca", "El archivo no contiene plantillas APU reconocidas.");
+                return;
+            }
+
+            int added = 0;
+            int updated = 0;
+            var existing = templateStore.GetAll().ToDictionary(
+                t => t.Nombre.Trim().ToUpperInvariant(), t => t);
+
+            foreach (var tpl in imported)
+            {
+                string key = (tpl.Nombre ?? "").Trim().ToUpperInvariant();
+                if (string.IsNullOrWhiteSpace(key)) continue;
+
+                if (existing.TryGetValue(key, out var found))
+                {
+                    tpl.Id = found.Id;
+                    tpl.CreadoEn = found.CreadoEn;
+                    updated++;
+                }
+                else
+                {
+                    added++;
+                }
+                templateStore.Save(tpl);
+            }
+
+            LoadTemplates();
+            UpdateKpis();
+            ((RelayCommand)ExportCommand).RaiseCanExecuteChanged();
+            StatusMessage = $"Biblioteca importada: +{added} nuevas, {updated} actualizadas.";
+        }
+        catch (Exception ex)
+        {
+            WpfDialogService.Error("Importar biblioteca", ex.Message);
+        }
+    }
+
+    private void ExportLibrary()
+    {
+        if (templateStore == null) return;
+
+        string defaultName = "PlantillasAPU_" + AppClock.Now.ToString("yyyyMMdd");
+        string? path = WpfDialogService.PromptSaveJson(defaultName);
+        if (string.IsNullOrWhiteSpace(path)) return;
+
+        try
+        {
+            var all = templateStore.GetAll().ToList();
+            var file = new ApuTemplateLibraryFile
+            {
+                ExportedAt = AppClock.Now,
+                Templates = all
+            };
+            var options = new JsonSerializerOptions
+            {
+                WriteIndented = true,
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            };
+            string json = JsonSerializer.Serialize(file, options);
+            File.WriteAllText(path, json, Encoding.UTF8);
+            StatusMessage = $"{all.Count} plantilla(s) exportadas a {Path.GetFileName(path)}.";
+        }
+        catch (Exception ex)
+        {
+            WpfDialogService.Error("Exportar biblioteca", ex.Message);
+        }
+    }
+
+    private static List<ApuTemplateRow> ParseLibraryFile(string path)
+    {
+        string json = File.ReadAllText(path, Encoding.UTF8);
+        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+
+        // Intentar formato nativo ApuTemplateLibraryFile
+        try
+        {
+            var lib = JsonSerializer.Deserialize<ApuTemplateLibraryFile>(json, options);
+            if (lib?.Templates != null && lib.Templates.Count > 0)
+                return lib.Templates;
+        }
+        catch { /* continuar */ }
+
+        // Intentar lista directa de ApuTemplateRow
+        try
+        {
+            var direct = JsonSerializer.Deserialize<List<ApuTemplateRow>>(json, options);
+            if (direct != null && direct.Count > 0)
+                return direct;
+        }
+        catch { /* continuar */ }
+
+        throw new InvalidDataException("El archivo JSON no contiene plantillas APU reconocidas.");
     }
 
     private static IApuTemplateStore? TryGetTemplateStore()
