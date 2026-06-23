@@ -1,0 +1,197 @@
+# WPF Phase 10D.2 - WinForms Retirement Audit
+
+**Fecha:** 2026-06-23  
+**Rama:** `feature/wpf-phase10b-functional-parity`  
+**Restore point:** `855fd2fb0b30208d42f56dd902e03646998e01d0`  
+**Tag de restauracion:** `pre-winforms-retirement`  
+**Estado del repositorio al auditar:** limpio
+
+## Resumen ejecutivo
+
+La auditoria previa al retiro controlado de WinForms esta completa.
+
+Hallazgos principales:
+
+- La separacion WPF/WinForms ya esta reconciliada y el punto de restauracion queda fijado.
+- `QubiCostElectrical.Wpf.sln` no referencia `PresupuestoElectrico.WinForms` ni `PresupuestoElectrico.WinForms.Tests`.
+- La solucion legacy `PresupuestoElectrico.sln` sigue incluyendo WinForms y su suite de pruebas dedicada.
+- Existen dependencias de WinForms en instalacion, publicacion, CI, documentacion y en el arbol de codigo WinForms.
+- La bateria de WinForms contiene 104 pruebas unicas y ya esta aislada del inventario compartido.
+- La solucion WPF sigue compilando y testeando limpia con `--no-restore --no-build`.
+
+## Estado verificado antes de la auditoria
+
+| Verificacion | Resultado |
+|---|---|
+| Build WPF Debug | OK |
+| Build WPF Release | OK |
+| Test WPF con `--no-restore --no-build` | OK: `1005/1005`, `0` fallos, `0` omitidos |
+| Solucion WPF sin WinForms | OK |
+| Inventario total unico | `1109` pruebas |
+| Inventario WinForms aislado | `104` pruebas |
+| Restore de NuGet en `%APPDATA%` | Bloqueado por ACL local, fuera de alcance del codigo |
+
+## Inventario de dependencias WinForms en el repositorio
+
+### Dependencias estructurales y de entrega
+
+| Categoria | Evidencia | Impacto | Estado |
+|---|---|---|---|
+| Solucion legacy | `PresupuestoElectrico.sln` | Sigue compilando WinForms y su test project | Mantener hasta retiro final |
+| Proyecto UI legacy | `src/PresupuestoElectrico.WinForms/PresupuestoElectrico.WinForms.csproj` | Es la UI WinForms completa | Legacy |
+| Test project legacy | `tests/PresupuestoElectrico.WinForms.Tests/PresupuestoElectrico.WinForms.Tests.csproj` | 104 tests dedicados a WinForms | Legacy |
+| Instalador | `installer/PresupuestoElectricoPRO.iss` | Publica `PresupuestoElectrico.exe` desde WinForms | Pendiente de migracion |
+| Script de publicacion | `scripts/Publish-Release.ps1` | Publica WinForms | Pendiente de migracion |
+| CI de build | `.github/workflows/build.yml` | Todavia publica WinForms en el job `publish` | Pendiente de migracion |
+| Build release local | `deploy/build-release.ps1` | Apunta a `src\PresupuestoElectrico.WinForms\PresupuestoElectrico.WinForms.csproj` | Pendiente de migracion |
+
+### Dependencias de codigo WinForms
+
+El arbol `src/PresupuestoElectrico.WinForms` sigue siendo grande y concentrado:
+
+| Area | Archivos con referencia WinForms | Observacion |
+|---|---:|---|
+| `Features` | 94 | La mayor parte de la logica de negocio/presentacion legacy vive aqui |
+| `Forms` | 28 | MainForm y superficies auxiliares del shell WinForms |
+| `Controls` | 24 | Controles reutilizables y custom drawing |
+| `Navigation` | 4 | Enrutamiento, catalogo y coordinacion de pantallas |
+| `Shell` | 3 | Ensamblado y layout del shell |
+| `State` | 2 | Estado UI de respaldo |
+| Archivos sueltos (`Program.cs`, `LoadingForm.cs`, `AppTheme*`, etc.) | 7 | Entry point, tema, loader, errores y utilitarios |
+
+En total hay **168 archivos de codigo/test** que siguen tocando WinForms o sus tipos en el arbol legacy auditado.
+
+### Menciones documentales y operativas
+
+Tambien siguen existiendo referencias a WinForms en artefactos no ejecutables:
+
+| Zona | Archivos con mension WinForms | Observacion |
+|---|---:|---|
+| `docs/` | 20 | Documentacion historica y reportes de fases previas |
+| `tests/` | 20 | Principalmente la suite legacy WinForms |
+| `src/` | 14 | Codigo legacy y una mension textual en WPF |
+| `.github/` | 1 | Workflow de build/publish |
+| `installer/` | 1 | Inno Setup legacy |
+| `scripts/` | 1 | Publicacion legacy |
+
+### Aclaracion sobre WPF
+
+No se encontro dependencia real de WPF hacia WinForms.  
+La unica mension restante en WPF es textual:
+
+- `src/QubiCostElectrical.Wpf/Features/Documents/DocumentsViewModel.cs:174`
+
+Esa cadena solo informa que cierta importacion masiva sigue disponible en WinForms mientras se migra. No introduce dependencia compilable ni runtime.
+
+## Inventario de las 104 pruebas WinForms
+
+### Conteo por clase
+
+| Namespace / clase | Pruebas |
+|---|---:|
+| `PresupuestoElectrico.Tests.Composition.AppServicesBuilderTests` | 4 |
+| `PresupuestoElectrico.Tests.Composition.ShellServicesTests` | 2 |
+| `PresupuestoElectrico.Tests.WinForms.AppNavigationServiceTests` | 5 |
+| `PresupuestoElectrico.Tests.WinForms.AppThemeDesignSystemTests` | 10 |
+| `PresupuestoElectrico.Tests.WinForms.ExportPlantillasThemeTests` | 4 |
+| `PresupuestoElectrico.Tests.WinForms.LastSaveStatusFormatterTests` | 3 |
+| `PresupuestoElectrico.Tests.WinForms.MainFormArchitectureGuardTests` | 6 |
+| `PresupuestoElectrico.Tests.WinForms.MainFormShellLeanTests` | 6 |
+| `PresupuestoElectrico.Tests.WinForms.NavigationPageCatalogTests` | 31 |
+| `PresupuestoElectrico.Tests.WinForms.ProjectStoragePathsTests` | 19 |
+| `PresupuestoElectrico.Tests.WinForms.ShellLayoutMetricsTests` | 3 |
+| `PresupuestoElectrico.Tests.WinForms.UiErrorPolicyTests` | 4 |
+| `PresupuestoElectrico.Tests.WinForms.WinFormsLegacyCleanupTests` | 3 |
+| `PresupuestoElectrico.Tests.WinForms.WinFormsThemeCompletenessTests` | 1 |
+| `PresupuestoElectrico.Tests.WinForms.WorkspaceNavigationCoordinatorTests` | 1 |
+| `PresupuestoElectrico.Tests.WinForms.WorkspaceNavigationRegistrationTests` | 2 |
+
+**Total:** `104`
+
+### Clasificacion funcional
+
+| Categoria | Pruebas | Lectura de migracion |
+|---|---:|---|
+| Composicion / servicios compartibles | 6 | Buen candidato para mover a infraestructura compartida o a tests comunes |
+| Navegacion / catalogo / registro | 39 | Logica reutilizable si se extrae de WinForms hacia abstracciones neutrales |
+| Persistencia / rutas / formato de estado | 22 | Muy reutilizable; conviene conservar como helpers puros o shared services |
+| Tema / layout / politica visual | 22 | Mayormente util para portar tokens y reglas a WPF |
+| Guardias de arquitectura y limpieza legacy | 15 | Sirven para el retiro; no deberian migrarse tal cual a produccion WPF |
+
+## Logica reutilizable que conviene migrar despues
+
+Los siguientes bloques no deben reescribirse a ciegas; son los candidatos mas claros para una futura extraccion o traslado a WPF/shared:
+
+- `src/PresupuestoElectrico.WinForms/Navigation/AppNavigationService.cs`
+- `src/PresupuestoElectrico.WinForms/Navigation/NavigationCatalog.cs`
+- `src/PresupuestoElectrico.WinForms/Navigation/PageNavigator.cs`
+- `src/PresupuestoElectrico.WinForms/Navigation/WorkspaceNavigationCoordinator.cs`
+- `src/PresupuestoElectrico.WinForms/Navigation/WorkspacePageFactory.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ProjectLifecycle/ProjectLifecycleService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ProjectLifecycle/ProjectOpenService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ProjectLifecycle/ProjectSaveService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ProjectPersistence/ProjectPersistenceService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ProjectPersistence/ProjectAutoSaveService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ProjectPersistence/ProjectBackupService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ShellUi/ShellUiService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ShellUi/WindowChromeService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ShellUi/PageHeaderService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ShellUi/ProfessionalErgonomicsService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ShellUi/ContextualTooltipsService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/Exportacion/ExportOrchestrator.cs`
+- `src/PresupuestoElectrico.WinForms/Features/Exportacion/ExportShellService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/Exportacion/ExportPageServices.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ProjectHub/ProjectHubService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/Preferences/UserPreferencesController.cs`
+- `src/PresupuestoElectrico.WinForms/Features/Workflow/WorkflowUiService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/Precios/PreciosPageServices.cs`
+- `src/PresupuestoElectrico.WinForms/Features/Cubicacion/CubicacionPageServices.cs`
+- `src/PresupuestoElectrico.WinForms/Features/Revision/RevisionPageServices.cs`
+- `src/PresupuestoElectrico.WinForms/Features/Apus/ApuPageServices.cs`
+
+### Helpers puros o casi puros
+
+Estos archivos son especialmente valiosos para extraer primero:
+
+- `src/PresupuestoElectrico.WinForms/Features/ProjectPersistence/LastSaveStatusFormatter.cs`
+- `src/PresupuestoElectrico.WinForms/UiErrorPolicy.cs`
+- `src/PresupuestoElectrico.WinForms/ValidationHelper.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ProjectPersistence/ProjectAutoSaveService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ProjectPersistence/ProjectBackupService.cs`
+
+## Gaps y riesgos
+
+| Hallazgo | Severidad | Comentario |
+|---|---|---|
+| WinForms sigue siendo el objetivo de publicacion legacy | Alta | `installer`, `scripts` y `CI` siguen empaquetando WinForms |
+| 104 tests WinForms siguen vivos | Media | Correcto para la fase de retiro, pero no son parte del runtime WPF |
+| Mencion textual de WinForms dentro de WPF | Baja | No es dependencia tecnica; solo nota de migracion |
+| Icono / manifest WPF no estan alineados con WinForms | Baja | Tema cosmético, fuera del bloqueo funcional |
+
+## Validacion WPF posterior
+
+La solucion WPF se mantiene independiente y funcional. Esta es la verificacion ejecutada al cierre de la auditoria:
+
+```powershell
+dotnet build QubiCostElectrical.Wpf.sln -c Debug --no-restore
+dotnet build QubiCostElectrical.Wpf.sln -c Release --no-restore
+dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v normal
+```
+
+| Comando | Resultado |
+|---|---|
+| `dotnet build QubiCostElectrical.Wpf.sln -c Debug --no-restore` | `0` errores, `92` advertencias |
+| `dotnet build QubiCostElectrical.Wpf.sln -c Release --no-restore` | `0` errores, `92` advertencias |
+| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v normal` | `1005/1005`, `0` fallos, `0` omitidos, exit code `0`, `4.3479` minutos |
+
+Evidencia adicional de aislamiento:
+
+- `PresupuestoElectrico.Tests.Wpf.WpfUndoServiceTests.WpfUndoService_DoesNotReferenceWinForms`
+- `PresupuestoElectrico.Tests.Wpf.LetterheadTests.WpfAssembly_DoesNotReferenceWinFormsAssembly`
+
+## Veredicto provisional
+
+**INVENTARIO COMPLETADO — LISTO PARA INICIAR MIGRACION**
+
+Este veredicto significa que la foto tecnica del retiro esta completa y consistente.  
+No significa que WinForms ya pueda eliminarse sin mas trabajo; la publicacion legacy, la solucion completa y la suite de pruebas WinForms siguen existiendo y deben tratarse como objetivos de retiro controlado.
