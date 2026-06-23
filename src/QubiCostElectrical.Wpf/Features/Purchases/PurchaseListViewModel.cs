@@ -62,6 +62,7 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
     public ObservableCollection<CompraMaterialViewModel> Rows => rows;
     public ICollectionView FilteredRows => rowsView;
     public ObservableCollection<string> CategoryOptions => categoryOptions;
+    public bool HasProject => host.ProjectWorkspace.HasOpenProject;
 
     public string SearchText
     {
@@ -147,17 +148,22 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
     private void UpdateRows()
     {
         rows.Clear();
-        foreach (var row in purchaseList.Build(host.Session.Cubicacion, host.Session.Materiales, ToleranciaPct))
-            rows.Add(row);
+        if (HasProject)
+        {
+            foreach (var row in purchaseList.Build(host.Session.Cubicacion, host.Session.Materiales, ToleranciaPct))
+                rows.Add(row);
+        }
 
         BuildCategoryOptions();
         rowsView.Refresh();
         UpdateSummary();
         UpdateProjectSummary();
-        ShowEmptyState = rows.Count == 0;
-        StatusMessage = rows.Count == 0
-            ? "No hay recursos comprables en la cubicación actual."
-            : $"Lista consolidada con {rows.Count:N0} materiales.";
+        ShowEmptyState = !HasProject || rows.Count == 0;
+        StatusMessage = !HasProject
+            ? "Abre o crea un proyecto para consolidar la lista de compra."
+            : rows.Count == 0
+                ? "No hay recursos comprables en la cubicación actual."
+                : $"Lista consolidada con {rows.Count:N0} materiales.";
         exportExcelCommand.RaiseCanExecuteChanged();
     }
 
@@ -207,6 +213,14 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
 
     private void UpdateSummary()
     {
+        if (!HasProject)
+        {
+            SummaryText = "Sin proyecto abierto";
+            StatusMessage = "Abre o crea un proyecto para consolidar la lista de compra.";
+            exportExcelCommand.RaiseCanExecuteChanged();
+            return;
+        }
+
         int visible = rowsView.Cast<object>().Count();
         decimal totalNeto = rowsView.Cast<CompraMaterialViewModel>().Sum(x => x.TotalNetoUf);
         decimal totalCompra = rowsView.Cast<CompraMaterialViewModel>().Sum(x => x.TotalCompraUf);
@@ -220,12 +234,12 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
 
     private void UpdateProjectSummary()
     {
-        ProjectSummary = host.Session.ProjectInfo == null
+        ProjectSummary = !HasProject
             ? "Sin proyecto abierto."
             : $"{host.Session.ProjectInfo.Nombre} · {host.Session.Cubicacion.Count:N0} recursos";
     }
 
-    private bool CanExportExcel() => rows.Count > 0;
+    private bool CanExportExcel() => HasProject && rows.Count > 0;
 
     private void ExportExcel()
     {

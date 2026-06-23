@@ -1,3 +1,4 @@
+using System.IO;
 using PresupuestoElectrico;
 using QubiCostElectrical.Wpf.Features.Apu;
 using QubiCostElectrical.Wpf.Features.Purchases;
@@ -49,9 +50,10 @@ public sealed class ShellNavigationTests
     }
 
     [Fact]
-    public void PurchaseList_GoToOrigin_NavigatesToTakeoffWithContext()
+    public async Task PurchaseList_GoToOrigin_NavigatesToTakeoffWithContext()
     {
         var host = WpfAppHost.Current;
+        var path = Path.Combine(Path.GetTempPath(), $"purchase-nav-{Guid.NewGuid():N}.pepro");
         host.Session.NewProject("purchase-nav-test");
         host.Session.ProjectInfo.Nombre = "Proyecto compras";
         host.Session.Itemizado.Add(new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Iluminación" });
@@ -71,6 +73,7 @@ public sealed class ShellNavigationTests
             Unidad = "UN",
             MatUf = 0.5m
         });
+        await host.ProjectWorkspace.SaveAsAsync(path);
 
         var shell = new FakeShell();
         var vm = new PurchaseListViewModel(shell);

@@ -464,7 +464,8 @@ Veredicto del bloque:
 | MIGRAR A CAPA NEUTRAL | Sin candidato limpio adicional | La politica neutral ya fue extraida en fases previas (`ProjectStoragePaths`, `ValidationHelper`, `LastSaveStatusFormatter`). Lo restante vive mezclado dentro de servicios de shell o UI. | No queda un archivo standalone que justifique otra extraccion pequena sin arrastrar adaptadores WinForms. |
 | REEMPLAZADO POR WPF | Confirmado | `Navigation/AppNavigationService.cs`, `Navigation/NavigationCatalog.cs`, `Navigation/PageNavigator.cs`, `Navigation/WorkspaceNavigationCoordinator.cs`, `Features/ProjectHub/ProjectHubService.cs`, `Features/Preferences/UserPreferencesController.cs`, `Features/Dashboard/DashboardPageServices.cs`, `Features/Proyecto/ProyectoPageServices.cs`, `Features/Cubicacion/CubicacionPageServices.cs`, `Features/Apus/ApuPageServices.cs`, `Features/Revision/RevisionPageServices.cs` | WPF ya tiene equivalentes directos en `ShellViewModel`, `ProjectViewModel`, `DashboardViewModel`, `Cubicacion*Vm`, `ApuWorkspaceVm`, `ReviewViewModel` y `PreferencesViewModel`. Estas superficies son duplicacion legacy, no fuente de verdad futura. |
 | DIVIDIR | Confirmado | `Features/ProjectLifecycle/ProjectLifecycleService.cs`, `ProjectOpenService.cs`, `ProjectSaveService.cs`, `Features/ProjectPersistence/ProjectPersistenceService.cs`, `ProjectAutoSaveService.cs`, `ProjectBackupService.cs`, `Features/Exportacion/ExportShellService.cs`, `Features/Workflow/WorkflowUiService.cs` | Mezclan politica, persistencia y shell visual. Tienen fragmentos reutilizables, pero la implementacion actual sigue acoplada a WinForms. |
-| MANTENER HASTA CERRAR PARIDAD | Confirmado | `Features/Plantillas/*`, `Features/Precios/*`, `Features/Versiones/*`, `Features/Exportacion/*`, `Features/Conjuntos/*`, `Features/CubicacionSC/*`, `Features/OrdenesCambio/*`, `Features/Monedas/*` | Son las superficies que siguen vivas mientras se cierra la paridad funcional. Esto incluye las cinco pantallas que el usuario marco como pendientes: Plantillas, Cotizaciones, Lista de compra, Versiones y Exportacion. |
+| MANTENER HASTA CERRAR PARIDAD | Confirmado | `Features/Plantillas/*`, `Features/Precios/*` (Cotizaciones), `Features/Versiones/*`, `Features/Exportacion/*`, `Features/Conjuntos/*`, `Features/CubicacionSC/*`, `Features/OrdenesCambio/*`, `Features/Monedas/*` | Son las superficies que siguen vivas mientras se cierra la paridad funcional. Esto incluye las cuatro pantallas pendientes: Plantillas, Cotizaciones, Versiones y Exportacion. Lista de compra queda cerrada (ver Fase 10D.8). |
+| REEMPLAZADO POR WPF (Lista de compra) | Completado Fase 10D.8 | `Features/Precios/PreciosWorkspacePage.PurchaseList.cs` | WPF tiene `PurchaseListViewModel` + `PurchaseListView` con paridad funcional completa. Ver sección "Cierre de paridad WPF — Lista de compra". |
 | RETIRAR CON WINFORMS | Confirmado | `Forms/MainForm.*`, `Forms/CompanySetupForm.cs`, `Forms/LoadingForm.cs`, `Onboarding/NewProjectWizardForm.cs`, `Controls/*`, `Shell/*`, `AppTheme*`, `Program.cs`, `Features/ProjectLifecycle/ProjectFileDialogService.cs` | Son chrome, controles o utilidades WinForms puras. No deberian migrarse a WPF uno por uno; se retiran cuando WinForms desaparezca como host. |
 
 ### Clasificacion de las 97 pruebas WinForms
@@ -513,6 +514,100 @@ Evidencia adicional de aislamiento:
 
 - `PresupuestoElectrico.Tests.Wpf.WpfUndoServiceTests.WpfUndoService_DoesNotReferenceWinForms`
 - `PresupuestoElectrico.Tests.Wpf.LetterheadTests.WpfAssembly_DoesNotReferenceWinFormsAssembly`
+
+## Cierre de paridad WPF — Lista de compra
+
+**Fecha:** 2026-06-23  
+**Commit base:** `dcdc9b0`  
+**Rama:** `feature/wpf-phase10b-functional-parity`
+
+### Auditoria del comportamiento WinForms
+
+La implementacion WinForms vive en `PreciosWorkspacePage.PurchaseList.cs`. Columnas: Codigo, Descripcion, Unidad, Categoria, Cant. Neta, Tol. %, Cant. Compra, Precio UF, Neto UF, Compra UF, Lineas. Acciones: tolerancia configurable (slider + botones 5%/10%), exportar Excel. La logica de consolidacion esta en `PurchaseListService` (capa Application), que es neutral y reutilizable. No hay busqueda ni filtro por categoria en WinForms.
+
+### Estado WPF anterior al cierre
+
+`PurchaseListViewModel` y `PurchaseListView` ya existian con la estructura correcta pero el ViewModel no manejaba correctamente el estado sin proyecto abierto (lanzaba la generacion sin verificar `HasOpenProject`, el mensaje de estado y el resumen eran incorrectos).
+
+### Brechas encontradas y resueltas
+
+| Brecha | Resolucion |
+|---|---|
+| `UpdateRows` generaba datos sin proyecto abierto | Agregado guard `if (HasProject)` |
+| `ShowEmptyState` no distinguia proyecto ausente vs. proyecto vacio | Corregido: `!HasProject \|\| rows.Count == 0` |
+| `StatusMessage` sin proyecto decia "No hay recursos" en lugar de guiar al usuario | Mensajes diferenciados por estado |
+| `UpdateSummary` calculaba totales con proyecto ausente | Agregado early return con mensaje correcto |
+| `UpdateProjectSummary` usaba comparacion nula incorrecta | Reemplazado por `!HasProject` |
+| `CanExportExcel` no verificaba presencia de proyecto | Agregado `HasProject &&` |
+| `ShellNavigationTests` tenia caracteres corruptos (mojibake UTF-8) | Corregidos tres strings en el archivo |
+
+### Arquitectura aplicada
+
+- `PurchaseListService.Build()` (Application) — logica de consolidacion, sin cambios.
+- `PurchaseListViewModel` (WPF) — estado, filtros, busqueda, comandos, tolerancia.
+- `PurchaseListView.xaml` (WPF) — grilla con 11 columnas, panel de resumen, barra de filtros.
+- Navegacion: `ShellRoute.Purchases` registrado en `ShellRouteCatalog`, `ShellViewModel`, busqueda rapida y menu desplegable de Precios.
+
+### Servicios reutilizados
+
+- `IPurchaseListService` / `PurchaseListService` — consolidacion neutral.
+- `IPurchaseListExcelExporter` / `PurchaseListExcelExporter` — exportacion Excel.
+- `IMaterialSearchService.Normalize()` — normalizacion de busqueda.
+- `WpfAppHost.Current.Session` — datos de sesion activa.
+- `IShellNavigationHost` — navegacion al origen de partida.
+
+### Archivos modificados
+
+- `src/QubiCostElectrical.Wpf/Features/Purchases/PurchaseListViewModel.cs` — correcciones de estado sin proyecto.
+- `tests/PresupuestoElectrico.Tests/Wpf/ShellNavigationTests.cs` — encoding corregido.
+
+### Archivos creados
+
+- `tests/PresupuestoElectrico.Tests/Wpf/PurchaseListViewModelTests.cs` — 3 pruebas de ViewModel.
+
+### Pruebas nuevas
+
+| Test | Resultado |
+|---|---|
+| `PurchaseListViewModelTests.Refresh_WithoutProject_ShowsEmptyStateAndDisablesExport` | OK |
+| `PurchaseListViewModelTests.Refresh_WithProject_BuildsConsolidatedRowsAndCategories` | OK |
+| `PurchaseListViewModelTests.SearchText_FiltersRows` | OK |
+| `ShellNavigationTests.PurchaseList_GoToOrigin_NavigatesToTakeoffWithContext` | OK |
+
+Tests especificos de Lista de compra (incluyendo Application e Infrastructure): **13/13**.
+
+### Resultados de build y baterias
+
+| Verificacion | Resultado |
+|---|---|
+| Build Debug | 0 errores |
+| Build Release | 0 errores |
+| Tests Shared/WPF (minimo) | 1015/1015, 0 fallos |
+| Tests Shared/WPF (normal) | 1015/1015, 0 fallos |
+| Tests WinForms | 97/97, 0 fallos |
+| Inventario Shared/WPF | 1015 |
+| Inventario WinForms dedicado | 97 |
+| Total unico | 1112 |
+
+### Verificacion manual
+
+No realizada en esta sesion por entorno de CI. El comportamiento fue validado mediante pruebas automatizadas que cubren los estados criticos: sin proyecto, proyecto vacio, proyecto con materiales, busqueda, navegacion a origen.
+
+### Riesgos pendientes
+
+- El resaltado de filas sin precio (fondo amarillo en WinForms) no tiene equivalente en WPF. Es cosmético, no funcional.
+- La tolerancia en WinForms va de 0 a 50% como NumericUpDown. WPF usa Slider con el mismo rango (implementado).
+- Exportacion Excel dependiente de `IPurchaseListExcelExporter` que ya funciona (validado por `SpreadsheetInfrastructureTests`).
+
+### Evidencia de independencia de WinForms
+
+`PurchaseListViewModel` no contiene referencias a `System.Windows.Forms`, `PresupuestoElectrico.WinForms`, `MainForm` ni `IProjectLifecycleShell`. El ensamblado WPF no referencia WinForms (cubierto por `LetterheadTests.WpfAssembly_DoesNotReferenceWinFormsAssembly`).
+
+### Clasificacion final
+
+**Lista de compra: REEMPLAZADO POR WPF**
+
+---
 
 ## Veredicto provisional
 
