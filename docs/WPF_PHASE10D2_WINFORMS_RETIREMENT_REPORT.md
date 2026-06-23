@@ -284,6 +284,81 @@ Efecto sobre el inventario:
 - La bateria compartida/WPF queda en `1012` pruebas.
 - El total unico permanece en `1109`.
 
+### Bloque de auditoria 4 - ProjectBackupService
+
+`ProjectBackupService` se clasifico como `DEPENDIENTE DE WINFORMS`.
+
+Motivos reales de la clasificacion:
+
+- Recibe `IProjectLifecycleShell`, cuyo contrato vive en WinForms y expone `Form ShellForm`.
+- Usa `ShellPresentation` para `Alert`, `Confirm` y `ReportHandledException`.
+- Usa `ShellOps.BeginBusyOperation`, que es parte del shell visual.
+- Su responsabilidad no es solo filesystem: decide cuando mostrar dialogos, cuando bloquear la apertura y como continuar tras un error.
+- El filesystem puro ya esta separado en `src/PresupuestoElectrico.Infrastructure/SQLite/SQLiteProjectBackup.cs` y `ProjectRepository`.
+
+Conclusion arquitectonica:
+
+- No existe una extraccion segura y pequena hacia `Application` sin introducir un adaptador visual adicional.
+- No conviene moverlo a `Infrastructure` porque el orquestador seguiria requiriendo el shell WinForms para confirmar, alertar y reportar errores.
+- La logica neutral reutilizable ya esta en Infrastructure; lo que queda aqui es coordinacion de UI y recuperacion guiada por el shell.
+
+Ubicacion actual:
+
+- `src/PresupuestoElectrico.WinForms/Features/ProjectPersistence/ProjectBackupService.cs`
+
+Consumidores directos:
+
+- `src/PresupuestoElectrico.WinForms/Features/ProjectPersistence/ProjectPersistenceService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ProjectLifecycle/ProjectOpenService.cs` via `ShellPersistence`
+
+Dependencias observadas:
+
+- `IProjectLifecycleShell`
+- `MainForm.ShellPresentationAccessor`
+- `MainForm.ShellOperationsAccessor`
+- `IProjectRepository`
+- `System.IO.File`
+- `System.IO.Directory`
+- `System.IO.Path`
+- `AppClock`
+
+Comportamiento preservado:
+
+- Carpeta de respaldo previa a migracion: `.schema_backups`
+- Carpeta de respaldos numerados: `.backups`
+- Politica numerada: hasta `10` slots
+- Fallback a backup usable mas reciente
+- Confirmacion antes de restaurar
+- Mensajes de error y de continuidad intactos
+- Tratamiento de archivo inexistente intacto
+- Tratamiento de respaldo fallido intacto
+
+Pruebas y verificaciones relacionadas:
+
+| Comando | Resultado |
+|---|---|
+| `dotnet test tests\\PresupuestoElectrico.Tests\\PresupuestoElectrico.Tests.csproj -c Debug --no-restore --filter "FullyQualifiedName~Backup" -v minimal` | `5/5` pruebas superadas, `0` fallos, exit code `0` |
+| `dotnet test tests\\PresupuestoElectrico.WinForms.Tests\\PresupuestoElectrico.WinForms.Tests.csproj -c Debug --no-restore --filter "FullyQualifiedName~Backup" -v minimal` | Ninguna prueba coincidio con el filtro |
+| `dotnet test tests\\PresupuestoElectrico.Tests\\PresupuestoElectrico.Tests.csproj -c Debug --no-restore --no-build --list-tests` | `1012` pruebas listadas en la bateria compartida/WPF |
+| `dotnet test tests\\PresupuestoElectrico.WinForms.Tests\\PresupuestoElectrico.WinForms.Tests.csproj -c Debug --no-restore --no-build --list-tests` | `97` pruebas listadas en WinForms |
+| `dotnet build QubiCostElectrical.Wpf.sln -c Debug --no-restore` | `0` errores |
+| `dotnet build QubiCostElectrical.Wpf.sln -c Release --no-restore` | `0` errores, `92` advertencias |
+| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v minimal` | `1012/1012`, `0` fallos, `0` omitidos, exit code `0`, `4 m 14 s` |
+| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v normal` | `1012/1012`, `0` fallos, `0` omitidos, exit code `0`, `4 m 17 s` |
+| `dotnet test tests\\PresupuestoElectrico.WinForms.Tests\\PresupuestoElectrico.WinForms.Tests.csproj -c Debug --no-restore -v minimal` | `97/97`, `0` fallos, `0` omitidos, exit code `0`, `10 s` |
+
+Inventario confirmado:
+
+- Shared/WPF: `1012`
+- WinForms: `97`
+- Total unico: `1109`
+
+Veredicto del bloque:
+
+- No se realizo traslado de `ProjectBackupService` porque su dependencia real sigue siendo WinForms.
+- Se mantiene en WinForms por ahora, con la logica neutral ya concentrada en Infrastructure.
+- No se creo un commit porque no hubo extraccion segura que justificara el traslado.
+
 ## Gaps y riesgos
 
 | Hallazgo | Severidad | Comentario |
