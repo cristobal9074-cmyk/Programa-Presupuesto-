@@ -61,6 +61,12 @@ public sealed class DeliveryDocumentSelectorVm
         var dashboard = WpfAppHost.Current.Dashboard.BuildPageState(snapshot, session.IsDirty, session.StateVersion);
         var prefs = UserPreferencesStore.Load();
 
+        var offerSnapshot = snapshot.Proyecto.OfertaPdf != null
+            ? CloneOfferSettings(snapshot.Proyecto.OfertaPdf)
+            : new OfferPdfSettings();
+        LetterheadApplicator.Apply(prefs, offerSnapshot);
+        snapshot.Proyecto.OfertaPdf = offerSnapshot;
+
         var alerts = dashboard.Alerts;
         var frozenSummary = new FinalReviewSummary
         {
@@ -107,5 +113,11 @@ public sealed class DeliveryDocumentSelectorVm
     public string[] GetSelectedDocumentIds()
     {
         return Documents.Where(d => d.IsSelected).Select(d => d.Id).ToArray();
+    }
+
+    private static OfferPdfSettings CloneOfferSettings(OfferPdfSettings src)
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(src);
+        return System.Text.Json.JsonSerializer.Deserialize<OfferPdfSettings>(json) ?? new OfferPdfSettings();
     }
 }

@@ -18,6 +18,7 @@ public sealed class WpfAppHost
   public ICurrencyConversionService Currency { get; }
   public IFileDialogService FileDialog { get; }
   public IFileOpenService FileOpener { get; }
+  public WpfUndoService UndoService { get; }
 
   private WpfAppHost(
       BudgetProjectSession session,
@@ -42,6 +43,7 @@ public sealed class WpfAppHost
     Currency = services.CurrencyConversion;
     FileDialog = fileDialog;
     FileOpener = fileOpener;
+    UndoService = new WpfUndoService();
   }
 
   public static FileLogger? Logger { get; private set; }

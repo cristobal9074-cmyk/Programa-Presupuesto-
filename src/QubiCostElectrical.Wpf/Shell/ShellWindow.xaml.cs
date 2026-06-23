@@ -71,6 +71,8 @@ public partial class ShellWindow : Window
     private void OnReviewClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Review);
     private void OnSaveClick(object sender, RoutedEventArgs e) => _ = _viewModel.SaveProjectAsync();
     private void OnSaveAsClick(object sender, RoutedEventArgs e) => _ = _viewModel.SaveProjectAsAsync();
+    private void OnUndoClick(object sender, RoutedEventArgs e) => _viewModel.Undo();
+    private void OnRedoClick(object sender, RoutedEventArgs e) => _viewModel.Redo();
 
     // ─── Project Picker ────────────────────────────────────────────────────
 
@@ -159,6 +161,24 @@ public partial class ShellWindow : Window
 
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
+        // Ctrl+Z y Ctrl+Y se delegan al historial solo si no hay un TextBox/RichTextBox activo
+        // (los controles de texto tienen su propio Undo/Redo local no confirmado)
+        bool textBoxHasFocus = Keyboard.FocusedElement is System.Windows.Controls.TextBox or System.Windows.Controls.RichTextBox;
+
+        if (!textBoxHasFocus && e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            _viewModel.Undo();
+            e.Handled = true;
+            return;
+        }
+
+        if (!textBoxHasFocus && e.Key == Key.Y && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            _viewModel.Redo();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.K && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
         {
             _viewModel.OpenQuickSearch();

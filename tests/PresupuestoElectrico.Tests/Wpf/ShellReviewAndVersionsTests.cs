@@ -40,6 +40,7 @@ public sealed class ShellReviewAndVersionsTests
             return true;
         }
 
+        public WpfAppHost Host => WpfAppHost.Current;
         public Task NewProjectAsync() => Task.CompletedTask;
         public Task OpenProjectAsync() => Task.CompletedTask;
         public Task<bool> CloseProjectAsync() => Task.FromResult(true);

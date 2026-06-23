@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using PresupuestoElectrico;
+using QubiCostElectrical.Wpf.Features.Currency;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Features.Documents;
 using CubicacionFeature = QubiCostElectrical.Wpf.Features.Cubicacion;
@@ -22,6 +23,8 @@ using DeliveryFeature = QubiCostElectrical.Wpf.Features.Delivery;
 using ExportFeature = QubiCostElectrical.Wpf.Features.Export;
 using ReviewFeature = QubiCostElectrical.Wpf.Features.Review;
 using VersionsFeature = QubiCostElectrical.Wpf.Features.Versions;
+using QubiCostElectrical.Wpf.Features.Preferences;
+using QubiCostElectrical.Wpf.Features.ChangeOrders;
 
 namespace QubiCostElectrical.Wpf.Shell;
 
@@ -80,6 +83,10 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         WpfDialogService.Confirm("Cambios sin guardar",
             "Hay cambios sin guardar. ¿Desea descartarlos y abrir otro proyecto?", isWarning: true);
 
+    internal Action<string> ShowMissingFileWarning = path =>
+        WpfDialogService.Warning("Archivo no encontrado",
+            $"El proyecto ya no existe en:\n{path}\n\nFue eliminado de la lista de recientes.");
+
     internal Action PostCloseNavigate = null!;
 
     public ShellViewModel()
@@ -91,6 +98,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         executeQuickSearchItemCommand = new RelayCommand<QuickSearchItemVm>(item => _ = ExecuteQuickSearchItemAsync(item), item => item != null);
         host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
         host.Session.Saved += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(OnSaved);
+        host.UndoService.PropertyChanged += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshUndoRedo);
         ProductVersion = $"v{ProductVersionInfo.ProductVersion}";
         UserInitials = BuildInitials(host.Session.ProjectInfo.UsuarioNombre);
         PostCloseNavigate = () => RequestNavigate(ShellRoute.Dashboard, force: true);
@@ -98,6 +106,8 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         RefreshQuickSearchResults();
         RefreshRecentProjects();
     }
+
+    public WpfAppHost Host => host;
 
     public bool IsReadOnly
     {
@@ -187,6 +197,28 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     }
 
     public bool HasOpenProject => host.ProjectWorkspace.HasOpenProject;
+
+    public bool CanUndo => host.UndoService.CanUndo;
+    public bool CanRedo => host.UndoService.CanRedo;
+
+    public void Undo()
+    {
+        if (host.UndoService.Undo(host.Session))
+            RefreshCurrentPage();
+    }
+
+    public void Redo()
+    {
+        if (host.UndoService.Redo(host.Session))
+            RefreshCurrentPage();
+    }
+
+    private void RefreshUndoRedo()
+    {
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+    }
+
 
     public ObservableCollection<QuickSearchItemVm> QuickSearchResults => quickSearchResults;
 
@@ -319,7 +351,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             return true;
 
         CurrentRoute = route;
-        var (view, vm) = CreateView(route, this);
+        var (view, vm) = CreateView(route, this, host);
         CurrentView = view;
         currentPageVm = vm;
         RefreshContext();
@@ -370,6 +402,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
                 var userName = session.ProjectInfo.UsuarioNombre;
                 var userRole = session.ProjectInfo.UsuarioRol;
 
+                host.UndoService.Clear();
                 session.NewProject(userName, userRole);
                 session.ProjectInfo.Nombre = dialog.ProjectName;
                 session.ProjectInfo.Cliente = dialog.Client;
@@ -441,6 +474,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         autoSave.Stop();
         projectLock.ReleaseLock();
 
+        host.UndoService.Clear();
         host.Session.NewProject(Environment.UserName);
         host.ProjectEdit.Discard();
         host.Documents.DiscardChanges();
@@ -496,8 +530,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             {
                 recentProjects.RemoveProject(path);
                 RefreshRecentProjects();
-                WpfDialogService.Warning("Archivo no encontrado",
-                    $"El proyecto ya no existe en:\n{path}\n\nFue eliminado de la lista de recientes.");
+                ShowMissingFileWarning(path);
                 return;
             }
 
@@ -558,6 +591,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         try
         {
             await host.ProjectWorkspace.OpenAsync(path);
+            host.UndoService.Clear();
             host.ProjectEdit.Discard();
             host.Documents.DiscardChanges();
             autoSave.Start();
@@ -636,6 +670,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
 
     private void OnSaved()
     {
+        host.UndoService.OnSaved();
         AutoSaveService.DeleteAutoSave(host.Session.CurrentProjectPath);
         System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
     }
@@ -756,7 +791,12 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             new QuickSearchItemVm("Guardar proyecto", "Guardar los cambios actuales", "Ctrl+S", SaveProjectAsync),
             new QuickSearchItemVm("Guardar como", "Crear una copia con nuevo nombre", "Ctrl+Shift+S", SaveProjectAsAsync),
             new QuickSearchItemVm("Cerrar proyecto", "Cerrar el proyecto activo", "Ctrl+W", () => CloseProjectAsync()),
-            new QuickSearchItemVm("Ir a revisión", "Abrir la vista de revisión", "F8", () => NavigateAsync(ShellRoute.Review))
+            new QuickSearchItemVm("Ir a revisión", "Abrir la vista de revisión", "F8", () => NavigateAsync(ShellRoute.Review)),
+            new QuickSearchItemVm("Monedas", "Ver y editar tasas UF y dólar", "Alt+M", () => NavigateAsync(ShellRoute.Currency)),
+            new QuickSearchItemVm("Preferencias", "Configuración global de la aplicación", "Alt+,", () => NavigateAsync(ShellRoute.Preferences)),
+            new QuickSearchItemVm("Órdenes de cambio", "Administrar órdenes de cambio del proyecto", "Alt+C", () => NavigateAsync(ShellRoute.ChangeOrders)),
+            new QuickSearchItemVm("Deshacer", "Deshacer la última acción", "Ctrl+Z", () => { Undo(); return Task.CompletedTask; }),
+            new QuickSearchItemVm("Rehacer", "Rehacer la última acción deshecha", "Ctrl+Y", () => { Redo(); return Task.CompletedTask; })
         ];
     }
 
@@ -790,7 +830,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         return Task.CompletedTask;
     }
 
-    private static (UserControl View, object? ViewModel) CreateView(ShellRoute route, IShellNavigationHost shell)
+    private static (UserControl View, object? ViewModel) CreateView(ShellRoute route, IShellNavigationHost shell, WpfAppHost appHost)
     {
         switch (route)
         {
@@ -863,6 +903,21 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             {
                 var vm = new ExportFeature.ExportViewModel();
                 return (new ExportFeature.ExportView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Currency:
+            {
+                var vm = new CurrencyViewModel(appHost);
+                return (new CurrencyView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Preferences:
+            {
+                var vm = new PreferencesViewModel();
+                return (new PreferencesView { DataContext = vm }, vm);
+            }
+            case ShellRoute.ChangeOrders:
+            {
+                var vm = new ChangeOrdersViewModel(appHost);
+                return (new ChangeOrdersView { DataContext = vm }, vm);
             }
             default:
                 return (CreatePlaceholder(route), null);

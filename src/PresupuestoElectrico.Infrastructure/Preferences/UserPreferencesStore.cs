@@ -132,6 +132,9 @@ public static class UserPreferencesStore
         // Onboarding: normaliza nulos de archivos antiguos.
         p.OnboardingVersion = (p.OnboardingVersion ?? "").Trim();
 
+        // Archivos y rutas.
+        p.DefaultProjectFolder = (p.DefaultProjectFolder ?? "").Trim();
+
         // Membrete corporativo: normaliza nulos de archivos antiguos.
         p.LetterheadCompanyName = (p.LetterheadCompanyName ?? "").Trim();
         p.LetterheadRut         = (p.LetterheadRut ?? "").Trim();
@@ -139,7 +142,12 @@ public static class UserPreferencesStore
         p.LetterheadPhone       = (p.LetterheadPhone ?? "").Trim();
         p.LetterheadEmail       = (p.LetterheadEmail ?? "").Trim();
         p.LetterheadWebsite     = (p.LetterheadWebsite ?? "").Trim();
-        p.LetterheadLogoPath    = (p.LetterheadLogoPath ?? "").Trim();
+        p.LetterheadLogoPath               = (p.LetterheadLogoPath ?? "").Trim();
+        p.ProfessionalName                 = (p.ProfessionalName ?? "").Trim();
+        p.ProfessionalRut                  = (p.ProfessionalRut ?? "").Trim();
+        p.ProfessionalRole                 = (p.ProfessionalRole ?? "").Trim();
+        p.ProfessionalRegistroSec          = (p.ProfessionalRegistroSec ?? "").Trim();
+        p.ProfessionalSignatureImagePath   = (p.ProfessionalSignatureImagePath ?? "").Trim();
 
         // Listas nulas (archivo generado con versión anterior)
         p.RecentFiles             ??= new();

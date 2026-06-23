@@ -1,10 +1,12 @@
 using PresupuestoElectrico;
+using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
 
 namespace QubiCostElectrical.Wpf.Shell;
 
 public interface IShellNavigationHost
 {
+  WpfAppHost Host { get; }
   ShellRoute CurrentRoute { get; }
   bool RequestNavigate(ShellRoute route, bool force = false);
   bool RequestNavigate(ShellRoute route, WorkspaceNavigationContext? context, bool force = false);

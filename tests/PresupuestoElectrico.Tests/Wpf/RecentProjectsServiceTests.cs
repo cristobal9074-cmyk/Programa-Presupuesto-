@@ -21,6 +21,8 @@ public sealed class RecentProjectsServiceTests : IDisposable
 
     public void Dispose() => scope.Dispose();
 
+    // ─── Básicos ──────────────────────────────────────────────────────────
+
     [Fact]
     public void Add_SingleProject_AppearsInGetProjects()
     {
@@ -99,7 +101,7 @@ public sealed class RecentProjectsServiceTests : IDisposable
     [Fact]
     public void GetProjects_ExistingFile_ReturnsRealDate()
     {
-        var path = Path.GetTempFileName();
+        var path = System.IO.Path.GetTempFileName();
         try
         {
             svc.AddProject(path);
@@ -116,7 +118,7 @@ public sealed class RecentProjectsServiceTests : IDisposable
     [Fact]
     public void RemoveMissing_RemovesOnlyNonExistentFiles()
     {
-        var existing = Path.GetTempFileName();
+        var existing = System.IO.Path.GetTempFileName();
         try
         {
             svc.AddProject(existing);
@@ -141,5 +143,114 @@ public sealed class RecentProjectsServiceTests : IDisposable
         var list = svc2.GetProjects();
         Assert.Single(list);
         Assert.Equal(@"C:\mi\proyecto.pepro", list[0].Path);
+    }
+
+    // ─── Persistencia de eliminación ──────────────────────────────────────
+
+    [Fact]
+    public void Remove_PersistsAfterNewInstance()
+    {
+        svc.AddProject(@"C:\borrar\archivo.pepro");
+        svc.RemoveProject(@"C:\borrar\archivo.pepro");
+
+        var svc2 = new RecentProjectsService();
+        Assert.Empty(svc2.GetProjects());
+    }
+
+    [Fact]
+    public void Remove_AllEquivalentDuplicates()
+    {
+        // Forzar duplicados directamente en prefs (simulando corrupción o bug previo)
+        var prefs = UserPreferencesStore.Load();
+        prefs.RecentFiles.Add(@"C:\dup\a.pepro");
+        prefs.RecentFiles.Add(@"C:\dup\a.pepro");
+        prefs.RecentFiles.Add(@"C:\DUP\A.pepro");
+        UserPreferencesStore.Save(prefs);
+
+        svc.RemoveProject(@"C:\dup\a.pepro");
+
+        var svc2 = new RecentProjectsService();
+        Assert.Empty(svc2.GetProjects());
+    }
+
+    [Fact]
+    public void Remove_CaseInsensitive()
+    {
+        svc.AddProject(@"C:\Mayus\Proyecto.pepro");
+        svc.RemoveProject(@"c:\mayus\proyecto.pepro");
+
+        Assert.Empty(svc.GetProjects());
+    }
+
+    [Fact]
+    public void Remove_PersistenceVerifiedByNewLoad()
+    {
+        svc.AddProject(@"C:\persistencia\test.pepro");
+        svc.RemoveProject(@"C:\persistencia\test.pepro");
+
+        // Recargar directamente desde prefs
+        var prefs = UserPreferencesStore.Load();
+        Assert.DoesNotContain(prefs.RecentFiles,
+            r => r.Equals(@"C:\persistencia\test.pepro", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // ─── Aislamiento: no escribe en LocalAppData real ─────────────────────
+
+    [Fact]
+    public void Scope_DoesNotWriteToRealLocalAppData()
+    {
+        var activePath = UserPreferencesStore.PreferencesFilePath;
+
+        // La ruta de la app real es %LOCALAPPDATA%\PresupuestoElectricoPRO\preferences.json
+        // El scope de test redirige a un archivo temporal — no debe contener esa carpeta específica.
+        Assert.DoesNotContain("PresupuestoElectricoPRO", activePath, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Add_GoesToIsolatedTempFile_NotRealAppData()
+    {
+        svc.AddProject(@"C:\sentinel\check.pepro");
+
+        // Verificar que el archivo real de la app NO fue modificado
+        var realPath = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "PresupuestoElectricoPRO",
+            "preferences.json");
+
+        if (File.Exists(realPath))
+        {
+            var realContent = File.ReadAllText(realPath);
+            Assert.DoesNotContain(@"sentinel\check.pepro", realContent,
+                StringComparison.OrdinalIgnoreCase);
+        }
+        // Si no existe el archivo real, la prueba pasa trivialmente.
+    }
+
+    // ─── GetProjects: no reinserta rutas eliminadas ───────────────────────
+
+    [Fact]
+    public void GetProjects_DoesNotReinsertManuallyRemovedPaths()
+    {
+        svc.AddProject(@"C:\fantasma\proyecto.pepro");
+        svc.RemoveProject(@"C:\fantasma\proyecto.pepro");
+
+        // Llamar GetProjects no debe reincorporar la ruta
+        var list1 = svc.GetProjects();
+        var list2 = svc.GetProjects();
+        Assert.Empty(list1);
+        Assert.Empty(list2);
+    }
+
+    [Fact]
+    public void GetProjects_DeduplicatesExistingEntries()
+    {
+        // Forzar duplicados en prefs
+        var prefs = UserPreferencesStore.Load();
+        prefs.RecentFiles.Add(@"C:\dup2\b.pepro");
+        prefs.RecentFiles.Add(@"C:\dup2\b.pepro");
+        UserPreferencesStore.Save(prefs);
+
+        var list = svc.GetProjects();
+        Assert.Single(list);
     }
 }

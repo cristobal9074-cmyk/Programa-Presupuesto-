@@ -435,6 +435,18 @@
             <Button Style="{StaticResource Button.HeaderIcon}" ToolTip="Alertas" Margin="0,0,6,0">
               <TextBlock Text="!" FontWeight="Bold" Foreground="#BFD0E2" />
             </Button>
+            <Button x:Name="UndoButton" Style="{StaticResource Button.HeaderIcon}" Margin="0,0,2,0"
+                    ToolTip="Deshacer (Ctrl+Z)" Click="OnUndoClick"
+                    IsEnabled="{Binding CanUndo, Mode=OneWay}"
+                    AutomationProperties.Name="Deshacer">
+              <TextBlock Text="↶" FontSize="14" Foreground="#BFD0E2" />
+            </Button>
+            <Button x:Name="RedoButton" Style="{StaticResource Button.HeaderIcon}" Margin="0,0,8,0"
+                    ToolTip="Rehacer (Ctrl+Y)" Click="OnRedoClick"
+                    IsEnabled="{Binding CanRedo, Mode=OneWay}"
+                    AutomationProperties.Name="Rehacer">
+              <TextBlock Text="↷" FontSize="14" Foreground="#BFD0E2" />
+            </Button>
             <Button Style="{StaticResource Button.Secondary}" Content="Guardar" Margin="0,0,6,0" Foreground="{StaticResource Brush.White}" Background="#14FFFFFF" BorderBrush="#1CFFFFFF" Click="OnSaveClick" />
             <Button Style="{StaticResource Button.Secondary}" Content="Guardar como…" Margin="0,0,6,0" Foreground="{StaticResource Brush.White}" Background="#14FFFFFF" BorderBrush="#1CFFFFFF" Click="OnSaveAsClick" />
             <Button Style="{StaticResource Button.Primary}" Content="Revisar" Margin="0,0,6,0" Click="OnReviewClick" />

@@ -409,6 +409,12 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
         var snapshot = host.Session.CreateSnapshot();
         var scopedData = ExportScopeFilter.ApplyScope(snapshot, ResolveScopeMode(), SelectedPartida?.Id, SelectedArea);
         var dashboard = host.Dashboard.BuildPageState(scopedData, host.Session.IsDirty, host.Session.StateVersion);
+        var prefs = UserPreferencesStore.Load();
+        var offerSnapshot = scopedData.Proyecto.OfertaPdf != null
+            ? CloneOfferSettings(scopedData.Proyecto.OfertaPdf)
+            : new OfferPdfSettings();
+        LetterheadApplicator.Apply(prefs, offerSnapshot);
+        scopedData.Proyecto.OfertaPdf = offerSnapshot;
         return new ExportProjectContext
         {
             Data = scopedData,
@@ -420,6 +426,12 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
             CorporateTheme = _corporateTheme,
             ReportTemplate = _reportTemplate
         };
+    }
+
+    private static OfferPdfSettings CloneOfferSettings(OfferPdfSettings src)
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(src);
+        return System.Text.Json.JsonSerializer.Deserialize<OfferPdfSettings>(json) ?? new OfferPdfSettings();
     }
 
     private ExportScopeMode ResolveScopeMode()

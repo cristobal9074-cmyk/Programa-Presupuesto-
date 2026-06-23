@@ -23,6 +23,7 @@ public sealed class ProjectLifecycleTests : IDisposable
         public bool RequestNavigate(ShellRoute route, WorkspaceNavigationContext? context, bool force = false) =>
             RequestNavigate(route, force);
 
+        public WpfAppHost Host => WpfAppHost.Current;
         public Task NewProjectAsync() => Task.CompletedTask;
         public Task OpenProjectAsync() => Task.CompletedTask;
         public Task<bool> CloseProjectAsync() => Task.FromResult(true);

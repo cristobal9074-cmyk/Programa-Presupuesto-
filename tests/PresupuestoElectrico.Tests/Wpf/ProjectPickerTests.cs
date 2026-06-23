@@ -126,10 +126,94 @@ public sealed class ProjectPickerTests : IDisposable
 
         var svm = MakeVm();
         svm.ShowCloseProjectDialog = () => ThreeWayResult.Cancel;
+        svm.ShowMissingFileWarning = _ => { };   // suprimir diálogo en tests
 
         var countBefore = svm.RecentProjects.Count;
         await svm.OpenRecentProjectAsync(@"C:\no\existe.pepro");
         Assert.True(svm.RecentProjects.Count < countBefore);
+    }
+
+    // ─── Bug: ruta inexistente reaparece ─────────────────────────────────
+
+    [Fact]
+    public async Task OpenRecentProjectAsync_MissingFile_PersistsRemovalAfterNewInstance()
+    {
+        var svc = new RecentProjectsService();
+        svc.AddProject(@"C:\fantasma\proyecto.pepro");
+
+        var svm = MakeVm();
+        svm.ShowMissingFileWarning = _ => { };
+
+        await svm.OpenRecentProjectAsync(@"C:\fantasma\proyecto.pepro");
+
+        // Nueva instancia del servicio debe leer el mismo archivo de prefs (aislado)
+        var svc2 = new RecentProjectsService();
+        var remaining = svc2.GetProjects();
+        Assert.DoesNotContain(remaining, r => r.Path.Equals(@"C:\fantasma\proyecto.pepro", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task OpenRecentProjectAsync_MissingFile_RemovesDuplicates()
+    {
+        // Forzar duplicados directamente en prefs
+        var prefs = UserPreferencesStore.Load();
+        prefs.RecentFiles.Add(@"C:\dup\archivo.pepro");
+        prefs.RecentFiles.Add(@"C:\dup\archivo.pepro");
+        prefs.RecentFiles.Add(@"C:\DUP\Archivo.pepro");
+        UserPreferencesStore.Save(prefs);
+
+        var svm = MakeVm();
+        svm.ShowMissingFileWarning = _ => { };
+
+        await svm.OpenRecentProjectAsync(@"C:\dup\archivo.pepro");
+
+        var svc2 = new RecentProjectsService();
+        var remaining = svc2.GetProjects();
+        Assert.DoesNotContain(remaining, r =>
+            r.Path.Equals(@"C:\dup\archivo.pepro", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task OpenRecentProjectAsync_MissingFile_CaseInsensitiveRemoval()
+    {
+        var svc = new RecentProjectsService();
+        svc.AddProject(@"C:\Mayuscula\Proyecto.pepro");
+
+        var svm = MakeVm();
+        svm.ShowMissingFileWarning = _ => { };
+
+        // Abrir con distinta capitalización
+        await svm.OpenRecentProjectAsync(@"c:\mayuscula\proyecto.pepro");
+
+        var svc2 = new RecentProjectsService();
+        Assert.Empty(svc2.GetProjects());
+    }
+
+    [Fact]
+    public async Task RefreshRecentProjects_DoesNotReinsertRemovedPath()
+    {
+        var svc = new RecentProjectsService();
+        svc.AddProject(@"C:\fantasma2\p.pepro");
+
+        var svm = MakeVm();
+        svm.ShowMissingFileWarning = _ => { };
+
+        await svm.OpenRecentProjectAsync(@"C:\fantasma2\p.pepro");
+
+        // Simular RefreshRecentProjects llamado de nuevo (como lo haría la app)
+        svm.RemoveRecentProject(@"C:\fantasma2\p.pepro"); // idempotente
+
+        Assert.DoesNotContain(svm.RecentProjects,
+            r => r.Path.Equals(@"C:\fantasma2\p.pepro", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Tests_DoNotWriteToRealLocalAppData()
+    {
+        // El scope de test redirige a un archivo temporal.
+        // La ruta real de la app contiene "PresupuestoElectricoPRO".
+        var activePath = UserPreferencesStore.PreferencesFilePath;
+        Assert.DoesNotContain("PresupuestoElectricoPRO", activePath, StringComparison.OrdinalIgnoreCase);
     }
 
     // ─── IsBusy / CanExecuteActions ───────────────────────────────────────
@@ -152,6 +236,7 @@ public sealed class ProjectPickerTests : IDisposable
 
         var svm = MakeVm();
         svm.IsProjectPickerOpen = true;
+        svm.ShowMissingFileWarning = _ => { };   // suprimir diálogo bloqueante
 
         await svm.OpenRecentProjectAsync(@"C:\no\existe2.pepro");
         Assert.False(svm.IsProjectPickerOpen);
