@@ -1,3 +1,4 @@
+using System.IO;
 using PresupuestoElectrico;
 using QubiCostElectrical.Wpf.Features.Export;
 using QubiCostElectrical.Wpf.Features.Review;
@@ -97,9 +98,10 @@ public sealed class ShellReviewAndVersionsTests
     }
 
     [Fact]
-    public void Versions_ShowComparisonAgainstCurrentSnapshot()
+    public async Task Versions_ShowComparisonAgainstCurrentSnapshot()
     {
         var host = WpfAppHost.Current;
+        var path = Path.Combine(Path.GetTempPath(), $"versions-cmp-{Guid.NewGuid():N}.pepro");
         host.Session.NewProject("versions-test");
         host.Session.ProjectInfo.Nombre = "Proyecto versiones";
         host.Session.Itemizado.Add(new ItemizadoRow
@@ -148,6 +150,7 @@ public sealed class ShellReviewAndVersionsTests
             MontoVentaUf = 10m
         });
         host.Session.ActiveVersionId = host.Session.Versiones[0].Id;
+        await host.ProjectWorkspace.SaveAsAsync(path);
 
         host.Session.Cubicacion[0].Cantidad = 12m;
         host.Session.MarkDirty("cubicacion");

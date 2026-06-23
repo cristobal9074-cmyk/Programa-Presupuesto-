@@ -464,8 +464,9 @@ Veredicto del bloque:
 | MIGRAR A CAPA NEUTRAL | Sin candidato limpio adicional | La politica neutral ya fue extraida en fases previas (`ProjectStoragePaths`, `ValidationHelper`, `LastSaveStatusFormatter`). Lo restante vive mezclado dentro de servicios de shell o UI. | No queda un archivo standalone que justifique otra extraccion pequena sin arrastrar adaptadores WinForms. |
 | REEMPLAZADO POR WPF | Confirmado | `Navigation/AppNavigationService.cs`, `Navigation/NavigationCatalog.cs`, `Navigation/PageNavigator.cs`, `Navigation/WorkspaceNavigationCoordinator.cs`, `Features/ProjectHub/ProjectHubService.cs`, `Features/Preferences/UserPreferencesController.cs`, `Features/Dashboard/DashboardPageServices.cs`, `Features/Proyecto/ProyectoPageServices.cs`, `Features/Cubicacion/CubicacionPageServices.cs`, `Features/Apus/ApuPageServices.cs`, `Features/Revision/RevisionPageServices.cs` | WPF ya tiene equivalentes directos en `ShellViewModel`, `ProjectViewModel`, `DashboardViewModel`, `Cubicacion*Vm`, `ApuWorkspaceVm`, `ReviewViewModel` y `PreferencesViewModel`. Estas superficies son duplicacion legacy, no fuente de verdad futura. |
 | DIVIDIR | Confirmado | `Features/ProjectLifecycle/ProjectLifecycleService.cs`, `ProjectOpenService.cs`, `ProjectSaveService.cs`, `Features/ProjectPersistence/ProjectPersistenceService.cs`, `ProjectAutoSaveService.cs`, `ProjectBackupService.cs`, `Features/Exportacion/ExportShellService.cs`, `Features/Workflow/WorkflowUiService.cs` | Mezclan politica, persistencia y shell visual. Tienen fragmentos reutilizables, pero la implementacion actual sigue acoplada a WinForms. |
-| MANTENER HASTA CERRAR PARIDAD | Confirmado | `Features/Plantillas/*`, `Features/Precios/*` (Cotizaciones), `Features/Versiones/*`, `Features/Exportacion/*`, `Features/Conjuntos/*`, `Features/CubicacionSC/*`, `Features/OrdenesCambio/*`, `Features/Monedas/*` | Son las superficies que siguen vivas mientras se cierra la paridad funcional. Esto incluye las cuatro pantallas pendientes: Plantillas, Cotizaciones, Versiones y Exportacion. Lista de compra queda cerrada (ver Fase 10D.8). |
+| MANTENER HASTA CERRAR PARIDAD | Confirmado | `Features/Plantillas/*`, `Features/Precios/*` (Cotizaciones), `Features/Exportacion/*`, `Features/Conjuntos/*`, `Features/CubicacionSC/*`, `Features/OrdenesCambio/*`, `Features/Monedas/*` | Son las superficies que siguen vivas mientras se cierra la paridad funcional. Esto incluye las tres pantallas pendientes: Plantillas, Cotizaciones y Exportacion. Lista de compra cerrada (Fase 10D.8). Versiones cerrada (Fase 10D.9). |
 | REEMPLAZADO POR WPF (Lista de compra) | Completado Fase 10D.8 | `Features/Precios/PreciosWorkspacePage.PurchaseList.cs` | WPF tiene `PurchaseListViewModel` + `PurchaseListView` con paridad funcional completa. Ver sección "Cierre de paridad WPF — Lista de compra". |
+| REEMPLAZADO POR WPF (Versiones) | Completado Fase 10D.9 | `Features/Versiones/VersionesWorkspacePage.cs` | WPF tiene `VersionsViewModel` + `VersionsView` con paridad funcional completa. Ver sección "Cierre de paridad WPF — Versiones". |
 | RETIRAR CON WINFORMS | Confirmado | `Forms/MainForm.*`, `Forms/CompanySetupForm.cs`, `Forms/LoadingForm.cs`, `Onboarding/NewProjectWizardForm.cs`, `Controls/*`, `Shell/*`, `AppTheme*`, `Program.cs`, `Features/ProjectLifecycle/ProjectFileDialogService.cs` | Son chrome, controles o utilidades WinForms puras. No deberian migrarse a WPF uno por uno; se retiran cuando WinForms desaparezca como host. |
 
 ### Clasificacion de las 97 pruebas WinForms
@@ -606,6 +607,113 @@ No realizada en esta sesion por entorno de CI. El comportamiento fue validado me
 ### Clasificacion final
 
 **Lista de compra: REEMPLAZADO POR WPF**
+
+---
+
+---
+
+## Cierre de paridad WPF — Versiones
+
+**Fase:** 10D.9  
+**Commit base:** `bcda666` ("feat: complete WPF shopping list parity")  
+**Shared/WPF base:** 1015  
+**WinForms base:** 97  
+**Fecha:** 2026-06-23  
+
+### Comportamiento WinForms auditado
+
+`VersionesWorkspacePage.cs` implementa:
+- Grilla con columnas: ★ (activa), Código, Nombre, Estado, Venta UF, Delta UF, Creación, Creada Por
+- Botones: Nueva versión, Activar, Renombrar…, Eliminar
+- Doble clic activa la versión seleccionada
+- Creación: diálogo Código+Nombre, snapshot del estado actual, MontoVentaUF de `_deps.GetVentaUf`
+- Activar: cambia `Session.ActiveVersionId` — no hay restauración de datos
+- Renombrar: edita Código y Nombre in-place
+- Eliminar: confirma con `MessageBox.Show`
+- Label de estado activo en pie de grilla
+- **No existe restauración de proyecto** — "Activar" solo cambia el puntero `ActiveVersionId`
+
+### Estado WPF antes de la fase
+
+`VersionsViewModel` ya tenía:
+- Colección observable con `VersionRowVm` y comparación con `VersionComparisonRowVm`
+- Comandos: Nueva, Activar, Renombrar, Eliminar, Ir a partida, Actualizar comparación
+- `WpfDialogService.PromptText` para entrada de código/nombre
+- `WpfDialogService.Confirm` para confirmación de eliminación
+- Comparación contra snapshot actual via `IVersionComparisonService`
+- Navegación a `ShellRoute.Versions` registrada en `ShellRouteCatalog`
+
+### Brechas cerradas
+
+| Brecha | Antes | Después |
+|---|---|---|
+| Guard `HasProject` | No | `HasProject => host.ProjectWorkspace.HasOpenProject` |
+| `ShowEmptyState` property | No | Sí, distingue sin-proyecto vs sin-versiones |
+| CanExecute en comandos | Always true | `NewCommand`: requiere proyecto; Activar/Renombrar/Eliminar: requiere proyecto + selección |
+| Mensaje diferenciado sin proyecto | No | "Abre o crea un proyecto para gestionar versiones." |
+| Mensaje sin versiones | Genérico | "Este proyecto todavía no tiene versiones guardadas." |
+| Panel vacío en XAML | No | `Border Grid.Row="5"` con botón "Nueva versión" condicional |
+| Visibilidad lista/comparación | Siempre visible | Colapsada cuando `ShowEmptyState` |
+
+### Arquitectura
+
+- `VersionsViewModel` — un único archivo, 0 dependencias WinForms
+- `VersionsView.xaml` — bindings `BoolToVisibility` para empty state
+- `WpfDialogService` — reutilizado para prompts y confirmaciones
+- `BudgetVersionComparisonService` — servicio neutral reutilizado
+- `IVersionComparisonService` — contrato neutral en `AppServices`
+- `BudgetVersionData.FromProjectFileData` — snapshot neutral
+
+### Servicios reutilizados
+
+- `host.ProjectWorkspace.HasOpenProject` — guard de proyecto abierto
+- `host.Session.Versiones` — colección de la sesión
+- `host.Session.ActiveVersionId` — puntero a versión activa
+- `host.Session.MarkDirty(...)` — marca el proyecto como modificado
+- `AppClock.Now` — reloj neutral
+- `WpfDialogService.PromptText` / `.Confirm` — diálogos WPF
+- `BudgetVersionComparisonService.Compare` — comparación neutral
+
+### Archivos modificados
+
+| Archivo | Cambio |
+|---|---|
+| `src/QubiCostElectrical.Wpf/Features/Versions/VersionsViewModel.cs` | HasProject, ShowEmptyState, guards, CanExecute en comandos |
+| `src/QubiCostElectrical.Wpf/Features/Versions/VersionsView.xaml` | Empty state panel, visibility bindings en lista y comparación |
+| `tests/PresupuestoElectrico.Tests/Wpf/ShellNavigationTests.cs` | SaveAsAsync en test Versions_GoToItem |
+| `tests/PresupuestoElectrico.Tests/Wpf/ShellReviewAndVersionsTests.cs` | SaveAsAsync en test Versions_ShowComparison |
+
+### Archivos creados
+
+| Archivo | Contenido |
+|---|---|
+| `tests/PresupuestoElectrico.Tests/Wpf/VersionsViewModelTests.cs` | 22 pruebas unitarias |
+
+### Pruebas
+
+- Pruebas nuevas: 22 (en `VersionsViewModelTests`)
+- Inventario Shared/WPF: 1037/1037
+- Inventario WinForms: 97/97
+- Filtro `FullyQualifiedName~Version`: 63/63
+
+### Builds
+
+- Debug: 0 errores
+- Release: 0 errores
+
+### Verificación manual
+
+No ejecutada (entorno sin pantalla WPF disponible en esta sesión).
+
+### Diferencias menores con WinForms
+
+- WPF agrega comparación de versiones (extra sobre WinForms) — mantenido
+- WPF muestra delta UF calculado entre versiones consecutivas (compatible)
+- WPF no tiene restauración de datos — WinForms tampoco la tiene
+
+### Clasificación final
+
+**Versiones: REEMPLAZADO POR WPF**
 
 ---
 

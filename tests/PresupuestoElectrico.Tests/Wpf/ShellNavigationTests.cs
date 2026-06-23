@@ -126,9 +126,10 @@ public sealed class ShellNavigationTests
     }
 
     [Fact]
-    public void Versions_GoToItem_NavigatesToTakeoffWithItemId()
+    public async Task Versions_GoToItem_NavigatesToTakeoffWithItemId()
     {
         var host = WpfAppHost.Current;
+        var path = Path.Combine(Path.GetTempPath(), $"versions-nav-{Guid.NewGuid():N}.pepro");
         host.Session.NewProject("versions-nav-test");
         host.Session.ProjectInfo.Nombre = "Proyecto versiones";
         host.Session.Itemizado.Add(new ItemizadoRow { Id = "P2", Item = "2.1", Descripcion = "Canalización" });
@@ -146,6 +147,7 @@ public sealed class ShellNavigationTests
             Snapshot = snapshot
         };
         host.Session.Versiones.Add(version);
+        await host.ProjectWorkspace.SaveAsAsync(path);
 
         var shell = new FakeShell();
         var vm = new VersionsViewModel(shell);

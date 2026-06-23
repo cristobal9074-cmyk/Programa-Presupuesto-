@@ -19,6 +19,7 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
           <RowDefinition Height="280" />
+          <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <DockPanel Grid.Row="0" Margin="0,0,0,12">
@@ -92,7 +93,8 @@
           </Border>
         </UniformGrid>
 
-        <Border Grid.Row="3" Style="{StaticResource Card.Section}" Padding="0" Margin="0,0,0,12">
+        <Border Grid.Row="3" Style="{StaticResource Card.Section}" Padding="0" Margin="0,0,0,12"
+                Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
           <DataGrid ItemsSource="{Binding FilteredVersions}"
                     SelectedItem="{Binding SelectedVersion, Mode=TwoWay}"
                     AutoGenerateColumns="False"
@@ -136,6 +138,7 @@
         </Border>
 
         <Border Grid.Row="4" Background="{StaticResource Brush.Surface}"
+                Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}"
                 BorderBrush="{StaticResource Brush.Line}" BorderThickness="1"
                 CornerRadius="{StaticResource Radius.Sm}" Padding="12">
           <Grid>
@@ -218,6 +221,18 @@
             </Border>
           </Grid>
         </Border>
+        <Border Grid.Row="5" Style="{StaticResource Card.Section}" Padding="32,28"
+                Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}">
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}"
+                       Foreground="{StaticResource Brush.Muted}" TextWrapping="Wrap" TextAlignment="Center"
+                       HorizontalAlignment="Center" Margin="0,0,0,16" MaxWidth="480" />
+            <Button Style="{StaticResource Button.Primary}" Content="Nueva versión"
+                    Command="{Binding NewCommand}" HorizontalAlignment="Center"
+                    Visibility="{Binding HasProject, Converter={StaticResource BoolToVisibility}}" />
+          </StackPanel>
+        </Border>
+
       </Grid>
     </Border>
 

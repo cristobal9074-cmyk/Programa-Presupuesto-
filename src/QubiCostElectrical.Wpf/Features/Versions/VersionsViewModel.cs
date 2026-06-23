@@ -71,6 +71,7 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
 
     private VersionRowVm? selectedVersion;
     private VersionComparisonRowVm? selectedComparisonRow;
+    private bool showEmptyState = true;
     private string summaryText = "0 versiones";
     private string activeVersionText = "Sin versión activa";
     private string statusMessage = "Gestión de versiones no calculada.";
@@ -90,10 +91,10 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
         versionComparison = host.Services.VersionComparison;
 
         refreshCommand = new RelayCommand(Refresh);
-        newCommand = new RelayCommand(CreateVersion);
-        activateCommand = new RelayCommand(ActivateVersion);
-        renameCommand = new RelayCommand(RenameVersion);
-        deleteCommand = new RelayCommand(DeleteVersion);
+        newCommand = new RelayCommand(CreateVersion, () => HasProject);
+        activateCommand = new RelayCommand(ActivateVersion, () => HasProject && selectedVersion != null);
+        renameCommand = new RelayCommand(RenameVersion, () => HasProject && selectedVersion != null);
+        deleteCommand = new RelayCommand(DeleteVersion, () => HasProject && selectedVersion != null);
         refreshComparisonCommand = new RelayCommand(RefreshComparison);
         goToItemCommand = new RelayCommand(GoToItem, () => selectedComparisonRow != null);
 
@@ -107,6 +108,14 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
 
         host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
         Refresh();
+    }
+
+    public bool HasProject => host.ProjectWorkspace.HasOpenProject;
+
+    public bool ShowEmptyState
+    {
+        get => showEmptyState;
+        private set => SetProperty(ref showEmptyState, value);
     }
 
     public ObservableCollection<VersionRowVm> Versions => versions;
@@ -126,6 +135,7 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
             activateCommand.RaiseCanExecuteChanged();
             renameCommand.RaiseCanExecuteChanged();
             deleteCommand.RaiseCanExecuteChanged();
+            goToItemCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -221,6 +231,33 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
 
     public void Refresh()
     {
+        if (!HasProject)
+        {
+            versions.Clear();
+            SelectedVersion = null;
+            comparisonRows.Clear();
+            SelectedComparisonRow = null;
+            ShowEmptyState = true;
+            SummaryText = "Sin proyecto abierto";
+            ActiveVersionText = "Sin versión activa";
+            StatusMessage = "Abre o crea un proyecto para gestionar versiones.";
+            ComparisonSummaryText = "Sin comparación";
+            ComparisonStatusText = "Abre un proyecto para habilitar la comparación de versiones.";
+            ComparisonTotalsText = "—";
+            ComparisonAddedText = "0 nuevas";
+            ComparisonChangedText = "0 modificadas";
+            ComparisonRemovedText = "0 eliminadas";
+            ComparisonDeltaUf = 0m;
+            ComparisonDeltaPct = 0m;
+            OnPropertyChanged(nameof(ComparisonDeltaText));
+            OnPropertyChanged(nameof(ComparisonDeltaPctText));
+            newCommand.RaiseCanExecuteChanged();
+            activateCommand.RaiseCanExecuteChanged();
+            renameCommand.RaiseCanExecuteChanged();
+            deleteCommand.RaiseCanExecuteChanged();
+            return;
+        }
+
         string? selectedVersionId = SelectedVersion?.Source.Id;
         var sorted = host.Session.Versiones
             .OrderByDescending(x => x.FechaCreacion)
@@ -249,8 +286,13 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
             SelectedVersion = match ?? versions.FirstOrDefault(v => v.IsActive) ?? versions[0];
         }
 
+        ShowEmptyState = versions.Count == 0;
         UpdateSummary();
         RefreshComparison();
+        newCommand.RaiseCanExecuteChanged();
+        activateCommand.RaiseCanExecuteChanged();
+        renameCommand.RaiseCanExecuteChanged();
+        deleteCommand.RaiseCanExecuteChanged();
     }
 
     private void UpdateSummary()
@@ -265,7 +307,7 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
             : "Sin versión activa";
 
         StatusMessage = versions.Count == 0
-            ? "Crea la primera versión para congelar un estado del presupuesto."
+            ? "Este proyecto todavía no tiene versiones guardadas."
             : "Usa una versión para comparar, congelar o restaurar estados del proyecto.";
     }
 
