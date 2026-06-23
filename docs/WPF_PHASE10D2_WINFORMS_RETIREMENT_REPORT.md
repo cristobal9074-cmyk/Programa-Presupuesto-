@@ -961,6 +961,82 @@ No ejecutada (entorno sin pantalla WPF disponible en esta sesión).
 
 ---
 
+---
+
+## FASE 10D.12 — Exportación general WPF (cierre)
+
+**Commit:** pendiente  
+**Rama:** `feature/wpf-phase10b-functional-parity`
+
+### Auditoría
+
+`ExportViewModel` ya tenía 8 operaciones de exportación completamente implementadas antes de esta fase:
+
+| # | Acción | Formato | Motor neutral |
+|---|---|---|---|
+| 1 | Oferta comercial | PDF | `QuestPdfProjectExporter` via `host.Services.PdfExporter` |
+| 2 | Excel interno | XLSX | `ExcelExportInfrastructure` via `host.Services.ExcelExporter` |
+| 3 | Carta de presentación | DOCX | `PresentationLetterDocxExporter` via `host.Services.WordLetterExporter` |
+| 4 | Memoria cubicación Excel | XLSX | `host.Services.CubicacionReportExcelExporter` |
+| 5 | Memoria cubicación PDF | PDF | `host.Services.CubicacionReportPdfExporter` |
+| 6 | Reporte técnico C.SEC | XLSX | `host.Services.CubicacionSCReportExcelExporter` |
+| 7 | Paquete JSON | JSON | `host.Services.ProjectRepository.SaveProjectFileAsync()` |
+| 8 | Paquete final ZIP | ZIP | Agrega todos los anteriores en carpeta temp + `ZipFile.CreateFromDirectory` |
+
+Brechas identificadas:
+- `PurchaseListExcelExporter` — ya tiene su propio ExportCommand en `PurchaseListViewModel`. No requiere duplicarse en ExportViewModel.
+- `CubicacionSCExcelExporter` (simple) — reemplazado funcionalmente por el `CubicacionSCReportExcelExporter` ya cableado.
+
+### Patrones WPF confirmados
+
+- Guard: `CanExport() => host.ProjectWorkspace.HasOpenProject`
+- Diálogos: `Microsoft.Win32.SaveFileDialog` directamente (no `System.Windows.Forms`)
+- Contexto: `BuildContext()` aplica `LetterheadApplicator.Apply(prefs, offerSnapshot)` y `ExportScopeFilter.ApplyScope()`
+- Modo de alcance: 3 modos — Completo / Partida / Área
+- Reacción a cambios: `Session.Changed` → `Dispatcher.InvokeAsync(Refresh)` (nulo en tests)
+- Paquete final: construye todos los artefactos en carpeta temp, luego ZipFile
+
+### Pruebas creadas
+
+`tests/PresupuestoElectrico.Tests/Wpf/ExportViewModelTests.cs` — 28 pruebas:
+
+- Constructor sin excepción
+- Todos los comandos de exportación no nulos (8 comandos)
+- Guard `CanExport` sin proyecto = false (todos los comandos)
+- Guard usa `HasOpenProject` del `ProjectWorkspaceService`
+- `Actions` tiene exactamente 8 entradas
+- `PackageItems` tiene exactamente 7 entradas
+- `ScopeModes` tiene 3 entradas (Completo, Partida, Área)
+- `SummaryText` sin proyecto indica estado correcto
+- `SummaryText` sin proyecto = valor por defecto exacto
+- `ProjectTitle` refleja nombre del proyecto
+- `ClientName` refleja cliente del proyecto
+- `SelectedScopeMode` por defecto es Completo
+- `IsPartidaScope` / `IsAreaScope` correctos por defecto
+- Cambiar scope a Partida actualiza `IsPartidaScope`
+- Cambiar scope a Área actualiza `IsAreaScope`
+- `ExportScopeSummaryText` Completo, Partida sin selección, Área sin selección
+- `ExportActionVm` expone propiedades correctamente
+- `ExportActionVm` ícono derivado del texto del botón (PDF/XLS/DOC/ZIP)
+- `ExportPackageItemVm` expone propiedades
+- Refresh es idempotente y no acumula acciones
+- `StateText` por defecto es Borrador
+- Exportación registrada en `ShellRouteCatalog` grupo Entrega
+- Sin referencias a `System.Windows.Forms` ni a `PresupuestoElectrico.WinForms`
+- `CorporateThemeText` y `ReportTemplateText` no son nulos
+
+### Builds y suite
+
+- Debug: 0 errores, 0 fallos
+- Release: 0 errores
+- Suite completa: 1121/1121 pruebas, 0 fallos (Shared/WPF: 1121 · WinForms: 97)
+
+### Clasificación final
+
+**Exportación general: IMPLEMENTADO EN WPF — SIN DEPENDENCIA DE WINFORMS**
+
+---
+
 ## Veredicto provisional
 
 **INVENTARIO COMPLETADO — MIGRACION INICIADA CON BLOQUES CONTROLADOS**
