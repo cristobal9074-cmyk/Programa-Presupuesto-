@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Windows.Data;
 using System.Windows.Input;
@@ -88,6 +89,7 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
     private readonly ICollectionView providerSummaryView;
     private readonly RelayCommand refreshCommand;
     private readonly RelayCommand clearFiltersCommand;
+    private readonly RelayCommand importQuoteCommand;
     private readonly RelayCommand<QuoteComparisonRowVm> applyPriceCommand;
 
     private string searchText = "";
@@ -108,6 +110,7 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
 
         refreshCommand = new RelayCommand(Refresh);
         clearFiltersCommand = new RelayCommand(ClearFilters);
+        importQuoteCommand = new RelayCommand(ImportQuote);
         applyPriceCommand = new RelayCommand<QuoteComparisonRowVm>(ApplyPrice, r => r != null);
 
         providerSummaryView = CollectionViewSource.GetDefaultView(providerSummaries);
@@ -200,6 +203,7 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
 
     public ICommand RefreshCommand => refreshCommand;
     public ICommand ClearFiltersCommand => clearFiltersCommand;
+    public ICommand ImportQuoteCommand => importQuoteCommand;
     public ICommand ApplyPriceCommand => applyPriceCommand;
 
     public void Refresh()
@@ -423,6 +427,31 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
         providerSummaryView.Refresh();
         RefreshSelectedProvider();
         UpdateSummary();
+    }
+
+    private void ImportQuote()
+    {
+        var file = WpfDialogService.PromptOpenExcel();
+        if (file == null)
+            return;
+
+        try
+        {
+            var entries = PriceBankSeeder.ParseFile(file);
+            if (entries.Count == 0)
+            {
+                WpfDialogService.Info("Importar cotización", "El archivo no contiene filas con datos reconocidos.");
+                return;
+            }
+
+            int saved = store.UpsertMany(entries);
+            Refresh();
+            StatusMessage = $"{saved} precio(s) importados desde {Path.GetFileName(file)}.";
+        }
+        catch (Exception ex)
+        {
+            WpfDialogService.Error("Importar cotización", ex.Message);
+        }
     }
 
     private void ApplyPrice(QuoteComparisonRowVm? row)

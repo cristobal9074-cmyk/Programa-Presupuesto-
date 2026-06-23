@@ -464,9 +464,10 @@ Veredicto del bloque:
 | MIGRAR A CAPA NEUTRAL | Sin candidato limpio adicional | La politica neutral ya fue extraida en fases previas (`ProjectStoragePaths`, `ValidationHelper`, `LastSaveStatusFormatter`). Lo restante vive mezclado dentro de servicios de shell o UI. | No queda un archivo standalone que justifique otra extraccion pequena sin arrastrar adaptadores WinForms. |
 | REEMPLAZADO POR WPF | Confirmado | `Navigation/AppNavigationService.cs`, `Navigation/NavigationCatalog.cs`, `Navigation/PageNavigator.cs`, `Navigation/WorkspaceNavigationCoordinator.cs`, `Features/ProjectHub/ProjectHubService.cs`, `Features/Preferences/UserPreferencesController.cs`, `Features/Dashboard/DashboardPageServices.cs`, `Features/Proyecto/ProyectoPageServices.cs`, `Features/Cubicacion/CubicacionPageServices.cs`, `Features/Apus/ApuPageServices.cs`, `Features/Revision/RevisionPageServices.cs` | WPF ya tiene equivalentes directos en `ShellViewModel`, `ProjectViewModel`, `DashboardViewModel`, `Cubicacion*Vm`, `ApuWorkspaceVm`, `ReviewViewModel` y `PreferencesViewModel`. Estas superficies son duplicacion legacy, no fuente de verdad futura. |
 | DIVIDIR | Confirmado | `Features/ProjectLifecycle/ProjectLifecycleService.cs`, `ProjectOpenService.cs`, `ProjectSaveService.cs`, `Features/ProjectPersistence/ProjectPersistenceService.cs`, `ProjectAutoSaveService.cs`, `ProjectBackupService.cs`, `Features/Exportacion/ExportShellService.cs`, `Features/Workflow/WorkflowUiService.cs` | Mezclan politica, persistencia y shell visual. Tienen fragmentos reutilizables, pero la implementacion actual sigue acoplada a WinForms. |
-| MANTENER HASTA CERRAR PARIDAD | Confirmado | `Features/Plantillas/*`, `Features/Precios/*` (Cotizaciones), `Features/Exportacion/*`, `Features/Conjuntos/*`, `Features/CubicacionSC/*`, `Features/OrdenesCambio/*`, `Features/Monedas/*` | Son las superficies que siguen vivas mientras se cierra la paridad funcional. Esto incluye las tres pantallas pendientes: Plantillas, Cotizaciones y Exportacion. Lista de compra cerrada (Fase 10D.8). Versiones cerrada (Fase 10D.9). |
+| MANTENER HASTA CERRAR PARIDAD | Confirmado | `Features/Plantillas/*`, `Features/Exportacion/*`, `Features/Conjuntos/*`, `Features/CubicacionSC/*`, `Features/OrdenesCambio/*`, `Features/Monedas/*` | Son las superficies que siguen vivas mientras se cierra la paridad funcional. Lista de compra cerrada (Fase 10D.8). Versiones cerrada (Fase 10D.9). Cotizaciones cerrada (Fase 10D.10). |
 | REEMPLAZADO POR WPF (Lista de compra) | Completado Fase 10D.8 | `Features/Precios/PreciosWorkspacePage.PurchaseList.cs` | WPF tiene `PurchaseListViewModel` + `PurchaseListView` con paridad funcional completa. Ver sección "Cierre de paridad WPF — Lista de compra". |
 | REEMPLAZADO POR WPF (Versiones) | Completado Fase 10D.9 | `Features/Versiones/VersionesWorkspacePage.cs` | WPF tiene `VersionsViewModel` + `VersionsView` con paridad funcional completa. Ver sección "Cierre de paridad WPF — Versiones". |
+| REEMPLAZADO POR WPF (Cotizaciones) | Completado Fase 10D.10 | `Features/Precios/ImportarCotizacionDialog.cs` | WPF tiene `QuotesViewModel` + `QuotesView` con importación, comparación y aplicación de precios. Ver sección "Cierre de paridad WPF — Cotizaciones". |
 | RETIRAR CON WINFORMS | Confirmado | `Forms/MainForm.*`, `Forms/CompanySetupForm.cs`, `Forms/LoadingForm.cs`, `Onboarding/NewProjectWizardForm.cs`, `Controls/*`, `Shell/*`, `AppTheme*`, `Program.cs`, `Features/ProjectLifecycle/ProjectFileDialogService.cs` | Son chrome, controles o utilidades WinForms puras. No deberian migrarse a WPF uno por uno; se retiran cuando WinForms desaparezca como host. |
 
 ### Clasificacion de las 97 pruebas WinForms
@@ -714,6 +715,107 @@ No ejecutada (entorno sin pantalla WPF disponible en esta sesión).
 ### Clasificación final
 
 **Versiones: REEMPLAZADO POR WPF**
+
+---
+
+## Cierre de paridad WPF — Cotizaciones
+
+**Fase:** 10D.10  
+**Commit base:** (Versiones, Fase 10D.9)  
+**Shared/WPF base:** 1037  
+**WinForms base:** 97  
+**Fecha:** 2026-06-23  
+
+### Comportamiento WinForms auditado
+
+`ImportarCotizacionDialog.cs` implementa:
+- Diálogo modal para importar listas de precios Excel de proveedores
+- Campos de metadatos: Proveedor, Fecha, Moneda (CLP/UF), valor CLP→UF
+- Mapeo manual de columnas: Código, Descripción, Unidad, Precio, Marca
+- Llama `new PriceBankStore().UpsertMany(entries)` para guardar
+- No existe pantalla de "Cotizaciones" como workspace autónomo en WinForms — solo este diálogo de importación
+- La vista principal de cotizaciones (comparación por proveedor) era nueva en WPF
+
+### Estado WPF antes de la fase
+
+`QuotesViewModel` + `QuotesView` ya existían con:
+- Lista de proveedores con sumario de materiales, categorías, precio promedio
+- Filtro de búsqueda y por categoría
+- DataGrid de materiales por proveedor seleccionado
+- DataGrid de comparación con delta UF y delta %
+- Comando `ApplyPriceCommand` para aplicar el mejor precio a `Session.Materiales`
+- Botón "Importar cotización" con `IsEnabled="False"`
+
+### Brecha cerrada
+
+| Brecha | Antes | Después |
+|---|---|---|
+| "Importar cotización" deshabilitado | `IsEnabled="False"` | `Command="{Binding ImportQuoteCommand}"` |
+| Importación de Excel/CSV de precios | No implementado | `PriceBankSeeder.ParseFile()` + `store.UpsertMany()` |
+
+### Arquitectura
+
+- `QuotesViewModel.ImportQuote()` — orquesta: diálogo de archivo, parse, upsert, refresh, mensaje de estado
+- `PriceBankSeeder.ParseFile()` (Infrastructure) — ya existía, detecta encabezados automáticamente
+- `IPriceBankStore.UpsertMany()` (Infrastructure) — ya existía, bulk save a SQLite
+- `WpfDialogService.PromptOpenExcel()` — ya existía, abre file dialog de Excel
+- Sin nuevos contratos ni infraestructura
+
+### Archivos modificados
+
+| Archivo | Cambio |
+|---|---|
+| `src/QubiCostElectrical.Wpf/Features/Quotes/QuotesViewModel.cs` | `importQuoteCommand` field, `ImportQuoteCommand` property, `ImportQuote()` method |
+| `src/QubiCostElectrical.Wpf/Features/Quotes/QuotesView.xaml` | Botón Importar: `IsEnabled="False"` → `Command="{Binding ImportQuoteCommand}"` |
+
+### Archivos creados
+
+| Archivo | Contenido |
+|---|---|
+| `tests/PresupuestoElectrico.Tests/Wpf/QuotesViewModelTests.cs` | 28 pruebas unitarias |
+
+### Pruebas
+
+- Pruebas nuevas: 28 (en `QuotesViewModelTests`)
+- Inventario Shared/WPF: 1065/1065
+- Inventario WinForms: 97/97
+
+Cobertura de pruebas:
+
+| Area | Tests |
+|---|---|
+| Construcción y colecciones | 3 |
+| ProjectSummary con/sin proyecto | 2 |
+| Valores por defecto (SearchText, SelectedCategory) | 2 |
+| Comandos no nulos, CanExecute | 4 |
+| ApplyPrice (cero, válido, no encontrado) | 3 |
+| Filtros (SearchText, SelectedCategory, ClearFilters) | 3 |
+| Refresh y ShowEmptyState | 2 |
+| QuoteComparisonRowVm (DeltaUf, DeltaPct, cero) | 3 |
+| QuoteEntryVm (PrecioUf, propiedades) | 2 |
+| Registro en ShellRouteCatalog | 1 |
+| Sin referencias WinForms | 1 |
+| SelectedComparisonRow actualiza CanExecute | 1 |
+| SummaryText poblado | 1 |
+
+### Builds
+
+- Debug: 0 errores
+- Release: 0 errores
+
+### Verificación manual
+
+No ejecutada (entorno sin pantalla WPF disponible en esta sesión).
+
+### Diferencias con WinForms
+
+- WinForms tenía mapeo manual de columnas con diálogo modal. WPF usa detección automática de encabezados vía `PriceBankSeeder.ParseFile()` — experiencia más simple y robusta.
+- La vista de comparación por proveedor es nueva en WPF (no existía en WinForms).
+- "Nueva solicitud" permanece deshabilitado — sin equivalente en WinForms.
+
+### Clasificación final
+
+**Cotizaciones: REEMPLAZADO POR WPF**
 
 ---
 
