@@ -8,7 +8,7 @@
 
 ## Resumen ejecutivo
 
-La auditoria previa al retiro controlado de WinForms esta completa. Los bloques piloto de migracion de `LastSaveStatusFormatter` y `UiErrorPolicy` ya fueron movidos fuera de WinForms hacia capas compartidas.
+La auditoria previa al retiro controlado de WinForms esta completa. Los bloques piloto de migracion de `LastSaveStatusFormatter`, `UiErrorPolicy` y `ValidationHelper` ya fueron movidos fuera de WinForms hacia capas compartidas.
 
 Hallazgos principales:
 
@@ -151,9 +151,10 @@ Los siguientes bloques no deben reescribirse a ciegas; son los candidatos mas cl
 
 Estos archivos son especialmente valiosos para extraer primero:
 
-- `src/PresupuestoElectrico.WinForms/ValidationHelper.cs`
 - `src/PresupuestoElectrico.WinForms/Features/ProjectPersistence/ProjectAutoSaveService.cs`
 - `src/PresupuestoElectrico.WinForms/Features/ProjectPersistence/ProjectBackupService.cs`
+
+`ValidationHelper` ya fue extraido y ahora vive en `src/PresupuestoElectrico.Application/Validation/ValidationHelper.cs`.
 
 ### Bloque de migracion piloto completado
 
@@ -231,8 +232,57 @@ Validaciones ejecutadas:
 
 Riesgos o trabajo pendiente:
 
-- `ValidationHelper` queda como siguiente candidato puro para un traslado similar.
 - El inventario WinForms sigue teniendo dependencias de retiro controlado y publicacion legacy.
+
+### Bloque de migracion 3 completado
+
+`ValidationHelper` se clasifico como `PURO` y se traslado desde WinForms hacia `src/PresupuestoElectrico.Application/Validation/ValidationHelper.cs`. No dependia de controles WinForms ni de adaptadores visuales; solo encapsulaba reglas de validacion de texto apoyandose en `ProjectTextValidator`, que ya vive en Application.
+
+Clasificacion final del componente:
+
+- `PURO`
+
+Razon de destino:
+
+- No usa `Control`, `Form`, `MessageBox` ni `ErrorProvider`.
+- Reutiliza reglas puras ya existentes en Application.
+- No crea ciclos entre proyectos.
+- Conserva el comportamiento para WinForms y para cualquier consumidor futuro.
+
+Archivos movidos:
+
+- `src/PresupuestoElectrico.WinForms/ValidationHelper.cs`
+
+Ubicacion nueva:
+
+- `src/PresupuestoElectrico.Application/Validation/ValidationHelper.cs`
+
+Consumo actualizado:
+
+- `src/PresupuestoElectrico.WinForms/Features/Plantillas/PlantillasWorkspacePage.ImportExport.cs`
+- `src/PresupuestoElectrico.WinForms/Features/Exportacion/ExportOfferPdfSettingsDialog.cs`
+- `src/PresupuestoElectrico.WinForms/Features/Preferences/PreferenciasWorkspacePage.Letterhead.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ProjectLifecycle/ProjectLifecycleService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/ProjectLifecycle/ProjectSettingsDialogService.cs`
+- `src/PresupuestoElectrico.WinForms/Features/Itemizado/ItemizadoWorkspacePage.ProFeatures.cs`
+
+Validaciones ejecutadas:
+
+| Comando | Resultado |
+|---|---|
+| `dotnet test tests\\PresupuestoElectrico.Tests\\PresupuestoElectrico.Tests.csproj -c Debug --no-restore --filter "FullyQualifiedName~Validation" -v minimal` | `18/18` pruebas superadas, `0` fallos, exit code `0` |
+| `dotnet test tests\\PresupuestoElectrico.Tests\\PresupuestoElectrico.Tests.csproj -c Debug --no-restore --no-build --list-tests` | `1012` pruebas listadas en la bateria compartida/WPF |
+| `dotnet test tests\\PresupuestoElectrico.WinForms.Tests\\PresupuestoElectrico.WinForms.Tests.csproj -c Debug --no-restore --no-build --list-tests` | `97` pruebas listadas en WinForms |
+| `dotnet test tests\\PresupuestoElectrico.WinForms.Tests\\PresupuestoElectrico.WinForms.Tests.csproj -c Debug --no-restore -v minimal` | `97/97`, `0` fallos, `0` omitidos, exit code `0`, `7 s` |
+| `dotnet build QubiCostElectrical.Wpf.sln -c Debug --no-restore` | `0` errores |
+| `dotnet build QubiCostElectrical.Wpf.sln -c Release --no-restore` | `0` errores, `92` advertencias |
+| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v minimal` | `1012/1012`, `0` fallos, `0` omitidos, exit code `0`, `4 m 19 s` |
+
+Efecto sobre el inventario:
+
+- WinForms se mantiene en `97` pruebas aisladas.
+- La bateria compartida/WPF queda en `1012` pruebas.
+- El total unico permanece en `1109`.
 
 ## Gaps y riesgos
 
@@ -257,7 +307,7 @@ dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v norma
 |---|---|
 | `dotnet build QubiCostElectrical.Wpf.sln -c Debug --no-restore` | `0` errores, `92` advertencias |
 | `dotnet build QubiCostElectrical.Wpf.sln -c Release --no-restore` | `0` errores, `92` advertencias |
-| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v normal` | `1012/1012`, `0` fallos, `0` omitidos, exit code `0`, `4 m 25 s` |
+| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v normal` | `1012/1012`, `0` fallos, `0` omitidos, exit code `0`, `4 m 18 s` |
 
 Evidencia adicional de aislamiento:
 

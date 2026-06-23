@@ -1,6 +1,6 @@
 namespace PresupuestoElectrico;
 
-internal sealed class TextValidationResult
+public sealed class TextValidationResult
 {
     public string FieldName { get; init; } = "";
     public string CleanedText { get; set; } = "";
@@ -19,7 +19,7 @@ internal sealed class TextValidationResult
     }
 }
 
-internal static class AppTextValidator
+public static class AppTextValidator
 {
     public static string NormalizeText(string? value, string fallback, int maxLength)
         => ProjectTextValidator.NormalizeText(value, fallback, maxLength);
