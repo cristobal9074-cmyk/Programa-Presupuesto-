@@ -1,8 +1,7 @@
 using System.IO;
-using PresupuestoElectrico;
 using Xunit;
 
-namespace PresupuestoElectrico.Tests.WinForms;
+namespace PresupuestoElectrico.Tests.Infrastructure;
 
 public sealed class UiErrorPolicyTests
 {
@@ -11,13 +10,13 @@ public sealed class UiErrorPolicyTests
     {
         var ex = new InvalidOperationException("layout glitch");
 
-        Assert.False(UiErrorPolicy.ShouldNotifyUser(ex, "Ajuste visual de cubicación", showUser: true));
+        Assert.False(UiErrorPolicy.ShouldNotifyUser(ex, "Ajuste visual de cubicaciÃ³n", showUser: true));
     }
 
     [Fact]
     public void ShouldNotifyUser_UserAction_ShowsToast()
     {
-        var ex = new InvalidOperationException("falló importación");
+        var ex = new InvalidOperationException("fallÃ³ importaciÃ³n");
 
         Assert.True(UiErrorPolicy.ShouldNotifyUser(ex, "Importar plantillas", showUser: true));
     }
@@ -33,7 +32,7 @@ public sealed class UiErrorPolicyTests
     [Fact]
     public void ShouldForceNotify_ProjectOperationException_Always()
     {
-        var ex = new ProjectOperationException(ProjectOperationKind.ExcelImport, "Archivo inválido");
+        var ex = new ProjectOperationException(ProjectOperationKind.ExcelImport, "Archivo invÃ¡lido");
 
         Assert.True(UiErrorPolicy.ShouldNotifyUser(ex, "Ajuste visual", showUser: false));
     }

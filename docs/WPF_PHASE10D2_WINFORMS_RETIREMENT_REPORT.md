@@ -8,7 +8,7 @@
 
 ## Resumen ejecutivo
 
-La auditoria previa al retiro controlado de WinForms esta completa. El bloque piloto de migracion de `LastSaveStatusFormatter` ya fue movido fuera de WinForms hacia el arbol compartido.
+La auditoria previa al retiro controlado de WinForms esta completa. Los bloques piloto de migracion de `LastSaveStatusFormatter` y `UiErrorPolicy` ya fueron movidos fuera de WinForms hacia capas compartidas.
 
 Hallazgos principales:
 
@@ -16,7 +16,7 @@ Hallazgos principales:
 - `QubiCostElectrical.Wpf.sln` no referencia `PresupuestoElectrico.WinForms` ni `PresupuestoElectrico.WinForms.Tests`.
 - La solucion legacy `PresupuestoElectrico.sln` sigue incluyendo WinForms y su suite de pruebas dedicada.
 - Existen dependencias de WinForms en instalacion, publicacion, CI, documentacion y en el arbol de codigo WinForms.
-- La bateria de WinForms contiene 101 pruebas unicas y ya esta aislada del inventario compartido.
+- La bateria de WinForms contiene 97 pruebas unicas y ya esta aislada del inventario compartido.
 - La solucion WPF sigue compilando y testeando limpia con `--no-restore --no-build`.
 
 ## Estado verificado antes de la auditoria
@@ -25,10 +25,10 @@ Hallazgos principales:
 |---|---|
 | Build WPF Debug | OK |
 | Build WPF Release | OK |
-| Test WPF con `--no-restore --no-build` | OK: `1008/1008`, `0` fallos, `0` omitidos |
+| Test WPF con `--no-restore --no-build` | OK: `1012/1012`, `0` fallos, `0` omitidos |
 | Solucion WPF sin WinForms | OK |
 | Inventario total unico | `1109` pruebas |
-| Inventario WinForms aislado | `101` pruebas |
+| Inventario WinForms aislado | `97` pruebas |
 | Restore de NuGet en `%APPDATA%` | Bloqueado por ACL local, fuera de alcance del codigo |
 
 ## Inventario de dependencias WinForms en el repositorio
@@ -39,7 +39,7 @@ Hallazgos principales:
 |---|---|---|---|
 | Solucion legacy | `PresupuestoElectrico.sln` | Sigue compilando WinForms y su test project | Mantener hasta retiro final |
 | Proyecto UI legacy | `src/PresupuestoElectrico.WinForms/PresupuestoElectrico.WinForms.csproj` | Es la UI WinForms completa | Legacy |
-| Test project legacy | `tests/PresupuestoElectrico.WinForms.Tests/PresupuestoElectrico.WinForms.Tests.csproj` | 101 tests dedicados a WinForms | Legacy |
+| Test project legacy | `tests/PresupuestoElectrico.WinForms.Tests/PresupuestoElectrico.WinForms.Tests.csproj` | 97 tests dedicados a WinForms | Legacy |
 | Instalador | `installer/PresupuestoElectricoPRO.iss` | Publica `PresupuestoElectrico.exe` desde WinForms | Pendiente de migracion |
 | Script de publicacion | `scripts/Publish-Release.ps1` | Publica WinForms | Pendiente de migracion |
 | CI de build | `.github/workflows/build.yml` | Todavia publica WinForms en el job `publish` | Pendiente de migracion |
@@ -57,9 +57,9 @@ El arbol `src/PresupuestoElectrico.WinForms` sigue siendo grande y concentrado:
 | `Navigation` | 4 | Enrutamiento, catalogo y coordinacion de pantallas |
 | `Shell` | 3 | Ensamblado y layout del shell |
 | `State` | 2 | Estado UI de respaldo |
-| Archivos sueltos (`Program.cs`, `LoadingForm.cs`, `AppTheme*`, etc.) | 7 | Entry point, tema, loader, errores y utilitarios |
+| Archivos sueltos (`Program.cs`, `LoadingForm.cs`, `AppTheme*`, etc.) | 6 | Entry point, tema, loader, errores y utilitarios |
 
-En total hay **168 archivos de codigo/test** que siguen tocando WinForms o sus tipos en el arbol legacy auditado.
+En total hay **167 archivos de codigo/test** que siguen tocando WinForms o sus tipos en el arbol legacy auditado.
 
 ### Menciones documentales y operativas
 
@@ -83,7 +83,7 @@ La unica mension restante en WPF es textual:
 
 Esa cadena solo informa que cierta importacion masiva sigue disponible en WinForms mientras se migra. No introduce dependencia compilable ni runtime.
 
-## Inventario de las 101 pruebas WinForms
+## Inventario de las 97 pruebas WinForms
 
 ### Conteo por clase
 
@@ -99,13 +99,12 @@ Esa cadena solo informa que cierta importacion masiva sigue disponible en WinFor
 | `PresupuestoElectrico.Tests.WinForms.NavigationPageCatalogTests` | 31 |
 | `PresupuestoElectrico.Tests.WinForms.ProjectStoragePathsTests` | 19 |
 | `PresupuestoElectrico.Tests.WinForms.ShellLayoutMetricsTests` | 3 |
-| `PresupuestoElectrico.Tests.WinForms.UiErrorPolicyTests` | 4 |
 | `PresupuestoElectrico.Tests.WinForms.WinFormsLegacyCleanupTests` | 3 |
 | `PresupuestoElectrico.Tests.WinForms.WinFormsThemeCompletenessTests` | 1 |
 | `PresupuestoElectrico.Tests.WinForms.WorkspaceNavigationCoordinatorTests` | 1 |
 | `PresupuestoElectrico.Tests.WinForms.WorkspaceNavigationRegistrationTests` | 2 |
 
-**Total:** `101`
+**Total:** `97`
 
 ### Clasificacion funcional
 
@@ -114,7 +113,7 @@ Esa cadena solo informa que cierta importacion masiva sigue disponible en WinFor
 | Composicion / servicios compartibles | 6 | Buen candidato para mover a infraestructura compartida o a tests comunes |
 | Navegacion / catalogo / registro | 39 | Logica reutilizable si se extrae de WinForms hacia abstracciones neutrales |
 | Persistencia / rutas / formato de estado | 19 | Muy reutilizable; conviene conservar como helpers puros o shared services |
-| Tema / layout / politica visual | 22 | Mayormente util para portar tokens y reglas a WPF |
+| Tema / layout / politica visual | 18 | Mayormente util para portar tokens y reglas a WPF |
 | Guardias de arquitectura y limpieza legacy | 15 | Sirven para el retiro; no deberian migrarse tal cual a produccion WPF |
 
 ## Logica reutilizable que conviene migrar despues
@@ -152,7 +151,6 @@ Los siguientes bloques no deben reescribirse a ciegas; son los candidatos mas cl
 
 Estos archivos son especialmente valiosos para extraer primero:
 
-- `src/PresupuestoElectrico.WinForms/UiErrorPolicy.cs`
 - `src/PresupuestoElectrico.WinForms/ValidationHelper.cs`
 - `src/PresupuestoElectrico.WinForms/Features/ProjectPersistence/ProjectAutoSaveService.cs`
 - `src/PresupuestoElectrico.WinForms/Features/ProjectPersistence/ProjectBackupService.cs`
@@ -190,12 +188,58 @@ Efecto sobre el inventario:
 - La bateria compartida/WPF sube de `1005` a `1008` pruebas.
 - El total unico permanece en `1109`.
 
+### Bloque de migracion 2 completado
+
+`UiErrorPolicy` se movio a `src/PresupuestoElectrico.Infrastructure/Errors/UiErrorPolicy.cs`. La clase no dependia de controles WinForms, pero si de `OperationFailureMessages` y `SqliteStorageMessages`, que ya viven en Infrastructure. Llevarla a `Application` habria creado un ciclo de referencias con `PresupuestoElectrico.Infrastructure -> PresupuestoElectrico.Application`.
+
+Clasificacion inicial del componente:
+
+- `EXTRAIBLE CON ABSTRACCION PEQUENA`
+
+Razon de destino:
+
+- Mantiene comportamiento intacto.
+- Sigue siendo neutral para la UI.
+- Evita ciclos de proyectos.
+- Encaja con el grupo de mensajes y errores de Infrastructure.
+
+Archivos movidos:
+
+- `src/PresupuestoElectrico.WinForms/UiErrorPolicy.cs`
+- `tests/PresupuestoElectrico.WinForms.Tests/UiErrorPolicyTests.cs`
+
+Ubicacion nueva:
+
+- `src/PresupuestoElectrico.Infrastructure/Errors/UiErrorPolicy.cs`
+- `tests/PresupuestoElectrico.Tests/Infrastructure/UiErrorPolicyTests.cs`
+
+Consumo actualizado:
+
+- `src/PresupuestoElectrico.WinForms/Forms/MainForm.Errors.cs`
+
+Validaciones ejecutadas:
+
+| Comando | Resultado |
+|---|---|
+| `dotnet test tests\\PresupuestoElectrico.Tests\\PresupuestoElectrico.Tests.csproj -c Debug --no-restore --filter FullyQualifiedName~UiErrorPolicy -v minimal` | `4/4` pruebas superadas, `0` fallos, exit code `0` |
+| `dotnet test tests\\PresupuestoElectrico.Tests\\PresupuestoElectrico.Tests.csproj -c Debug --no-restore --no-build --list-tests` | `1012` pruebas listadas en la bateria compartida/WPF |
+| `dotnet test tests\\PresupuestoElectrico.WinForms.Tests\\PresupuestoElectrico.WinForms.Tests.csproj -c Debug --no-restore --list-tests` | `97` pruebas listadas en WinForms |
+| `dotnet test tests\\PresupuestoElectrico.WinForms.Tests\\PresupuestoElectrico.WinForms.Tests.csproj -c Debug --no-restore --no-build -v minimal` | `97/97`, `0` fallos, `0` omitidos, exit code `0`, `7 s` |
+| `dotnet build QubiCostElectrical.Wpf.sln -c Debug --no-restore` | `0` errores |
+| `dotnet build QubiCostElectrical.Wpf.sln -c Release --no-restore` | `0` errores, `92` advertencias |
+| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v minimal` | `1012/1012`, `0` fallos, `0` omitidos, exit code `0`, `4 m 25 s` |
+
+Riesgos o trabajo pendiente:
+
+- `ValidationHelper` queda como siguiente candidato puro para un traslado similar.
+- El inventario WinForms sigue teniendo dependencias de retiro controlado y publicacion legacy.
+
 ## Gaps y riesgos
 
 | Hallazgo | Severidad | Comentario |
 |---|---|---|
 | WinForms sigue siendo el objetivo de publicacion legacy | Alta | `installer`, `scripts` y `CI` siguen empaquetando WinForms |
-| 104 tests WinForms siguen vivos | Media | Correcto para la fase de retiro, pero no son parte del runtime WPF |
+| 97 tests WinForms siguen vivos | Media | Correcto para la fase de retiro, pero no son parte del runtime WPF |
 | Mencion textual de WinForms dentro de WPF | Baja | No es dependencia tecnica; solo nota de migracion |
 | Icono / manifest WPF no estan alineados con WinForms | Baja | Tema cosmético, fuera del bloqueo funcional |
 
@@ -213,7 +257,7 @@ dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v norma
 |---|---|
 | `dotnet build QubiCostElectrical.Wpf.sln -c Debug --no-restore` | `0` errores, `92` advertencias |
 | `dotnet build QubiCostElectrical.Wpf.sln -c Release --no-restore` | `0` errores, `92` advertencias |
-| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v normal` | `1008/1008`, `0` fallos, `0` omitidos, exit code `0`, `4 m 26 s` |
+| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v normal` | `1012/1012`, `0` fallos, `0` omitidos, exit code `0`, `4 m 25 s` |
 
 Evidencia adicional de aislamiento:
 
@@ -222,7 +266,7 @@ Evidencia adicional de aislamiento:
 
 ## Veredicto provisional
 
-**INVENTARIO COMPLETADO — LISTO PARA INICIAR MIGRACION**
+**INVENTARIO COMPLETADO — MIGRACION INICIADA CON BLOQUES CONTROLADOS**
 
 Este veredicto significa que la foto tecnica del retiro esta completa y consistente.  
 No significa que WinForms ya pueda eliminarse sin mas trabajo; la publicacion legacy, la solucion completa y la suite de pruebas WinForms siguen existiendo y deben tratarse como objetivos de retiro controlado.
