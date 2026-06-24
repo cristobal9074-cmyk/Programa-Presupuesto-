@@ -48,7 +48,7 @@
 
   </UserControl.Resources>
 
-  <Grid Width="1280">
+  <Grid HorizontalAlignment="Stretch">
     <!-- Empty state solo cuando no hay store disponible -->
     <Border Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}"
             Background="{StaticResource Brush.Surface}"
