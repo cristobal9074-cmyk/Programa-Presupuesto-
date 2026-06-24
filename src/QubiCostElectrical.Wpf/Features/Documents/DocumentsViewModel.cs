@@ -171,7 +171,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
 
     public string SyncPlanosHelp => "Copia planos vigentes al listado de planos de la oferta PDF.";
     public string AppendExclusionsHelp => "Agrega exclusiones marcadas al texto de exclusiones de la oferta.";
-    public string ImportHelp => "Importación masiva desde carpeta: disponible en WinForms hasta migrar esta operación.";
+    public string ImportHelp => "Importación masiva desde carpeta: próximamente disponible.";
 
     public ICommand AddPlanoCommand { get; }
     public ICommand AddAddendaCommand { get; }

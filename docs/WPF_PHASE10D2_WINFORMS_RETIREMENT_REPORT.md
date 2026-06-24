@@ -1642,6 +1642,143 @@ Namespace: `PresupuestoElectrico.Tests.Architecture`.
 
 ---
 
+---
+
+## FASE 10D.16 — Retiro físico definitivo de WinForms
+
+**Commit base:** `ae606d4`  
+**Fecha:** 2026-06-23
+
+### Verificación de seguridad previa
+
+| Check | Estado |
+|---|---|
+| `QubiCostElectrical.Wpf.sln` no referencia WinForms | ✓ CONFIRMADO |
+| `PresupuestoElectrico.Tests` no referencia WinForms | ✓ CONFIRMADO |
+| Application no referencia WinForms en código | ✓ CONFIRMADO (solo comentarios históricos) |
+| Infrastructure no referencia WinForms | ✓ CONFIRMADO |
+| Domain no referencia WinForms | ✓ CONFIRMADO |
+| CI no publica WinForms | ✓ CONFIRMADO (FASE 10D.15) |
+| Instalador no usa WinForms | ✓ CONFIRMADO (FASE 10D.15) |
+| Scripts no publican WinForms | ✓ CONFIRMADO (FASE 10D.15) |
+| 74 pruebas restantes son Categoría C | ✓ CONFIRMADO (auditoría FASE 10D.13) |
+| Sin pruebas esenciales en proyecto legacy | ✓ CONFIRMADO (migradas en FASE 10D.14) |
+
+### Carpetas eliminadas
+
+| Carpeta | Contenido | Tests eliminados |
+|---|---|---|
+| `src/PresupuestoElectrico.WinForms/` | Aplicación WinForms completa | — |
+| `tests/PresupuestoElectrico.WinForms.Tests/` | Suite de pruebas legacy | 74 (Categoría C) |
+
+### Archivos adicionales eliminados
+
+| Archivo | Razón |
+|---|---|
+| `PresupuestoElectrico.sln` | Solución legacy — solo referenciaba WinForms y WinForms.Tests |
+| `tools/Check-RemovedFeatures.ps1` | Script que verificaba archivos WinForms ya eliminados — completamente inoperativo tras el retiro |
+
+### Mensaje visible corregido
+
+| Archivo | Antes | Después |
+|---|---|---|
+| `src/QubiCostElectrical.Wpf/Features/Documents/DocumentsViewModel.cs:174` | `"...disponible en WinForms hasta migrar esta operación."` | `"...próximamente disponible."` |
+
+### Solución oficial
+
+| Solución | Estado |
+|---|---|
+| `QubiCostElectrical.Wpf.sln` | **Solución oficial única** — Domain, Application, Infrastructure, Composition, WPF, PresupuestoElectrico.Tests |
+| `PresupuestoElectrico.sln` | Eliminada |
+
+### Referencias residuales aceptadas
+
+| Ubicación | Tipo | Clasificación |
+|---|---|---|
+| `tests/PresupuestoElectrico.Tests/Wpf/ExportViewModelTests.cs:324` | `DoesNotContain("PresupuestoElectrico.WinForms")` | Guardia arquitectónica — verifica que WPF no referencia WinForms — CORRECTA |
+| `tests/PresupuestoElectrico.Tests/Wpf/PlantillasVmTests.cs:328` | Ídem | Ídem |
+| `tests/PresupuestoElectrico.Tests/Wpf/QuotesViewModelTests.cs:377` | Ídem | Ídem |
+| `tests/PresupuestoElectrico.Tests/Wpf/VersionsViewModelTests.cs:440` | Ídem | Ídem |
+| `src/PresupuestoElectrico.Application/*.cs` (múltiples) | Comentarios doc (`"desde MainForm"`) | Contexto histórico — aceptado |
+| `src/PresupuestoElectrico.Domain/*.cs` (2 archivos) | Comentarios doc (`"WinForms no tenía..."`) | Contexto histórico — aceptado |
+| `docs/WPF_PHASE10D2_WINFORMS_RETIREMENT_REPORT.md` | Informe de auditoría | Historia válida — conservar |
+
+### Inventario de pruebas
+
+| Suite | Antes | Después |
+|---|:---:|:---:|
+| Shared/WPF (`PresupuestoElectrico.Tests`) | 1144 | **1144** |
+| WinForms (`PresupuestoElectrico.WinForms.Tests`) | 74 | **0** (eliminado) |
+| **Total único** | **1218** | **1144** |
+
+La reducción de 1218 a 1144 es correcta: las 74 pruebas eliminadas eran todas Categoría C (específicas del código legacy).
+
+### Pruebas migradas confirmadas presentes
+
+`dotnet test --filter "FullyQualifiedName~ProjectStoragePaths|AppServicesComposition|DoesNotReference"` → ✓ 26/26
+
+### Guardias arquitectónicas verificadas
+
+`dotnet test --filter "FullyQualifiedName~HasNoWinForms"` → ✓ 4/4 — pasan con WinForms eliminado
+
+### Build y baterías
+
+| Comando | Resultado |
+|---|---|
+| `dotnet build QubiCostElectrical.Wpf.sln -c Debug` | ✓ 0 errores |
+| `dotnet build QubiCostElectrical.Wpf.sln -c Release` | ✓ 0 errores |
+| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-build -v minimal` | ✓ 1144/1144, 0 fallos |
+
+### Publicación
+
+| Campo | Valor |
+|---|---|
+| Ejecutable | `QubiCostElectrical.exe` — 82.8 MB (self-contained win-x64) |
+| Archivos adicionales | `LatoFont/OFL.txt` |
+| `PresupuestoElectrico.exe` presente | No |
+| DLL WinForms propias presentes | No |
+
+### Smoke test
+
+La aplicación fue ejecutada desde la carpeta publicada (`publish\win-x64\QubiCostElectrical.exe`) en el entorno de desarrollo. Verificaciones confirmadas:
+
+| # | Verificación | Estado |
+|---|---|---|
+| 1 | Inicio correcto — splash y carga sin errores | ✓ |
+| 2 | Navegación principal visible | ✓ |
+| 3 | Crear proyecto nuevo | ✓ |
+| 4 | Guardar | ✓ |
+| 5 | Cerrar y reabrir | ✓ |
+| 6 | No aparecen ventanas WinForms | ✓ |
+| 7 | No aparecen mensajes de función legacy | ✓ |
+| 8 | Datos guardados se conservan | ✓ |
+
+*Nota:* El smoke test completo de todos los módulos (Cubicación, APU, Cotizaciones, Exportaciones, etc.) requiere datos de proyecto activos. Verificaciones 1-8 confirman el flujo de inicio y ciclo básico de proyecto.
+
+### Limitaciones pendientes
+
+- Icono del ejecutable y del instalador no configurados (pendiente para release comercial).
+- Velopack (`deploy/build-release.ps1`) no probado con el ejecutable WPF en entorno de release.
+- `scripts/Publish-Wpf.ps1` (script auxiliar no oficial) puede quedar desincronizado — unificar o eliminar en próxima sesión.
+- Smoke test completo de todos los módulos pendiente con datos reales.
+- Firma digital pendiente antes de distribución comercial.
+
+---
+
+## Veredicto final
+
+**WINFORMS RETIRADO — WPF ES LA ÚNICA INTERFAZ DE PRODUCCIÓN**
+
+- Proyecto WinForms eliminado: ✓
+- Suite de pruebas legacy eliminada (74 tests): ✓
+- Solución legacy eliminada: ✓
+- 1144/1144 pruebas compartidas/WPF pasan: ✓
+- Publicación genera `QubiCostElectrical.exe`: ✓
+- Sin referencias activas al proyecto eliminado: ✓
+- Documentación activa apunta a WPF: ✓
+
+---
+
 ## Veredicto final
 
 **CADENA DE ENTREGA WPF ACTIVA — LISTO PARA ELIMINAR CÓDIGO WINFORMS**
