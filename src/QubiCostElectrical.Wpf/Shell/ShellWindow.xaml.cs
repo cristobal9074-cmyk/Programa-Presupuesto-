@@ -65,6 +65,21 @@ public partial class ShellWindow : Window
         NavigationVisuals.SetIsActive(ExportButton, _viewModel.CurrentRoute == ShellRoute.Export);
     }
 
+    // ─── Window controls ──────────────────────────────────────────────────
+
+    private void OnMinimizeClick(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState.Minimized;
+
+    private void OnMaxRestoreClick(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        MaxRestoreIcon.Text = WindowState == WindowState.Maximized ? "❐" : "□";
+    }
+
+    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+
+    // ─── Navigation ───────────────────────────────────────────────────────
+
     private void OnDashboardClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Dashboard);
     private void OnDeliveryClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Delivery);
     private void OnExportClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Export);
