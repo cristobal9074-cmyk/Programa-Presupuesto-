@@ -26,6 +26,8 @@
 
     <Title>Qubi Cost Electrical</Title>
 
+    <StartupObject>QubiCostElectrical.Wpf.Program</StartupObject>
+
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
@@ -46,6 +48,10 @@
     <Resource Include="Assets\QubiCostElectrical.ico" />
     <Resource Include="Assets\isolate_the_isometric_cube_logo_mark_from_data_image_image_6._remove_the_white.png" />
     <Resource Include="Assets\qubi_cost_electrical_refined_logo.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Velopack" Version="0.*" />
   </ItemGroup>
 
   <ItemGroup>

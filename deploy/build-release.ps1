@@ -18,24 +18,31 @@
     Authenticode antes de la versión comercial.
 
 .PARAMETER Version
-    Versión a empaquetar. Si se omite, se lee desde Directory.Build.props.
+    Versión completa a empaquetar (ej: "1.0.0-rc.1"). Si se omite, se compone desde
+    VersionPrefix + VersionSuffix en Directory.Build.props.
 
 .PARAMETER Publish
     Si se indica, sube el release a GitHub usando `gh release create`.
 
 .PARAMETER GitHubRepo
     Repo en formato "usuario/repo". Requerido si se usa -Publish.
-    Ejemplo: "smingspa/presupuesto-electrico-pro"
+    Ejemplo: "smingspa/qubi-cost-electrical"
+
+.PARAMETER KeepReleases
+    Si se indica, no borra el directorio de releases antes de empaquetar.
+    Útil para acumular RC.1 y RC.2 en el mismo feed local de actualización.
 
 .EXAMPLE
     .\deploy\build-release.ps1
-    .\deploy\build-release.ps1 -Version "3.141.0"
-    .\deploy\build-release.ps1 -Publish -GitHubRepo "smingspa/presupuesto-electrico-pro"
+    .\deploy\build-release.ps1 -Version "1.0.0-rc.1"
+    .\deploy\build-release.ps1 -KeepReleases
+    .\deploy\build-release.ps1 -Publish -GitHubRepo "smingspa/qubi-cost-electrical"
 #>
 param(
-    [string]$Version     = "",
+    [string]$Version      = "",
     [switch]$Publish,
-    [string]$GitHubRepo  = ""
+    [string]$GitHubRepo   = "",
+    [switch]$KeepReleases
 )
 
 $ErrorActionPreference = "Stop"
@@ -48,9 +55,11 @@ $releasesDir = Join-Path $root "deploy\releases"
 
 # ── Versión ──────────────────────────────────────────────────────────────────
 if (-not $Version) {
-    $props   = [xml](Get-Content (Join-Path $root "Directory.Build.props"))
-    $Version = $props.Project.PropertyGroup.VersionPrefix
-    if (-not $Version) { throw "No se encontró VersionPrefix en Directory.Build.props" }
+    $props         = [xml](Get-Content (Join-Path $root "Directory.Build.props"))
+    $versionPrefix = $props.Project.PropertyGroup.VersionPrefix
+    $versionSuffix = $props.Project.PropertyGroup.VersionSuffix
+    if (-not $versionPrefix) { throw "No se encontró VersionPrefix en Directory.Build.props" }
+    $Version = if ($versionSuffix) { "$versionPrefix-$versionSuffix" } else { $versionPrefix }
 }
 Write-Host "==> Versión: $Version" -ForegroundColor Cyan
 
@@ -70,8 +79,10 @@ if ($Publish -and -not $GitHubRepo) {
 
 # ── Limpiar carpetas de salida ───────────────────────────────────────────────
 Write-Host "==> Limpiando carpetas de salida..." -ForegroundColor Cyan
-if (Test-Path $publishDir)  { Remove-Item $publishDir  -Recurse -Force }
-if (Test-Path $releasesDir) { Remove-Item $releasesDir -Recurse -Force }
+if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
+if (-not $KeepReleases -and (Test-Path $releasesDir)) {
+    Remove-Item $releasesDir -Recurse -Force
+}
 
 # ── Publicar ─────────────────────────────────────────────────────────────────
 Write-Host "==> Publicando win-x64 self-contained..." -ForegroundColor Cyan
