@@ -131,8 +131,8 @@ public static class GlobalErrorHandler
             if (host.Session.IsDirty)
             {
                 var path = WpfAppHost.Current.FileDialog.PromptSaveFile(
-                    "Guardar proyecto como", $"{host.Session.ProjectInfo.Nombre}.pepro",
-                    "Proyecto Presupuesto Eléctrico (*.pepro)|*.pepro|Todos|*.*");
+                    "Guardar proyecto como", $"{host.Session.ProjectInfo.Nombre}{ProjectFileTypes.CurrentExtension}",
+                    $"Proyecto de Qubi Cost Electrical (*{ProjectFileTypes.CurrentExtension})|*{ProjectFileTypes.CurrentExtension}|Todos|*.*");
                 if (path != null)
                 {
                     _ = host.ProjectWorkspace.SaveAsAsync(path);

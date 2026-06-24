@@ -50,7 +50,7 @@ public sealed class AutoSaveService : IDisposable
         return Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "QubiCostElectrical", "Autosave",
-            Guid.NewGuid().ToString("N") + ".pepro.autosave");
+            Guid.NewGuid().ToString("N") + ProjectFileTypes.CurrentExtension + ProjectFileTypes.AutoSaveSuffix);
     }
 
     public static string GetAutoSaveRecoveryDir()

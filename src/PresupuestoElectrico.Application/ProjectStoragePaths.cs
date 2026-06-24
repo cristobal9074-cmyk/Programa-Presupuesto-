@@ -11,9 +11,11 @@ public static class ProjectStoragePaths
 
         if (path.EndsWith(".pepro.db", StringComparison.OrdinalIgnoreCase))
             return true;
+        if (path.EndsWith(".qce.db", StringComparison.OrdinalIgnoreCase))
+            return true;
 
         string ext = Path.GetExtension(path);
-        return ext.Equals(".pepro", StringComparison.OrdinalIgnoreCase)
+        return ProjectFileTypes.IsSupportedProjectExtension(ext)
             || ext.Equals(".db", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -44,7 +46,12 @@ public static class ProjectStoragePaths
         if (string.IsNullOrWhiteSpace(name))
             name = fallbackProjectName;
 
-        return Path.Combine(dir, name + ".pepro.autosave");
+        string ext = string.IsNullOrWhiteSpace(projectPath)
+            ? ProjectFileTypes.CurrentExtension
+            : Path.GetExtension(projectPath);
+        if (string.IsNullOrWhiteSpace(ext))
+            ext = ProjectFileTypes.CurrentExtension;
+        return Path.Combine(dir, name + ext + ProjectFileTypes.AutoSaveSuffix);
     }
 
     public static string GetSqliteSidecarPath(IProjectRepository repository, string projectPath, string fallbackProjectName)

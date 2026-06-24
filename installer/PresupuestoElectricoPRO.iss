@@ -73,6 +73,13 @@ Name: "{group}\{#AppName}";             Filename: "{app}\{#AppExeName}"; IconFil
 Name: "{group}\Desinstalar {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}";       Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
+[Registry]
+; Asociación de archivo .qce — Proyecto de Qubi Cost Electrical
+Root: HKCU; Subkey: "Software\Classes\.qce";                                     ValueType: string; ValueName: ""; ValueData: "QubiCostElectrical.Project"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\QubiCostElectrical.Project";               ValueType: string; ValueName: ""; ValueData: "Proyecto de Qubi Cost Electrical"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\QubiCostElectrical.Project\DefaultIcon";   ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExeName},0"
+Root: HKCU; Subkey: "Software\Classes\QubiCostElectrical.Project\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"" ""%1"""
+
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Iniciar {#AppName}"; Flags: nowait postinstall skipifsilent
 

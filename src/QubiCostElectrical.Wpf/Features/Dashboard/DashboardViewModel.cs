@@ -123,7 +123,7 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
             Alerts.Clear();
             TopPartidas.Clear();
             CostMaterials = CostLabor = CostTotal = CostUfM2 = "—";
-            SensitivityNote = "Abra un proyecto .pepro para ver KPIs y alertas reales.";
+            SensitivityNote = "Abra un proyecto .qce para ver KPIs y alertas reales.";
             return;
         }
 

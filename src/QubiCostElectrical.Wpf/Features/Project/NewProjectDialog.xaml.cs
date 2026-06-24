@@ -21,9 +21,9 @@ public sealed partial class NewProjectDialog : Window
             var folder = TargetFolder;
             var file = FileName;
             if (string.IsNullOrWhiteSpace(file))
-                file = ProjectTextValidator.MakeSafeFileName(ProjectName) + ".pepro";
-            else if (!file.EndsWith(".pepro") && !file.EndsWith(".db") && !file.EndsWith(".json"))
-                file += ".pepro";
+                file = ProjectTextValidator.MakeSafeFileName(ProjectName) + ProjectFileTypes.CurrentExtension;
+            else if (!file.EndsWith(ProjectFileTypes.CurrentExtension) && !file.EndsWith(ProjectFileTypes.LegacyExtension) && !file.EndsWith(".db") && !file.EndsWith(".json"))
+                file += ProjectFileTypes.CurrentExtension;
             return Path.Combine(folder, file);
         }
     }
@@ -35,7 +35,7 @@ public sealed partial class NewProjectDialog : Window
         FolderBox.Text = Path.Combine(docs, "Presupuestos Electricos");
         Directory.CreateDirectory(FolderBox.Text);
         var safe = ProjectTextValidator.MakeSafeFileName(NameBox.Text);
-        FileNameBox.Text = safe + ".pepro";
+        FileNameBox.Text = safe + ProjectFileTypes.CurrentExtension;
         Loaded += (_, _) => { NameBox.Focus(); NameBox.SelectAll(); };
     }
 
@@ -75,7 +75,7 @@ public sealed partial class NewProjectDialog : Window
         }
         if (string.IsNullOrWhiteSpace(FileNameBox.Text))
         {
-            FileNameBox.Text = ProjectTextValidator.MakeSafeFileName(NameBox.Text) + ".pepro";
+            FileNameBox.Text = ProjectTextValidator.MakeSafeFileName(NameBox.Text) + ProjectFileTypes.CurrentExtension;
         }
 
         DialogResult = true;

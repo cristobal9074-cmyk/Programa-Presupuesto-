@@ -61,10 +61,10 @@ public static class WpfDialogService
   {
     var dialog = new Microsoft.Win32.SaveFileDialog
     {
-      Filter = "Proyecto Presupuesto Eléctrico (*.pepro)|*.pepro|SQLite (*.db)|*.db|JSON (*.json)|*.json",
+      Filter = "Proyecto de Qubi Cost Electrical (*.qce)|*.qce|Proyecto heredado (*.pepro)|*.pepro|SQLite (*.db)|*.db|JSON (*.json)|*.json",
       FileName = defaultName,
       AddExtension = true,
-      DefaultExt = ".pepro"
+      DefaultExt = ".qce"
     };
     return dialog.ShowDialog() == true ? dialog.FileName : null;
   }
@@ -149,7 +149,7 @@ public static class WpfDialogService
   {
     var dialog = new Microsoft.Win32.OpenFileDialog
     {
-      Filter = "Proyecto (*.pepro;*.db;*.json)|*.pepro;*.db;*.json|Todos|*.*"
+      Filter = "Archivos de Qubi Cost Electrical (*.qce;*.pepro)|*.qce;*.pepro|Proyectos actuales (*.qce)|*.qce|Proyectos heredados (*.pepro)|*.pepro|Todos los archivos (*.*)|*.*"
     };
     return dialog.ShowDialog() == true ? dialog.FileName : null;
   }

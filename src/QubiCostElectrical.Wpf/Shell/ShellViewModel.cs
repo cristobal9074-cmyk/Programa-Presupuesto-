@@ -642,7 +642,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
                 return;
         }
 
-        string defaultName = ProjectTextValidator.MakeSafeFileName(host.Session.ProjectInfo.Nombre) + ".pepro";
+        string defaultName = ProjectTextValidator.MakeSafeFileName(host.Session.ProjectInfo.Nombre) + ProjectFileTypes.CurrentExtension;
         var path = WpfDialogService.PromptSaveFile(defaultName);
         if (path == null)
             return;

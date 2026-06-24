@@ -41,7 +41,10 @@ public sealed class ProjectRepository : IProjectRepository
         string dir = Path.GetDirectoryName(projectPath) ?? fallbackDirectory;
         string name = Path.GetFileNameWithoutExtension(projectPath);
         if (string.IsNullOrWhiteSpace(name)) name = fallbackProjectName;
-        return Path.Combine(dir, name + ".pepro.db");
+        string ext = Path.GetExtension(projectPath);
+        if (string.IsNullOrWhiteSpace(ext))
+            ext = ProjectFileTypes.CurrentExtension;
+        return Path.Combine(dir, name + ext + ProjectFileTypes.SqliteSuffix);
     }
 
     public void SaveSQLiteSnapshot(string databasePath, ProjectFileData data)

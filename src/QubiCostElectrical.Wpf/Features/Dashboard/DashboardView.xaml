@@ -7,7 +7,7 @@
             Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}">
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520">
         <TextBlock Text="Sin proyecto abierto" Style="{StaticResource Text.ViewTitle}" HorizontalAlignment="Center" Margin="0,0,0,8" />
-        <TextBlock Text="Abra un archivo .pepro para ver el resumen ejecutivo con KPIs, alertas y costos del presupuesto activo."
+        <TextBlock Text="Abra un archivo .qce para ver el resumen ejecutivo con KPIs, alertas y costos del presupuesto activo."
                    Style="{StaticResource Text.Body}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,20" />
         <Button Style="{StaticResource Button.Primary}" Content="Abrir proyecto…" Command="{Binding OpenProjectCommand}" HorizontalAlignment="Center" MinWidth="180" />
       </StackPanel>

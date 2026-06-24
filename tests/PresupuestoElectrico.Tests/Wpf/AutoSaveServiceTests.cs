@@ -1,4 +1,5 @@
 using System.IO;
+using PresupuestoElectrico;
 using QubiCostElectrical.Wpf.Infrastructure;
 using Xunit;
 
@@ -13,7 +14,14 @@ public sealed class AutoSaveServiceTests
     }
 
     [Fact]
-    public void GetAutoSavePath_ReturnsProjectPathPlusExtension()
+    public void GetAutoSavePath_QceProject_ReturnsQceAutosave()
+    {
+        var path = AutoSaveService.GetAutoSavePath(@"C:\proyecto.qce");
+        Assert.Equal(@"C:\proyecto.qce.autosave", path);
+    }
+
+    [Fact]
+    public void GetAutoSavePath_PeproProject_ReturnsPeproAutosave()
     {
         var path = AutoSaveService.GetAutoSavePath(@"C:\proyecto.pepro");
         Assert.Equal(@"C:\proyecto.pepro.autosave", path);
@@ -24,11 +32,19 @@ public sealed class AutoSaveServiceTests
     {
         var path = AutoSaveService.GetAutoSavePath("");
         Assert.Contains("QubiCostElectrical", path);
-        Assert.EndsWith(".pepro.autosave", path);
+        Assert.EndsWith(".autosave", path);
+        Assert.Contains(ProjectFileTypes.CurrentExtension, path);
     }
 
     [Fact]
     public void IsAutoSaveNewer_ReturnsFalse_WhenNoAutoSave()
+    {
+        var result = AutoSaveService.IsAutoSaveNewer(@"C:\__nonexistent__\test.qce");
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void IsAutoSaveNewer_ReturnsFalse_WhenNoAutoSave_Legacy()
     {
         var result = AutoSaveService.IsAutoSaveNewer(@"C:\__nonexistent__\test.pepro");
         Assert.False(result);
