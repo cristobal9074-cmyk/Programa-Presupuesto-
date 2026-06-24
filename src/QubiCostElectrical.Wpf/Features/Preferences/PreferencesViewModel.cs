@@ -92,6 +92,20 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
     public string? ValidationError { get => _validationError;   private set => Set(ref _validationError, value); }
     public string SaveStatus       { get => _saveStatus;        private set => Set(ref _saveStatus, value); }
 
+    // ── Actualizaciones ──────────────────────────────────────────────────
+
+    public UpdatesViewModel Updates { get; } =
+        new UpdatesViewModel(
+            service: new VelopackUpdateService(ProductVersionInfo.GitHubReleasesUrl),
+            confirmInstallFn: () => WpfDialogService.Confirm(
+                "Instalar y reiniciar",
+                "La aplicación se cerrará y reiniciará para instalar la actualización.\n¿Continuar?"),
+            hasUnsavedProjectFn: () =>
+            {
+                try { return WpfAppHost.Current?.Session?.IsDirty == true; }
+                catch { return false; }
+            });
+
     // ── Diagnóstico (read-only) ───────────────────────────────────────────
 
     public string AppVersion => ProductVersionInfo.ProductVersionLabel;

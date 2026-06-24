@@ -220,6 +220,111 @@
         </StackPanel>
       </Border>
 
+      <!-- ─── Actualizaciones ─────────────────────────────────────────────── -->
+      <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}"
+              BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16"
+              DataContext="{Binding Updates}">
+        <StackPanel>
+          <TextBlock Text="ACTUALIZACIONES" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" Margin="0,0,0,2"/>
+          <TextBlock Text="Comprueba si hay una versión nueva de Qubi Cost Electrical disponible." FontSize="9" Foreground="#74889B" Margin="0,0,0,16"/>
+
+          <!-- Versión instalada y canal -->
+          <Grid Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="200"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Versión instalada" FontSize="9" Foreground="#74889B" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="{Binding CurrentVersion}" FontSize="10" FontWeight="Bold"
+                       Foreground="#1D4ED8" VerticalAlignment="Center"/>
+          </Grid>
+          <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="200"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Canal" FontSize="9" Foreground="#74889B" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="{Binding Channel}" FontSize="9" Foreground="#64748B" VerticalAlignment="Center"/>
+          </Grid>
+
+          <!-- Mensaje de estado -->
+          <Border Background="#F8FAFC" BorderBrush="{StaticResource Brush.Line}"
+                  BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,0,10"
+                  Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}, ConverterParameter=NonEmpty}">
+            <TextBlock Text="{Binding StatusMessage}" FontSize="9" Foreground="#475569"
+                       TextWrapping="Wrap"/>
+          </Border>
+
+          <!-- Versión disponible -->
+          <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6"
+                  Padding="12,8" Margin="0,0,0,10"
+                  Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Nueva versión: " FontSize="9" Foreground="#1E40AF"/>
+              <TextBlock Text="{Binding AvailableVersion}" FontSize="9" FontWeight="Bold" Foreground="#1D4ED8"/>
+            </StackPanel>
+          </Border>
+
+          <!-- Progreso de descarga -->
+          <Grid Margin="0,0,0,10"
+                Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVisibility}}">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="4"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="{Binding StatusMessage}" FontSize="9" Foreground="#475569"/>
+            <ProgressBar Grid.Row="2" Value="{Binding DownloadProgress}" Minimum="0" Maximum="100"
+                         Height="6" AutomationProperties.Name="Progreso de descarga"/>
+          </Grid>
+
+          <!-- Error -->
+          <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6"
+                  Padding="12,8" Margin="0,0,0,10"
+                  Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{Binding ErrorMessage}" FontSize="9" Foreground="#DC2626" TextWrapping="Wrap"/>
+          </Border>
+
+          <!-- Última comprobación -->
+          <Grid Margin="0,0,0,12"
+                Visibility="{Binding LastCheckedAt, Converter={StaticResource NullToVisibility}, ConverterParameter=Inverse}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="200"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Última comprobación" FontSize="9" Foreground="#74889B" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="{Binding LastCheckedAt, StringFormat=dd/MM/yyyy HH:mm}"
+                       FontSize="9" Foreground="#64748B" VerticalAlignment="Center"/>
+          </Grid>
+
+          <!-- Botones -->
+          <StackPanel Orientation="Horizontal">
+            <Button Command="{Binding CheckForUpdatesCommand}" Height="34" Padding="14,0"
+                    AutomationProperties.Name="Buscar actualizaciones">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Buscar actualizaciones"
+                           Visibility="{Binding IsChecking, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}"/>
+                <TextBlock Text="Verificando…"
+                           Visibility="{Binding IsChecking, Converter={StaticResource BoolToVisibility}}"/>
+              </StackPanel>
+            </Button>
+            <Button Margin="8,0,0,0" Height="34" Padding="14,0"
+                    Command="{Binding DownloadUpdateCommand}"
+                    Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVisibility}}"
+                    AutomationProperties.Name="Descargar actualización">
+              Descargar
+            </Button>
+            <Button Style="{StaticResource Button.Primary}" Margin="8,0,0,0" Height="34" Padding="14,0"
+                    Command="{Binding InstallAndRestartCommand}"
+                    Visibility="{Binding CanInstallVisible, Converter={StaticResource BoolToVisibility}}"
+                    AutomationProperties.Name="Instalar y reiniciar">
+              Instalar y reiniciar
+            </Button>
+          </StackPanel>
+
+        </StackPanel>
+      </Border>
+
       <!-- ─── Diagnóstico ──────────────────────────────────────────────────── -->
       <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}"
               BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">

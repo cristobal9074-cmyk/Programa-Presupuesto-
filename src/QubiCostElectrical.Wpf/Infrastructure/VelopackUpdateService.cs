@@ -3,35 +3,53 @@ using Velopack;
 namespace QubiCostElectrical.Wpf.Infrastructure;
 
 /// <summary>
-/// Verifica y aplica actualizaciones de Velopack desde un feed local o remoto.
-/// Solo opera cuando la aplicación está instalada via Velopack (no en ejecución directa).
+/// Implementación real de <see cref="IUpdateService"/> sobre Velopack.
+/// Mantiene la información de actualización pendiente entre Check → Download → Apply.
 /// </summary>
-internal sealed class VelopackUpdateService
+internal sealed class VelopackUpdateService : IUpdateService
 {
     private readonly string releasesSource;
+    private UpdateInfo? pending;
 
-    internal VelopackUpdateService(string releasesSource)
+    public VelopackUpdateService(string releasesSource)
     {
         this.releasesSource = releasesSource;
     }
 
-    private UpdateManager CreateManager() => new(releasesSource);
+    public string Channel => "win";
 
-    internal bool IsInstalled => CreateManager().IsInstalled;
-
-    internal async Task<UpdateInfo?> CheckForUpdatesAsync()
+    public bool IsInstalled
     {
-        var mgr = CreateManager();
-        if (!mgr.IsInstalled) return null;
-        return await mgr.CheckForUpdatesAsync();
+        get
+        {
+            try { return new UpdateManager(releasesSource).IsInstalled; }
+            catch { return false; }
+        }
     }
 
-    internal async Task<bool> DownloadAndApplyUpdateAsync(UpdateInfo update)
+    public async Task<string?> CheckForUpdatesAsync(CancellationToken ct = default)
     {
-        var mgr = CreateManager();
-        if (!mgr.IsInstalled) return false;
-        await mgr.DownloadUpdatesAsync(update);
-        mgr.ApplyUpdatesAndRestart(update);
-        return true;
+        UpdateManager mgr;
+        try { mgr = new UpdateManager(releasesSource); }
+        catch { pending = null; return null; }
+        if (!mgr.IsInstalled) { pending = null; return null; }
+        pending = await mgr.CheckForUpdatesAsync();
+        return pending?.TargetFullRelease.Version.ToString();
+    }
+
+    public async Task DownloadUpdateAsync(IProgress<int>? progress = null, CancellationToken ct = default)
+    {
+        if (pending is null)
+            throw new InvalidOperationException("Llama primero a CheckForUpdatesAsync.");
+        var mgr = new UpdateManager(releasesSource);
+        await mgr.DownloadUpdatesAsync(pending, p => progress?.Report(p), cancelToken: ct);
+    }
+
+    public void ApplyAndRestart()
+    {
+        if (pending is null)
+            throw new InvalidOperationException("Llama primero a DownloadUpdateAsync.");
+        var mgr = new UpdateManager(releasesSource);
+        mgr.ApplyUpdatesAndRestart(pending);
     }
 }
