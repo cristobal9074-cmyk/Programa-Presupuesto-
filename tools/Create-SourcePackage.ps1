@@ -40,7 +40,7 @@ Write-Host "Versión detectada: $version"
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     $outputDirectory = Join-Path $root.Path "artifacts"
-    $OutputPath = Join-Path $outputDirectory "PresupuestoElectricoPRO-source-$version.zip"
+    $OutputPath = Join-Path $outputDirectory "QubiCostElectrical-source-$version.zip"
 } else {
     $outputDirectory = Split-Path -Parent $OutputPath
     if ([string]::IsNullOrWhiteSpace($outputDirectory)) {

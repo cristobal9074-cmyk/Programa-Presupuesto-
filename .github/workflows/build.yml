@@ -124,7 +124,7 @@ jobs:
           "@ | Out-File -FilePath installer\company.iss -Encoding utf8
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" `
             /DAppVersion=$ver `
-            installer\PresupuestoElectricoPRO.iss
+            installer\QubiCostElectrical.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC falló con código $LASTEXITCODE" }
 
       - name: ZIP fuente limpio

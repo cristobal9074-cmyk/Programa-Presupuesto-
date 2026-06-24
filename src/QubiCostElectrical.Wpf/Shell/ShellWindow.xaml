@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:QubiCostElectrical.Wpf.Shell"
         Title="QUBI COST Electrical"
+        Icon="pack://application:,,,/Assets/QubiCostElectrical.ico"
         MinWidth="{StaticResource Layout.MinWindowWidth}"
         MinHeight="{StaticResource Layout.MinWindowHeight}"
         Width="1280"

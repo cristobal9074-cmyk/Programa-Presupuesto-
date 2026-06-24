@@ -1,32 +1,34 @@
-; Inno Setup 6.3+ — Presupuesto Eléctrico PRO
+; Inno Setup 6.3+ — Qubi Cost Electrical
 ;
 ; ── Compilación manual ────────────────────────────────────────────────────────
 ;   1. Publicar la app:
 ;      dotnet publish src\QubiCostElectrical.Wpf\QubiCostElectrical.Wpf.csproj
 ;             -c Release -r win-x64 --self-contained true
 ;             -p:PublishSingleFile=true -o publish\win-x64
-;   2. Poner el ícono en installer\icon.ico  (256×256 px, formato .ico)
+;   2. Colocar el ícono en src\QubiCostElectrical.Wpf\Assets\QubiCostElectrical.ico
+;      (ya incluido en la distribución)
 ;   3. Rellenar installer\company.iss con datos de tu empresa
 ;   4. Abrir este .iss con Inno Setup Compiler → Compile (Ctrl+F9)
 ;
 ; ── Compilación en CI (GitHub Actions) ───────────────────────────────────────
 ;   El workflow .github/workflows/build.yml:
 ;   - Publica el EXE en publish/win-x64
-;   - Llama: iscc /DAppVersion=X.Y.Z installer\PresupuestoElectricoPRO.iss
-;   La versión viene de ProductVersionInfo.cs; no la edites aquí.
+;   - Llama: iscc /DAppVersion=X.Y.Z installer\QubiCostElectrical.iss
+;   La versión viene de Directory.Build.props; no la edites aquí.
 
 ; Datos de empresa — editar en installer\company.iss, no aquí.
 #ifndef AppPublisher
   #include "company.iss"
 #endif
 
-#define AppName    "Presupuesto Eléctrico PRO"
+#define AppName    "Qubi Cost Electrical"
 #define AppExeName "QubiCostElectrical.exe"
 #define PublishDir "..\publish\win-x64"
+#define IconFile   "..\src\QubiCostElectrical.Wpf\Assets\QubiCostElectrical.ico"
 
 ; AppVersion puede ser inyectada por CI con /DAppVersion=X.Y.Z
 #ifndef AppVersion
-  #define AppVersion "3.140.2"
+  #define AppVersion "1.0.0"
 #endif
 
 [Setup]
@@ -41,8 +43,8 @@ DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 AllowNoIcons=no
 OutputDir=..\artifacts
-OutputBaseFilename=PresupuestoElectricoPRO-Setup-{#AppVersion}
-;SetupIconFile=icon.ico
+OutputBaseFilename=QubiCostElectrical-Setup-{#AppVersion}
+SetupIconFile={#IconFile}
 UninstallDisplayIcon={app}\{#AppExeName}
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -75,14 +77,14 @@ Name: "{autodesktop}\{#AppName}";       Filename: "{app}\{#AppExeName}"; IconFil
 
 [Registry]
 ; Asociación de archivo .qce — Proyecto de Qubi Cost Electrical
-Root: HKCU; Subkey: "Software\Classes\.qce";                                     ValueType: string; ValueName: ""; ValueData: "QubiCostElectrical.Project"; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Classes\QubiCostElectrical.Project";               ValueType: string; ValueName: ""; ValueData: "Proyecto de Qubi Cost Electrical"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\QubiCostElectrical.Project\DefaultIcon";   ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExeName},0"
+Root: HKCU; Subkey: "Software\Classes\.qce";                                         ValueType: string; ValueName: ""; ValueData: "QubiCostElectrical.Project"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\QubiCostElectrical.Project";                   ValueType: string; ValueName: ""; ValueData: "Proyecto de Qubi Cost Electrical"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\QubiCostElectrical.Project\DefaultIcon";       ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExeName},0"
 Root: HKCU; Subkey: "Software\Classes\QubiCostElectrical.Project\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"" ""%1"""
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Iniciar {#AppName}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-; Las preferencias de usuario (%LOCALAPPDATA%\PresupuestoElectricoPRO\) NO se
-; borran al desinstalar para no perder proyectos guardados localmente.
+; Los datos de usuario en %LOCALAPPDATA% NO se borran al desinstalar
+; para no perder proyectos ni preferencias guardadas localmente.

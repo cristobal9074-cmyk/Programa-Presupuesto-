@@ -103,7 +103,7 @@ public sealed class QuestPdfCubicacionReportExporter : ICubicacionReportPdfExpor
 
                 page.Footer().Height(28).Background(CNavy)
                     .PaddingHorizontal(40).AlignMiddle()
-                    .Text(t => t.Span("Presupuesto Eléctrico PRO — Memoria de Cubicación")
+                    .Text(t => t.Span("Qubi Cost Electrical — Memoria de Cubicación")
                          .FontSize(8).FontColor(CWhite));
             });
 
@@ -275,7 +275,7 @@ public sealed class QuestPdfCubicacionReportExporter : ICubicacionReportPdfExpor
         page.Header().Height(38).Background(CNavy).Row(row =>
         {
             row.RelativeItem().PaddingLeft(40).AlignMiddle()
-                .Text(t => t.Span("Presupuesto Eléctrico PRO").FontSize(8).FontColor(CWhite));
+                .Text(t => t.Span("Qubi Cost Electrical").FontSize(8).FontColor(CWhite));
             row.RelativeItem().PaddingRight(40).AlignMiddle().AlignRight()
                 .Text(t => t.Span($"{ctx.ProjectTitle}  ·  {ctx.ClientName}")
                      .FontSize(7.5f).FontColor("#8AADCC"));

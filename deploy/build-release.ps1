@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Construye y empaqueta Presupuesto Eléctrico PRO para distribución con Velopack.
+    Construye y empaqueta Qubi Cost Electrical para distribución con Velopack.
 
 .DESCRIPTION
     1. Publica el binario win-x64 self-contained.
@@ -88,10 +88,10 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet publish falló (código $LASTEXITCODE)"
 # ── Empaquetar con Velopack ───────────────────────────────────────────────────
 Write-Host "==> Empaquetando con vpk..." -ForegroundColor Cyan
 vpk pack `
-    --packId      "PresupuestoElectricoPRO" `
+    --packId      "QubiCostElectrical" `
     --packVersion $Version `
     --packDir     $publishDir `
-    --packTitle   "Presupuesto Electrico PRO" `
+    --packTitle   "Qubi Cost Electrical" `
     --mainExe     "QubiCostElectrical.exe" `
     --outputDir   $releasesDir `
     --channel     win
@@ -111,7 +111,7 @@ if ($Publish) {
 
     gh release create $tag @files `
         --repo  $GitHubRepo `
-        --title "Presupuesto Eléctrico PRO $tag" `
+        --title "Qubi Cost Electrical $tag" `
         --notes "## Cambios en $tag`n`nVer CHANGELOG para detalle."
 
     if ($LASTEXITCODE -ne 0) { throw "gh release create falló" }
