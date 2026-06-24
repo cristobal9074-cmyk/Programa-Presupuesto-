@@ -9,7 +9,7 @@ $publishDir = Join-Path $root "publish" $Runtime
 $artifactsDir = Join-Path $root "artifacts"
 
 Write-Host "═══════════════════════════════════════════════" -ForegroundColor Cyan
-Write-Host "  Publicando Presupuesto Eléctrico PRO ($Runtime, $Configuration)" -ForegroundColor Cyan
+Write-Host "  Publicando Qubi Cost Electrical ($Runtime, $Configuration)" -ForegroundColor Cyan
 Write-Host "═══════════════════════════════════════════════" -ForegroundColor Cyan
 
 # ── 1. Leer versión ──────────────────────────────────────────────────────────
@@ -19,9 +19,15 @@ $versionMatch = [regex]::Match($propsContent, '<VersionPrefix>([^<]+)</VersionPr
 $version = if ($versionMatch.Success) { $versionMatch.Groups[1].Value } else { throw "VersionPrefix no encontrado" }
 Write-Host "Versión: $version" -ForegroundColor Yellow
 
-# ── 2. Publish self-contained ────────────────────────────────────────────────
+# ── 2. Limpiar publicación anterior ──────────────────────────────────────────
+if (Test-Path $publishDir) {
+    Write-Host "`nLimpiando publicación anterior..." -ForegroundColor Yellow
+    Remove-Item -LiteralPath $publishDir -Recurse -Force
+}
+
+# ── 3. Publish self-contained ────────────────────────────────────────────────
 Write-Host "`nPublicando aplicación..." -ForegroundColor Yellow
-dotnet publish $root\src\PresupuestoElectrico.WinForms\PresupuestoElectrico.WinForms.csproj `
+dotnet publish $root\src\QubiCostElectrical.Wpf\QubiCostElectrical.Wpf.csproj `
     --configuration $Configuration `
     --runtime $Runtime `
     --self-contained true `
@@ -33,21 +39,21 @@ dotnet publish $root\src\PresupuestoElectrico.WinForms\PresupuestoElectrico.WinF
 if ($LASTEXITCODE -ne 0) { throw "Publish falló" }
 Write-Host "  ✓ Publicado en $publishDir" -ForegroundColor Green
 
-# ── 3. Generar ZIP ──────────────────────────────────────────────────────────
+# ── 4. Generar ZIP ──────────────────────────────────────────────────────────
 Write-Host "`nGenerando ZIP ejecutable..." -ForegroundColor Yellow
 New-Item -ItemType Directory -Path $artifactsDir -Force | Out-Null
-$zipPath = Join-Path $artifactsDir "PresupuestoElectricoPRO-$version-$Runtime.zip"
+$zipPath = Join-Path $artifactsDir "QubiCostElectrical-$version-$Runtime.zip"
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Compress-Archive -Path "$publishDir\*" -DestinationPath $zipPath -Force
 Write-Host "  ✓ ZIP: $zipPath" -ForegroundColor Green
 
-# ── 4. Checksum ──────────────────────────────────────────────────────────────
+# ── 5. Checksum ──────────────────────────────────────────────────────────────
 $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLower()
 $hashPath = "$zipPath.sha256"
 Set-Content -LiteralPath $hashPath -Value "$hash  $([System.IO.Path]::GetFileName($zipPath))"
 Write-Host "  ✓ SHA-256: $hash" -ForegroundColor Green
 
-# ── 5. Generar build-manifest.json ──────────────────────────────────────────
+# ── 6. Generar build-manifest.json ──────────────────────────────────────────
 $manifest = @{
     version    = $version
     date       = (Get-Date -Format "yyyy-MM-ddTHH:mm:ssK")

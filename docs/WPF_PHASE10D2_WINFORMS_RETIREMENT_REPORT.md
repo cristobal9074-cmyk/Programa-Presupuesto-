@@ -1560,9 +1560,91 @@ Namespace: `PresupuestoElectrico.Tests.Architecture`.
 
 ---
 
+---
+
+## FASE 10D.15 — Cadena de entrega migrada a WPF
+
+**Commit base:** `2bd2fcc`  
+**Fecha:** 2026-06-23
+
+### Ejecutable
+
+| Campo | Anterior | Nuevo |
+|---|---|---|
+| Ejecutable | `PresupuestoElectrico.exe` | `QubiCostElectrical.exe` |
+| `AssemblyName` | `QubiCostElectrical.Wpf` | `QubiCostElectrical` |
+| `Product` | `Presupuesto Eléctrico PRO` (global) | `Qubi Cost Electrical` (override en WPF csproj) |
+| Proyecto publicado | `PresupuestoElectrico.WinForms.csproj` | `QubiCostElectrical.Wpf.csproj` |
+| Solución oficial | `PresupuestoElectrico.sln` | `QubiCostElectrical.Wpf.sln` |
+| Runtime | `win-x64 --self-contained` | `win-x64 --self-contained` (sin cambio) |
+| Modo | `PublishSingleFile=true` | `PublishSingleFile=true` (sin cambio) |
+| `ApplicationManifest` | `app.manifest` en WinForms | `app.manifest` nuevo en WPF (nivel asertivo normal) |
+| Icono | No configurado en ninguna versión | No configurado — pendiente para release comercial |
+
+### Archivos modificados
+
+| Archivo | Cambio |
+|---|---|
+| `src/QubiCostElectrical.Wpf/QubiCostElectrical.Wpf.csproj` | `AssemblyName=QubiCostElectrical`, `ApplicationManifest`, Release config, `Product`/`Description` override |
+| `src/QubiCostElectrical.Wpf/app.manifest` | Nuevo — manifest mínimo con nivel de ejecución normal |
+| `installer/PresupuestoElectricoPRO.iss` | `AppExeName=QubiCostElectrical.exe`, instrucción de publish actualizada |
+| `scripts/Publish-Release.ps1` | Proyecto WPF, limpieza previa del dir, ZIP `QubiCostElectrical-$version-$Runtime.zip` |
+| `deploy/build-release.ps1` | Proyecto WPF, `--mainExe QubiCostElectrical.exe` |
+| `.github/workflows/build.yml` | Solución `QubiCostElectrical.Wpf.sln`, proyecto de publish WPF, artefacto `QubiCostElectrical-Windows-x64` |
+
+### Estrategia de actualización
+
+- `AppId` del instalador (`{A7F3B2C1-...}`) se conserva — mismo UUID que la versión WinForms.
+- Un usuario con la versión WinForms instalada recibirá la versión WPF como actualización del mismo producto.
+- El ejecutable cambia de nombre (`PresupuestoElectrico.exe` → `QubiCostElectrical.exe`) — el instalador reemplaza el archivo al instalar en la misma carpeta.
+- Los datos de usuario (`%LOCALAPPDATA%\PresupuestoElectricoPRO\`) no se tocan.
+- El desinstalador no borra datos de usuario (cláusula `[UninstallDelete]` ausente para esa carpeta).
+
+### Búsqueda final de referencias legacy en entrega
+
+| Directorio | Referencias a `PresupuestoElectrico.WinForms` o `PresupuestoElectrico.exe` |
+|---|---|
+| `installer/` | 0 — verificado |
+| `scripts/` | 0 — verificado |
+| `deploy/` | 0 — verificado |
+| `.github/` | 0 — verificado |
+
+### Icono y manifest
+
+- Icono: no configurado todavía. El comentario `SetupIconFile=icon.ico` en el `.iss` está comentado. El archivo `installer/icon.ico` no existe. Pendiente antes de release comercial.
+- Manifest: `src/QubiCostElectrical.Wpf/app.manifest` creado con identidad `QubiCostElectrical.app`, nivel de ejecución `asInvoker` implícito (no requiere administrador).
+
+### Build y baterías
+
+| Comando | Resultado |
+|---|---|
+| `dotnet build QubiCostElectrical.Wpf.sln -c Debug` | ✓ 0 errores |
+| `dotnet build QubiCostElectrical.Wpf.sln -c Release` | ✓ 0 errores |
+| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-build -v minimal` | ✓ 1144/1144 |
+| `dotnet test PresupuestoElectrico.WinForms.Tests -c Debug --no-build` | ✓ 74/74 |
+
+### Publicación
+
+| Campo | Valor |
+|---|---|
+| Ruta | `publish\win-x64\` |
+| Ejecutable | `QubiCostElectrical.exe` — 82.8 MB |
+| Archivos adicionales | `LatoFont\OFL.txt` — licencia de fuente tipográfica |
+| Ejecutable WinForms presente | No — publicación limpia, directorio fue borrado antes de publicar |
+| Tests o código fuente presentes | No |
+| Bases de datos de desarrollo presentes | No |
+
+### Limitaciones pendientes
+
+- Icono del ejecutable y del instalador no configurados — pendiente para la primera release comercial.
+- Velopack (`deploy/build-release.ps1`) no ha sido probado con el ejecutable WPF — validar en entorno de release.
+- `Publish-Wpf.ps1` (script auxiliar, no oficial) puede quedar desincronizado con `Publish-Release.ps1` — unificar o eliminar en la siguiente fase.
+
+---
+
 ## Veredicto final
 
-**LISTO PARA RETIRO FÍSICO DE WINFORMS — SIN BLOQUEOS DE CÓDIGO NI PRUEBAS**
+**CADENA DE ENTREGA WPF ACTIVA — LISTO PARA ELIMINAR CÓDIGO WINFORMS**
 
 Los dos últimos bloqueos identificados en la FASE 10D.13 han sido resueltos:
 - Las 19 pruebas de `ProjectStoragePaths` están en la suite compartida.

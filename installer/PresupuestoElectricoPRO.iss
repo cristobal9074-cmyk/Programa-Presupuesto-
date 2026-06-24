@@ -2,8 +2,9 @@
 ;
 ; ── Compilación manual ────────────────────────────────────────────────────────
 ;   1. Publicar la app:
-;      dotnet publish src\PresupuestoElectrico.WinForms\... -c Release -r win-x64
-;             --self-contained -p:PublishSingleFile=true -o publish\win-x64
+;      dotnet publish src\QubiCostElectrical.Wpf\QubiCostElectrical.Wpf.csproj
+;             -c Release -r win-x64 --self-contained true
+;             -p:PublishSingleFile=true -o publish\win-x64
 ;   2. Poner el ícono en installer\icon.ico  (256×256 px, formato .ico)
 ;   3. Rellenar installer\company.iss con datos de tu empresa
 ;   4. Abrir este .iss con Inno Setup Compiler → Compile (Ctrl+F9)
@@ -20,7 +21,7 @@
 #endif
 
 #define AppName    "Presupuesto Eléctrico PRO"
-#define AppExeName "PresupuestoElectrico.exe"
+#define AppExeName "QubiCostElectrical.exe"
 #define PublishDir "..\publish\win-x64"
 
 ; AppVersion puede ser inyectada por CI con /DAppVersion=X.Y.Z

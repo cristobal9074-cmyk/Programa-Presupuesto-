@@ -10,7 +10,9 @@
 
     <RootNamespace>QubiCostElectrical.Wpf</RootNamespace>
 
-    <AssemblyName>QubiCostElectrical.Wpf</AssemblyName>
+    <AssemblyName>QubiCostElectrical</AssemblyName>
+
+    <ApplicationManifest>app.manifest</ApplicationManifest>
 
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
 
@@ -20,6 +22,16 @@
 
     <UseWPF>true</UseWPF>
 
+    <Product>Qubi Cost Electrical</Product>
+
+    <Description>Software profesional de presupuestos eléctricos</Description>
+
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <Optimize>true</Optimize>
+    <DebugType>embedded</DebugType>
+    <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
 
 

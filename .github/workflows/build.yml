@@ -32,13 +32,13 @@ jobs:
             ${{ runner.os }}-nuget-
 
       - name: Restore
-        run: dotnet restore PresupuestoElectrico.sln
+        run: dotnet restore QubiCostElectrical.Wpf.sln
 
       - name: Build
-        run: dotnet build PresupuestoElectrico.sln --configuration Release --no-restore
+        run: dotnet build QubiCostElectrical.Wpf.sln --configuration Release --no-restore
 
       - name: Test
-        run: dotnet test PresupuestoElectrico.sln --configuration Release --no-build --logger "trx;LogFileName=results.trx"
+        run: dotnet test QubiCostElectrical.Wpf.sln --configuration Release --no-build --logger "trx;LogFileName=results.trx"
 
       - name: Upload test results
         if: always()
@@ -65,7 +65,7 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Restore
-        run: dotnet restore PresupuestoElectrico.sln
+        run: dotnet restore QubiCostElectrical.Wpf.sln
 
       - name: Cache NuGet packages
         uses: actions/cache@v4
@@ -88,7 +88,7 @@ jobs:
       - name: Publish (win-x64 self-contained)
         run: >
           dotnet publish
-          src/PresupuestoElectrico.WinForms/PresupuestoElectrico.WinForms.csproj
+          src/QubiCostElectrical.Wpf/QubiCostElectrical.Wpf.csproj
           --configuration Release
           --runtime win-x64
           --self-contained true
@@ -107,7 +107,7 @@ jobs:
         run: |
           $ver = "${{ steps.version.outputs.value }}"
           Compress-Archive -Path publish/win-x64/* `
-            -DestinationPath "artifacts/PresupuestoElectricoPRO-$ver-win-x64.zip" -Force
+            -DestinationPath "artifacts/QubiCostElectrical-$ver-win-x64.zip" -Force
 
       - name: Instalar Inno Setup
         run: choco install innosetup --no-progress -y
@@ -118,7 +118,7 @@ jobs:
           $ver = "${{ steps.version.outputs.value }}"
           # Crear company.iss temporal en CI (sin datos privados)
           @"
-          #define AppPublisher "Presupuesto Eléctrico PRO"
+          #define AppPublisher "Qubi Cost Electrical"
           #define AppURL       "https://github.com/${{ github.repository }}"
           #define AppSupportURL "https://github.com/${{ github.repository }}/issues"
           "@ | Out-File -FilePath installer\company.iss -Encoding utf8
@@ -144,7 +144,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: release-${{ steps.version.outputs.value }}
+          name: QubiCostElectrical-Windows-x64
           path: artifacts/
           retention-days: 30
 
@@ -162,7 +162,7 @@ jobs:
       - name: Descargar artifacts
         uses: actions/download-artifact@v4
         with:
-          pattern: release-*
+          pattern: QubiCostElectrical-Windows-x64
           merge-multiple: true
           path: artifacts/
 

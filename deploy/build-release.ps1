@@ -42,7 +42,7 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
 $root        = Split-Path $PSScriptRoot -Parent
-$project     = Join-Path $root "src\PresupuestoElectrico.WinForms\PresupuestoElectrico.WinForms.csproj"
+$project     = Join-Path $root "src\QubiCostElectrical.Wpf\QubiCostElectrical.Wpf.csproj"
 $publishDir  = Join-Path $root "deploy\publish"
 $releasesDir = Join-Path $root "deploy\releases"
 
@@ -92,7 +92,7 @@ vpk pack `
     --packVersion $Version `
     --packDir     $publishDir `
     --packTitle   "Presupuesto Electrico PRO" `
-    --mainExe     "PresupuestoElectrico.exe" `
+    --mainExe     "QubiCostElectrical.exe" `
     --outputDir   $releasesDir `
     --channel     win
 
