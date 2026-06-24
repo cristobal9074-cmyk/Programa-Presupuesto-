@@ -24,7 +24,10 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
     public CubicacionRightPanelVm(BudgetProjectSession session)
     {
         this.session = session;
+        Mediciones = new CubicacionMedicionesVm(session);
     }
+
+    public CubicacionMedicionesVm Mediciones { get; }
 
     public string ActiveTab
     {
@@ -135,6 +138,7 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
         linkedMaterial = FindMaterial(row.Codigo);
 
         BuildAlertas(row);
+        Mediciones.LoadForRow(row);
 
         NotifyAllChanged();
     }
@@ -151,6 +155,7 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
         QtyExpressions = Array.Empty<string>();
         QtyHeaders = Array.Empty<string>();
         alertas = new List<string>();
+        Mediciones.LoadForRow(null);
         NotifyAllChanged();
     }
 
