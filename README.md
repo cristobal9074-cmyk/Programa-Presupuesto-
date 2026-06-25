@@ -1,54 +1,46 @@
-# Presupuesto Electrico PRO
+# QubiCost Electrical
 
-Aplicacion profesional de escritorio para presupuestos electricos de edificios.
+Aplicacion profesional de escritorio WPF (.NET 8) para presupuestos electricos de edificios. Reemplaza el flujo de Excel por un sistema local, trazable y rapido.
 
 ## Estructura
 
-- `src/PresupuestoElectrico.Domain`: modelos, motores y reglas puras.
+- `src/PresupuestoElectrico.Domain`: modelos, motores de calculo y reglas puras.
 - `src/PresupuestoElectrico.Application`: servicios de aplicacion, validacion y view models.
 - `src/PresupuestoElectrico.Infrastructure`: SQLite, Excel, PDF, Word e intercambio.
-- `src/PresupuestoElectrico.WinForms`: shell, paginas, controles y UI WinForms.
+- `src/QubiCostElectrical.Wpf`: shell, vistas, controles y UI WPF.
 - `tests/PresupuestoElectrico.Tests`: pruebas unitarias.
 - `docs`: documentacion funcional y tecnica.
-- `tools`: scripts o utilidades de mantenimiento.
 
 ## Requisitos
 
 - .NET SDK 8.
-- Windows para ejecutar la aplicacion WinForms.
+- Windows 10 o superior.
 
 ## Compilar
 
 ```powershell
-dotnet build PresupuestoElectrico.sln
+dotnet build QubiCostElectrical.Wpf.sln
 ```
 
 ## Probar
 
 ```powershell
-dotnet test PresupuestoElectrico.sln --no-build
+dotnet test QubiCostElectrical.Wpf.sln --no-build
 ```
 
 ## Ejecutar
 
 ```powershell
-dotnet run --project src/PresupuestoElectrico.WinForms/PresupuestoElectrico.WinForms.csproj
+dotnet run --project src/QubiCostElectrical.Wpf/QubiCostElectrical.Wpf.csproj
 ```
 
-## Paquete fuente limpio
+## Version
 
-Despues de compilar, .NET regenera carpetas `bin/` y `obj/`. Para entregar un ZIP profesional del codigo fuente, no comprimir la carpeta manualmente. Usar:
+| Componente | Version |
+|---|---|
+| Producto | 1.0.0-rc.2 |
+| Base de datos SQLite | 20 |
+| Formato de proyecto | 6 |
+| Motor de calculo | 2 |
 
-```powershell
-.\tools\Create-SourcePackage.ps1
-```
-
-El ZIP generado excluye `bin/`, `obj/`, `.vs/`, `*.dll`, `*.exe`, `*.pdb`, `*.cache`, `artifacts/` y otros archivos locales.
-
-Para limpiar generados locales:
-
-```powershell
-.\tools\Clean-Generated.ps1
-```
-
-Los binarios se generan localmente o en CI. No deben guardarse como fuente.
+La fuente de verdad de la version esta en `Directory.Build.props` (`<VersionPrefix>`).
