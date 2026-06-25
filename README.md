@@ -13,7 +13,7 @@ Aplicacion profesional de escritorio WPF (.NET 8) para presupuestos electricos d
 
 ## Requisitos
 
-- .NET SDK 8.
+- .NET SDK 10.
 - Windows 10 o superior.
 
 ## Compilar

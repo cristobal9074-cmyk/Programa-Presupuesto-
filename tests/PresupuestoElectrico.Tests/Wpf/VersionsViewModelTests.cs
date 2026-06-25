@@ -14,6 +14,7 @@ public sealed class VersionsViewModelTests
     private sealed class FakeShellHost : IShellNavigationHost
     {
         public ShellRoute CurrentRoute { get; private set; } = ShellRoute.Dashboard;
+        public string ActiveProjectLabel => "";
         public WorkspaceNavigationContext? LastContext { get; private set; }
 
         public bool RequestNavigate(ShellRoute route, bool force = false)

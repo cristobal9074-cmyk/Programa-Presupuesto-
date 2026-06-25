@@ -14,6 +14,7 @@ public sealed class ProjectLifecycleTests : IDisposable
     private sealed class FakeShell : IShellNavigationHost
     {
         public ShellRoute CurrentRoute { get; private set; } = ShellRoute.Dashboard;
+        public string ActiveProjectLabel => "";
         public bool RequestNavigate(ShellRoute route, bool force = false)
         {
             CurrentRoute = route;

@@ -22,6 +22,7 @@ public sealed class ShellReviewAndVersionsTests
     private sealed class FakeShellHost : IShellNavigationHost
     {
         public ShellRoute CurrentRoute { get; private set; } = ShellRoute.Dashboard;
+        public string ActiveProjectLabel => "";
         public ShellRoute? LastRoute { get; private set; }
         public WorkspaceNavigationContext? LastContext { get; private set; }
 
