@@ -10,6 +10,7 @@ using Microsoft.Win32;
 using PresupuestoElectrico;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Infrastructure;
+using QubiCostElectrical.Wpf.Navigation;
 using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.Purchases;
@@ -17,6 +18,7 @@ namespace QubiCostElectrical.Wpf.Features.Purchases;
 public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
 {
     private readonly WpfAppHost host;
+    private readonly IShellNavigationHost shell;
     private readonly IPurchaseListService purchaseList;
     private readonly IPurchaseListExcelExporter purchaseListExcel;
     private readonly ObservableCollection<CompraMaterialViewModel> rows = new();
@@ -25,6 +27,7 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
     private readonly RelayCommand refreshCommand;
     private readonly RelayCommand exportExcelCommand;
     private readonly RelayCommand clearFiltersCommand;
+    private readonly RelayCommand goToOriginCommand;
 
     private string searchText = "";
     private string selectedCategory = "Todas";
@@ -33,29 +36,33 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
     private string summaryText = "0 materiales";
     private string projectSummary = "Sin proyecto abierto.";
     private bool showEmptyState = true;
+    private CompraMaterialViewModel? selectedRow;
 
-    public PurchaseListViewModel()
+    public PurchaseListViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
-        host = WpfAppHost.Current;
+        this.host = host;
+        this.shell = shell;
         purchaseList = host.Services.PurchaseList;
         purchaseListExcel = host.Services.PurchaseListExcel;
 
         refreshCommand = new RelayCommand(Refresh);
         exportExcelCommand = new RelayCommand(ExportExcel, CanExportExcel);
         clearFiltersCommand = new RelayCommand(ClearFilters);
+        goToOriginCommand = new RelayCommand(GoToOrigin, () => selectedRow != null);
 
         rowsView = CollectionViewSource.GetDefaultView(rows);
         rowsView.Filter = FilterRow;
         rowsView.SortDescriptions.Add(new SortDescription(nameof(CompraMaterialViewModel.TotalCompraUf), ListSortDirection.Descending));
         rowsView.SortDescriptions.Add(new SortDescription(nameof(CompraMaterialViewModel.Codigo), ListSortDirection.Ascending));
 
-        host.Session.Changed += (_, _) => Refresh();
+        host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
         Refresh();
     }
 
     public ObservableCollection<CompraMaterialViewModel> Rows => rows;
     public ICollectionView FilteredRows => rowsView;
     public ObservableCollection<string> CategoryOptions => categoryOptions;
+    public bool HasProject => host.ProjectWorkspace.HasOpenProject;
 
     public string SearchText
     {
@@ -116,9 +123,21 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
         private set => SetProperty(ref showEmptyState, value);
     }
 
+    public CompraMaterialViewModel? SelectedRow
+    {
+        get => selectedRow;
+        set
+        {
+            if (!SetProperty(ref selectedRow, value))
+                return;
+            goToOriginCommand.RaiseCanExecuteChanged();
+        }
+    }
+
     public ICommand RefreshCommand => refreshCommand;
     public ICommand ExportExcelCommand => exportExcelCommand;
     public ICommand ClearFiltersCommand => clearFiltersCommand;
+    public ICommand GoToOriginCommand => goToOriginCommand;
 
     public void Refresh()
     {
@@ -129,17 +148,22 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
     private void UpdateRows()
     {
         rows.Clear();
-        foreach (var row in purchaseList.Build(host.Session.Cubicacion, host.Session.Materiales, ToleranciaPct))
-            rows.Add(row);
+        if (HasProject)
+        {
+            foreach (var row in purchaseList.Build(host.Session.Cubicacion, host.Session.Materiales, ToleranciaPct))
+                rows.Add(row);
+        }
 
         BuildCategoryOptions();
         rowsView.Refresh();
         UpdateSummary();
         UpdateProjectSummary();
-        ShowEmptyState = rows.Count == 0;
-        StatusMessage = rows.Count == 0
-            ? "No hay recursos comprables en la cubicación actual."
-            : $"Lista consolidada con {rows.Count:N0} materiales.";
+        ShowEmptyState = !HasProject || rows.Count == 0;
+        StatusMessage = !HasProject
+            ? "Abre o crea un proyecto para consolidar la lista de compra."
+            : rows.Count == 0
+                ? "No hay recursos comprables en la cubicación actual."
+                : $"Lista consolidada con {rows.Count:N0} materiales.";
         exportExcelCommand.RaiseCanExecuteChanged();
     }
 
@@ -189,6 +213,14 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
 
     private void UpdateSummary()
     {
+        if (!HasProject)
+        {
+            SummaryText = "Sin proyecto abierto";
+            StatusMessage = "Abre o crea un proyecto para consolidar la lista de compra.";
+            exportExcelCommand.RaiseCanExecuteChanged();
+            return;
+        }
+
         int visible = rowsView.Cast<object>().Count();
         decimal totalNeto = rowsView.Cast<CompraMaterialViewModel>().Sum(x => x.TotalNetoUf);
         decimal totalCompra = rowsView.Cast<CompraMaterialViewModel>().Sum(x => x.TotalCompraUf);
@@ -202,12 +234,12 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
 
     private void UpdateProjectSummary()
     {
-        ProjectSummary = host.Session.ProjectInfo == null
+        ProjectSummary = !HasProject
             ? "Sin proyecto abierto."
             : $"{host.Session.ProjectInfo.Nombre} · {host.Session.Cubicacion.Count:N0} recursos";
     }
 
-    private bool CanExportExcel() => rows.Count > 0;
+    private bool CanExportExcel() => HasProject && rows.Count > 0;
 
     private void ExportExcel()
     {
@@ -242,6 +274,27 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
         SelectedCategory = "Todas";
         rowsView.Refresh();
         UpdateSummary();
+    }
+
+    private void GoToOrigin()
+    {
+        if (selectedRow == null)
+            return;
+
+        var itemId = host.Session.Cubicacion
+            .Where(c => string.Equals(c.Codigo, selectedRow.Codigo, StringComparison.OrdinalIgnoreCase))
+            .Select(c => c.ItemId)
+            .FirstOrDefault();
+
+        if (itemId == null)
+        {
+            shell.RequestNavigate(ShellRoute.Takeoff);
+            return;
+        }
+
+        shell.RequestNavigate(
+            ShellRoute.Takeoff,
+            new TakeoffNavigationContext(itemId, selectedRow.Codigo, selectedRow.Descripcion));
     }
 
     private static string? PromptSaveFile()

@@ -75,6 +75,7 @@ public sealed class ProjectEditWorkspaceService : IProjectEditWorkspaceService
 
     public void Apply(ProjectEditSnapshot snapshot)
     {
+        session.EnsureWritable("aplicar cambios al proyecto");
         var errors = Validate(snapshot);
         if (errors.Count > 0)
             throw new InvalidOperationException(string.Join(Environment.NewLine, errors));

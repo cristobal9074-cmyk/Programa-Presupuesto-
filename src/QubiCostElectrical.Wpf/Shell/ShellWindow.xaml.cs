@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -8,6 +9,7 @@ namespace QubiCostElectrical.Wpf.Shell;
 public partial class ShellWindow : Window
 {
     private readonly ShellViewModel _viewModel;
+    private bool _suppressNextProjectPickerToggle;
 
     public ShellWindow()
     {
@@ -20,8 +22,11 @@ public partial class ShellWindow : Window
                 UpdateNavVisuals();
             if (e.PropertyName is nameof(ShellViewModel.IsSearchPaletteOpen))
                 QuickSearchPopup.IsOpen = _viewModel.IsSearchPaletteOpen;
+            if (e.PropertyName is nameof(ShellViewModel.IsProjectPickerOpen))
+                ProjectPickerPopup.IsOpen = _viewModel.IsProjectPickerOpen;
         };
         QuickSearchPopup.IsOpen = _viewModel.IsSearchPaletteOpen;
+        ProjectPickerPopup.IsOpen = _viewModel.IsProjectPickerOpen;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -47,7 +52,8 @@ public partial class ShellWindow : Window
         NavCloseGroup.Items =
         [
             new NavDropdownItem { Label = "Revisión final", Route = ShellRoute.Review },
-            new NavDropdownItem { Label = "Versiones", Route = ShellRoute.Versions }
+            new NavDropdownItem { Label = "Versiones", Route = ShellRoute.Versions },
+            new NavDropdownItem { Label = "Preparación de oferta", Route = ShellRoute.Delivery }
         ];
         _viewModel.Navigate(ShellRoute.Dashboard);
         UpdateNavVisuals();
@@ -56,18 +62,139 @@ public partial class ShellWindow : Window
     private void UpdateNavVisuals()
     {
         NavigationVisuals.SetIsActive(DashboardButton, _viewModel.CurrentRoute == ShellRoute.Dashboard);
+        NavigationVisuals.SetIsActive(DeliveryButton, _viewModel.CurrentRoute == ShellRoute.Delivery);
         NavigationVisuals.SetIsActive(ExportButton, _viewModel.CurrentRoute == ShellRoute.Export);
     }
 
+    // ─── Window controls ──────────────────────────────────────────────────
+
+    private void OnMinimizeClick(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState.Minimized;
+
+    private void OnMaxRestoreClick(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        MaxRestoreIcon.Text = WindowState == WindowState.Maximized ? "❐" : "□";
+    }
+
+    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+
+    // ─── Navigation ───────────────────────────────────────────────────────
+
     private void OnDashboardClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Dashboard);
+    private void OnDeliveryClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Delivery);
     private void OnExportClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Export);
     private void OnReviewClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Review);
-    private void OnOpenProjectClick(object sender, RoutedEventArgs e) => _ = _viewModel.OpenProjectAsync();
     private void OnSaveClick(object sender, RoutedEventArgs e) => _ = _viewModel.SaveProjectAsync();
     private void OnSaveAsClick(object sender, RoutedEventArgs e) => _ = _viewModel.SaveProjectAsAsync();
+    private void OnUndoClick(object sender, RoutedEventArgs e) => _viewModel.Undo();
+    private void OnRedoClick(object sender, RoutedEventArgs e) => _viewModel.Redo();
+
+    // ─── Project Picker ────────────────────────────────────────────────────
+
+    private void OnProjectPickerClick(object sender, RoutedEventArgs e)
+    {
+        if (_suppressNextProjectPickerToggle)
+        {
+            _suppressNextProjectPickerToggle = false;
+            return;
+        }
+        _viewModel.IsProjectPickerOpen = !_viewModel.IsProjectPickerOpen;
+    }
+
+    private void OnProjectPickerPopupClosed(object? sender, EventArgs e)
+    {
+        if (_viewModel.IsProjectPickerOpen)
+        {
+            _viewModel.IsProjectPickerOpen = false;
+            // Suppress reopening if the click on the button itself triggered the close
+            _suppressNextProjectPickerToggle = true;
+            Dispatcher.BeginInvoke(
+                () => _suppressNextProjectPickerToggle = false,
+                System.Windows.Threading.DispatcherPriority.Input);
+        }
+    }
+
+    private void OnProjectPickerPopupOpened(object? sender, EventArgs e)
+    {
+        // Synchronous focus on border prevents Tab from escaping before BeginInvoke fires
+        ProjectPickerRoot.Focus();
+        Keyboard.Focus(ProjectPickerRoot);
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (NewProjectBtn.IsVisible && NewProjectBtn.IsEnabled)
+            {
+                NewProjectBtn.Focus();
+                Keyboard.Focus(NewProjectBtn);
+                return;
+            }
+
+            if (OpenProjectBtn.IsVisible && OpenProjectBtn.IsEnabled)
+            {
+                OpenProjectBtn.Focus();
+                Keyboard.Focus(OpenProjectBtn);
+                return;
+            }
+        }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    private void OnProjectPickerKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            _viewModel.IsProjectPickerOpen = false;
+            Dispatcher.BeginInvoke(
+                () => ProjectPickerButton.Focus(),
+                System.Windows.Threading.DispatcherPriority.Input);
+            e.Handled = true;
+        }
+    }
+
+    private void OnNewProjectClick(object sender, RoutedEventArgs e)
+        => _ = _viewModel.NewProjectAsync();
+
+    private void OnOpenProjectFromPickerClick(object sender, RoutedEventArgs e)
+        => _ = _viewModel.OpenProjectAsync();
+
+    private void OnCloseProjectFromPickerClick(object sender, RoutedEventArgs e)
+        => _ = _viewModel.CloseProjectAsync();
+
+    private void OnOpenRecentClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement el || el.Tag is not string path)
+            return;
+        _ = _viewModel.OpenRecentProjectAsync(path);
+    }
+
+    private void OnRemoveRecentClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement el || el.Tag is not string path)
+            return;
+        _viewModel.RemoveRecentProject(path);
+    }
+
+    // ─── Quick Search ───────────────────────────────────────────────────────
 
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
+        // Ctrl+Z y Ctrl+Y se delegan al historial solo si no hay un TextBox/RichTextBox activo
+        // (los controles de texto tienen su propio Undo/Redo local no confirmado)
+        bool textBoxHasFocus = Keyboard.FocusedElement is System.Windows.Controls.TextBox or System.Windows.Controls.RichTextBox;
+
+        if (!textBoxHasFocus && e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            _viewModel.Undo();
+            e.Handled = true;
+            return;
+        }
+
+        if (!textBoxHasFocus && e.Key == Key.Y && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            _viewModel.Redo();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.K && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
         {
             _viewModel.OpenQuickSearch();
@@ -79,6 +206,13 @@ public partial class ShellWindow : Window
 
         if (e.Key == Key.Escape)
         {
+            if (_viewModel.IsProjectPickerOpen)
+            {
+                _viewModel.IsProjectPickerOpen = false;
+                e.Handled = true;
+                return;
+            }
+
             if (_viewModel.IsSearchPaletteOpen)
             {
                 _viewModel.CloseQuickSearch();

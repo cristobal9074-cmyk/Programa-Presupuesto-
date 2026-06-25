@@ -1,0 +1,92 @@
+<Window x:Class="QubiCostElectrical.Wpf.Features.ChangeOrders.ChangeOrderEditorDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Orden de cambio"
+        Width="520" Height="480"
+        MinWidth="480" MinHeight="440"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip"
+        ShowInTaskbar="False"
+        Background="White"
+        FontFamily="Segoe UI">
+  <Window.Resources>
+    <Style TargetType="TextBlock" x:Key="Lbl">
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="Foreground" Value="#3B4D62"/>
+      <Setter Property="Margin" Value="0,0,0,3"/>
+    </Style>
+    <Style TargetType="TextBox" x:Key="Inp">
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="Padding" Value="6,4"/>
+      <Setter Property="BorderBrush" Value="#C8D4E0"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Margin" Value="0,0,0,10"/>
+    </Style>
+  </Window.Resources>
+  <Grid Margin="20,16,20,12">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <TextBlock x:Name="TitleBlock" FontSize="15" FontWeight="SemiBold" Foreground="#1A2A3A" Margin="0,0,0,14"/>
+
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+        <TextBlock Text="N° de orden" Style="{StaticResource Lbl}"/>
+        <TextBox x:Name="NumeroBox" Style="{StaticResource Inp}" MaxLength="20"
+                 Text="{Binding Numero, UpdateSourceTrigger=PropertyChanged}"/>
+
+        <TextBlock Text="Título *" Style="{StaticResource Lbl}"/>
+        <TextBox x:Name="TituloBox" Style="{StaticResource Inp}" MaxLength="140"
+                 Text="{Binding Titulo, UpdateSourceTrigger=PropertyChanged}"/>
+
+        <TextBlock Text="Creada por" Style="{StaticResource Lbl}"/>
+        <TextBox x:Name="CreadoPorBox" Style="{StaticResource Inp}" MaxLength="80"
+                 Text="{Binding CreadoPor, UpdateSourceTrigger=PropertyChanged}"/>
+
+        <Grid Margin="0,0,0,10">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="8"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <TextBlock Text="Costo base (UF)" Style="{StaticResource Lbl}"/>
+            <TextBox x:Name="CostoBaseBox" Style="{StaticResource Inp}" Margin="0"
+                     Text="{Binding CostoBaseText, UpdateSourceTrigger=PropertyChanged}"/>
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Text="Delta costo (UF)" Style="{StaticResource Lbl}"/>
+            <TextBox x:Name="DeltaCostoBox" Style="{StaticResource Inp}" Margin="0"
+                     Text="{Binding DeltaCostoText, UpdateSourceTrigger=PropertyChanged}"/>
+          </StackPanel>
+        </Grid>
+
+        <TextBlock Text="Delta venta (UF)" Style="{StaticResource Lbl}"/>
+        <TextBox x:Name="DeltaVentaBox" Style="{StaticResource Inp}" MaxLength="20"
+                 Text="{Binding DeltaVentaText, UpdateSourceTrigger=PropertyChanged}"/>
+
+        <TextBlock Text="Nota" Style="{StaticResource Lbl}"/>
+        <TextBox x:Name="NotaBox" Style="{StaticResource Inp}" MaxLength="500"
+                 AcceptsReturn="True" TextWrapping="Wrap" Height="64"
+                 VerticalScrollBarVisibility="Auto"
+                 Text="{Binding Nota, UpdateSourceTrigger=PropertyChanged}"/>
+
+        <!-- Error de validación — mostrado por binding desde ViewModel -->
+        <TextBlock Text="{Binding ValidationError}" FontSize="11" Foreground="#DC2626"
+                   Margin="0,0,0,6" TextWrapping="Wrap"
+                   Visibility="{Binding ValidationError, Converter={StaticResource NullToVisibility}, ConverterParameter=Inverse}"/>
+      </StackPanel>
+    </ScrollViewer>
+
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="CancelBtn" Content="Cancelar" IsCancel="True"
+              Width="90" Height="30" FontSize="11" Margin="0,0,8,0"/>
+      <Button x:Name="SaveBtn" Content="Guardar" IsDefault="True"
+              Width="100" Height="30" FontSize="11" FontWeight="SemiBold"
+              Foreground="White" Background="#2563EB" Click="OnSave"/>
+    </StackPanel>
+  </Grid>
+</Window>

@@ -66,6 +66,7 @@ public sealed class DocumentsWorkspaceService : IDocumentsWorkspaceService
 
     public AntecedenteTecnicoRow AddNew(string tipo)
     {
+        session.EnsureWritable("agregar antecedentes técnicos");
         var row = new AntecedenteTecnicoRow
         {
             Tipo = string.IsNullOrWhiteSpace(tipo) ? AntecedenteTecnicoTipo.Plano : tipo.Trim(),
@@ -76,10 +77,15 @@ public sealed class DocumentsWorkspaceService : IDocumentsWorkspaceService
         return row;
     }
 
-    public void Remove(AntecedenteTecnicoRow row) => WorkingRows.Remove(row);
+    public void Remove(AntecedenteTecnicoRow row)
+    {
+        session.EnsureWritable("eliminar antecedentes técnicos");
+        WorkingRows.Remove(row);
+    }
 
     public void Duplicate(AntecedenteTecnicoRow row)
     {
+        session.EnsureWritable("duplicar antecedentes técnicos");
         var copy = CloneRow(row);
         copy.Id = Guid.NewGuid().ToString("N");
         copy.RegistradoEn = AppClock.Now;
@@ -88,16 +94,22 @@ public sealed class DocumentsWorkspaceService : IDocumentsWorkspaceService
 
     public void MarkVigente(AntecedenteTecnicoRow row)
     {
+        session.EnsureWritable("marcar antecedentes técnicos");
         row.EsVigente = true;
         antecedentes.EnsureSingleVigenteRevision(WorkingRows, row);
     }
 
-    public void SetFechaCorte(DateTime? fecha) => Project.FechaCorteAntecedentes = fecha;
+    public void SetFechaCorte(DateTime? fecha)
+    {
+        session.EnsureWritable("cambiar la fecha de corte de antecedentes");
+        Project.FechaCorteAntecedentes = fecha;
+    }
 
     public DateTime? GetFechaCorte() => Project.FechaCorteAntecedentes;
 
     public void SaveChanges()
     {
+        session.EnsureWritable("guardar antecedentes técnicos");
         Project.AntecedentesTecnicos = WorkingRows.Select(CloneRow).ToList();
         session.MarkDirty("project_info");
         workingCopy = null;
@@ -105,9 +117,17 @@ public sealed class DocumentsWorkspaceService : IDocumentsWorkspaceService
 
     public void DiscardChanges() => workingCopy = null;
 
-    public int SyncPlanosToOffer() => antecedentes.SyncPlanosToOferta(Project);
+    public int SyncPlanosToOffer()
+    {
+        session.EnsureWritable("sincronizar planos a la oferta");
+        return antecedentes.SyncPlanosToOferta(Project);
+    }
 
-    public int AppendExclusionsToOffer(bool replace) => antecedentes.AppendExclusionsToOferta(Project, replace);
+    public int AppendExclusionsToOffer(bool replace)
+    {
+        session.EnsureWritable("actualizar exclusiones de la oferta");
+        return antecedentes.AppendExclusionsToOferta(Project, replace);
+    }
 
     private static AntecedenteTecnicoRow CloneRow(AntecedenteTecnicoRow source) => new()
     {

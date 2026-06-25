@@ -14,7 +14,7 @@ public sealed class ItemizadoCompatibilityTests
         session.Itemizado.Add(new ItemizadoRow { Id = "1.0.00001", Item = "1.1", Descripcion = "Partida A", Unidad = "UN", Cantidad = 2m });
         session.Itemizado.Add(new ItemizadoRow { Id = "1.0.00002", Item = "1.2", Descripcion = "Partida B", Unidad = "ML", Cantidad = 10.5m });
 
-        string path = Path.Combine(Path.GetTempPath(), $"itemizado-compat-{Guid.NewGuid():N}.pepro");
+        string path = Path.Combine(Path.GetTempPath(), $"itemizado-compat-{Guid.NewGuid():N}.qce");
         try
         {
             var services = new AppServicesBuilder().Build();

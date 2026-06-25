@@ -101,6 +101,7 @@
                  SelectionChanged="OnPartidaSelectionChanged"
                  BorderThickness="0" Background="Transparent"
                  VirtualizingStackPanel.IsVirtualizing="True"
+                 VirtualizingStackPanel.VirtualizationMode="Recycling"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ItemContainerStyle="{StaticResource PartidaItem}">
           <ListBox.ItemTemplate>
@@ -245,10 +246,6 @@
                 CanUserAddRows="False" CanUserDeleteRows="False"
                 SelectionMode="Extended" SelectionUnit="FullRow"
                 AutoGenerateColumns="False"
-                VirtualizingStackPanel.IsVirtualizing="True"
-                VirtualizingStackPanel.VirtualizationMode="Recycling"
-                EnableRowVirtualization="True"
-                EnableColumnVirtualization="True"
                 ScrollViewer.IsDeferredScrollingEnabled="False"
                 RowHeight="28"
                 BeginningEdit="OnGridBeginningEdit"
@@ -381,7 +378,7 @@
         <DockPanel LastChildFill="False">
           <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
             <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,10,0">
-              <Run Text="{Binding Rows.Count}" /><Run Text=" recursos" />
+              <Run Text="{Binding Rows.Count, Mode=OneWay}" /><Run Text=" recursos" />
             </TextBlock>
           </StackPanel>
           <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
@@ -484,6 +481,114 @@
               </Style.Triggers>
             </Style>
           </TabControl.Resources>
+
+          <!-- ── Pestaña: Mediciones ─────────────────────────────────── -->
+          <TabItem Header="Mediciones">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+
+              <!-- Toolbar -->
+              <DockPanel Grid.Row="0" Margin="8,6,8,4" LastChildFill="False">
+                <Button DockPanel.Dock="Left" Content="Agregar"
+                        Style="{StaticResource Button.Ghost}"
+                        Command="{Binding RightPanel.Mediciones.AgregarCommand}"
+                        FontSize="11" Padding="8,4" />
+                <Button DockPanel.Dock="Left" Content="Quitar"
+                        Style="{StaticResource Button.Ghost}"
+                        Command="{Binding RightPanel.Mediciones.QuitarCommand}"
+                        FontSize="11" Padding="8,4" Margin="4,0,0,0" />
+              </DockPanel>
+
+              <!-- DataGrid de líneas -->
+              <DataGrid Grid.Row="1"
+                        ItemsSource="{Binding RightPanel.Mediciones.Lines}"
+                        SelectedItem="{Binding RightPanel.Mediciones.SelectedLine, Mode=TwoWay}"
+                        AutoGenerateColumns="False"
+                        CanUserAddRows="False"
+                        CanUserDeleteRows="False"
+                        CanUserReorderColumns="False"
+                        CanUserResizeRows="False"
+                        HeadersVisibility="Column"
+                        GridLinesVisibility="Horizontal"
+                        RowHeight="28"
+                        FontSize="11"
+                        BorderThickness="0"
+                        Background="Transparent"
+                        HorizontalScrollBarVisibility="Hidden"
+                        VerticalScrollBarVisibility="Auto">
+                <DataGrid.Columns>
+                  <!-- Deducción -->
+                  <DataGridCheckBoxColumn Header="Ded."
+                                          Binding="{Binding IsDeduccion, UpdateSourceTrigger=PropertyChanged}"
+                                          Width="36" />
+                  <!-- Comentario -->
+                  <DataGridTextColumn Header="Descripción"
+                                      Binding="{Binding Comentario, UpdateSourceTrigger=LostFocus}"
+                                      Width="*" />
+                  <!-- Plano -->
+                  <DataGridTextColumn Header="Plano"
+                                      Binding="{Binding Plano, UpdateSourceTrigger=LostFocus}"
+                                      Width="60" />
+                  <!-- Revisión -->
+                  <DataGridTextColumn Header="Rev."
+                                      Binding="{Binding RevisionPlano, UpdateSourceTrigger=LostFocus}"
+                                      Width="36" />
+                  <!-- Piso -->
+                  <DataGridTextColumn Header="Piso"
+                                      Binding="{Binding Piso, UpdateSourceTrigger=LostFocus}"
+                                      Width="46" />
+                  <!-- Sector -->
+                  <DataGridTextColumn Header="Sector"
+                                      Binding="{Binding Sector, UpdateSourceTrigger=LostFocus}"
+                                      Width="50" />
+                  <!-- Cantidad -->
+                  <DataGridTextColumn Header="Cant."
+                                      Binding="{Binding Longitud, UpdateSourceTrigger=LostFocus, StringFormat='N3'}"
+                                      Width="54">
+                    <DataGridTextColumn.ElementStyle>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="HorizontalAlignment" Value="Right" />
+                        <Setter Property="Padding" Value="0,0,4,0" />
+                      </Style>
+                    </DataGridTextColumn.ElementStyle>
+                  </DataGridTextColumn>
+                  <!-- Parcial (solo lectura) -->
+                  <DataGridTextColumn Header="="
+                                      Binding="{Binding Parcial, StringFormat='N3'}"
+                                      Width="54"
+                                      IsReadOnly="True">
+                    <DataGridTextColumn.ElementStyle>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="HorizontalAlignment" Value="Right" />
+                        <Setter Property="Padding" Value="0,0,4,0" />
+                        <Setter Property="Foreground" Value="{StaticResource Brush.Muted}" />
+                      </Style>
+                    </DataGridTextColumn.ElementStyle>
+                  </DataGridTextColumn>
+                </DataGrid.Columns>
+              </DataGrid>
+
+              <!-- Footer de total -->
+              <Border Grid.Row="2" BorderBrush="{StaticResource Brush.Line}"
+                      BorderThickness="0,1,0,0" Padding="8,6">
+                <DockPanel LastChildFill="False">
+                  <TextBlock DockPanel.Dock="Left" Text="TOTAL MEDICIONES"
+                             FontSize="10" FontWeight="SemiBold"
+                             Foreground="{StaticResource Brush.Muted}"
+                             VerticalAlignment="Center" />
+                  <TextBlock DockPanel.Dock="Right"
+                             Text="{Binding RightPanel.Mediciones.TotalDisplay}"
+                             FontSize="12" FontWeight="SemiBold"
+                             Foreground="{StaticResource Brush.Blue}"
+                             VerticalAlignment="Center" />
+                </DockPanel>
+              </Border>
+            </Grid>
+          </TabItem>
 
           <!-- ── Pestaña: Recurso ──────────────────────────────────────── -->
           <TabItem Header="Recurso">

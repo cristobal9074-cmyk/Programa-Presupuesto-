@@ -1,5 +1,14 @@
 ﻿namespace PresupuestoElectrico;
 
+public sealed class TasaCambioHistorialRow
+{
+    public DateTime Fecha { get; set; } = AppClock.Now;
+    public decimal UfClp { get; set; }
+    public decimal UsdClp { get; set; }
+    public bool Activa { get; set; }
+    public string Nota { get; set; } = "";
+}
+
 public sealed class BudgetStatusHistoryRow
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
@@ -28,6 +37,7 @@ public sealed class ProjectInfoRow
     public string MonedaPresupuesto { get; set; } = "UF";
     public decimal TipoCambioUsdClp { get; set; }
     public DateTime FechaTipoCambio { get; set; } = DateTime.MinValue;
+    public List<TasaCambioHistorialRow> HistorialTasas { get; set; } = new();
     public bool AutoActualizarIndicadores { get; set; } = true;
     public string EstadoPresupuesto { get; set; } = "Borrador";
     public List<BudgetStatusHistoryRow> HistorialEstados { get; set; } = new();

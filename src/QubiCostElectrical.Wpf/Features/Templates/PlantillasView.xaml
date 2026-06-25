@@ -48,19 +48,19 @@
 
   </UserControl.Resources>
 
-  <Grid>
-    <!-- Empty state cuando no hay proyecto -->
+  <Grid HorizontalAlignment="Stretch">
+    <!-- Empty state solo cuando no hay store disponible -->
     <Border Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}"
             Background="{StaticResource Brush.Surface}"
             CornerRadius="8" Margin="24"
             HorizontalAlignment="Center" VerticalAlignment="Center"
             Width="360" Padding="32">
       <StackPanel HorizontalAlignment="Center">
-        <TextBlock Text="Sin proyecto abierto"
+        <TextBlock Text="Banco de plantillas no disponible"
                    FontSize="15" FontWeight="SemiBold"
                    Foreground="{StaticResource Brush.Ink}"
                    HorizontalAlignment="Center" Margin="0,0,0,6"/>
-        <TextBlock Text="Abre o crea un proyecto para gestionar plantillas APU y conjuntos eléctricos."
+        <TextBlock Text="No se pudo acceder al almacenamiento de plantillas APU. Verifica los permisos de la carpeta de datos de la aplicación."
                    FontSize="12" Foreground="{StaticResource Brush.Muted}"
                    TextWrapping="Wrap" TextAlignment="Center"/>
       </StackPanel>
@@ -70,11 +70,51 @@
     <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
         <RowDefinition Height="*"/>
       </Grid.RowDefinitions>
 
+      <!-- View header -->
+      <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
+        <StackPanel DockPanel.Dock="Left">
+          <TextBlock Text="Plantillas y conjuntos" Style="{StaticResource Text.ViewTitle}" />
+          <TextBlock Text="Biblioteca reutilizable para transformar partidas repetitivas en pocos clics."
+                     Style="{StaticResource Text.Body}" Margin="0,4,0,0" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Style="{StaticResource Button.Ghost}" Content="Exportar" Margin="0,0,6,0" Command="{Binding ExportCommand}" />
+          <Button Style="{StaticResource Button.Secondary}" Content="Importar biblioteca" Margin="0,0,6,0" Command="{Binding ImportCommand}" />
+          <Button Style="{StaticResource Button.Primary}" Content="+ Nueva plantilla" Command="{Binding CreateTemplateCommand}" />
+        </StackPanel>
+      </DockPanel>
+
+      <!-- 3 stat cards -->
+      <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,12">
+        <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,0">
+          <StackPanel>
+            <TextBlock Text="CONJUNTOS ELÉCTRICOS" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+            <TextBlock Text="{Binding KpiConjuntosCount}" Style="{StaticResource Text.KpiValue}" />
+            <TextBlock Text="Combinaciones de materiales y MO" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,0">
+          <StackPanel>
+            <TextBlock Text="PLANTILLAS APU" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+            <TextBlock Text="{Binding KpiTemplatesCount}" Style="{StaticResource Text.KpiValue}" />
+            <TextBlock Text="Fórmulas y criterios de cantidad" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card.Kpi}">
+          <StackPanel>
+            <TextBlock Text="RECURSOS TOTALES" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+            <TextBlock Text="{Binding KpiTotalRecursos}" Style="{StaticResource Text.KpiValue}" />
+            <TextBlock Text="Materiales, MO y equipos en biblioteca" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+
       <!-- Tabs -->
-      <TabControl Grid.Row="0" Grid.RowSpan="2"
+      <TabControl Grid.Row="2"
                   SelectedIndex="{Binding ActiveTab}"
                   Background="Transparent"
                   BorderThickness="0">
@@ -138,7 +178,8 @@
                          ItemContainerStyle="{StaticResource ListItem}"
                          BorderThickness="0"
                          Background="White"
-                         VirtualizingPanel.IsVirtualizing="True">
+                         VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling">
                   <ListBox.ItemTemplate>
                     <DataTemplate>
                       <Grid>
@@ -219,6 +260,11 @@
                     </StackPanel>
                     <!-- Acciones -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                      <Button Content="Renombrar"
+                              Command="{Binding RenameTemplateCommand}"
+                              CommandParameter="{Binding SelectedTemplate}"
+                              Style="{StaticResource Button.Ghost}"
+                              Margin="0,0,6,0"/>
                       <Button Content="Duplicar"
                               Command="{Binding DuplicateTemplateCommand}"
                               CommandParameter="{Binding SelectedTemplate}"
@@ -253,7 +299,11 @@
                           FontSize="12"
                           BorderThickness="0"
                           Background="White"
-                          VirtualizingPanel.IsVirtualizing="True">
+                          EnableRowVirtualization="True"
+                          EnableColumnVirtualization="True"
+                          VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling"
+                          ScrollViewer.CanContentScroll="True">
                   <DataGrid.Columns>
                     <DataGridTextColumn Header="Tipo" Binding="{Binding Tipo}" Width="55"/>
                     <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="80"/>
@@ -271,7 +321,7 @@
                         BorderBrush="{StaticResource Brush.Line}"
                         BorderThickness="0,1,0,0">
                   <TextBlock FontSize="11" Foreground="{StaticResource Brush.Muted}">
-                    <Run Text="{Binding SelectedTemplate.RecursoCount, StringFormat={}{0} recursos · }"/>
+                    <Run Text="{Binding SelectedTemplate.RecursoCount, Mode=OneWay, StringFormat={}{0} recursos · }"/>
                     <Run Text="Unidad: "/>
                     <Run Text="{Binding SelectedTemplate.Unidad}" FontWeight="SemiBold"/>
                   </TextBlock>
@@ -340,7 +390,8 @@
                          ItemContainerStyle="{StaticResource ListItem}"
                          BorderThickness="0"
                          Background="White"
-                         VirtualizingPanel.IsVirtualizing="True">
+                         VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling">
                   <ListBox.ItemTemplate>
                     <DataTemplate>
                       <Grid>
@@ -474,7 +525,11 @@
                           FontSize="12"
                           BorderThickness="0"
                           Background="White"
-                          VirtualizingPanel.IsVirtualizing="True">
+                          EnableRowVirtualization="True"
+                          EnableColumnVirtualization="True"
+                          VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling"
+                          ScrollViewer.CanContentScroll="True">
                   <DataGrid.Columns>
                     <DataGridTextColumn Header="Tipo" Binding="{Binding Tipo}" Width="55"/>
                     <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="80"/>
@@ -493,7 +548,7 @@
                         BorderBrush="{StaticResource Brush.Line}"
                         BorderThickness="0,1,0,0">
                   <TextBlock FontSize="11" Foreground="{StaticResource Brush.Muted}">
-                    <Run Text="{Binding SelectedConjunto.RecursoCount, StringFormat={}{0} recursos · }"/>
+                    <Run Text="{Binding SelectedConjunto.RecursoCount, Mode=OneWay, StringFormat={}{0} recursos · }"/>
                     <Run Text="Unidad: "/>
                     <Run Text="{Binding SelectedConjunto.Unidad}" FontWeight="SemiBold"/>
                   </TextBlock>
@@ -504,7 +559,16 @@
         </TabItem>
 
       </TabControl>
+
+      <!-- Barra de estado -->
+      <Border Grid.Row="2" VerticalAlignment="Bottom" DockPanel.Dock="Bottom"
+              Background="{StaticResource Brush.Canvas}"
+              BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,1,0,0"
+              Padding="12,4"
+              Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}, ConverterParameter=NonEmpty}">
+        <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Text.Caption}"
+                   Foreground="{StaticResource Brush.Muted}" />
+      </Border>
     </Grid>
   </Grid>
-
 </UserControl>

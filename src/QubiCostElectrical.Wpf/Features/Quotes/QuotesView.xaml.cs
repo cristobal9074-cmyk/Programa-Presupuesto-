@@ -7,6 +7,5 @@ public partial class QuotesView : UserControl
     public QuotesView()
     {
         InitializeComponent();
-        DataContext = new QuotesViewModel();
     }
 }

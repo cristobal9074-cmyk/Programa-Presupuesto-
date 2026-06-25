@@ -1,0 +1,138 @@
+using System.IO;
+using System.Windows;
+using PresupuestoElectrico;
+using Microsoft.Win32;
+
+namespace QubiCostElectrical.Wpf.Features.Project;
+
+public sealed partial class NewProjectDialog : Window
+{
+    private bool _fileNameUserEdited;
+    private bool _projectNameUserEdited;
+    private bool _updatingFileName;
+    private bool _updatingProjectName;
+
+    public string ProjectName => NameBox.Text.Trim();
+    public string Client => ClientBox.Text.Trim();
+    public string Location => LocationBox.Text.Trim();
+    public string Currency => (CurrencyBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "UF";
+    public string TargetFolder => FolderBox.Text.Trim();
+    public string FileName => FileNameBox.Text.Trim();
+
+    public string FullPath
+    {
+        get
+        {
+            var folder = TargetFolder;
+            var file = NormalizeProjectFileName(FileName);
+            return Path.Combine(folder, file);
+        }
+    }
+
+    public NewProjectDialog()
+    {
+        InitializeComponent();
+        var docs = System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyDocuments);
+        FolderBox.Text = Path.Combine(docs, "Presupuestos Electricos");
+        Directory.CreateDirectory(FolderBox.Text);
+        var safe = ProjectTextValidator.MakeSafeFileName(NameBox.Text);
+        FileNameBox.Text = safe + ProjectFileTypes.CurrentExtension;
+        NameBox.TextChanged += OnProjectNameChanged;
+        FileNameBox.TextChanged += OnFileNameUserEdited;
+        Loaded += (_, _) => { NameBox.Focus(); NameBox.SelectAll(); };
+    }
+
+    private void OnProjectNameChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (_updatingProjectName)
+            return;
+
+        _projectNameUserEdited = true;
+        if (_fileNameUserEdited) return;
+        _updatingFileName = true;
+        var safe = ProjectTextValidator.MakeSafeFileName(NameBox.Text);
+        FileNameBox.Text = safe + ProjectFileTypes.CurrentExtension;
+        _updatingFileName = false;
+    }
+
+    private void OnFileNameUserEdited(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (!_updatingFileName)
+            _fileNameUserEdited = true;
+    }
+
+    private void OnBrowseFolder(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Seleccionar carpeta destino",
+            CheckFileExists = false,
+            CheckPathExists = true,
+            FileName = ".",
+            Filter = "Carpeta|.",
+            ValidateNames = false,
+            InitialDirectory = FolderBox.Text
+        };
+        if (dialog.ShowDialog() == true)
+        {
+            var selected = Path.GetDirectoryName(dialog.FileName);
+            if (!string.IsNullOrWhiteSpace(selected))
+            {
+                FolderBox.Text = selected;
+                ApplyProjectNameFromFolder(selected);
+            }
+        }
+    }
+
+    private void ApplyProjectNameFromFolder(string selectedFolder)
+    {
+        if (_projectNameUserEdited && !string.IsNullOrWhiteSpace(NameBox.Text))
+            return;
+
+        var folderName = new DirectoryInfo(selectedFolder).Name.Trim();
+        if (string.IsNullOrWhiteSpace(folderName))
+            return;
+
+        _updatingProjectName = true;
+        NameBox.Text = folderName;
+        _updatingProjectName = false;
+    }
+
+    private void OnCreate(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(NameBox.Text))
+        {
+            MessageBox.Show("Debe ingresar un nombre para el proyecto.", "Validación", MessageBoxButton.OK, MessageBoxImage.Warning);
+            NameBox.Focus();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(FolderBox.Text) || !Directory.Exists(FolderBox.Text))
+        {
+            MessageBox.Show("Debe seleccionar una carpeta destino válida.", "Validación", MessageBoxButton.OK, MessageBoxImage.Warning);
+            BrowseFolderBtn.Focus();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(FileNameBox.Text))
+        {
+            FileNameBox.Text = ProjectTextValidator.MakeSafeFileName(NameBox.Text) + ProjectFileTypes.CurrentExtension;
+        }
+
+        DialogResult = true;
+    }
+
+    private static string NormalizeProjectFileName(string fileName)
+    {
+        var file = fileName.Trim();
+        if (string.IsNullOrWhiteSpace(file))
+            return "";
+
+        if (file.EndsWith(ProjectFileTypes.CurrentExtension, StringComparison.OrdinalIgnoreCase))
+            return file;
+
+        var extension = Path.GetExtension(file);
+        if (string.IsNullOrWhiteSpace(extension))
+            return file + ProjectFileTypes.CurrentExtension;
+
+        return Path.ChangeExtension(file, ProjectFileTypes.CurrentExtension) ?? file + ProjectFileTypes.CurrentExtension;
+    }
+}

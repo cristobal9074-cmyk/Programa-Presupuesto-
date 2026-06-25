@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Windows.Data;
 using System.Windows.Input;
@@ -79,6 +80,7 @@ public sealed class QuoteComparisonRowVm
 public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
 {
     private readonly WpfAppHost host;
+    private readonly IShellNavigationHost shell;
     private readonly IPriceBankStore store;
     private readonly ObservableCollection<QuoteProviderSummaryVm> providerSummaries = new();
     private readonly ObservableCollection<QuoteEntryVm> providerEntries = new();
@@ -87,23 +89,29 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
     private readonly ICollectionView providerSummaryView;
     private readonly RelayCommand refreshCommand;
     private readonly RelayCommand clearFiltersCommand;
+    private readonly RelayCommand importQuoteCommand;
+    private readonly RelayCommand<QuoteComparisonRowVm> applyPriceCommand;
 
     private string searchText = "";
     private string selectedCategory = "Todas";
     private QuoteProviderSummaryVm? selectedProvider;
+    private QuoteComparisonRowVm? selectedComparisonRow;
     private string statusMessage = "Cotizaciones no cargadas.";
     private string summaryText = "0 proveedores";
     private string projectSummary = "Sin proyecto abierto.";
     private bool showEmptyState = true;
     private IReadOnlyList<PriceBankEntry> allEntries = Array.Empty<PriceBankEntry>();
 
-    public QuotesViewModel()
+    public QuotesViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
-        host = WpfAppHost.Current;
+        this.host = host;
+        this.shell = shell;
         store = host.Services.PriceBankStore;
 
         refreshCommand = new RelayCommand(Refresh);
         clearFiltersCommand = new RelayCommand(ClearFilters);
+        importQuoteCommand = new RelayCommand(ImportQuote);
+        applyPriceCommand = new RelayCommand<QuoteComparisonRowVm>(ApplyPrice, r => r != null);
 
         providerSummaryView = CollectionViewSource.GetDefaultView(providerSummaries);
         providerSummaryView.Filter = FilterProvider;
@@ -182,8 +190,21 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
         private set => SetProperty(ref showEmptyState, value);
     }
 
+    public QuoteComparisonRowVm? SelectedComparisonRow
+    {
+        get => selectedComparisonRow;
+        set
+        {
+            if (!SetProperty(ref selectedComparisonRow, value))
+                return;
+            applyPriceCommand.RaiseCanExecuteChanged();
+        }
+    }
+
     public ICommand RefreshCommand => refreshCommand;
     public ICommand ClearFiltersCommand => clearFiltersCommand;
+    public ICommand ImportQuoteCommand => importQuoteCommand;
+    public ICommand ApplyPriceCommand => applyPriceCommand;
 
     public void Refresh()
     {
@@ -199,9 +220,17 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
 
     private void BuildProviderSummaries()
     {
-        allEntries = store.GetAll()
-            .Where(x => !string.IsNullOrWhiteSpace(x.Proveedor))
-            .ToList();
+        try
+        {
+            allEntries = store.GetAll()
+                .Where(x => !string.IsNullOrWhiteSpace(x.Proveedor))
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            allEntries = Array.Empty<PriceBankEntry>();
+            StatusMessage = $"No se pudo leer el banco de precios: {ex.Message}";
+        }
 
         var summaries = allEntries
             .GroupBy(x => Normalize(x.Proveedor))
@@ -230,7 +259,7 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
 
         BuildCategoryOptions(allEntries);
         providerSummaryView.Refresh();
-        showEmptyState = providerSummaries.Count == 0;
+        ShowEmptyState = providerSummaries.Count == 0;
     }
 
     private void BuildCategoryOptions(IEnumerable<PriceBankEntry> allEntries)
@@ -288,7 +317,7 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
 
         if (SelectedProvider == null)
         {
-            showEmptyState = providerSummaries.Count == 0;
+            ShowEmptyState = providerSummaries.Count == 0;
             return;
         }
 
@@ -304,7 +333,7 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
             providerEntries.Add(item);
 
         BuildComparisonRows(allEntries, selected);
-        showEmptyState = providerEntries.Count == 0;
+        ShowEmptyState = providerEntries.Count == 0;
         StatusMessage = providerEntries.Count == 0
             ? "El proveedor seleccionado no tiene cotizaciones visibles con estos filtros."
             : $"Proveedor {SelectedProvider.Proveedor} con {providerEntries.Count:N0} materiales.";
@@ -398,6 +427,47 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
         providerSummaryView.Refresh();
         RefreshSelectedProvider();
         UpdateSummary();
+    }
+
+    private void ImportQuote()
+    {
+        var file = WpfDialogService.PromptOpenExcel();
+        if (file == null)
+            return;
+
+        try
+        {
+            var entries = PriceBankSeeder.ParseFile(file);
+            if (entries.Count == 0)
+            {
+                WpfDialogService.Info("Importar cotización", "El archivo no contiene filas con datos reconocidos.");
+                return;
+            }
+
+            int saved = store.UpsertMany(entries);
+            Refresh();
+            StatusMessage = $"{saved} precio(s) importados desde {Path.GetFileName(file)}.";
+        }
+        catch (Exception ex)
+        {
+            WpfDialogService.Error("Importar cotización", ex.Message);
+        }
+    }
+
+    private void ApplyPrice(QuoteComparisonRowVm? row)
+    {
+        if (row == null || row.PrecioMejor <= 0m)
+            return;
+
+        var material = host.Session.Materiales.FirstOrDefault(m =>
+            string.Equals(m.Codigo, row.Codigo, StringComparison.OrdinalIgnoreCase));
+
+        if (material == null)
+            return;
+
+        material.MatUf = row.PrecioMejor;
+        host.Session.MarkDirty("materiales");
+        StatusMessage = $"Precio aplicado a {row.Codigo}: {row.PrecioMejor:N4} UF (proveedor {row.ProveedorMejor}).";
     }
 
     private static string Normalize(string? value) => (value ?? "").Trim().ToUpperInvariant();

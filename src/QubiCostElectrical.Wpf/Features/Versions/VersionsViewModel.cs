@@ -7,6 +7,8 @@ using System.Windows.Input;
 using PresupuestoElectrico;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Infrastructure;
+using QubiCostElectrical.Wpf.Navigation;
+using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.Versions;
 
@@ -53,6 +55,7 @@ public sealed class VersionComparisonRowVm
 public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
 {
     private readonly WpfAppHost host;
+    private readonly IShellNavigationHost shell;
     private readonly IVersionComparisonService versionComparison;
     private readonly ObservableCollection<VersionRowVm> versions = new();
     private readonly ObservableCollection<VersionComparisonRowVm> comparisonRows = new();
@@ -64,9 +67,11 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
     private readonly RelayCommand renameCommand;
     private readonly RelayCommand deleteCommand;
     private readonly RelayCommand refreshComparisonCommand;
+    private readonly RelayCommand goToItemCommand;
 
     private VersionRowVm? selectedVersion;
     private VersionComparisonRowVm? selectedComparisonRow;
+    private bool showEmptyState = true;
     private string summaryText = "0 versiones";
     private string activeVersionText = "Sin versión activa";
     private string statusMessage = "Gestión de versiones no calculada.";
@@ -76,18 +81,22 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
     private string comparisonAddedText = "0 nuevas";
     private string comparisonChangedText = "0 modificadas";
     private string comparisonRemovedText = "0 eliminadas";
+    private decimal comparisonDeltaUf;
+    private decimal comparisonDeltaPct;
 
-    public VersionsViewModel()
+    public VersionsViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
-        host = WpfAppHost.Current;
+        this.host = host;
+        this.shell = shell;
         versionComparison = host.Services.VersionComparison;
 
         refreshCommand = new RelayCommand(Refresh);
-        newCommand = new RelayCommand(CreateVersion);
-        activateCommand = new RelayCommand(ActivateVersion);
-        renameCommand = new RelayCommand(RenameVersion);
-        deleteCommand = new RelayCommand(DeleteVersion);
+        newCommand = new RelayCommand(CreateVersion, () => HasProject);
+        activateCommand = new RelayCommand(ActivateVersion, () => HasProject && selectedVersion != null);
+        renameCommand = new RelayCommand(RenameVersion, () => HasProject && selectedVersion != null);
+        deleteCommand = new RelayCommand(DeleteVersion, () => HasProject && selectedVersion != null);
         refreshComparisonCommand = new RelayCommand(RefreshComparison);
+        goToItemCommand = new RelayCommand(GoToItem, () => selectedComparisonRow != null);
 
         versionsView = CollectionViewSource.GetDefaultView(versions);
         versionsView.SortDescriptions.Add(new SortDescription(nameof(VersionRowVm.FechaCreacion), ListSortDirection.Descending));
@@ -97,8 +106,16 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
         comparisonRowsView.SortDescriptions.Add(new SortDescription(nameof(VersionComparisonRowVm.DeltaUf), ListSortDirection.Descending));
         comparisonRowsView.SortDescriptions.Add(new SortDescription(nameof(VersionComparisonRowVm.Item), ListSortDirection.Ascending));
 
-        host.Session.Changed += (_, _) => Refresh();
+        host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
         Refresh();
+    }
+
+    public bool HasProject => host.ProjectWorkspace.HasOpenProject;
+
+    public bool ShowEmptyState
+    {
+        get => showEmptyState;
+        private set => SetProperty(ref showEmptyState, value);
     }
 
     public ObservableCollection<VersionRowVm> Versions => versions;
@@ -118,13 +135,19 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
             activateCommand.RaiseCanExecuteChanged();
             renameCommand.RaiseCanExecuteChanged();
             deleteCommand.RaiseCanExecuteChanged();
+            goToItemCommand.RaiseCanExecuteChanged();
         }
     }
 
     public VersionComparisonRowVm? SelectedComparisonRow
     {
         get => selectedComparisonRow;
-        set => SetProperty(ref selectedComparisonRow, value);
+        set
+        {
+            if (!SetProperty(ref selectedComparisonRow, value))
+                return;
+            goToItemCommand.RaiseCanExecuteChanged();
+        }
     }
 
     public string SummaryText
@@ -181,15 +204,60 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
         private set => SetProperty(ref comparisonRemovedText, value);
     }
 
+    public decimal ComparisonDeltaUf
+    {
+        get => comparisonDeltaUf;
+        private set => SetProperty(ref comparisonDeltaUf, value);
+    }
+
+    public decimal ComparisonDeltaPct
+    {
+        get => comparisonDeltaPct;
+        private set => SetProperty(ref comparisonDeltaPct, value);
+    }
+
+    public string ComparisonDeltaText => ComparisonDeltaUf == 0m ? "—"
+        : $"{(ComparisonDeltaUf > 0m ? "+" : string.Empty)}{ComparisonDeltaUf:N1} UF";
+    public string ComparisonDeltaPctText => ComparisonDeltaPct == 0m ? "—"
+        : $"{(ComparisonDeltaPct > 0m ? "+" : string.Empty)}{ComparisonDeltaPct:N2}%";
+
     public ICommand RefreshCommand => refreshCommand;
     public ICommand NewCommand => newCommand;
     public ICommand ActivateCommand => activateCommand;
     public ICommand RenameCommand => renameCommand;
     public ICommand DeleteCommand => deleteCommand;
     public ICommand RefreshComparisonCommand => refreshComparisonCommand;
+    public ICommand GoToItemCommand => goToItemCommand;
 
     public void Refresh()
     {
+        if (!HasProject)
+        {
+            versions.Clear();
+            SelectedVersion = null;
+            comparisonRows.Clear();
+            SelectedComparisonRow = null;
+            ShowEmptyState = true;
+            SummaryText = "Sin proyecto abierto";
+            ActiveVersionText = "Sin versión activa";
+            StatusMessage = "Abre o crea un proyecto para gestionar versiones.";
+            ComparisonSummaryText = "Sin comparación";
+            ComparisonStatusText = "Abre un proyecto para habilitar la comparación de versiones.";
+            ComparisonTotalsText = "—";
+            ComparisonAddedText = "0 nuevas";
+            ComparisonChangedText = "0 modificadas";
+            ComparisonRemovedText = "0 eliminadas";
+            ComparisonDeltaUf = 0m;
+            ComparisonDeltaPct = 0m;
+            OnPropertyChanged(nameof(ComparisonDeltaText));
+            OnPropertyChanged(nameof(ComparisonDeltaPctText));
+            newCommand.RaiseCanExecuteChanged();
+            activateCommand.RaiseCanExecuteChanged();
+            renameCommand.RaiseCanExecuteChanged();
+            deleteCommand.RaiseCanExecuteChanged();
+            return;
+        }
+
         string? selectedVersionId = SelectedVersion?.Source.Id;
         var sorted = host.Session.Versiones
             .OrderByDescending(x => x.FechaCreacion)
@@ -218,8 +286,13 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
             SelectedVersion = match ?? versions.FirstOrDefault(v => v.IsActive) ?? versions[0];
         }
 
+        ShowEmptyState = versions.Count == 0;
         UpdateSummary();
         RefreshComparison();
+        newCommand.RaiseCanExecuteChanged();
+        activateCommand.RaiseCanExecuteChanged();
+        renameCommand.RaiseCanExecuteChanged();
+        deleteCommand.RaiseCanExecuteChanged();
     }
 
     private void UpdateSummary()
@@ -234,7 +307,7 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
             : "Sin versión activa";
 
         StatusMessage = versions.Count == 0
-            ? "Crea la primera versión para congelar un estado del presupuesto."
+            ? "Este proyecto todavía no tiene versiones guardadas."
             : "Usa una versión para comparar, congelar o restaurar estados del proyecto.";
     }
 
@@ -251,6 +324,10 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
             ComparisonAddedText = "0 nuevas";
             ComparisonChangedText = "0 modificadas";
             ComparisonRemovedText = "0 eliminadas";
+            ComparisonDeltaUf = 0m;
+            ComparisonDeltaPct = 0m;
+            OnPropertyChanged(nameof(ComparisonDeltaText));
+            OnPropertyChanged(nameof(ComparisonDeltaPctText));
             SelectedComparisonRow = null;
             return;
         }
@@ -274,6 +351,10 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
         ComparisonAddedText = $"{summary.AddedCount:N0} nuevas";
         ComparisonChangedText = $"{summary.ChangedCount:N0} modificadas";
         ComparisonRemovedText = $"{summary.RemovedCount:N0} eliminadas";
+        ComparisonDeltaUf = summary.DeltaUf;
+        ComparisonDeltaPct = summary.DeltaPct;
+        OnPropertyChanged(nameof(ComparisonDeltaText));
+        OnPropertyChanged(nameof(ComparisonDeltaPctText));
     }
 
     private void CreateVersion()
@@ -352,6 +433,17 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
 
         host.Session.MarkDirty("versiones");
         Refresh();
+    }
+
+    private void GoToItem()
+    {
+        var row = selectedComparisonRow;
+        if (row == null)
+            return;
+
+        shell.RequestNavigate(
+            ShellRoute.Takeoff,
+            new TakeoffNavigationContext(row.ItemId, row.Item, row.Descripcion));
     }
 
     private static bool PromptVersionDialog(string title, ref string codigo, ref string nombre)

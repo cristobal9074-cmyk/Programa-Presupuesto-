@@ -50,6 +50,10 @@ public sealed class ReportTemplatePreferences
 /// </summary>
 public sealed class UserPreferences
 {
+    // ── Archivos y rutas ─────────────────────────────────────────────────
+    /// <summary>Carpeta predeterminada para abrir y guardar proyectos.</summary>
+    public string DefaultProjectFolder { get; set; } = "";
+
     // ── Ventana ───────────────────────────────────────────────────────────
     /// <summary>Estado de la ventana al cerrar: "Maximized" | "Normal"</summary>
     public string WindowState  { get; set; } = "Maximized";

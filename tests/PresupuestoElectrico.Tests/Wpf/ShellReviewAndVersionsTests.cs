@@ -1,3 +1,4 @@
+using System.IO;
 using PresupuestoElectrico;
 using QubiCostElectrical.Wpf.Features.Export;
 using QubiCostElectrical.Wpf.Features.Review;
@@ -40,7 +41,12 @@ public sealed class ShellReviewAndVersionsTests
             return true;
         }
 
+        public WpfAppHost Host => WpfAppHost.Current;
+        public Task NewProjectAsync() => Task.CompletedTask;
         public Task OpenProjectAsync() => Task.CompletedTask;
+        public Task<bool> CloseProjectAsync() => Task.FromResult(true);
+        public Task OpenRecentProjectAsync(string path) => Task.CompletedTask;
+        public void RemoveRecentProject(string path) { }
         public Task SaveProjectAsync() => Task.CompletedTask;
         public Task SaveProjectAsAsync() => Task.CompletedTask;
         public void RefreshChrome() { }
@@ -74,7 +80,7 @@ public sealed class ShellReviewAndVersionsTests
         });
 
         var shell = new FakeShellHost();
-        var vm = new ReviewViewModel(shell);
+        var vm = new ReviewViewModel(shell, WpfAppHost.Current);
 
         Assert.NotEmpty(vm.Issues);
 
@@ -92,9 +98,10 @@ public sealed class ShellReviewAndVersionsTests
     }
 
     [Fact]
-    public void Versions_ShowComparisonAgainstCurrentSnapshot()
+    public async Task Versions_ShowComparisonAgainstCurrentSnapshot()
     {
         var host = WpfAppHost.Current;
+        var path = Path.Combine(Path.GetTempPath(), $"versions-cmp-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("versions-test");
         host.Session.ProjectInfo.Nombre = "Proyecto versiones";
         host.Session.Itemizado.Add(new ItemizadoRow
@@ -143,11 +150,12 @@ public sealed class ShellReviewAndVersionsTests
             MontoVentaUf = 10m
         });
         host.Session.ActiveVersionId = host.Session.Versiones[0].Id;
+        await host.ProjectWorkspace.SaveAsAsync(path);
 
         host.Session.Cubicacion[0].Cantidad = 12m;
         host.Session.MarkDirty("cubicacion");
 
-        var vm = new VersionsViewModel();
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.NotNull(vm.SelectedVersion);
         Assert.True(vm.SelectedVersion!.IsActive);
@@ -175,7 +183,7 @@ public sealed class ShellReviewAndVersionsTests
         {
             Id = "P1",
             Item = "1.1",
-            Descripcion = "CanalizaciÃ³n"
+            Descripcion = "Canalización"
         });
         host.Session.Cubicacion.Add(new CubicacionRow
         {
@@ -189,7 +197,7 @@ public sealed class ShellReviewAndVersionsTests
         Assert.Equal("Entrega", info.Group);
         Assert.Equal("Entrega y exportación", info.Title);
 
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
 
         Assert.Equal("Proyecto entrega", vm.ProjectTitle);
         Assert.Equal("Cliente entrega", vm.ClientName);

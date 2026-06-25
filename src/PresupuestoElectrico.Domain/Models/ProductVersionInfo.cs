@@ -11,7 +11,7 @@ public static class ProductVersionInfo
 
     public static string ProductVersion => AssemblyVersion(3);
     public static string ProductVersionLabel => $"v{ProductVersion}";
-    public static string ProjectFormatLabel => $"pepro-{ProjectFormatVersion}";
+    public static string ProjectFormatLabel => $"qce-{ProjectFormatVersion}";
     public static string CalculationEngineLabel => $"cost-engine-{CalculationEngineVersion}";
 
     /// <summary>

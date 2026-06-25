@@ -40,7 +40,7 @@ Write-Host "Versión detectada: $version"
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     $outputDirectory = Join-Path $root.Path "artifacts"
-    $OutputPath = Join-Path $outputDirectory "PresupuestoElectricoPRO-source-$version.zip"
+    $OutputPath = Join-Path $outputDirectory "QubiCostElectrical-source-$version.zip"
 } else {
     $outputDirectory = Split-Path -Parent $OutputPath
     if ([string]::IsNullOrWhiteSpace($outputDirectory)) {
@@ -95,7 +95,7 @@ if (Test-Path -LiteralPath $OutputPath) {
     Remove-Item -LiteralPath $OutputPath -Force
 }
 
-$tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("pepro-source-" + [System.Guid]::NewGuid().ToString("N"))
+$tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("qce-source-" + [System.Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
 
 try {

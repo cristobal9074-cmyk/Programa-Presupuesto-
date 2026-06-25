@@ -1,4 +1,5 @@
 using PresupuestoElectrico;
+using QubiCostElectrical.Wpf.Infrastructure.Diagnostics;
 
 namespace QubiCostElectrical.Wpf.Infrastructure;
 
@@ -15,6 +16,9 @@ public sealed class WpfAppHost
   public ItemizadoPresenter Itemizado { get; }
   public IItemizadoWorkspaceService ItemizadoWorkspace { get; }
   public ICurrencyConversionService Currency { get; }
+  public IFileDialogService FileDialog { get; }
+  public IFileOpenService FileOpener { get; }
+  public WpfUndoService UndoService { get; }
 
   private WpfAppHost(
       BudgetProjectSession session,
@@ -24,7 +28,9 @@ public sealed class WpfAppHost
       IProjectEditWorkspaceService projectEdit,
       DashboardPresenter dashboard,
       ItemizadoPresenter itemizado,
-      IItemizadoWorkspaceService itemizadoWorkspace)
+      IItemizadoWorkspaceService itemizadoWorkspace,
+      IFileDialogService fileDialog,
+      IFileOpenService fileOpener)
   {
     Session = session;
     Services = services;
@@ -35,10 +41,17 @@ public sealed class WpfAppHost
     Itemizado = itemizado;
     ItemizadoWorkspace = itemizadoWorkspace;
     Currency = services.CurrencyConversion;
+    FileDialog = fileDialog;
+    FileOpener = fileOpener;
+    UndoService = new WpfUndoService();
   }
+
+  public static FileLogger? Logger { get; private set; }
 
   public static void Initialize()
   {
+    QuestPdfBootstrap.EnsureCommunityLicense();
+    Logger = new FileLogger();
     var services = AppServices.CreateDefault();
     var session = new BudgetProjectSession();
     var projectWorkspace = new ProjectWorkspaceService(session, services.ProjectRepository, services.Validation);
@@ -53,6 +66,8 @@ public sealed class WpfAppHost
     var dashboard = new DashboardPresenter(dashboardServices, session);
     var itemizado = ItemizadoPresenterFactory.CreatePresenter(services, session);
     var itemizadoWorkspace = new ItemizadoWorkspaceService();
-    Current = new WpfAppHost(session, services, projectWorkspace, documents, projectEdit, dashboard, itemizado, itemizadoWorkspace);
+    var fileDialog = new WpfFileDialogService();
+    var fileOpener = new WpfFileOpenService();
+    Current = new WpfAppHost(session, services, projectWorkspace, documents, projectEdit, dashboard, itemizado, itemizadoWorkspace, fileDialog, fileOpener);
   }
 }

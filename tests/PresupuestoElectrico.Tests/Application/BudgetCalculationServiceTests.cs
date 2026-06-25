@@ -24,4 +24,24 @@ public sealed class BudgetCalculationServiceTests
         Assert.Equal(10m, first.CostoDirectoUf);
         Assert.Equal(20m, second.CostoDirectoUf);
     }
+
+    [Fact]
+    public void ResetIncrementalCache_PreventsStaleDataFromPreviousProject()
+    {
+        var service = new BudgetCalculationService();
+        var settings = BudgetSettings.FromValues(0m, 0m, 0m);
+
+        var projectA = new List<CubicacionRow>
+        {
+            new() { ItemId = "P1", Codigo = "MAT1", Descripcion = "Material 1", Unidad = "UN", Cantidad = 10m, MatUf = 5m }
+        };
+        var firstResult = service.CalculateBudget(projectA, settings);
+        Assert.Equal(50m, firstResult.CostoDirectoUf);
+
+        service.ResetIncrementalCache();
+
+        var projectB = new List<CubicacionRow>();
+        var secondResult = service.CalculateBudget(projectB, settings);
+        Assert.Equal(0m, secondResult.CostoDirectoUf);
+    }
 }

@@ -14,7 +14,11 @@ public enum ShellRoute
     Purchases,
     Review,
     Versions,
-    Export
+    Delivery,
+    Export,
+    Currency,
+    Preferences,
+    ChangeOrders
 }
 
 public sealed record ShellRouteInfo(
@@ -40,7 +44,11 @@ public static class ShellRouteCatalog
           [ShellRoute.Purchases] = new(ShellRoute.Purchases, "Precios", "Lista de compra"),
           [ShellRoute.Review] = new(ShellRoute.Review, "Cierre", "Revisión final"),
           [ShellRoute.Versions] = new(ShellRoute.Versions, "Cierre", "Versiones"),
-          [ShellRoute.Export] = new(ShellRoute.Export, "Entrega", "Entrega y exportación")
+          [ShellRoute.Delivery] = new(ShellRoute.Delivery, "Entrega", "Preparación de oferta"),
+          [ShellRoute.Export] = new(ShellRoute.Export, "Entrega", "Entrega y exportación"),
+          [ShellRoute.Currency] = new(ShellRoute.Currency, "Proyecto", "Monedas e indicadores"),
+          [ShellRoute.Preferences] = new(ShellRoute.Preferences, "Configuración", "Preferencias globales"),
+          [ShellRoute.ChangeOrders] = new(ShellRoute.ChangeOrders, "Cierre", "Órdenes de cambio")
       };
 
   public static ShellRouteInfo Get(ShellRoute route) => Routes[route];

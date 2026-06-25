@@ -7,6 +7,5 @@ public partial class PurchaseListView : UserControl
     public PurchaseListView()
     {
         InitializeComponent();
-        DataContext = new PurchaseListViewModel();
     }
 }

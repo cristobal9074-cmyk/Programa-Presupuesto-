@@ -6,6 +6,7 @@ using Xunit;
 
 namespace PresupuestoElectrico.Tests.Infrastructure;
 
+[Collection("WpfHost")]
 public sealed class UserPreferencesStoreTests
 {
     private static string TempPath() =>

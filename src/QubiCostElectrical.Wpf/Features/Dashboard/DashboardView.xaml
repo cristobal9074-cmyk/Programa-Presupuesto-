@@ -1,137 +1,666 @@
 <UserControl x:Class="QubiCostElectrical.Wpf.Features.Dashboard.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <Grid>
-    <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Lg}" Padding="32"
-            Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}">
-      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520">
-        <TextBlock Text="Sin proyecto abierto" Style="{StaticResource Text.ViewTitle}" HorizontalAlignment="Center" Margin="0,0,0,8" />
-        <TextBlock Text="Abra un archivo .pepro para ver el resumen ejecutivo con KPIs, alertas y costos del presupuesto activo."
-                   Style="{StaticResource Text.Body}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,20" />
-        <Button Style="{StaticResource Button.Primary}" Content="Abrir proyecto…" Command="{Binding OpenProjectCommand}" HorizontalAlignment="Center" MinWidth="180" />
-      </StackPanel>
-    </Border>
-
-    <StackPanel Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
-      <TextBlock Text="Resumen del presupuesto" Style="{StaticResource Text.ViewTitle}" Margin="0,0,0,4" />
-      <TextBlock Text="Vista ejecutiva con datos del proyecto activo: avance, costos, alertas y partidas de mayor impacto."
-                 Style="{StaticResource Text.Body}" TextWrapping="Wrap" Margin="0,0,0,16" />
-
-      <ItemsControl ItemsSource="{Binding KpiCards}" Margin="0,0,0,14">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-            <UniformGrid Columns="4" />
-          </ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,8">
-              <StackPanel>
-                <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
-                <TextBlock Text="{Binding Value}" Style="{StaticResource Text.KpiValue}" />
-                <TextBlock Text="{Binding Caption}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
-              </StackPanel>
+  <UserControl.Resources>
+    <Style x:Key="LandingSidebarActionButton" TargetType="Button">
+      <Setter Property="Height" Value="56" />
+      <Setter Property="Margin" Value="0,0,0,10" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="#0EFFFFFF" />
+      <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.White}" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="14"
+                    Padding="14,0">
+              <ContentPresenter HorizontalAlignment="Stretch"
+                                VerticalAlignment="Center"
+                                RecognizesAccessKey="True" />
             </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#18FFFFFF" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#22FFFFFF" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
 
-      <Border Style="{StaticResource Card.Section}" Margin="0,0,0,14" Padding="12">
-        <StackPanel>
-          <TextBlock Text="FLUJO DE TRABAJO" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,10" />
-          <ItemsControl ItemsSource="{Binding WorkflowSteps}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <UniformGrid Columns="6" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border Margin="4" Padding="8" CornerRadius="{StaticResource Radius.Sm}" Background="#F8FAFC" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1">
-                  <StackPanel>
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="10" />
-                    <TextBlock Text="{Binding Detail}" FontSize="9" Foreground="{StaticResource Brush.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                  </StackPanel>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
+    <Style x:Key="LandingPrimaryActionButton" TargetType="Button" BasedOn="{StaticResource LandingSidebarActionButton}">
+      <Setter Property="Background" Value="{StaticResource Brush.PrimaryButton}" />
+      <Setter Property="BorderBrush" Value="#3B82F6" />
+      <Setter Property="Foreground" Value="{StaticResource Brush.White}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
 
-      <Grid Margin="0,0,0,14">
+    <Style x:Key="LandingResourceButton" TargetType="Button" BasedOn="{StaticResource LandingSidebarActionButton}">
+      <Setter Property="Height" Value="48" />
+      <Setter Property="Background" Value="#0AFFFFFF" />
+      <Setter Property="BorderBrush" Value="#18FFFFFF" />
+      <Setter Property="Foreground" Value="#EEF4FB" />
+    </Style>
+
+    <Style x:Key="LandingMetricCard" TargetType="Border" BasedOn="{StaticResource Card.Section}">
+      <Setter Property="Padding" Value="14" />
+    </Style>
+
+    <Style x:Key="RecentProjectContainer" TargetType="ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0,0,0,10" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Bd"
+                    Background="{StaticResource Brush.Surface}"
+                    BorderBrush="{StaticResource Brush.Line}"
+                    BorderThickness="1"
+                    CornerRadius="14"
+                    Padding="14">
+              <ContentPresenter />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.BlueHover}" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="#C7D8F7" />
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.BlueSelected}" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="#9CC0F8" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <Grid>
+      <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="3*" />
-          <ColumnDefinition Width="2*" />
+          <ColumnDefinition Width="292" />
+          <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Style="{StaticResource Card.Section}" Margin="0,0,8,0" Padding="14">
-          <StackPanel>
-            <TextBlock Text="COSTOS" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,10" />
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-              </Grid.ColumnDefinitions>
-              <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                <TextBlock Text="Materiales" Style="{StaticResource Text.Caption}" />
-                <TextBlock Text="{Binding CostMaterials}" FontWeight="SemiBold" FontSize="14" />
-              </StackPanel>
-              <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                <TextBlock Text="Mano de obra" Style="{StaticResource Text.Caption}" />
-                <TextBlock Text="{Binding CostLabor}" FontWeight="SemiBold" FontSize="14" />
-              </StackPanel>
-              <StackPanel Grid.Column="2">
-                <TextBlock Text="Oferta total" Style="{StaticResource Text.Caption}" />
-                <TextBlock Text="{Binding CostTotal}" FontWeight="Bold" FontSize="16" Foreground="{StaticResource Brush.Blue}" />
-              </StackPanel>
-            </Grid>
-            <TextBlock Text="{Binding CostUfM2}" Margin="0,12,0,4" Style="{StaticResource Text.Body}" />
-            <TextBlock Text="{Binding SensitivityNote}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Foreground="{StaticResource Brush.Muted}" />
-            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-              <Button Style="{StaticResource Button.Secondary}" Content="Datos del proyecto" Command="{Binding GoToProjectCommand}" Margin="0,0,8,0" />
-              <Button Style="{StaticResource Button.Primary}" Content="Continuar cubicación →" Command="{Binding ContinueTakeoffCommand}" />
+        <Border Grid.Column="0"
+                Background="{StaticResource Brush.NavyDeep}"
+                BorderBrush="#10233B"
+                BorderThickness="0,0,1,0">
+          <Grid Margin="24,24,24,18">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel>
+              <Border Width="64" Height="64" CornerRadius="16" Background="{StaticResource Brush.PrimaryButton}" Margin="0,0,0,18">
+                <Grid>
+                  <Rectangle Width="30" Height="30" RadiusX="6" RadiusY="6" Stroke="#D8E7FF" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <Rectangle Width="12" Height="12" Fill="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+              <TextBlock Text="QUBI" Style="{StaticResource Text.HeaderBrand}" FontSize="22" />
+              <TextBlock Text="COST ELECTRICAL" FontSize="11" FontWeight="SemiBold" Foreground="#E9F0FA" Margin="0,2,0,0" />
+              <TextBlock Text="Presupuestos eléctricos profesionales" FontSize="10" Foreground="#91A6BD" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="220" />
             </StackPanel>
-          </StackPanel>
+
+            <StackPanel Grid.Row="1" Margin="0,28,0,0">
+              <TextBlock Text="ACCIONES" FontSize="10" FontWeight="Bold" Foreground="#91A6BD" Margin="2,0,0,10" />
+
+              <Button Style="{StaticResource LandingPrimaryActionButton}"
+                      Command="{Binding NewProjectCommand}"
+                      AutomationProperties.Name="Nuevo proyecto">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF22" VerticalAlignment="Center">
+                    <Grid>
+                      <Rectangle Width="12" Height="2" Fill="{StaticResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Rectangle Width="2" Height="12" Fill="{StaticResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Nuevo proyecto" FontSize="15" FontWeight="SemiBold" />
+                    <TextBlock Text="Crear un presupuesto desde cero" FontSize="10" Foreground="#D6E3F5" Margin="0,2,0,0" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+
+              <Button Style="{StaticResource LandingSidebarActionButton}"
+                      Command="{Binding OpenProjectCommand}"
+                      AutomationProperties.Name="Abrir proyecto">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF14" VerticalAlignment="Center">
+                    <Grid>
+                      <Rectangle Width="14" Height="10" Stroke="{StaticResource Brush.White}" StrokeThickness="1.4" RadiusX="1" RadiusY="1" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Rectangle Width="9" Height="4" Fill="{StaticResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" />
+                    </Grid>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Abrir proyecto…" FontSize="15" FontWeight="SemiBold" />
+                    <TextBlock Text="Continuar un archivo existente" FontSize="10" Foreground="#AFC0D5" Margin="0,2,0,0" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+
+              <TextBlock Text="RECURSOS" FontSize="10" FontWeight="Bold" Foreground="#91A6BD" Margin="2,18,0,10" />
+
+              <Button Style="{StaticResource LandingResourceButton}"
+                      Command="{Binding GoToPriceBankCommand}"
+                      AutomationProperties.Name="Banco de precios">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF12" VerticalAlignment="Center">
+                    <Grid>
+                      <Ellipse Width="13" Height="13" Stroke="{StaticResource Brush.White}" StrokeThickness="1.4" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Rectangle Width="11" Height="2" Fill="{StaticResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,4,0,0" />
+                    </Grid>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Banco de precios" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="Buscar y mantener materiales" FontSize="10" Foreground="#AFC0D5" Margin="0,1,0,0" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+
+              <Button Style="{StaticResource LandingResourceButton}"
+                      Command="{Binding GoToTemplatesCommand}"
+                      AutomationProperties.Name="Plantillas APU">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF12" VerticalAlignment="Center">
+                    <Grid>
+                      <Rectangle Width="12" Height="14" Stroke="{StaticResource Brush.White}" StrokeThickness="1.3" RadiusX="1" RadiusY="1" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Line X1="8" Y1="11" X2="19" Y2="11" Stroke="{StaticResource Brush.White}" StrokeThickness="1" />
+                      <Line X1="8" Y1="14" X2="17" Y2="14" Stroke="{StaticResource Brush.White}" StrokeThickness="1" />
+                    </Grid>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Plantillas APU" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="Cargar bases y modelos" FontSize="10" Foreground="#AFC0D5" Margin="0,1,0,0" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+
+              <Button Style="{StaticResource LandingResourceButton}"
+                      Command="{Binding GoToPreferencesCommand}"
+                      AutomationProperties.Name="Preferencias">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF12" VerticalAlignment="Center">
+                    <Grid>
+                      <Ellipse Width="13" Height="13" Stroke="{StaticResource Brush.White}" StrokeThickness="1.3" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Ellipse Width="4" Height="4" Fill="{StaticResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Preferencias" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="Personalizar la aplicación" FontSize="10" Foreground="#AFC0D5" Margin="0,1,0,0" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+            </StackPanel>
+
+            <StackPanel Grid.Row="2">
+              <Border Height="1" Background="#1FFFFFFF" Margin="0,0,0,14" />
+              <TextBlock Text="{Binding VersionLabel}" FontSize="11" Foreground="#8EA8C2" />
+            </StackPanel>
+          </Grid>
         </Border>
 
-        <Border Grid.Column="1" Style="{StaticResource Card.Section}" Padding="14">
-          <StackPanel>
-            <TextBlock Text="ALERTAS" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,10" />
-            <ItemsControl ItemsSource="{Binding Alerts}" MaxHeight="220">
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
+          <Grid Margin="28,24,28,28">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel>
+              <TextBlock Text="¡Bienvenido!" Style="{StaticResource Text.ViewTitle}" FontSize="34" FontWeight="Bold" Foreground="{StaticResource Brush.Ink}" />
+              <TextBlock Text="Continúa donde lo dejaste o crea un nuevo presupuesto."
+                         Style="{StaticResource Text.Body}"
+                         FontSize="16"
+                         Foreground="{StaticResource Brush.Ink3}"
+                         Margin="0,8,0,0" />
+              <Border Margin="0,18,0,0"
+                      HorizontalAlignment="Left"
+                      Background="{StaticResource Brush.BlueFaint}"
+                      BorderBrush="{StaticResource Brush.Line}"
+                      BorderThickness="1"
+                      CornerRadius="14"
+                      Padding="14,10"
+                      Visibility="{Binding HasOpenProject, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel>
+                  <TextBlock Text="Proyecto activo" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink3}" />
+                  <TextBlock Text="{Binding ActiveProjectLabel, Mode=OneWay}"
+                             FontSize="16"
+                             FontWeight="SemiBold"
+                             Foreground="{StaticResource Brush.Ink}"
+                             TextTrimming="CharacterEllipsis"
+                             MaxWidth="420"
+                             Margin="0,2,0,0" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <Border Grid.Row="1" Style="{StaticResource Card.Section}" Margin="0,24,0,20">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Margin="0,0,0,16">
+                  <TextBlock Text="Proyectos recientes" Style="{StaticResource Text.PageTitle}" FontSize="20" />
+                </DockPanel>
+
+                <Grid Grid.Row="1">
+                  <Grid Visibility="{Binding HasRecentProjects, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+                    <Border Background="{StaticResource Brush.BlueFaint}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1" CornerRadius="14" Padding="28" HorizontalAlignment="Stretch">
+                      <StackPanel HorizontalAlignment="Center" MaxWidth="420">
+                        <Border Width="56" Height="56" CornerRadius="18" Background="{StaticResource Brush.BlueSoft}" HorizontalAlignment="Center">
+                          <Grid>
+                            <Rectangle Width="22" Height="16" Stroke="{StaticResource Brush.Blue}" StrokeThickness="1.5" RadiusX="2" RadiusY="2" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Rectangle Width="12" Height="4" Fill="{StaticResource Brush.Blue}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,19,0,0" />
+                          </Grid>
+                        </Border>
+                        <TextBlock Text="Todavía no tienes proyectos recientes"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource Brush.Ink}"
+                                   TextAlignment="Center"
+                                   Margin="0,18,0,6" />
+                        <TextBlock Text="Crea un proyecto nuevo o abre uno existente para comenzar."
+                                   FontSize="12"
+                                   Foreground="{StaticResource Brush.Ink3}"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,18" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                          <Button Style="{StaticResource Button.Primary}" Content="Nuevo proyecto" Command="{Binding NewProjectCommand}" Margin="0,0,8,0" />
+                          <Button Style="{StaticResource Button.Secondary}" Content="Abrir proyecto…" Command="{Binding OpenProjectCommand}" />
+                        </StackPanel>
+                      </StackPanel>
+                    </Border>
+                  </Grid>
+
+                  <ListBox x:Name="RecentProjectsList"
+                           ItemsSource="{Binding RecentProjects}"
+                           Visibility="{Binding HasRecentProjects, Converter={StaticResource BoolToVisibility}}"
+                           Background="Transparent"
+                           BorderThickness="0"
+                           ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                           ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                           ItemContainerStyle="{StaticResource RecentProjectContainer}"
+                           SelectionMode="Single"
+                           SelectionChanged="OnRecentProjectsSelectionChanged"
+                           MouseDoubleClick="OnRecentProjectsMouseDoubleClick"
+                           PreviewKeyDown="OnRecentProjectsPreviewKeyDown">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="72" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                          </Grid.ColumnDefinitions>
+
+                          <Border Width="56" Height="56" CornerRadius="16" Background="{Binding AccentSoftBrush}" VerticalAlignment="Center">
+                            <Grid>
+                              <Rectangle Width="22" Height="22" RadiusX="4" RadiusY="4" Stroke="{Binding AccentBrush}" StrokeThickness="1.4" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                              <Rectangle Width="10" Height="10" Fill="{Binding AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                          </Border>
+
+                          <StackPanel Grid.Column="1" Margin="0,2,16,0">
+                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding DisplayPath}" FontSize="11" Foreground="{StaticResource Brush.Ink3}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding StatusCaption}" FontSize="10" Foreground="{StaticResource Brush.Muted}" Margin="0,4,0,0" />
+                          </StackPanel>
+
+                          <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Border Background="{Binding AccentSoftBrush}" CornerRadius="10" Padding="10,4" HorizontalAlignment="Right">
+                              <TextBlock Text="{Binding StatusText}" FontSize="10" FontWeight="SemiBold" Foreground="{Binding StatusForeground}" />
+                            </Border>
+                            <TextBlock Text="{Binding DisplayDate}" FontSize="10" Foreground="{StaticResource Brush.Ink3}" HorizontalAlignment="Right" Margin="0,10,0,0" />
+                          </StackPanel>
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <Border Grid.Row="2" Style="{StaticResource Card.Section}">
+              <StackPanel>
+                <DockPanel Margin="0,0,0,16">
+                  <StackPanel DockPanel.Dock="Left">
+                    <TextBlock Text="Resumen rápido" Style="{StaticResource Text.PageTitle}" FontSize="20" />
+                    <TextBlock Text="Cálculo directo desde los proyectos recientes disponibles."
+                               FontSize="11"
+                               Foreground="{StaticResource Brush.Ink3}"
+                               Margin="0,4,0,0" />
+                  </StackPanel>
+                </DockPanel>
+
+                <ItemsControl ItemsSource="{Binding QuickSummaryCards}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="4" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Style="{StaticResource LandingMetricCard}" Margin="0,0,10,0">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                          </Grid.ColumnDefinitions>
+                          <Border Width="56" Height="56" CornerRadius="16" Background="{Binding AccentSoftBrush}" VerticalAlignment="Top">
+                            <Grid>
+                              <Rectangle Width="22" Height="22" RadiusX="5" RadiusY="5" Stroke="{Binding AccentBrush}" StrokeThickness="1.4" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                              <Rectangle Width="10" Height="10" Fill="{Binding AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                          </Border>
+                          <StackPanel Grid.Column="1" Margin="14,2,0,0">
+                            <TextBlock Text="{Binding Value}" FontSize="24" FontWeight="Bold" Foreground="{Binding AccentBrush}" />
+                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding Caption}" FontSize="10" Foreground="{StaticResource Brush.Ink3}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </ScrollViewer>
+      </Grid>
+
+      <StackPanel Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+        <DockPanel Margin="0,0,0,16" LastChildFill="False">
+          <StackPanel DockPanel.Dock="Left">
+            <TextBlock Text="Resumen del presupuesto" Style="{StaticResource Text.ViewTitle}" Margin="0,0,0,4" />
+            <TextBlock Text="Vista ejecutiva orientada a decisiones: avance, costos, margen, alertas y próximo paso."
+                       Style="{StaticResource Text.Body}"
+                       TextWrapping="Wrap"
+                       MaxWidth="620" />
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Style="{StaticResource Button.Secondary}" Content="Revisar alertas" Command="{Binding GoToReviewCommand}" Margin="0,0,6,0" />
+            <Button Style="{StaticResource Button.Primary}" Content="Continuar cubicación" Command="{Binding ContinueTakeoffCommand}" />
+          </StackPanel>
+        </DockPanel>
+
+        <ItemsControl ItemsSource="{Binding KpiCards}" Margin="0,0,0,14">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="4" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,8">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="6" />
+                    <RowDefinition Height="*" />
+                  </Grid.RowDefinitions>
+                  <Border Grid.Row="0" Background="{Binding AccentBrush}" CornerRadius="3" />
+                  <StackPanel Grid.Row="1" Margin="0,10,0,0">
+                    <DockPanel Margin="0,0,0,8">
+                      <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Caption}" />
+                      <Border DockPanel.Dock="Right" Background="{Binding AccentSoftBrush}" CornerRadius="6" Padding="6,2">
+                        <TextBlock Text="{Binding AccentLabel}" FontSize="9" FontWeight="SemiBold" Foreground="{Binding AccentBrush}" />
+                      </Border>
+                    </DockPanel>
+                    <TextBlock Text="{Binding Value}" Style="{StaticResource Text.KpiValue}" Foreground="{Binding AccentBrush}" />
+                    <TextBlock Text="{Binding Caption}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Border Style="{StaticResource Card.Section}" Margin="0,0,0,14" Padding="16">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,14">
+              <TextBlock DockPanel.Dock="Left" Text="Flujo de trabajo" Style="{StaticResource Text.SectionLabel}" FontSize="11" />
+              <TextBlock DockPanel.Dock="Right" Text="El sistema guía y bloquea la emisión cuando faltan datos críticos"
+                         Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+            </DockPanel>
+            <ItemsControl Grid.Row="1" ItemsSource="{Binding WorkflowSteps}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="5" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border Margin="0,0,0,6" Padding="8" Background="#FFF7ED" BorderBrush="#FED7AA" BorderThickness="1" CornerRadius="{StaticResource Radius.Sm}">
-                    <DockPanel LastChildFill="True">
-                      <Button DockPanel.Dock="Right" Style="{StaticResource Button.Link}" Content="Ir →" Command="{Binding NavigateCommand}" Margin="8,0,0,0" />
-                      <StackPanel>
-                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="10" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding Detail}" FontSize="9" Foreground="{StaticResource Brush.Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                      </StackPanel>
-                    </DockPanel>
-                  </Border>
+                  <Button Command="{Binding NavigateCommand}" Background="Transparent" BorderThickness="0" Padding="0"
+                          Cursor="Hand" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
+                    <StackPanel Margin="0,0,8,0">
+                      <Border Width="22" Height="22" CornerRadius="11" HorizontalAlignment="Left" Margin="10,0,0,6">
+                        <Border.Style>
+                          <Style TargetType="Border">
+                            <Setter Property="Background" Value="#EEF2F7" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding IsComplete}" Value="True">
+                                <Setter Property="Background" Value="{StaticResource Brush.Blue}" />
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                <Setter Property="Background" Value="{StaticResource Brush.Surface}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource Brush.Blue}" />
+                                <Setter Property="BorderThickness" Value="2" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </Border.Style>
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" FontWeight="Bold">
+                          <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                              <Setter Property="Text" Value="·" />
+                              <Setter Property="Foreground" Value="#7B8797" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsComplete}" Value="True">
+                                  <Setter Property="Text" Value="✓" />
+                                  <Setter Property="Foreground" Value="White" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                  <Setter Property="Text" Value="▶" />
+                                  <Setter Property="Foreground" Value="{StaticResource Brush.Blue}" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </TextBlock.Style>
+                        </TextBlock>
+                      </Border>
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="10" Foreground="{StaticResource Brush.Ink}" />
+                      <TextBlock Text="{Binding Detail}" FontSize="9" Foreground="{StaticResource Brush.Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                    </StackPanel>
+                  </Button>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <Button Style="{StaticResource Button.Secondary}" Content="Revisión final" Command="{Binding GoToReviewCommand}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+          </Grid>
+        </Border>
+
+        <Grid Margin="0,0,0,14">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="3*" />
+            <ColumnDefinition Width="2*" />
+          </Grid.ColumnDefinitions>
+
+          <Border Grid.Column="0" Style="{StaticResource Card.Section}" Margin="0,0,8,0" Padding="14">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,10">
+                <StackPanel DockPanel.Dock="Left">
+                  <TextBlock Text="Distribución del costo directo" Style="{StaticResource Text.SectionLabel}" FontSize="11" />
+                  <TextBlock Text="{Binding CostDirect}" Style="{StaticResource Text.Body}" Foreground="{StaticResource Brush.Muted}" Margin="0,4,0,0" />
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding CostTotal}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+              </DockPanel>
+
+              <Grid Height="20" Margin="0,4,0,12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="{Binding MaterialShareWidth}" />
+                  <ColumnDefinition Width="{Binding LaborShareWidth}" />
+                  <ColumnDefinition Width="{Binding OtherShareWidth}" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Background="{StaticResource Brush.Blue}" CornerRadius="10,0,0,10" />
+                <Border Grid.Column="1" Background="{StaticResource Brush.Success}" />
+                <Border Grid.Column="2" Background="{StaticResource Brush.Amber}" CornerRadius="0,10,10,0" />
+              </Grid>
+
+              <ItemsControl ItemsSource="{Binding CostShares}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="3" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Background="{StaticResource Brush.Canvas}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1"
+                            CornerRadius="{StaticResource Radius.Sm}" Padding="10" Margin="0,0,8,8">
+                      <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                          <Border Width="10" Height="10" CornerRadius="5" Background="{Binding AccentBrush}" Margin="0,3,8,0" />
+                          <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding AmountLabel}" FontWeight="Bold" FontSize="14" Foreground="{Binding AccentBrush}" />
+                        <TextBlock Text="{Binding PercentageLabel}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,4,0,0" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Column="1" Style="{StaticResource Card.Section}" Padding="14">
+            <StackPanel>
+              <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                <TextBlock DockPanel.Dock="Left" Text="Atención requerida" Style="{StaticResource Text.SectionLabel}" FontSize="11" />
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Alerts.Count, StringFormat={}{0} hallazgos}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+              </DockPanel>
+              <ItemsControl ItemsSource="{Binding Alerts}" MaxHeight="240">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Margin="0,0,0,1" Padding="10,8" BorderBrush="{StaticResource Brush.Line2}" BorderThickness="0,0,0,1">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="28" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="24" Height="24" CornerRadius="6" VerticalAlignment="Center">
+                          <Border.Style>
+                            <Style TargetType="Border">
+                              <Setter Property="Background" Value="{StaticResource Brush.BlueSoft}" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding SeverityLabel}" Value="Bloqueante">
+                                  <Setter Property="Background" Value="{StaticResource Brush.RedSoft}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding SeverityLabel}" Value="Crítico">
+                                  <Setter Property="Background" Value="{StaticResource Brush.AmberSoft}" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </Border.Style>
+                          <TextBlock Text="!" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="11">
+                            <TextBlock.Style>
+                              <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource Brush.Blue}" />
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding SeverityLabel}" Value="Bloqueante">
+                                    <Setter Property="Foreground" Value="{StaticResource Brush.Red}" />
+                                  </DataTrigger>
+                                  <DataTrigger Binding="{Binding SeverityLabel}" Value="Crítico">
+                                    <Setter Property="Foreground" Value="{StaticResource Brush.Amber}" />
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </TextBlock.Style>
+                          </TextBlock>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="10" TextWrapping="Wrap" Foreground="{StaticResource Brush.Ink}" />
+                          <TextBlock Text="{Binding Detail}" FontSize="9" Foreground="{StaticResource Brush.Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Style="{StaticResource Button.Link}" Content="Ir" Command="{Binding NavigateCommand}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Style="{StaticResource Button.Secondary}" Content="Revisión final" Command="{Binding GoToReviewCommand}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <Border Style="{StaticResource Card.Section}" Padding="14">
+          <StackPanel>
+            <DockPanel LastChildFill="False" Margin="0,0,0,10">
+              <TextBlock DockPanel.Dock="Left" Text="Partidas con mayor impacto" Style="{StaticResource Text.SectionLabel}" FontSize="11" />
+              <TextBlock DockPanel.Dock="Right" Text="Ordenadas por costo total" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+            </DockPanel>
+            <DataGrid ItemsSource="{Binding TopPartidas}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                      Style="{StaticResource DataGrid.Workspace}" CanUserAddRows="False">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Ítem" Binding="{Binding Item}" Width="80" />
+                <DataGridTextColumn Header="Partida" Binding="{Binding Partida}" Width="*" />
+                <DataGridTextColumn Header="Total" Binding="{Binding TotalLabel}" Width="140" />
+              </DataGrid.Columns>
+            </DataGrid>
           </StackPanel>
         </Border>
-      </Grid>
-
-      <Border Style="{StaticResource Card.Section}" Padding="14">
-        <StackPanel>
-          <TextBlock Text="PARTIDAS DE MAYOR IMPACTO" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,10" />
-          <DataGrid ItemsSource="{Binding TopPartidas}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                    Style="{StaticResource DataGrid.Workspace}" CanUserAddRows="False">
-            <DataGrid.Columns>
-              <DataGridTextColumn Header="Ítem" Binding="{Binding Item}" Width="80" />
-              <DataGridTextColumn Header="Partida" Binding="{Binding Partida}" Width="*" />
-              <DataGridTextColumn Header="Total" Binding="{Binding TotalLabel}" Width="140" />
-            </DataGrid.Columns>
-          </DataGrid>
-        </StackPanel>
-      </Border>
-    </StackPanel>
-  </Grid>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
 </UserControl>

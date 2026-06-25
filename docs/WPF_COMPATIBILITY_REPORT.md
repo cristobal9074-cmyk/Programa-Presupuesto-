@@ -1,17 +1,17 @@
-# WPF Compatibility Report — Fases 2 y 3
+# WPF Compatibility Report — compatibilidad y formato actual
 
 ## Resumen
 
-WPF y WinForms comparten la misma fuente de verdad: `BudgetProjectSession`, `IProjectRepository`, `ProjectJsonSerializer` y formato `.pepro` / SQLite sin cambios de esquema ni migraciones.
+WPF y WinForms comparten la misma fuente de verdad: `BudgetProjectSession`, `IProjectRepository`, `ProjectJsonSerializer` y el formato actual `.qce` / SQLite. `.pepro` queda sólo como compatibilidad legacy para abrir e importar proyectos antiguos.
 
 ## Pruebas automatizadas
 
 | Prueba | Resultado |
 |--------|-----------|
-| `ProjectWorkspaceServiceRoundtripTests.SaveAsAndOpen_PreservesProjectInfoFields` | Guarda `.pepro` temporal y reabre con mismos campos |
+| `ProjectWorkspaceServiceRoundtripTests.SaveAsAndOpen_PreservesProjectInfoFields` | Guarda `.qce` temporal y reabre con mismos campos |
 | `ProjectEditWorkspaceServiceTests` | Validación y `MarkDirty` en sesión |
 | `DocumentsWorkspaceServiceTests` | Antecedentes persistidos en `ProjectInfoRow` |
-| `ItemizadoCompatibilityTests.Save_and_reload_preserves_itemizado_order_and_fields` | Itemizado (orden, ítem, descripción, unidad, cantidad) en `.pepro` |
+| `ItemizadoCompatibilityTests.Save_and_reload_preserves_itemizado_order_and_fields` | Itemizado (orden, ítem, descripción, unidad, cantidad) en `.qce` |
 
 ## Compatibilidad WinForms — Fase 3 Itemizado
 
@@ -22,7 +22,7 @@ WPF y WinForms comparten la misma fuente de verdad: `BudgetProjectSession`, `IPr
 
 ## Verificación manual pendiente
 
-1. Abrir un `.pepro` real del usuario en WPF → Itemizado.
+1. Abrir un `.pepro` real del usuario en WPF → Itemizado, verificar migración a `.qce` cuando corresponda.
 2. Agregar/editar partida y guardar copia.
 3. Abrir la copia en WinForms: numeración, descripciones, unidades, cantidades, orden.
 4. Reabrir copia en WPF.
@@ -35,7 +35,7 @@ WPF y WinForms comparten la misma fuente de verdad: `BudgetProjectSession`, `IPr
 - Variables de zona (`q1`..`qN`, `zona1`..`zonaN`, `zonas_total`) siguen la misma convención que `CubicacionWorkspacePage.Formulas.cs` de WinForms.
 - Redondeo (ARRIBA/ABAJO/CERCANO) sigue la misma lógica que `RedondeoModo` en WinForms.
 - Comentarios de celda persisten en `session.CubicacionCellComments` con el mismo esquema.
-- Celdas editadas en WPF se guardan con `ProjectWorkspaceService.SaveAsync()` → mismo `.pepro` que abre WinForms.
+- Celdas editadas en WPF se guardan con `ProjectWorkspaceService.SaveAsync()` → mismo `.qce` que usa el flujo actual.
 - No hay referencia `QubiCostElectrical.Wpf → PresupuestoElectrico.WinForms`.
 
 ## Pruebas automatizadas — Fase 4
@@ -47,7 +47,7 @@ WPF y WinForms comparten la misma fuente de verdad: `BudgetProjectSession`, `IPr
 
 ## Verificación manual pendiente — Fase 4
 
-1. Abrir un `.pepro` real en WPF → Cubicación → seleccionar partida.
+1. Abrir un `.pepro` real en WPF → Cubicación → seleccionar partida y continuar trabajando sobre `.qce` migrado.
 2. Agregar/editar recursos y guardar copia.
 3. Abrir la copia en WinForms: verificar que los recursos, cantidades, fórmulas y comentarios coinciden.
 4. Reabrir la copia en WPF.

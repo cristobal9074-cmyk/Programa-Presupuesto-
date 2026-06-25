@@ -78,6 +78,8 @@ public sealed class BudgetProjectSession
     }
 
     public string CurrentProjectPath { get; set; } = "";
+    public bool IsReadOnly { get; private set; }
+    public string ReadOnlyReason { get; private set; } = "";
     public string CurrentProjectName
     {
         get => ProjectInfo.Nombre;
@@ -302,6 +304,7 @@ public sealed class BudgetProjectSession
 
     public void SetSQLiteSavedAt(DateTime savedAt)
     {
+        EnsureWritable("actualizar el estado de guardado");
         ProjectInfo.LastSQLiteSavedAt = savedAt == default ? AppClock.Now : savedAt;
         StateVersion++;
         TouchScope("saved", markDirty: false);
@@ -317,6 +320,7 @@ public sealed class BudgetProjectSession
 
     public void MarkDirty(params string[] scopes)
     {
+        EnsureWritable("marcar cambios");
         IsDirty = true;
         StateVersion++;
 
@@ -364,6 +368,7 @@ public sealed class BudgetProjectSession
 
     public void NewProject(string userName, string userRole = "Usuario")
     {
+        EnsureWritable("crear un nuevo proyecto");
         data = new ProjectFileData
         {
             Proyecto = new ProjectInfoRow
@@ -407,6 +412,25 @@ public sealed class BudgetProjectSession
         dirtyScopes.Clear();
         TouchScope(markDirty ? "project_info" : "saved", markDirty);
         PublishChanged(markDirty ? "project_info" : "saved", markDirty ? "Snapshot aplicado con cambios" : "Snapshot aplicado");
+    }
+
+    public void SetReadOnly(bool isReadOnly, string? reason = null)
+    {
+        IsReadOnly = isReadOnly;
+        ReadOnlyReason = isReadOnly
+            ? (string.IsNullOrWhiteSpace(reason) ? "Proyecto abierto en modo solo lectura." : reason.Trim())
+            : "";
+    }
+
+    public void EnsureWritable(string operation)
+    {
+        if (!IsReadOnly)
+            return;
+
+        throw new InvalidOperationException(
+            string.IsNullOrWhiteSpace(operation)
+                ? "El proyecto está en modo solo lectura."
+                : $"El proyecto está en modo solo lectura. No se puede {operation}.");
     }
 
     public ProjectFileData CreateMutableSnapshot()
