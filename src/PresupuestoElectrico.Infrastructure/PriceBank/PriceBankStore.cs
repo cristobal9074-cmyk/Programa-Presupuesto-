@@ -9,7 +9,7 @@ namespace PresupuestoElectrico;
 
 /// <summary>
 /// Banco de precios central, persistente y compartido entre todos los proyectos.
-/// Vive fuera de cada .pepro en %LOCALAPPDATA%\PresupuestoElectricoPRO\banco_precios.db,
+/// Vive fuera de cada .qce en %LOCALAPPDATA%\PresupuestoElectricoPRO\banco_precios.db,
 /// igual que el CRM. La clave es el código de material normalizado.
 /// </summary>
 public sealed class PriceBankStore : IPriceBankStore
@@ -19,7 +19,7 @@ public sealed class PriceBankStore : IPriceBankStore
 
     public PriceBankStore(string? databasePath = null)
     {
-        this.databasePath = string.IsNullOrWhiteSpace(databasePath) ? GetDefaultDatabasePath() : databasePath;
+        this.databasePath = ResolveDatabasePath(databasePath);
     }
 
     public string DatabasePath => databasePath;
@@ -241,11 +241,70 @@ public sealed class PriceBankStore : IPriceBankStore
 
     private SqliteConnection Open()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
-        var cn = new SqliteConnection($"Data Source={DatabasePath}");
-        cn.Open();
-        EnsureSchema(cn);
-        return cn;
+        return OpenWithFallback(DatabasePath, allowFallback: true);
+    }
+
+    private static SqliteConnection OpenWithFallback(string path, bool allowFallback)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var cn = new SqliteConnection($"Data Source={path}");
+            cn.Open();
+            EnsureSchema(cn);
+            return cn;
+        }
+        catch (SqliteException ex) when (allowFallback && ex.SqliteErrorCode == 14)
+        {
+            return OpenWithFallback(CreateTempFallbackDatabasePath(ex), allowFallback: false);
+        }
+        catch (UnauthorizedAccessException ex) when (allowFallback)
+        {
+            return OpenWithFallback(CreateTempFallbackDatabasePath(ex), allowFallback: false);
+        }
+        catch (IOException ex) when (allowFallback)
+        {
+            return OpenWithFallback(CreateTempFallbackDatabasePath(ex), allowFallback: false);
+        }
+    }
+
+    private static string ResolveDatabasePath(string? databasePath)
+    {
+        if (!string.IsNullOrWhiteSpace(databasePath))
+        {
+            EnsureDirectoryOrThrow(databasePath);
+            return databasePath;
+        }
+
+        var defaultPath = GetDefaultDatabasePath();
+        try
+        {
+            EnsureDirectoryOrThrow(defaultPath);
+            return defaultPath;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return CreateTempFallbackDatabasePath(ex);
+        }
+        catch (IOException ex)
+        {
+            return CreateTempFallbackDatabasePath(ex);
+        }
+    }
+
+    private static void EnsureDirectoryOrThrow(string path)
+    {
+        var directory = Path.GetDirectoryName(path);
+        if (!string.IsNullOrWhiteSpace(directory) && !Directory.Exists(directory))
+            Directory.CreateDirectory(directory);
+    }
+
+    private static string CreateTempFallbackDatabasePath(Exception ex)
+    {
+        var fallbackDir = Path.Combine(Path.GetTempPath(), "QubiCostElectricalPRO", "PriceBank");
+        Directory.CreateDirectory(fallbackDir);
+        AppLog.Warning("BancoPrecios", $"No se pudo usar la base de precios principal; se usará '{fallbackDir}'.", ex);
+        return Path.Combine(fallbackDir, "banco_precios.db");
     }
 
     private static string GetDefaultDatabasePath()

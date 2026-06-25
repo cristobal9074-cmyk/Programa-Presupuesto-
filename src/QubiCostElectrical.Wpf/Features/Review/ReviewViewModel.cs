@@ -68,9 +68,9 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
     private decimal confidencePct;
     private ReviewIssueVm? selectedIssue;
 
-    public ReviewViewModel(IShellNavigationHost shell)
+    public ReviewViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
-        host = WpfAppHost.Current;
+        this.host = host;
         this.shell = shell;
         finalReview = host.Services.FinalReview;
 

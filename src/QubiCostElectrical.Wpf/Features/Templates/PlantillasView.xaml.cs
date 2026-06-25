@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Features.Templates;
 
@@ -10,5 +11,5 @@ public partial class PlantillasView : UserControl
         DataContext = vm;
     }
 
-    public PlantillasView() : this(new PlantillasVm(null!)) { }
+    public PlantillasView() : this(new PlantillasVm(null!, WpfAppHost.Current)) { }
 }

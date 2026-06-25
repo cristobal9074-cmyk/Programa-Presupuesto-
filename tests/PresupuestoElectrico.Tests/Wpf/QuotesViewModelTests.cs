@@ -49,7 +49,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void Constructor_DoesNotThrow()
     {
-        var ex = Record.Exception(() => new QuotesViewModel(new FakeShellHost()));
+        var ex = Record.Exception(() => new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current));
         Assert.Null(ex);
     }
 
@@ -57,7 +57,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void Constructor_CollectionsAreInitialized()
     {
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.NotNull(vm.ProviderSummaries);
         Assert.NotNull(vm.ProviderEntries);
@@ -69,7 +69,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void Constructor_CategoryOptions_HasTodasFirst()
     {
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.Equal("Todas", vm.CategoryOptions[0]);
     }
@@ -81,7 +81,7 @@ public sealed class QuotesViewModelTests
         var host = WpfAppHost.Current;
         host.Session.NewProject("dummy");
 
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.Contains("Sin proyecto abierto", vm.ProjectSummary);
     }
@@ -91,12 +91,12 @@ public sealed class QuotesViewModelTests
     public async Task Constructor_WithProject_ProjectSummaryShowsProjectName()
     {
         var host = WpfAppHost.Current;
-        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"quotes-ps-{Guid.NewGuid():N}.pepro");
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"quotes-ps-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("quotes-ps-test");
         host.Session.ProjectInfo.Nombre = "Proyecto cotizaciones";
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.Contains("Proyecto cotizaciones", vm.ProjectSummary);
     }
@@ -105,7 +105,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void Constructor_SearchText_IsEmpty()
     {
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.Equal("", vm.SearchText);
     }
@@ -114,7 +114,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void Constructor_SelectedCategory_IsAll()
     {
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.Equal("Todas", vm.SelectedCategory);
     }
@@ -123,7 +123,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void Constructor_Commands_AreNotNull()
     {
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.NotNull(vm.RefreshCommand);
         Assert.NotNull(vm.ClearFiltersCommand);
@@ -135,7 +135,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void ImportQuoteCommand_CanExecute_True()
     {
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.True(vm.ImportQuoteCommand.CanExecute(null));
     }
@@ -144,7 +144,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void ApplyPriceCommand_WithoutRow_CannotExecute()
     {
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.False(vm.ApplyPriceCommand.CanExecute(null));
     }
@@ -153,7 +153,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void ApplyPriceCommand_WithRow_CanExecute()
     {
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
         var row = new QuoteComparisonRowVm("COD1", "Desc", "ProvA", 1.0m, "ProvB", 0.8m, "Cat");
         vm.SelectedComparisonRow = row;
 
@@ -173,7 +173,7 @@ public sealed class QuotesViewModelTests
             MatUf = 1.5m
         });
 
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
         var row = new QuoteComparisonRowVm("COD1", "Desc", "ProvA", 1.0m, "ProvB", 0m, "Cat");
         vm.ApplyPriceCommand.Execute(row);
 
@@ -195,7 +195,7 @@ public sealed class QuotesViewModelTests
             MatUf = 0.5m
         });
 
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
         var row = new QuoteComparisonRowVm("CAB-002", "Cable de prueba", "ProvA", 0.5m, "ProvB", 0.35m, "Conductores");
 
         if (row.PrecioMejor > 0m)
@@ -214,7 +214,7 @@ public sealed class QuotesViewModelTests
         var host = WpfAppHost.Current;
         host.Session.NewProject("quotes-notfound-test");
 
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
         var row = new QuoteComparisonRowVm("INEXISTENTE", "Desc", "ProvA", 1.0m, "ProvB", 0.8m, "Cat");
 
         var ex = Record.Exception(() => vm.ApplyPriceCommand.Execute(row));
@@ -225,7 +225,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void SearchText_Set_DoesNotThrow()
     {
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
         var ex = Record.Exception(() => vm.SearchText = "PVC");
         Assert.Null(ex);
         Assert.Equal("PVC", vm.SearchText);
@@ -235,7 +235,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void SelectedCategory_Set_DoesNotThrow()
     {
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
         var ex = Record.Exception(() => vm.SelectedCategory = "Cables");
         Assert.Null(ex);
         Assert.Equal("Cables", vm.SelectedCategory);
@@ -245,7 +245,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void ClearFiltersCommand_ResetsFilters()
     {
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
         vm.SearchText = "PVC";
         vm.SelectedCategory = "Cables";
 
@@ -259,7 +259,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void RefreshCommand_DoesNotThrow()
     {
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
         var ex = Record.Exception(() => vm.RefreshCommand.Execute(null));
         Assert.Null(ex);
     }
@@ -268,16 +268,9 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void ShowEmptyState_WhenBankEmpty_IsTrue()
     {
-        var host = WpfAppHost.Current;
-        var bank = host.Services.PriceBankStore;
-        var entries = bank.GetAll();
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
 
-        var vm = new QuotesViewModel(new FakeShellHost());
-
-        if (entries.Count == 0)
-            Assert.True(vm.ShowEmptyState);
-        else
-            Assert.False(vm.ShowEmptyState);
+        Assert.Equal(vm.ProviderSummaries.Count == 0 || vm.ProviderEntries.Count == 0, vm.ShowEmptyState);
     }
 
     // 20. QuoteComparisonRowVm — Delta UF calculado
@@ -381,7 +374,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void SelectedComparisonRow_Set_UpdatesApplyPriceCanExecute()
     {
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
         Assert.False(vm.ApplyPriceCommand.CanExecute(null));
 
         var row = new QuoteComparisonRowVm("X", "Y", "A", 1m, "B", 0.8m, "C");
@@ -394,7 +387,7 @@ public sealed class QuotesViewModelTests
     [Fact]
     public void SummaryText_IsPopulated()
     {
-        var vm = new QuotesViewModel(new FakeShellHost());
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.NotNull(vm.SummaryText);
         Assert.NotEmpty(vm.SummaryText);

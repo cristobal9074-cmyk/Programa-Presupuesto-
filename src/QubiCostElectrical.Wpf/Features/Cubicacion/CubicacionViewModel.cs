@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using PresupuestoElectrico;
@@ -13,7 +11,7 @@ using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.Cubicacion;
 
-public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPageWithPendingChanges
+public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPageWithPendingChanges
 {
     private readonly BudgetProjectSession session;
     private readonly ICubicacionService cubSvc;
@@ -22,6 +20,7 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
     private readonly IProjectRepository repo;
     private readonly IShellNavigationHost shell;
     private readonly IMaterialSearchService materialSearch;
+    private readonly WpfAppHost host;
 
     private PartidaListItemVm? selectedPartida;
     private string partidaFilter = "";
@@ -30,10 +29,6 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
     private bool isLoading;
     private bool hasPendingChanges;
     private string saveStatusText = "Sin cambios";
-    private string formulaBarText = "";
-    private string formulaBarResult = "";
-    private bool formulaBarHasError;
-
     // Totales
     private decimal totalMateriales;
     private decimal totalManoObra;
@@ -41,19 +36,13 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
     private decimal precioUnitario;
     private decimal totalPartida;
 
-    // Autocompletado
-    private ObservableCollection<MaterialRow> autocompleteResults = new();
-    private bool autocompleteVisible;
-    private CancellationTokenSource? autocompleteCts;
-    private List<(MaterialRow Material, string CodigoKey, string DescripcionKey, string SearchKey)> materialIndex = new();
-
     // Panel contextual
     public CubicacionRightPanelVm RightPanel { get; }
 
-    public CubicacionViewModel(IShellNavigationHost shell)
+    public CubicacionViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
         this.shell = shell;
-        var host = WpfAppHost.Current;
+        this.host = host;
         session = host.Session;
         cubSvc = host.Services.Cubicacion;
         vmSvc = host.Services.CubicacionViewModel;
@@ -66,16 +55,16 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
         Rows = new ObservableCollection<CubicacionRowVm>();
         FilteredPartidas = new ObservableCollection<PartidaListItemVm>();
 
-        AddRowCommand = new RelayCommand(() => AddRow(), () => SelectedPartida?.EsPartida == true);
-        DeleteRowCommand = new RelayCommand(() => DeleteSelectedRows(), () => Rows.Any(r => r.IsSelected));
-        DuplicateRowCommand = new RelayCommand(() => DuplicateSelectedRow(), () => Rows.Any(r => r.IsSelected));
-        SaveCommand = new RelayCommand(async () => await SaveAsync());
+        AddRowCommand = new RelayCommand(() => AddRow(), () => CanEdit && SelectedPartida?.EsPartida == true);
+        DeleteRowCommand = new RelayCommand(() => DeleteSelectedRows(), () => CanEdit && Rows.Any(r => r.IsSelected));
+        DuplicateRowCommand = new RelayCommand(() => DuplicateSelectedRow(), () => CanEdit && Rows.Any(r => r.IsSelected));
+        SaveCommand = new RelayCommand(async () => await SaveAsync(), () => !session.IsReadOnly);
         CollapseLeftPanelCommand = new RelayCommand(() => IsLeftPanelCollapsed = !IsLeftPanelCollapsed);
         CollapseRightPanelCommand = new RelayCommand(() => IsRightPanelCollapsed = !IsRightPanelCollapsed);
-        ApplyMaterialCommand = new RelayCommand<MaterialRow>(m => ApplyMaterial(m), m => m != null && SelectedPartida?.EsPartida == true);
-        MoveRowUpCommand = new RelayCommand(() => MoveSelectedRow(-1), () => CanMoveRow(-1));
-        MoveRowDownCommand = new RelayCommand(() => MoveSelectedRow(1), () => CanMoveRow(1));
-        AplicarConjuntoCommand = new RelayCommand(AplicarConjunto, () => SelectedPartida?.EsPartida == true && session.ConjuntosElectricos.Count > 0);
+        ApplyMaterialCommand = new RelayCommand<MaterialRow>(m => ApplyMaterial(m), m => m != null && CanEdit && SelectedPartida?.EsPartida == true);
+        MoveRowUpCommand = new RelayCommand(() => MoveSelectedRow(-1), () => CanEdit && CanMoveRow(-1));
+        MoveRowDownCommand = new RelayCommand(() => MoveSelectedRow(1), () => CanEdit && CanMoveRow(1));
+        AplicarConjuntoCommand = new RelayCommand(AplicarConjunto, () => CanEdit && SelectedPartida?.EsPartida == true && session.ConjuntosElectricos.Count > 0);
 
         LoadPartidas();
 
@@ -97,17 +86,6 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
     public ObservableCollection<PartidaListItemVm> Partidas { get; }
     public ObservableCollection<PartidaListItemVm> FilteredPartidas { get; }
     public ObservableCollection<CubicacionRowVm> Rows { get; }
-    public ObservableCollection<MaterialRow> AutocompleteResults
-    {
-        get => autocompleteResults;
-        private set => SetProperty(ref autocompleteResults, value);
-    }
-
-    public bool AutocompleteVisible
-    {
-        get => autocompleteVisible;
-        set => SetProperty(ref autocompleteVisible, value);
-    }
 
     public PartidaListItemVm? SelectedPartida
     {
@@ -183,33 +161,12 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
         private set => SetProperty(ref hasPendingChanges, value);
     }
 
+    private bool CanEdit => !session.IsReadOnly;
+
     public string SaveStatusText
     {
         get => saveStatusText;
         private set => SetProperty(ref saveStatusText, value);
-    }
-
-    // Barra de fórmula
-    public string FormulaBarText
-    {
-        get => formulaBarText;
-        set
-        {
-            if (SetProperty(ref formulaBarText, value))
-                EvaluateFormulaBar(value);
-        }
-    }
-
-    public string FormulaBarResult
-    {
-        get => formulaBarResult;
-        private set => SetProperty(ref formulaBarResult, value);
-    }
-
-    public bool FormulaBarHasError
-    {
-        get => formulaBarHasError;
-        private set => SetProperty(ref formulaBarHasError, value);
     }
 
     public string PartidaCodigo => selectedPartida?.Codigo ?? "";
@@ -331,7 +288,7 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
 
     private void AddRow()
     {
-        if (selectedPartida == null || !selectedPartida.EsPartida) return;
+        if (!CanEdit || selectedPartida == null || !selectedPartida.EsPartida) return;
 
         var row = new CubicacionRow
         {
@@ -352,6 +309,8 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
 
     private void DeleteSelectedRows()
     {
+        if (!CanEdit)
+            return;
         var toDelete = Rows.Where(r => r.IsSelected).ToList();
         if (toDelete.Count == 0) return;
 
@@ -379,6 +338,8 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
 
     private void DuplicateSelectedRow()
     {
+        if (!CanEdit)
+            return;
         var src = Rows.FirstOrDefault(r => r.IsSelected) ?? SelectedRow;
         if (src == null || selectedPartida == null) return;
 
@@ -397,6 +358,8 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
 
     private void MoveSelectedRow(int direction)
     {
+        if (!CanEdit)
+            return;
         var src = SelectedRow;
         if (src == null || selectedPartida == null) return;
 
@@ -430,7 +393,7 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
 
     private void ApplyMaterial(MaterialRow? material)
     {
-        if (material == null || SelectedRow == null) return;
+        if (!CanEdit || material == null || SelectedRow == null) return;
         cubSvc.ApplyMaterial(SelectedRow.Source, material);
         SelectedRow.Codigo = material.Codigo;
         SelectedRow.Descripcion = material.Descripcion;
@@ -445,130 +408,6 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
         MarkDirty();
     }
 
-    // ─── Fórmula ────────────────────────────────────────────────────────────
-
-    private void UpdateFormulaBar()
-    {
-        if (selectedRow == null)
-        {
-            formulaBarText = "";
-            formulaBarResult = "";
-            formulaBarHasError = false;
-            OnPropertyChanged(nameof(FormulaBarText));
-            OnPropertyChanged(nameof(FormulaBarResult));
-            OnPropertyChanged(nameof(FormulaBarHasError));
-            return;
-        }
-
-        string expr = selectedRow.Source.TotalExpression;
-        if (string.IsNullOrWhiteSpace(expr) && selectedRow.Source.QtyExpressions?.Length > 0)
-            expr = selectedRow.Source.QtyExpressions[0] ?? "";
-
-        if (string.IsNullOrWhiteSpace(expr))
-            expr = selectedRow.Cantidad.ToString(CultureInfo.InvariantCulture);
-
-        formulaBarText = expr;
-        OnPropertyChanged(nameof(FormulaBarText));
-        EvaluateFormulaBar(expr);
-    }
-
-    private void EvaluateFormulaBar(string expr)
-    {
-        if (string.IsNullOrWhiteSpace(expr))
-        {
-            FormulaBarResult = "";
-            FormulaBarHasError = false;
-            return;
-        }
-
-        var variables = selectedPartida != null
-            ? querySvc.BuildFormulaVariables(session, selectedPartida.Id)
-            : new Dictionary<string, decimal>();
-
-        var result = QuantityFormulaService.Evaluate(expr, variables);
-        if (result.Success)
-        {
-            FormulaBarResult = $"= {result.Value:N4}";
-            FormulaBarHasError = false;
-        }
-        else
-        {
-            FormulaBarResult = result.Error;
-            FormulaBarHasError = true;
-        }
-    }
-
-    public void CommitFormulaBarToSelectedRow()
-    {
-        if (SelectedRow == null || string.IsNullOrWhiteSpace(formulaBarText)) return;
-
-        string expr = formulaBarText.Trim();
-        bool isFormula = QuantityFormulaService.IsFormulaLike(expr);
-
-        if (isFormula)
-        {
-            SelectedRow.Source.TotalExpression = expr;
-            decimal evaluated = querySvc.EvaluateStoredExpressions(session, SelectedRow.Source);
-            SelectedRow.Cantidad = evaluated;
-        }
-        else
-        {
-            string normalized = expr.Replace(",", ".");
-            if (decimal.TryParse(normalized, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal v))
-            {
-                SelectedRow.Source.TotalExpression = "";
-                SelectedRow.Source.QtyExpressions = Array.Empty<string>();
-                SelectedRow.Cantidad = v;
-            }
-        }
-
-        SelectedRow.RefreshDisplayProperties();
-        RefreshTotals();
-        MarkDirty();
-    }
-
-    // ─── Autocompletado ─────────────────────────────────────────────────────
-
-    public async Task SearchMaterialsAsync(string query)
-    {
-        autocompleteCts?.Cancel();
-        autocompleteCts = new CancellationTokenSource();
-        var ct = autocompleteCts.Token;
-
-        if (string.IsNullOrWhiteSpace(query) || query.Length < 2)
-        {
-            AutocompleteVisible = false;
-            return;
-        }
-
-        if (materialIndex.Count == 0 && session.Materiales.Count > 0)
-            materialIndex = materialSearch.BuildIndex(session.Materiales);
-
-        try
-        {
-            var results = await Task.Run(() =>
-                materialSearch.FindMatches(query, session.Materiales, materialIndex, limit: 12), ct);
-
-            if (!ct.IsCancellationRequested)
-            {
-                AutocompleteResults = new ObservableCollection<MaterialRow>(results);
-                AutocompleteVisible = results.Count > 0;
-                // Pre-seleccionar el primer resultado para poder confirmar con Enter/Tab
-                if (results.Count > 0)
-                    OnPropertyChanged(nameof(AutocompleteFirstItem));
-            }
-        }
-        catch (OperationCanceledException) { }
-    }
-
-    public MaterialRow? AutocompleteFirstItem => autocompleteResults.Count > 0 ? autocompleteResults[0] : null;
-
-    public void HideAutocomplete()
-    {
-        AutocompleteVisible = false;
-        autocompleteCts?.Cancel();
-    }
-
     // ─── Pegado Excel ───────────────────────────────────────────────────────
 
     public CubicacionClipboardParseResult ParseClipboardText(string text)
@@ -576,7 +415,7 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
 
     public void ApplyClipboardRows(IEnumerable<CubicacionClipboardRow> rows)
     {
-        if (selectedPartida == null || !selectedPartida.EsPartida) return;
+        if (session.IsReadOnly || selectedPartida == null || !selectedPartida.EsPartida) return;
 
         foreach (var cr in rows.Where(r => !r.IsRejected))
         {
@@ -623,7 +462,7 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
         var validRows = Rows.Where(r => !string.IsNullOrWhiteSpace(r.Codigo)).ToList();
         var cubRows = validRows.Select(r => r.Source).ToList();
 
-        var cost = WpfAppHost.Current.Services.BudgetCalculation.CalculateBudget(cubRows,
+        var cost = host.Services.BudgetCalculation.CalculateBudget(cubRows,
             BudgetSettings.FromValues(session.GastosGeneralesPct, session.UtilidadPct, session.MetrosCuadrados));
 
         TotalMateriales = cost.MaterialesUf;
@@ -641,11 +480,16 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
 
     public async Task SaveAsync()
     {
-        if (!WpfAppHost.Current.ProjectWorkspace.HasOpenProject) return;
+        if (!host.ProjectWorkspace.HasOpenProject) return;
+        if (session.IsReadOnly)
+        {
+            WpfDialogService.Warning("Guardar", "El proyecto está en solo lectura. Abra una copia escribible para guardar cambios.");
+            return;
+        }
         SaveStatusText = "Guardando…";
         try
         {
-            await WpfAppHost.Current.ProjectWorkspace.SaveAsync();
+            await host.ProjectWorkspace.SaveAsync();
             MarkClean();
             shell.RefreshChrome();
         }
@@ -658,6 +502,8 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
 
     private void MarkDirty()
     {
+        if (session.IsReadOnly)
+            return;
         HasPendingChanges = true;
         SaveStatusText = "Cambios sin guardar";
         session.MarkDirty();
@@ -703,37 +549,12 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
         }
     }
 
-    // Invocado desde code-behind al cambiar el texto de Código en la grilla
-    public async Task NotifyCodigoChangedAsync(CubicacionRowVm row, string query)
-    {
-        // Actualiza la validación de esa fila inmediatamente
-        var inCatalog = session.Materiales.Any(m =>
-            string.Equals(m.Codigo, row.Codigo, StringComparison.OrdinalIgnoreCase));
-        row.HasError = !string.IsNullOrWhiteSpace(row.Codigo) && !inCatalog;
-        row.ErrorMessage = row.HasError ? $"Código '{row.Codigo}' no existe en el catálogo." : "";
-
-        // Dispara autocompletado
-        await SearchMaterialsAsync(query);
-    }
-
     // ─── Métodos invocados desde el code-behind ─────────────────────────────
-
-    public void CommitFormulaBar() => CommitFormulaBarToSelectedRow();
-
-    public void AbortFormulaBar()
-    {
-        // Restaura el texto de la barra al valor actual de la fila
-        UpdateFormulaBar();
-    }
-
-    public void BeginFormulaBarEdit(CubicacionRowVm row)
-    {
-        if (SelectedRow == null || !ReferenceEquals(SelectedRow, row)) return;
-        // La barra ya está sincronizada vía UpdateFormulaBar en el setter de SelectedRow
-    }
 
     public void OnRowEdited(CubicacionRowVm row)
     {
+        if (session.IsReadOnly)
+            return;
         row.RefreshDisplayProperties();
         RefreshTotals();
         ValidateRows();
@@ -745,7 +566,7 @@ public sealed class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPage
     // ─── Aplicar conjunto eléctrico ──────────────────────────────────────────
     private void AplicarConjunto()
     {
-        if (selectedPartida == null || !selectedPartida.EsPartida) return;
+        if (session.IsReadOnly || selectedPartida == null || !selectedPartida.EsPartida) return;
         if (session.ConjuntosElectricos.Count == 0)
         {
             Infrastructure.WpfDialogService.Info("Sin conjuntos", "No hay conjuntos eléctricos definidos en este proyecto.");

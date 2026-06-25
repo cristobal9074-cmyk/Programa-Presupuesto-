@@ -189,9 +189,9 @@ public sealed class ProductIdentityTests
     public void TryExtractOpenProjectPath_QceFile_IsRecognized()
     {
         var tempFile = Path.Combine(Path.GetTempPath(), $"identity_test_{Guid.NewGuid():N}.qce");
-        File.WriteAllText(tempFile, "{}");
         try
         {
+            new ProjectRepository().SaveSQLiteSnapshot(tempFile, new ProjectFileData());
             var recognized = SingleInstanceHandoffService.TryExtractOpenProjectPath(
                 new[] { tempFile }, out var path);
             Assert.True(recognized);
@@ -199,19 +199,33 @@ public sealed class ProductIdentityTests
         }
         finally
         {
-            File.Delete(tempFile);
+            try
+            {
+                if (File.Exists(tempFile))
+                    File.Delete(tempFile);
+            }
+            catch
+            {
+            }
         }
     }
 
-    // ── 16. Apertura por argumento .pepro ─────────────────────────────────────
+    // ── 16. Apertura por argumento .pepro (legacy) ────────────────────────────
 
     [Fact]
     public void TryExtractOpenProjectPath_PeproFile_IsRecognized()
     {
         var tempFile = Path.Combine(Path.GetTempPath(), $"identity_test_{Guid.NewGuid():N}.pepro");
-        File.WriteAllText(tempFile, "{}");
         try
         {
+            File.WriteAllText(tempFile, """
+            {
+              "Proyecto": {
+                "Nombre": "Proyecto legado",
+                "Cliente": "Cliente legado"
+              }
+            }
+            """);
             var recognized = SingleInstanceHandoffService.TryExtractOpenProjectPath(
                 new[] { tempFile }, out var path);
             Assert.True(recognized);
@@ -219,7 +233,14 @@ public sealed class ProductIdentityTests
         }
         finally
         {
-            File.Delete(tempFile);
+            try
+            {
+                if (File.Exists(tempFile))
+                    File.Delete(tempFile);
+            }
+            catch
+            {
+            }
         }
     }
 
@@ -244,7 +265,14 @@ public sealed class ProductIdentityTests
         }
         finally
         {
-            File.Delete(tempFile);
+            try
+            {
+                if (File.Exists(tempFile))
+                    File.Delete(tempFile);
+            }
+            catch
+            {
+            }
         }
     }
 

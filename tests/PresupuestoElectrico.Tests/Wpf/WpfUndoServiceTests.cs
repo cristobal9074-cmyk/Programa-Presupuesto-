@@ -17,7 +17,7 @@ public sealed class WpfUndoServiceTests
         WpfAppHost.Initialize();
         var host = WpfAppHost.Current;
         host.Session.NewProject(name);
-        host.Session.CurrentProjectPath = $"{name}.pepro";
+        host.Session.CurrentProjectPath = $"{name}.qce";
         host.Session.OrdenesCambio.Clear();
         host.UndoService.Clear();
         return host;
@@ -570,7 +570,7 @@ public sealed class WpfUndoServiceTests
     public void UndoRedo_DoesNotWriteToRealFiles()
     {
         var host = SetupHost("no-file-write");
-        var tempPath = Path.Combine(Path.GetTempPath(), "undo-test-sentinel.pepro");
+        var tempPath = Path.Combine(Path.GetTempPath(), "undo-test-sentinel.qce");
 
         host.UndoService.PushUndoPoint(host.Session, "edit");
         host.UndoService.Undo(host.Session);

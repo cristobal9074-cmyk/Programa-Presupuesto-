@@ -30,13 +30,13 @@ El proyecto esta organizado en capas:
 
 ## Versionado vigente
 
-La fuente de verdad esta en `ProductVersionInfo`.
+La fuente de verdad esta en `Directory.Build.props` (`<VersionPrefix>`).
 
 | Componente | Version |
 | --- | --- |
-| Producto | 3.140.2 |
-| Base de datos SQLite | 13 |
-| Formato de proyecto | 5 |
+| Producto | 1.0.0-rc.2 |
+| Base de datos SQLite | 20 |
+| Formato de proyecto | 6 |
 | Motor de calculo | 2 |
 
 Las notas `Hist.` en comentarios son referencias historicas de implementacion, no version vigente del producto. Nuevos cambios no deben agregar versiones en comentarios: deben actualizar `ProductVersionInfo` y, si corresponde, documentar el cambio aqui.

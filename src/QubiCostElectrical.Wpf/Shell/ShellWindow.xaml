@@ -24,10 +24,14 @@
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <Border Grid.Row="0" Background="{StaticResource Brush.HeaderBackground}" WindowChrome.IsHitTestVisibleInChrome="True">
+    <Border Grid.Row="0"
+            Background="{StaticResource Brush.HeaderBackground}"
+            WindowChrome.IsHitTestVisibleInChrome="True"
+            Visibility="{Binding IsLandingScreen, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
       <StackPanel>
         <DockPanel Height="{StaticResource Layout.TopBarHeight}" Margin="20,0" LastChildFill="False">
           <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
@@ -274,6 +278,40 @@
                   </Border>
                 </Button>
 
+                <Button Height="38" Margin="0,0,0,4"
+                        Background="Transparent" BorderThickness="0" Padding="0"
+                        HorizontalContentAlignment="Stretch"
+                        Cursor="Hand"
+                        Click="OnSaveAsClick"
+                        Visibility="{Binding HasOpenProject, Converter={StaticResource BoolToVisibility}}"
+                        IsEnabled="{Binding CanSaveProjectAs}"
+                        AutomationProperties.Name="Guardar como"
+                        AutomationProperties.HelpText="Guardar una copia con nuevo nombre">
+                  <Border CornerRadius="10" Padding="12,0" Height="38">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                            <Setter Property="Background" Value="#F0F5FF" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <DockPanel>
+                      <Border Width="26" Height="26" CornerRadius="7" Background="#EFF6FF" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="⎘" FontSize="13" Foreground="#3B82F6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Guardar como…" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink2}" />
+                        <TextBlock Text="Guardar una copia con nuevo nombre" FontSize="8" Foreground="#74889B" />
+                      </StackPanel>
+                      <Border DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,2" CornerRadius="5" Background="#EDF3FA" BorderBrush="#D8E3EE" BorderThickness="1" VerticalAlignment="Center">
+                        <TextBlock Text="Ctrl+⇧+S" FontSize="7" FontWeight="SemiBold" Foreground="#56708A" />
+                      </Border>
+                    </DockPanel>
+                  </Border>
+                </Button>
+
                 <!-- Cerrar proyecto (solo si hay proyecto abierto) -->
                 <Button x:Name="CloseProjectBtn" Height="38" Margin="0,0,0,0"
                         Background="Transparent" BorderThickness="0" Padding="0"
@@ -456,8 +494,7 @@
                     AutomationProperties.Name="Rehacer">
               <TextBlock Text="↷" FontSize="14" Foreground="#BFD0E2" />
             </Button>
-            <Button Style="{StaticResource Button.Secondary}" Content="Guardar" Margin="0,0,6,0" Foreground="{StaticResource Brush.White}" Background="#14FFFFFF" BorderBrush="#1CFFFFFF" Click="OnSaveClick" />
-            <Button Style="{StaticResource Button.Secondary}" Content="Guardar como…" Margin="0,0,6,0" Foreground="{StaticResource Brush.White}" Background="#14FFFFFF" BorderBrush="#1CFFFFFF" Click="OnSaveAsClick" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Guardar" Margin="0,0,6,0" Foreground="{StaticResource Brush.White}" Background="#14FFFFFF" BorderBrush="#1CFFFFFF" Click="OnSaveClick" IsEnabled="{Binding CanSaveProject, Mode=OneWay}" />
             <Button Style="{StaticResource Button.Primary}" Content="Revisar" Margin="0,0,6,0" Click="OnReviewClick" />
             <Border Width="30" Height="30" CornerRadius="{StaticResource Radius.Sm}" Background="#DCE8FF" ToolTip="Usuario">
               <TextBlock Text="{Binding UserInitials, Mode=OneWay}" FontSize="9" FontWeight="Bold" Foreground="#1D4ED8" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -551,17 +588,16 @@
           <shell:NavDropdownGroup x:Name="NavCloseGroup" GroupTitle="Cierre" SectionLabel="Control y aprobación" Margin="3,0,0,0" />
           <Button x:Name="DeliveryButton" Style="{StaticResource Button.NavHome}" Content="Oferta" Margin="3,0,0,0" Click="OnDeliveryClick" />
           <Button x:Name="ExportButton" Style="{StaticResource Button.NavHome}" Content="Entrega" Margin="3,0,0,0" Click="OnExportClick" />
-          <Button DockPanel.Dock="Right" Height="26" Margin="8,0,0,0" Padding="8,0" Background="#0BFFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1" Foreground="#ADBED1" FontSize="8" Cursor="Hand" Click="OnReviewClick">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{Binding AlertCount, Mode=OneWay}" FontWeight="Bold" Foreground="#FFCE76" FontSize="8" />
-              <TextBlock Text=" hallazgos pendientes" Foreground="#ADBED1" FontSize="8" />
-            </StackPanel>
-          </Button>
         </DockPanel>
       </StackPanel>
     </Border>
 
-    <Border Grid.Row="1" Background="#F5FFFFFF" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,0,1" Padding="{StaticResource Padding.ContextBar}">
+    <Border Grid.Row="1"
+            Background="#F5FFFFFF"
+            BorderBrush="{StaticResource Brush.Line}"
+            BorderThickness="0,0,0,1"
+            Padding="{StaticResource Padding.ContextBar}"
+            Visibility="{Binding IsLandingScreen, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
       <DockPanel LastChildFill="False">
         <StackPanel DockPanel.Dock="Left" MinWidth="240" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
@@ -588,7 +624,32 @@
       </DockPanel>
     </Border>
 
-    <Border Grid.Row="2" Padding="{StaticResource Padding.Page}">
+    <Border Grid.Row="2"
+            Background="#FFF7E6"
+            BorderBrush="#F4C162"
+            BorderThickness="0,0,0,1"
+            Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVisibility}}">
+      <Grid Margin="20,10">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="Solo lectura" FontSize="10" FontWeight="Bold" Foreground="#8A5A00" Margin="0,0,10,0" />
+        <TextBlock Grid.Column="1" Text="{Binding ReadOnlyBannerText, Mode=OneWay}" FontSize="10" Foreground="#8A5A00" TextWrapping="Wrap" />
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="3">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Setter Property="Padding" Value="{StaticResource Padding.Page}" />
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding IsLandingScreen}" Value="True">
+              <Setter Property="Padding" Value="0" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
       <ContentControl Content="{Binding CurrentView, Mode=OneWay}" HorizontalAlignment="Stretch" />
     </Border>
   </Grid>

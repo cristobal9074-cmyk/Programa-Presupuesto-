@@ -19,6 +19,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     private readonly IApuService apuSvc;
     private readonly ConjuntoElectricoService conjuntoSvc = new();
     private readonly IApuTemplateStore? templateStore;
+    private readonly WpfAppHost host;
 
     private ApuPartidaVm? selectedPartida;
     private ApuRecursoVm? selectedRecurso;
@@ -44,10 +45,10 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     private string alertText = "";
     private bool hasAlerts;
 
-    public ApuWorkspaceVm(IShellNavigationHost shell)
+    public ApuWorkspaceVm(IShellNavigationHost shell, WpfAppHost host)
     {
         this.shell = shell;
-        var host = WpfAppHost.Current;
+        this.host = host;
         session = host.Session;
         apuSvc = host.Services.Apu;
         try { templateStore = new ApuTemplateStore(); } catch { templateStore = null; }
@@ -60,17 +61,17 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
         RecursosSc = new ObservableCollection<ApuRecursoVm>();
         RecursosOtros = new ObservableCollection<ApuRecursoVm>();
 
-        GenerarApuCommand = new RelayCommand(GenerarApu, () => SelectedPartida != null && !showEmptyState);
-        SaveCommand = new RelayCommand(Save, () => hasPendingChanges);
-        AddRecursoCommand = new RelayCommand(AddRecurso, () => currentApu != null);
-        DeleteRecursoCommand = new RelayCommand<ApuRecursoVm>(DeleteRecurso, r => r != null && currentApu != null);
-        DuplicateRecursoCommand = new RelayCommand<ApuRecursoVm>(DuplicateRecurso, r => r != null && currentApu != null);
+        GenerarApuCommand = new RelayCommand(GenerarApu, () => CanEdit && SelectedPartida != null && !showEmptyState);
+        SaveCommand = new RelayCommand(Save, () => hasPendingChanges && CanEdit);
+        AddRecursoCommand = new RelayCommand(AddRecurso, () => CanEdit && currentApu != null);
+        DeleteRecursoCommand = new RelayCommand<ApuRecursoVm>(DeleteRecurso, r => r != null && CanEdit && currentApu != null);
+        DuplicateRecursoCommand = new RelayCommand<ApuRecursoVm>(DuplicateRecurso, r => r != null && CanEdit && currentApu != null);
         GoToCubicacionCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Takeoff));
         GoToPriceBankCommand = new RelayCommand(GoToPriceBank, () => selectedRecurso != null && !string.IsNullOrWhiteSpace(selectedRecurso.CodigoMaterial));
-        RefrescarPreciosCommand = new RelayCommand(RefrescarPrecios, () => currentApu != null);
-        GuardarComoPlantillaCommand = new RelayCommand(GuardarComoPlantilla, () => currentApu != null && templateStore != null);
-        AplicarPlantillaCommand = new RelayCommand(AplicarPlantilla, () => currentApu != null && templateStore != null);
-        CrearConjuntoCommand = new RelayCommand(CrearConjunto, () => currentApu != null && currentApu.Recursos.Count > 0);
+        RefrescarPreciosCommand = new RelayCommand(RefrescarPrecios, () => CanEdit && currentApu != null);
+        GuardarComoPlantillaCommand = new RelayCommand(GuardarComoPlantilla, () => CanEdit && currentApu != null && templateStore != null);
+        AplicarPlantillaCommand = new RelayCommand(AplicarPlantilla, () => CanEdit && currentApu != null && templateStore != null);
+        CrearConjuntoCommand = new RelayCommand(CrearConjunto, () => CanEdit && currentApu != null && currentApu.Recursos.Count > 0);
 
         Load();
     }
@@ -138,6 +139,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     public int KpiApuGenerados => Partidas.Count(p => !p.EsTitulo && p.TieneApu);
     public int KpiPrecioOk => Partidas.Count(p => !p.EsTitulo && p.Estado == "OK");
     public int KpiRequierenRevision => Partidas.Count(p => !p.EsTitulo && p.TieneApu && p.Estado != "OK");
+    private bool CanEdit => !session.IsReadOnly;
 
     public string PartidaFilter
     {
@@ -181,7 +183,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     // ─── Carga ───────────────────────────────────────────────────────────────
     public void Load()
     {
-        ShowEmptyState = !WpfAppHost.Current.ProjectWorkspace.HasOpenProject;
+        ShowEmptyState = !host.ProjectWorkspace.HasOpenProject;
         if (ShowEmptyState)
         {
             Partidas.Clear();
@@ -337,7 +339,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     // ─── Generar APU desde cubicación ────────────────────────────────────────
     private void GenerarApu()
     {
-        if (selectedPartida == null) return;
+        if (CanEdit == false || selectedPartida == null) return;
         var item = session.Itemizado.FirstOrDefault(i =>
             string.Equals(i.Id, selectedPartida.ItemId, StringComparison.OrdinalIgnoreCase));
         if (item == null) return;
@@ -366,7 +368,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     // ─── Edición de recursos (5B) ─────────────────────────────────────────────
     private void AddRecurso()
     {
-        if (currentApu == null) return;
+        if (!CanEdit || currentApu == null) return;
         var recurso = new ApuRecursoRow { Tipo = ApuTipoRecurso.MAT, Descripcion = "Nuevo recurso" };
         currentApu.Recursos.Add(recurso);
         var vm = new ApuRecursoVm(recurso);
@@ -377,7 +379,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
 
     private void DeleteRecurso(ApuRecursoVm? vm)
     {
-        if (vm == null || currentApu == null) return;
+        if (!CanEdit || vm == null || currentApu == null) return;
         if (!WpfDialogService.Confirm("Eliminar recurso",
             $"¿Eliminar '{vm.Descripcion}'? Esta acción no se puede deshacer.", isWarning: true))
             return;
@@ -391,7 +393,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
 
     private void DuplicateRecurso(ApuRecursoVm? vm)
     {
-        if (vm == null || currentApu == null) return;
+        if (!CanEdit || vm == null || currentApu == null) return;
         var clone = new ApuRecursoRow
         {
             Tipo = vm.Source.Tipo,
@@ -422,7 +424,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
 
     private void RefrescarPrecios()
     {
-        if (currentApu == null) return;
+        if (!CanEdit || currentApu == null) return;
         var materiales = session.Materiales;
         ApuFromCubicacionService.RefreshPricesFromCatalog(
             new List<ApuRow> { currentApu }, materiales, session.ProjectInfo.PreciosCongelados);
@@ -463,6 +465,8 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     // ─── Guardar ─────────────────────────────────────────────────────────────
     private void Save()
     {
+        if (!CanEdit)
+            return;
         if (currentApu != null)
         {
             var errors = apuSvc.Validar(currentApu);
@@ -491,7 +495,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     // ─── Guardar como plantilla ──────────────────────────────────────────────
     private void GuardarComoPlantilla()
     {
-        if (currentApu == null || templateStore == null) return;
+        if (!CanEdit || currentApu == null || templateStore == null) return;
         var nombre = WpfDialogService.PromptText("Guardar plantilla",
             "Nombre de la plantilla:",
             selectedPartida?.Descripcion ?? "Nueva plantilla");
@@ -514,7 +518,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     // ─── Aplicar plantilla ───────────────────────────────────────────────────
     private void AplicarPlantilla()
     {
-        if (currentApu == null || templateStore == null) return;
+        if (!CanEdit || currentApu == null || templateStore == null) return;
         var dialog = new ApuTemplatePickerDialog(templateStore);
         if (dialog.ShowDialog() != true || dialog.SelectedTemplate == null) return;
 
@@ -551,7 +555,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     // ─── Crear conjunto eléctrico desde los recursos del APU actual ──────────
     private void CrearConjunto()
     {
-        if (currentApu == null || currentApu.Recursos.Count == 0) return;
+        if (!CanEdit || currentApu == null || currentApu.Recursos.Count == 0) return;
 
         var nombre = WpfDialogService.PromptText("Crear conjunto",
             "Nombre del conjunto:",

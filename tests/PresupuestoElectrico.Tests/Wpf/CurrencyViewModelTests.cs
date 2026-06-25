@@ -13,7 +13,7 @@ public sealed class CurrencyViewModelTests
         WpfAppHost.Initialize();
         var host = WpfAppHost.Current;
         host.Session.NewProject("currency-test");
-        host.Session.CurrentProjectPath = "currency-test.pepro";
+        host.Session.CurrentProjectPath = "currency-test.qce";
         host.Session.ProjectInfo.ValorUfClp       = 37_500m;
         host.Session.ProjectInfo.TipoCambioUsdClp = 920m;
         host.Session.ProjectInfo.FechaTipoCambio  = new DateTime(2026, 1, 15);

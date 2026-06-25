@@ -17,12 +17,12 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
     private string validationSummary = "";
     private bool showEmptyState = true;
 
-    public ProjectViewModel(IShellNavigationHost shell)
+    public ProjectViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
         this.shell = shell;
-        host = WpfAppHost.Current;
-        SaveCommand = new RelayCommand(Save, () => HasPendingChanges && !ShowEmptyState);
-        CancelCommand = new RelayCommand(Cancel, () => HasPendingChanges && !ShowEmptyState);
+        this.host = host;
+        SaveCommand = new RelayCommand(Save, () => HasPendingChanges && !ShowEmptyState && !host.Session.IsReadOnly);
+        CancelCommand = new RelayCommand(Cancel, () => HasPendingChanges && !ShowEmptyState && !host.Session.IsReadOnly);
         OpenProjectCommand = new RelayCommand(() => _ = shell.OpenProjectAsync());
     }
 
@@ -149,6 +149,8 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
 
     private void Save()
     {
+        if (host.Session.IsReadOnly)
+            return;
         var errors = host.ProjectEdit.Validate(snapshot);
         if (errors.Count > 0)
         {
@@ -167,6 +169,8 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
 
     private void Cancel()
     {
+        if (host.Session.IsReadOnly)
+            return;
         host.ProjectEdit.Discard();
         Load();
         ((RelayCommand)SaveCommand).RaiseCanExecuteChanged();

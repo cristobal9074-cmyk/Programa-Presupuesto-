@@ -6,29 +6,8 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
         ShowInTaskbar="False"
-        Background="White"
+        Background="{StaticResource Brush.Canvas}"
         FontFamily="Segoe UI">
-  <Window.Resources>
-    <Style TargetType="TextBlock" x:Key="FieldLabel">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Foreground" Value="#3B4D62" />
-      <Setter Property="Margin" Value="0,0,0,3" />
-    </Style>
-    <Style TargetType="TextBox" x:Key="FieldInput">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Padding" Value="6,4" />
-      <Setter Property="BorderBrush" Value="#C8D4E0" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Margin" Value="0,0,0,10" />
-    </Style>
-    <Style TargetType="ComboBox" x:Key="FieldCombo">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Padding" Value="6,4" />
-      <Setter Property="BorderBrush" Value="#C8D4E0" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Margin" Value="0,0,0,10" />
-    </Style>
-  </Window.Resources>
   <Grid Margin="20,16,20,12">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -36,40 +15,71 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <TextBlock Text="Crear nuevo proyecto" FontSize="16" FontWeight="SemiBold" Foreground="#1A2A3A" Margin="0,0,0,14" />
+    <TextBlock Text="Crear nuevo proyecto" Style="{StaticResource Text.ViewTitle}" Margin="0,0,0,14" />
 
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
       <StackPanel>
-        <TextBlock Text="Nombre del proyecto" Style="{StaticResource FieldLabel}" />
-        <TextBox x:Name="NameBox" Style="{StaticResource FieldInput}" Text="Proyecto nuevo" />
+        <TextBlock Text="Nombre del proyecto" Style="{StaticResource Form.Label}" />
+        <TextBox x:Name="NameBox" Style="{StaticResource Form.TextBox}" Text="Proyecto nuevo" Margin="0,0,0,10" />
 
-        <TextBlock Text="Cliente" Style="{StaticResource FieldLabel}" />
-        <TextBox x:Name="ClientBox" Style="{StaticResource FieldInput}" Text="Cliente" />
+        <TextBlock Text="Cliente" Style="{StaticResource Form.Label}" />
+        <Grid Margin="0,0,0,10">
+          <TextBox x:Name="ClientBox" Style="{StaticResource Form.TextBox}" />
+          <TextBlock Text="Nombre del cliente (opcional)" IsHitTestVisible="False" Foreground="{StaticResource Brush.Muted}"
+                     VerticalAlignment="Center" Margin="8,0,0,0" FontSize="12">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Text, ElementName=ClientBox}" Value="">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+        </Grid>
 
-        <TextBlock Text="Ubicación" Style="{StaticResource FieldLabel}" />
-        <TextBox x:Name="LocationBox" Style="{StaticResource FieldInput}" Text="Sin ubicación" />
+        <TextBlock Text="Ubicación" Style="{StaticResource Form.Label}" />
+        <Grid Margin="0,0,0,10">
+          <TextBox x:Name="LocationBox" Style="{StaticResource Form.TextBox}" />
+          <TextBlock Text="Ciudad o dirección de la obra (opcional)" IsHitTestVisible="False" Foreground="{StaticResource Brush.Muted}"
+                     VerticalAlignment="Center" Margin="8,0,0,0" FontSize="12">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Text, ElementName=LocationBox}" Value="">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+        </Grid>
 
-        <TextBlock Text="Moneda del presupuesto" Style="{StaticResource FieldLabel}" />
-        <ComboBox x:Name="CurrencyBox" Style="{StaticResource FieldCombo}" SelectedIndex="0">
+        <TextBlock Text="Moneda del presupuesto" Style="{StaticResource Form.Label}" />
+        <ComboBox x:Name="CurrencyBox" SelectedIndex="0" Margin="0,0,0,10">
           <ComboBoxItem Content="UF" />
           <ComboBoxItem Content="CLP" />
           <ComboBoxItem Content="USD" />
         </ComboBox>
 
-        <TextBlock Text="Carpeta destino" Style="{StaticResource FieldLabel}" />
+        <TextBlock Text="Carpeta destino" Style="{StaticResource Form.Label}" />
         <DockPanel Margin="0,0,0,10">
-          <Button x:Name="BrowseFolderBtn" DockPanel.Dock="Right" Width="32" Height="24" Content="…" FontSize="11" Padding="0" Margin="6,0,0,0" Click="OnBrowseFolder" />
-          <TextBox x:Name="FolderBox" Style="{StaticResource FieldInput}" Margin="0" IsReadOnly="True" />
+          <Button x:Name="BrowseFolderBtn" DockPanel.Dock="Right" Content="…"
+                  Style="{StaticResource Button.Secondary}" Width="32" Padding="0" Margin="6,0,0,0" Click="OnBrowseFolder" />
+          <TextBox x:Name="FolderBox" Style="{StaticResource Form.TextBox}" IsReadOnly="True" />
         </DockPanel>
 
-        <TextBlock Text="Nombre del archivo" Style="{StaticResource FieldLabel}" />
-        <TextBox x:Name="FileNameBox" Style="{StaticResource FieldInput}" />
+        <TextBlock Text="Nombre del archivo" Style="{StaticResource Form.Label}" />
+        <TextBox x:Name="FileNameBox" Style="{StaticResource Form.TextBox}" Margin="0,0,0,10" />
       </StackPanel>
     </ScrollViewer>
 
     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-      <Button x:Name="CancelBtn" Content="Cancelar" IsCancel="True" Width="90" Height="30" FontSize="11" Margin="0,0,8,0" />
-      <Button x:Name="CreateBtn" Content="Crear proyecto" IsDefault="True" Width="120" Height="30" FontSize="11" FontWeight="SemiBold" Foreground="White" Background="#2563EB" Click="OnCreate" />
+      <Button Content="Cancelar" IsCancel="True" Style="{StaticResource Button.Secondary}" Width="90" Margin="0,0,8,0" />
+      <Button Content="Crear proyecto" IsDefault="True" Style="{StaticResource Button.Primary}" Width="120" Click="OnCreate" />
     </StackPanel>
   </Grid>
 </Window>

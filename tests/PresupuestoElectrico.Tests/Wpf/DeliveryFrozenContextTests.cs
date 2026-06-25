@@ -22,7 +22,7 @@ public sealed class DeliveryFrozenContextTests
     {
         var host = WpfAppHost.Current;
         host.Session.NewProject("frozen-test");
-        host.Session.CurrentProjectPath = "frozen-test.pepro";
+        host.Session.CurrentProjectPath = "frozen-test.qce";
         host.Session.ProjectInfo.Nombre = "Frozen";
         host.Session.ProjectInfo.Cliente = "Cliente";
         host.Session.Itemizado.Add(new ItemizadoRow { Id = "T1", Item = "1", Descripcion = "Título", EsTitulo = true });
@@ -47,7 +47,7 @@ public sealed class DeliveryFrozenContextTests
     {
         var host = WpfAppHost.Current;
         host.Session.NewProject("independent-test");
-        host.Session.CurrentProjectPath = "independent-test.pepro";
+        host.Session.CurrentProjectPath = "independent-test.qce";
         host.Session.ProjectInfo.Nombre = "Independent";
         host.Session.Itemizado.Add(new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Partida 1" });
         host.Session.Cubicacion.Add(new CubicacionRow { ItemId = "P1", Codigo = "MAT01", Cantidad = 10m, MatUf = 1m });

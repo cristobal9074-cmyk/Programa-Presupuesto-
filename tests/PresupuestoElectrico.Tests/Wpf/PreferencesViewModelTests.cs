@@ -19,7 +19,7 @@ public sealed class PreferencesViewModelTests
     public void InitialLoad_DoesNotThrow()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
 
         Assert.NotNull(vm);
         Assert.False(vm.HasPendingChanges);
@@ -29,7 +29,7 @@ public sealed class PreferencesViewModelTests
     public void InitialLoad_DefaultProjectFolder_IsEmpty()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
 
         Assert.Equal("", vm.DefaultProjectFolder);
     }
@@ -44,7 +44,7 @@ public sealed class PreferencesViewModelTests
         var prefs = new UserPreferences { LetterheadCompanyName = "Empresa Guardada", DefaultProjectFolder = "" };
         UserPreferencesStore.Save(prefs);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         Assert.Equal("Empresa Guardada", vm.CompanyName);
     }
 
@@ -54,7 +54,7 @@ public sealed class PreferencesViewModelTests
     public void SettingProperty_SetsPendingChanges()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "Empresa Test SA";
 
         Assert.True(vm.HasPendingChanges);
@@ -64,7 +64,7 @@ public sealed class PreferencesViewModelTests
     public void SettingDefaultProjectFolder_SetsPendingChanges()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.DefaultProjectFolder = Path.GetTempPath();
 
         Assert.True(vm.HasPendingChanges);
@@ -79,7 +79,7 @@ public sealed class PreferencesViewModelTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "Constructora ABC Ltda.";
         vm.Rut         = "12.345.678-9";
         vm.Email       = "contacto@abc.cl";
@@ -101,7 +101,7 @@ public sealed class PreferencesViewModelTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.DefaultProjectFolder = folder;
         vm.TrySave();
 
@@ -116,11 +116,11 @@ public sealed class PreferencesViewModelTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "Empresa Reabierta";
         vm.TrySave();
 
-        var vm2 = new PreferencesViewModel();
+        var vm2 = new PreferencesViewModel(WpfAppHost.Current);
         Assert.Equal("Empresa Reabierta", vm2.CompanyName);
     }
 
@@ -133,7 +133,7 @@ public sealed class PreferencesViewModelTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "Test Apply";
         var result = vm.ApplyChanges();
 
@@ -146,7 +146,7 @@ public sealed class PreferencesViewModelTests
     public void ApplyChanges_InvalidEmail_ReturnsFalse()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.Email = "no-es-email";
         var result = vm.ApplyChanges();
 
@@ -160,7 +160,7 @@ public sealed class PreferencesViewModelTests
     public void Discard_RestoresOriginalValues()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "Cambio temporal";
         vm.Discard();
 
@@ -175,7 +175,7 @@ public sealed class PreferencesViewModelTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "No debe persistir";
         vm.Cancel();
 
@@ -189,11 +189,11 @@ public sealed class PreferencesViewModelTests
     public void RestoreDefaults_WhenNotConfirmed_NoChange()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "Empresa Existente";
         vm.TrySave();
 
-        var vm2 = new PreferencesViewModel();
+        var vm2 = new PreferencesViewModel(WpfAppHost.Current);
         var result = vm2.RestoreDefaults(() => false);
 
         Assert.False(result);
@@ -210,7 +210,7 @@ public sealed class PreferencesViewModelTests
         var prefs = new UserPreferences { LetterheadCompanyName = "Empresa Original" };
         UserPreferencesStore.Save(prefs);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.RestoreDefaults(() => true);
 
         Assert.Equal("", vm.CompanyName);
@@ -227,7 +227,7 @@ public sealed class PreferencesViewModelTests
         var prefs = new UserPreferences { LetterheadCompanyName = "Persistida" };
         UserPreferencesStore.Save(prefs);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.RestoreDefaults(() => true); // reset draft but no save
 
         var loaded = UserPreferencesStore.Load();
@@ -240,7 +240,7 @@ public sealed class PreferencesViewModelTests
     public void TrySave_InvalidEmail_SetsValidationError()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.Email = "no-es-correo";
         vm.TrySave();
 
@@ -255,7 +255,7 @@ public sealed class PreferencesViewModelTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.DefaultProjectFolder = "";
         vm.TrySave();
 
@@ -269,7 +269,7 @@ public sealed class PreferencesViewModelTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.DefaultProjectFolder = Path.GetTempPath();
         var ok = vm.ApplyChanges();
 
@@ -281,7 +281,7 @@ public sealed class PreferencesViewModelTests
     public void DefaultProjectFolder_NonexistentPath_SetsValidationError()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.DefaultProjectFolder = @"C:\no\existe\carpeta_xyz_99999";
         vm.TrySave();
 
@@ -299,7 +299,7 @@ public sealed class PreferencesViewModelTests
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
         File.WriteAllText(path, "{ invalid json ::::");
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         Assert.Equal("", vm.CompanyName);
         Assert.False(vm.HasPendingChanges);
     }
@@ -310,7 +310,7 @@ public sealed class PreferencesViewModelTests
     public void AppVersion_IsNotEmpty()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
 
         Assert.NotEmpty(vm.AppVersion);
         Assert.Contains("v", vm.AppVersion, StringComparison.OrdinalIgnoreCase);
@@ -320,7 +320,7 @@ public sealed class PreferencesViewModelTests
     public void LogsFolderPath_ContainsAppName()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
 
         Assert.NotEmpty(vm.LogsFolderPath);
         Assert.Contains("QubiCostElectrical", vm.LogsFolderPath, StringComparison.OrdinalIgnoreCase);
@@ -330,7 +330,7 @@ public sealed class PreferencesViewModelTests
     public void RecoveryFolderPath_IsNotEmpty()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
 
         Assert.NotEmpty(vm.RecoveryFolderPath);
     }
@@ -339,7 +339,7 @@ public sealed class PreferencesViewModelTests
     public void OpenLogsFolder_CallsFileOpenService()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         string? calledPath = null;
         var fakeOpener = new FakeFileOpener(path => calledPath = path);
 
@@ -353,7 +353,7 @@ public sealed class PreferencesViewModelTests
     public void OpenRecoveryFolder_CallsFileOpenService()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         string? calledPath = null;
         var fakeOpener = new FakeFileOpener(path => calledPath = path);
 
@@ -373,7 +373,7 @@ public sealed class PreferencesViewModelTests
         host.Session.NewProject("prefs-isolation-test");
         var projectNameBefore = host.Session.ProjectInfo.Nombre;
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "Empresa que no debe tocar el proyecto";
         vm.TrySave();
 
@@ -425,13 +425,13 @@ public sealed class PreferencesViewModelTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.ProfessionalName        = "Juan Pérez";
         vm.ProfessionalRole        = "Ingeniero Eléctrico";
         vm.ProfessionalRegistroSec = "SEC-1234";
         vm.TrySave();
 
-        var vm2 = new PreferencesViewModel();
+        var vm2 = new PreferencesViewModel(WpfAppHost.Current);
         Assert.Equal("Juan Pérez",          vm2.ProfessionalName);
         Assert.Equal("Ingeniero Eléctrico", vm2.ProfessionalRole);
         Assert.Equal("SEC-1234",            vm2.ProfessionalRegistroSec);

@@ -16,7 +16,7 @@ public sealed class DeliveryViewModelTests
     [Fact]
     public void InitialState_NoProject_ShowsEmptyState()
     {
-        var vm = new DeliveryViewModel();
+        var vm = new DeliveryViewModel(WpfAppHost.Current);
 
         Assert.False(vm.HasProject);
         Assert.Equal("Sin proyecto abierto.", vm.SummaryText);
@@ -30,14 +30,14 @@ public sealed class DeliveryViewModelTests
     {
         var host = WpfAppHost.Current;
         host.Session.NewProject("blockers-test");
-        host.Session.CurrentProjectPath = "blockers-test.pepro";
+        host.Session.CurrentProjectPath = "blockers-test.qce";
         host.Session.ProjectInfo.Nombre = "Proyecto con bloqueos";
         host.Session.ProjectInfo.Cliente = "Cliente A";
         host.Session.Itemizado.Add(new ItemizadoRow { Id = "T1", Item = "1", Descripcion = "Título 1", EsTitulo = true });
         host.Session.Itemizado.Add(new ItemizadoRow { Id = "P1", Item = "1.1", ParentId = "T1", Descripcion = "Partida 1", Unidad = "GL" });
         host.Session.Cubicacion.Add(new CubicacionRow { ItemId = "P1", Codigo = "MAT01", Descripcion = "Material 1", Cantidad = 10m, MatUf = 1m, Unidad = "UN" });
 
-        var vm = new DeliveryViewModel();
+        var vm = new DeliveryViewModel(WpfAppHost.Current);
 
         Assert.True(vm.HasProject);
         Assert.True(vm.Blockers > 0, $"Expected blockers due to missing APUs, got Blockers={vm.Blockers}");
@@ -51,12 +51,12 @@ public sealed class DeliveryViewModelTests
     {
         var host = WpfAppHost.Current;
         host.Session.NewProject("no-docs-test");
-        host.Session.CurrentProjectPath = "no-docs-test.pepro";
+        host.Session.CurrentProjectPath = "no-docs-test.qce";
         host.Session.ProjectInfo.Nombre = "Sin documentos";
         host.Session.Itemizado.Add(new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Partida 1" });
         host.Session.Cubicacion.Add(new CubicacionRow { ItemId = "P1", Codigo = "MAT01", Cantidad = 10m, MatUf = 1m });
 
-        var vm = new DeliveryViewModel();
+        var vm = new DeliveryViewModel(WpfAppHost.Current);
 
         foreach (var doc in vm.DocumentSelector.Documents)
             doc.IsSelected = false;
@@ -97,7 +97,7 @@ public sealed class DeliveryViewModelTests
     [Fact]
     public void IsBusy_StartsFalse()
     {
-        var vm = new DeliveryViewModel();
+        var vm = new DeliveryViewModel(WpfAppHost.Current);
         Assert.False(vm.IsBusy);
     }
 
@@ -109,7 +109,7 @@ public sealed class DeliveryViewModelTests
         host.Session.ProjectInfo.Nombre = "Proyecto actualizado";
         host.Session.ProjectInfo.Cliente = "Cliente B";
 
-        var vm = new DeliveryViewModel();
+        var vm = new DeliveryViewModel(WpfAppHost.Current);
 
         Assert.Equal("Proyecto actualizado", vm.ProjectTitle);
         Assert.Equal("Cliente B", vm.ClientName);
@@ -142,7 +142,7 @@ public sealed class DeliveryViewModelTests
         host.Session.OfferPdfSettings.CompanyName = "Mi Empresa SpA";
         host.Session.OfferPdfSettings.ValidityDays = 45;
 
-        var vm = new DeliveryViewModel();
+        var vm = new DeliveryViewModel(WpfAppHost.Current);
 
         Assert.Equal("Mi Empresa SpA", vm.OfferSettings.CompanyName);
         Assert.Equal(45, vm.OfferSettings.ValidityDays);

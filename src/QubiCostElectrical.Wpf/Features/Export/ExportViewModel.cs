@@ -8,12 +8,22 @@ using System.Windows.Input;
 using Microsoft.Win32;
 using PresupuestoElectrico;
 using QubiCostElectrical.Wpf.Features.Dashboard;
+using QubiCostElectrical.Wpf.Features.Delivery;
 using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Features.Export;
 
 public sealed class ExportActionVm
 {
+    private static readonly System.Windows.Media.Brush BgBlue   = MakeFrozen("#EAF1FF");
+    private static readonly System.Windows.Media.Brush BgGreen  = MakeFrozen("#EAF8EF");
+    private static readonly System.Windows.Media.Brush BgAmber  = MakeFrozen("#FFF5DD");
+    private static readonly System.Windows.Media.Brush BgCanvas = MakeFrozen("#F3F5F8");
+    private static readonly System.Windows.Media.Brush FgBlue   = MakeFrozen("#2563EB");
+    private static readonly System.Windows.Media.Brush FgGreen  = MakeFrozen("#15803D");
+    private static readonly System.Windows.Media.Brush FgAmber  = MakeFrozen("#B45309");
+    private static readonly System.Windows.Media.Brush FgSlate  = MakeFrozen("#66758A");
+
     public ExportActionVm(string title, string description, string buttonText, ICommand command, bool primary = false, string iconText = "")
     {
         Title = title;
@@ -22,6 +32,20 @@ public sealed class ExportActionVm
         Command = command;
         Primary = primary;
         IconText = string.IsNullOrWhiteSpace(iconText) ? DeriveIcon(buttonText) : iconText;
+        IconBackground = IconText switch
+        {
+            "PDF" => BgBlue,
+            "XLS" => BgGreen,
+            "DOC" => BgAmber,
+            _     => BgCanvas
+        };
+        IconForeground = IconText switch
+        {
+            "PDF" => FgBlue,
+            "XLS" => FgGreen,
+            "DOC" => FgAmber,
+            _     => FgSlate
+        };
     }
 
     public string Title { get; }
@@ -30,23 +54,16 @@ public sealed class ExportActionVm
     public ICommand Command { get; }
     public bool Primary { get; }
     public string IconText { get; }
-    public System.Windows.Media.Brush IconBackground => new System.Windows.Media.SolidColorBrush(
-        (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(IconText switch
-        {
-            "PDF" => "#EAF1FF",
-            "XLS" => "#EAF8EF",
-            "DOC" => "#FFF5DD",
-            "ZIP" => "#F3F5F8",
-            _ => "#F3F5F8"
-        }));
-    public System.Windows.Media.Brush IconForeground => new System.Windows.Media.SolidColorBrush(
-        (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(IconText switch
-        {
-            "PDF" => "#2563EB",
-            "XLS" => "#15803D",
-            "DOC" => "#B45309",
-            _ => "#66758A"
-        }));
+    public System.Windows.Media.Brush IconBackground { get; }
+    public System.Windows.Media.Brush IconForeground { get; }
+
+    private static System.Windows.Media.Brush MakeFrozen(string hex)
+    {
+        var brush = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex));
+        brush.Freeze();
+        return brush;
+    }
 
     private static string DeriveIcon(string buttonText) => buttonText.ToUpperInvariant() switch
     {
@@ -87,6 +104,8 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     private readonly RelayCommand exportScTechnicalReportCommand;
     private readonly RelayCommand exportJsonCommand;
     private readonly RelayCommand exportPackageCommand;
+    private readonly RelayCommand previewOfferCommand;
+    private readonly DeliveryPreviewService previewService;
 
     private string summaryText = "Sin proyecto abierto.";
     private string statusMessage = "El paquete de entrega aparece aquí cuando hay un proyecto cargado.";
@@ -99,6 +118,8 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     private string reportTemplateText = "Plantilla de informe: Oferta profesional";
     private string deliveryPackageText = "PDF de oferta, Excel interno, carta DOCX, memorias de cubicación y respaldo JSON.";
     private string exportScopeSummaryText = "Exportación completa del proyecto.";
+    private string previewStatusText = "Vista previa de oferta lista para revisar antes de exportar.";
+    private string previewFileText = "Sin vista previa generada.";
     private string selectedScopeMode = "Completo";
     private ExportPartidaOptionVm? selectedPartida;
     private string selectedArea = "";
@@ -107,9 +128,9 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     private int blockers;
     private int warnings;
 
-    public ExportViewModel()
+    public ExportViewModel(WpfAppHost host)
     {
-        host = WpfAppHost.Current;
+        this.host = host;
         refreshCommand = new RelayCommand(Refresh);
         exportOfferPdfCommand = new RelayCommand(async () => await ExportOfferPdfAsync(), CanExport);
         exportExcelCommand = new RelayCommand(async () => await ExportExcelAsync(), CanExport);
@@ -119,6 +140,8 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
         exportScTechnicalReportCommand = new RelayCommand(async () => await ExportScTechnicalReportAsync(), CanExport);
         exportJsonCommand = new RelayCommand(async () => await ExportJsonAsync(), CanExport);
         exportPackageCommand = new RelayCommand(async () => await ExportPackageAsync(), CanExport);
+        previewOfferCommand = new RelayCommand(async () => await PreviewOfferAsync(), CanPreview);
+        previewService = new DeliveryPreviewService(host);
 
         host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
         Refresh();
@@ -188,6 +211,18 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     {
         get => deliveryPackageText;
         private set => SetProperty(ref deliveryPackageText, value);
+    }
+
+    public string PreviewStatusText
+    {
+        get => previewStatusText;
+        private set => SetProperty(ref previewStatusText, value);
+    }
+
+    public string PreviewFileText
+    {
+        get => previewFileText;
+        private set => SetProperty(ref previewFileText, value);
     }
 
     public string ExportScopeSummaryText
@@ -270,6 +305,7 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     public ICommand ExportScTechnicalReportCommand => exportScTechnicalReportCommand;
     public ICommand ExportJsonCommand => exportJsonCommand;
     public ICommand ExportPackageCommand => exportPackageCommand;
+    public ICommand PreviewOfferCommand => previewOfferCommand;
 
     public void Refresh()
     {
@@ -289,6 +325,7 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
         Warnings = dashboard.Alerts.WarningCount;
         ExportReadinessText = dashboard.Alerts.ReadyToExport ? "Listo para entregar" : "Revisar antes de exportar";
         DeliveryPackageText = "PDF de oferta, Excel interno, carta DOCX, memorias de cubicación y respaldo JSON.";
+        ResetPreviewState();
         SummaryText = host.ProjectWorkspace.HasOpenProject
             ? $"{dashboard.Cost.TotalVentaUf:N3} UF · {dashboard.Alerts.TotalIssues:N0} alertas · {dashboard.Alerts.WarningCount:N0} advertencias"
             : "Sin proyecto abierto.";
@@ -389,11 +426,14 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
 
     private bool CanExport() => host.ProjectWorkspace.HasOpenProject;
 
+    private bool CanPreview() => host.ProjectWorkspace.HasOpenProject;
+
     private ExportCorporateThemeSettings _corporateTheme = new();
     private ExportReportTemplateSettings _reportTemplate = new();
 
     private void RaiseCanExecuteChanged()
     {
+        previewOfferCommand.RaiseCanExecuteChanged();
         exportOfferPdfCommand.RaiseCanExecuteChanged();
         exportExcelCommand.RaiseCanExecuteChanged();
         exportLetterCommand.RaiseCanExecuteChanged();
@@ -463,6 +503,42 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
         catch (Exception ex)
         {
             WpfDialogService.Error("Exportar PDF", ex.Message);
+        }
+    }
+
+    private async Task PreviewOfferAsync()
+    {
+        try
+        {
+            if (!CanPreview())
+                return;
+
+            PreviewStatusText = "Generando vista previa temporal de la oferta...";
+            var result = await previewService.GeneratePreviewAsync(BuildContext());
+
+            if (result.IsSuccess)
+            {
+                PreviewFileText = string.IsNullOrWhiteSpace(result.FilePath)
+                    ? "Vista previa generada."
+                    : $"Archivo temporal: {Path.GetFileName(result.FilePath)}";
+                PreviewStatusText = result.OpenResult == FileOpenResult.Success
+                    ? "Vista previa abierta correctamente."
+                    : "Vista previa generada; el visor externo no respondió como se esperaba.";
+            }
+            else
+            {
+                PreviewStatusText = result.ErrorMessage ?? "No se pudo generar la vista previa.";
+                PreviewFileText = "Sin vista previa generada.";
+            }
+        }
+        catch (Exception ex)
+        {
+            PreviewStatusText = ex.Message;
+            PreviewFileText = "Sin vista previa generada.";
+        }
+        finally
+        {
+            previewOfferCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -626,8 +702,14 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
         };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
+
+    private void ResetPreviewState()
+    {
+        PreviewStatusText = host.ProjectWorkspace.HasOpenProject
+            ? "Vista previa de oferta lista para revisar antes de exportar."
+            : "Abre un proyecto para ver la oferta antes de exportar.";
+        PreviewFileText = "Sin vista previa generada.";
+    }
 }
-
-
 
 

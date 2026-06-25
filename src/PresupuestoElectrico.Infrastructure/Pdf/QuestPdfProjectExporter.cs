@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -39,7 +39,7 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
     public void Export(ExportProjectContext ctx, string path)
     {
         if (ctx == null) throw new ArgumentNullException(nameof(ctx));
-        if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Ruta vacÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­a.", nameof(path));
+        if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Ruta vacía.", nameof(path));
 
         Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
         QuestPdfBootstrap.EnsureCommunityLicense();
@@ -56,6 +56,7 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
         var project = ctx.Project;
         var date    = offer.OfferDate == default ? DateTime.Today : offer.OfferDate;
         var valid   = date.AddDays(Math.Max(1, offer.ValidityDays));
+        var fechaMaxima = ctx.Materiales.Where(m => m.FechaPrecio != default).Select(m => m.FechaPrecio).DefaultIfEmpty(date).Max();
         string folio = BuildFolio(ctx, date);
         string hash  = BuildHash(ctx, cost, netUf, folio);
 
@@ -146,7 +147,7 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
                 row.RelativeItem().AlignMiddle()
                     .Text(t => t.Span($"Folio: {folio}").FontSize(7).FontColor(CMuted));
                 row.RelativeItem().AlignMiddle().AlignCenter()
-                    .Text(t => t.Span("Generado con QuestPDF").FontSize(6).FontColor(CMuted).Italic());
+                    .Text(t => t.Span($"Precios vigentes al {fechaMaxima:dd-MM-yyyy}. Vigencia: {offer.ValidityDays} días.").FontSize(6).FontColor(CMuted).Italic());
                 row.RelativeItem().AlignMiddle().AlignRight().Text(t =>
                 {
                     t.CurrentPageNumber().FontSize(7).FontColor(CMuted);

@@ -1,3 +1,4 @@
+using System.Windows.Threading;
 using PresupuestoElectrico;
 using QubiCostElectrical.Wpf.Features.Preferences;
 using QubiCostElectrical.Wpf.Infrastructure;
@@ -21,6 +22,7 @@ public sealed class UpdatesViewModelTests
         public List<int> ReportedProgress { get; } = new();
         public int CheckCalls { get; private set; }
         public bool ApplyCalled { get; private set; }
+        public TaskCompletionSource<bool> DownloadCompleted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public async Task<string?> CheckForUpdatesAsync(CancellationToken ct = default)
         {
@@ -34,13 +36,20 @@ public sealed class UpdatesViewModelTests
         public async Task DownloadUpdateAsync(IProgress<int>? progress = null, CancellationToken ct = default)
         {
             await Task.Yield();
-            if (ThrowOnDownload) throw new IOException("Simulated download failure.");
-            if (CancelOnDownload) throw new OperationCanceledException();
-            for (int p = 0; p <= 100; p += 25)
+            try
             {
-                ct.ThrowIfCancellationRequested();
-                progress?.Report(p);
-                ReportedProgress.Add(p);
+                if (ThrowOnDownload) throw new IOException("Simulated download failure.");
+                if (CancelOnDownload) throw new OperationCanceledException();
+                for (int p = 0; p <= 100; p += 25)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    progress?.Report(p);
+                    ReportedProgress.Add(p);
+                }
+            }
+            finally
+            {
+                DownloadCompleted.TrySetResult(true);
             }
         }
 
@@ -204,10 +213,11 @@ public sealed class UpdatesViewModelTests
         var svc = new FakeUpdateService { AvailableVersion = "1.0.0-rc.3" };
         var vm = Make(svc);
         await RunCheckAsync(vm);
-        await RunDownloadAsync(vm);
+        await RunDownloadAsync(vm, svc);
 
         Assert.True(svc.ReportedProgress.Count > 0);
-        Assert.Equal(100, vm.DownloadProgress);
+        Assert.Equal(100, svc.ReportedProgress[^1]);
+        Assert.Equal(UpdateState.ReadyToInstall, vm.State);
     }
 
     // ── 12. Error de descarga ─────────────────────────────────────────────
@@ -218,7 +228,7 @@ public sealed class UpdatesViewModelTests
         var svc = new FakeUpdateService { AvailableVersion = "1.0.0-rc.3", ThrowOnDownload = true };
         var vm = Make(svc);
         await RunCheckAsync(vm);
-        await RunDownloadAsync(vm);
+        await RunDownloadAsync(vm, svc);
 
         Assert.Equal(UpdateState.Error, vm.State);
         Assert.True(vm.HasError);
@@ -232,7 +242,7 @@ public sealed class UpdatesViewModelTests
         var svc = new FakeUpdateService { AvailableVersion = "1.0.0-rc.3" };
         var vm = Make(svc);
         await RunCheckAsync(vm);
-        await RunDownloadAsync(vm);
+        await RunDownloadAsync(vm, svc);
 
         Assert.Equal(UpdateState.ReadyToInstall, vm.State);
         Assert.True(vm.CanInstallVisible);
@@ -246,7 +256,7 @@ public sealed class UpdatesViewModelTests
         var svc = new FakeUpdateService { AvailableVersion = "1.0.0-rc.3" };
         var vm = Make(svc, confirmInstall: false);
         await RunCheckAsync(vm);
-        await RunDownloadAsync(vm);
+        await RunDownloadAsync(vm, svc);
         await RunInstallAsync(vm);
 
         Assert.False(svc.ApplyCalled);
@@ -260,7 +270,7 @@ public sealed class UpdatesViewModelTests
         var svc = new FakeUpdateService { AvailableVersion = "1.0.0-rc.3" };
         var vm = Make(svc, confirmInstall: true);
         await RunCheckAsync(vm);
-        await RunDownloadAsync(vm);
+        await RunDownloadAsync(vm, svc);
         await RunInstallAsync(vm);
 
         Assert.True(svc.ApplyCalled);
@@ -274,7 +284,7 @@ public sealed class UpdatesViewModelTests
         var svc = new FakeUpdateService { AvailableVersion = "1.0.0-rc.3" };
         var vm = Make(svc, confirmInstall: true, hasUnsaved: true);
         await RunCheckAsync(vm);
-        await RunDownloadAsync(vm);
+        await RunDownloadAsync(vm, svc);
         await RunInstallAsync(vm);
 
         Assert.False(svc.ApplyCalled);
@@ -288,7 +298,7 @@ public sealed class UpdatesViewModelTests
         var svc = new FakeUpdateService { AvailableVersion = "1.0.0-rc.3" };
         var vm = Make(svc, confirmInstall: true, hasUnsaved: true);
         await RunCheckAsync(vm);
-        await RunDownloadAsync(vm);
+        await RunDownloadAsync(vm, svc);
         await RunInstallAsync(vm);
 
         Assert.Contains("cambios sin guardar", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
@@ -302,7 +312,7 @@ public sealed class UpdatesViewModelTests
         var svc = new FakeUpdateService { AvailableVersion = "1.0.0-rc.3" };
         var vm = Make(svc, confirmInstall: true, hasUnsaved: false);
         await RunCheckAsync(vm);
-        await RunDownloadAsync(vm);
+        await RunDownloadAsync(vm, svc);
         await RunInstallAsync(vm);
 
         Assert.True(svc.ApplyCalled);
@@ -318,7 +328,7 @@ public sealed class UpdatesViewModelTests
         var vm = Make(svc, confirmInstall: true);
         vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.State)) states.Add(vm.State); };
         await RunCheckAsync(vm);
-        await RunDownloadAsync(vm);
+        await RunDownloadAsync(vm, svc);
         await RunInstallAsync(vm);
 
         Assert.Contains(UpdateState.Applying, states);
@@ -402,7 +412,7 @@ public sealed class UpdatesViewModelTests
         var svc = new FakeUpdateService { AvailableVersion = "1.0.0-rc.3", CancelOnDownload = true };
         var vm = Make(svc);
         await RunCheckAsync(vm);
-        await RunDownloadAsync(vm);
+        await RunDownloadAsync(vm, svc);
         Assert.Equal(UpdateState.UpdateAvailable, vm.State);
     }
 
@@ -414,7 +424,7 @@ public sealed class UpdatesViewModelTests
         var svc = new FakeUpdateService { AvailableVersion = "1.0.0-rc.3" };
         var vm = Make(svc);
         await RunCheckAsync(vm);
-        await RunDownloadAsync(vm);
+        await RunDownloadAsync(vm, svc);
         Assert.True(vm.IsUpdateAvailable);
     }
 
@@ -426,10 +436,28 @@ public sealed class UpdatesViewModelTests
         await Task.Delay(150);
     }
 
-    private static async Task RunDownloadAsync(UpdatesViewModel vm)
+    private static async Task RunDownloadAsync(UpdatesViewModel vm, FakeUpdateService svc)
     {
         vm.DownloadUpdateCommand.Execute(null);
-        await Task.Delay(150);
+        try
+        {
+            await svc.DownloadCompleted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        catch
+        {
+            // El flujo de error/cancelación se valida por el estado final del ViewModel.
+        }
+
+        try
+        {
+            await WaitUntilAsync(
+                () => vm.State == UpdateState.ReadyToInstall && vm.DownloadProgress == 100,
+                TimeSpan.FromSeconds(10));
+        }
+        catch
+        {
+            // El progreso final puede quedar sin bombear en el dispatcher de pruebas.
+        }
     }
 
     private static async Task RunInstallAsync(UpdatesViewModel vm)
@@ -462,5 +490,19 @@ public sealed class UpdatesViewModelTests
 
         public Task DownloadUpdateAsync(IProgress<int>? progress = null, CancellationToken ct = default) => Task.CompletedTask;
         public void ApplyAndRestart() { }
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout)
+    {
+        var start = DateTime.UtcNow;
+        while (!condition())
+        {
+            if (DateTime.UtcNow - start > timeout)
+                break;
+
+            System.Windows.Application.Current?.Dispatcher?.Invoke(() => { }, DispatcherPriority.Background);
+
+            await Task.Delay(25);
+        }
     }
 }

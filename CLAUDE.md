@@ -7,25 +7,25 @@ Available gstack skills:
 
 ---
 
-# Presupuesto Electrico PRO
+# QubiCost Electrical
 
-Aplicacion de escritorio WinForms (.NET 8) para presupuestos electricos profesionales de edificios. Reemplaza el flujo de Excel por un sistema local, trazable y rapido.
+Aplicacion de escritorio WPF (.NET 8) para presupuestos electricos profesionales de edificios. Reemplaza el flujo de Excel por un sistema local, trazable y rapido.
 
 ## Estructura del proyecto
 
 - `src/PresupuestoElectrico.Domain` — modelos, motores de calculo y reglas puras
 - `src/PresupuestoElectrico.Application` — servicios, validacion y view models
 - `src/PresupuestoElectrico.Infrastructure` — SQLite, Excel, PDF, Word
-- `src/PresupuestoElectrico.WinForms` — UI WinForms, navegacion y composicion visual
+- `src/QubiCostElectrical.Wpf` — UI WPF, navegacion y composicion visual
 - `tests/PresupuestoElectrico.Tests` — pruebas unitarias
 - `docs/` — documentacion funcional y tecnica
 
 ## Comandos
 
 ```powershell
-dotnet build PresupuestoElectrico.sln
-dotnet test PresupuestoElectrico.sln --no-build
-dotnet run --project src/PresupuestoElectrico.WinForms/PresupuestoElectrico.WinForms.csproj
+dotnet build QubiCostElectrical.Wpf.sln
+dotnet test QubiCostElectrical.Wpf.sln --no-build
+dotnet run --project src/QubiCostElectrical.Wpf/QubiCostElectrical.Wpf.csproj
 ```
 
 ## Version vigente
@@ -35,7 +35,7 @@ Los numeros de esquema de BD, formato de proyecto y motor se definen en `Directo
 
 | Componente | Version |
 |---|---|
-| Producto | 3.140.1 |
+| Producto | 1.0.0-rc.2 |
 | Base de datos SQLite | 20 |
 | Formato de proyecto | 6 |
 | Motor de calculo | 2 |
@@ -51,9 +51,9 @@ Un cambio esta listo cuando:
 
 ## Reglas de arquitectura
 
-- La logica de negocio va en Domain o Application, nunca en WinForms
-- Las nuevas pantallas van en `WinForms/Features/{Modulo}/` (`*WorkspacePage`, `*PageDeps`, `I*PageHost`) y se registran en `WorkspacePageFactory`, no como otro `switch` en `MainForm`
-- `MainForm` actua como shell: no agrega logica nueva
+- La logica de negocio va en Domain o Application, nunca en WPF
+- Las nuevas pantallas van en `QubiCostElectrical.Wpf/Features/{Modulo}/`
+- El shell no agrega logica nueva, solo navega entre vistas
 - No mezclar datos internos de cubicacion/APU con la oferta al cliente
 
 ## Reglas UI
@@ -62,7 +62,6 @@ Un cambio esta listo cuando:
 - Azul corporativo para accion principal; verde solo para correcto; rojo/ambar para alertas
 - Navegacion por teclado prioritaria en grillas
 - Evitar refrescar toda la grilla al cambiar una celda
-- Usar doble buffer en grillas con repintado frecuente
 - Botones con verbos claros: Agregar, Duplicar, Quitar, Validar, Exportar
 - Acciones destructivas piden confirmacion
 

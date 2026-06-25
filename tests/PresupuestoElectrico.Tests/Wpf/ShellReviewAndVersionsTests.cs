@@ -80,7 +80,7 @@ public sealed class ShellReviewAndVersionsTests
         });
 
         var shell = new FakeShellHost();
-        var vm = new ReviewViewModel(shell);
+        var vm = new ReviewViewModel(shell, WpfAppHost.Current);
 
         Assert.NotEmpty(vm.Issues);
 
@@ -101,7 +101,7 @@ public sealed class ShellReviewAndVersionsTests
     public async Task Versions_ShowComparisonAgainstCurrentSnapshot()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"versions-cmp-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"versions-cmp-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("versions-test");
         host.Session.ProjectInfo.Nombre = "Proyecto versiones";
         host.Session.Itemizado.Add(new ItemizadoRow
@@ -155,7 +155,7 @@ public sealed class ShellReviewAndVersionsTests
         host.Session.Cubicacion[0].Cantidad = 12m;
         host.Session.MarkDirty("cubicacion");
 
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.NotNull(vm.SelectedVersion);
         Assert.True(vm.SelectedVersion!.IsActive);
@@ -197,7 +197,7 @@ public sealed class ShellReviewAndVersionsTests
         Assert.Equal("Entrega", info.Group);
         Assert.Equal("Entrega y exportación", info.Title);
 
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
 
         Assert.Equal("Proyecto entrega", vm.ProjectTitle);
         Assert.Equal("Cliente entrega", vm.ClientName);

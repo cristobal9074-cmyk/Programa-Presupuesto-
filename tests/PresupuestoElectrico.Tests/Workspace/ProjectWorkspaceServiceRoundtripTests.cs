@@ -19,7 +19,7 @@ public sealed class ProjectWorkspaceServiceRoundtripTests
         session.MarkDirty("test");
 
         var workspace = new ProjectWorkspaceService(session, services.ProjectRepository, services.Validation);
-        string path = Path.Combine(Path.GetTempPath(), $"pepro-wpf-{Guid.NewGuid():N}.json");
+        string path = Path.Combine(Path.GetTempPath(), $"qce-wpf-{Guid.NewGuid():N}.qce");
 
         try
         {
@@ -42,7 +42,7 @@ public sealed class ProjectWorkspaceServiceRoundtripTests
                 if (File.Exists(path))
                     File.Delete(path);
             }
-            catch (IOException)
+            catch (Exception)
             {
             }
         }
@@ -59,15 +59,18 @@ public sealed class ProjectWorkspaceServiceRoundtripTests
         session.MarkDirty("test");
 
         var workspace = new ProjectWorkspaceService(session, services.ProjectRepository, services.Validation);
-        string path = Path.Combine(Path.GetTempPath(), $"pepro-backup-{Guid.NewGuid():N}.json");
-        string backupPath = path + ".bak";
+        string path = Path.Combine(Path.GetTempPath(), $"qce-backup-{Guid.NewGuid():N}.qce");
+        string backupPath = "";
 
         try
         {
             await workspace.SaveAsAsync(path);
 
-            File.Copy(path, backupPath, overwrite: true);
-            await File.WriteAllTextAsync(path, "{invalid json");
+            backupPath = await services.ProjectRepository.CreateNumberedSQLiteBackupAsync(path, 6, "Test backup");
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite))
+            {
+                stream.SetLength(32);
+            }
 
             var session2 = new BudgetProjectSession();
             var workspace2 = new ProjectWorkspaceService(session2, services.ProjectRepository, services.Validation);
@@ -83,10 +86,10 @@ public sealed class ProjectWorkspaceServiceRoundtripTests
             {
                 if (File.Exists(path))
                     File.Delete(path);
-                if (File.Exists(backupPath))
+                if (!string.IsNullOrWhiteSpace(backupPath) && File.Exists(backupPath))
                     File.Delete(backupPath);
             }
-            catch (IOException)
+            catch (Exception)
             {
             }
         }

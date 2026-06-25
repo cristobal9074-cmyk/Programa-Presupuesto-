@@ -112,8 +112,22 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     public bool IsReadOnly
     {
         get => isReadOnly;
-        private set => SetProperty(ref isReadOnly, value);
+        private set
+        {
+            if (!SetProperty(ref isReadOnly, value))
+                return;
+            OnPropertyChanged(nameof(ReadOnlyBannerText));
+            OnPropertyChanged(nameof(CanUndo));
+            OnPropertyChanged(nameof(CanRedo));
+            OnPropertyChanged(nameof(CanSaveProject));
+            OnPropertyChanged(nameof(CanSaveProjectAs));
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        }
     }
+
+    public string ReadOnlyBannerText => string.IsNullOrWhiteSpace(host.Session.ReadOnlyReason)
+        ? "El proyecto está en solo lectura."
+        : host.Session.ReadOnlyReason;
 
     public bool IsBusy
     {
@@ -126,6 +140,8 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     }
 
     public bool CanExecuteActions => !isBusy;
+    public bool CanSaveProject => !isBusy && HasOpenProject && !IsReadOnly;
+    public bool CanSaveProjectAs => !isBusy && HasOpenProject && !IsReadOnly;
 
     public string ActiveProjectPath => host.ProjectWorkspace.HasOpenProject
         ? host.Session.CurrentProjectPath
@@ -198,8 +214,8 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
 
     public bool HasOpenProject => host.ProjectWorkspace.HasOpenProject;
 
-    public bool CanUndo => host.UndoService.CanUndo;
-    public bool CanRedo => host.UndoService.CanRedo;
+    public bool CanUndo => host.UndoService.CanUndo && !IsReadOnly;
+    public bool CanRedo => host.UndoService.CanRedo && !IsReadOnly;
 
     public void Undo()
     {
@@ -247,6 +263,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             OnPropertyChanged(nameof(IsDashboardActive));
             OnPropertyChanged(nameof(IsDeliveryActive));
             OnPropertyChanged(nameof(IsExportActive));
+            OnPropertyChanged(nameof(IsLandingScreen));
         }
     }
 
@@ -277,6 +294,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     public bool IsDashboardActive => CurrentRoute == ShellRoute.Dashboard;
     public bool IsDeliveryActive => CurrentRoute == ShellRoute.Delivery;
     public bool IsExportActive => CurrentRoute == ShellRoute.Export;
+    public bool IsLandingScreen => CurrentRoute == ShellRoute.Dashboard && !HasOpenProject;
 
     public void Navigate(ShellRoute route) => RequestNavigate(route);
 
@@ -403,6 +421,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
                 var userRole = session.ProjectInfo.UsuarioRol;
 
                 host.UndoService.Clear();
+                host.Services.BudgetCalculation.ResetIncrementalCache();
                 session.NewProject(userName, userRole);
                 session.ProjectInfo.Nombre = dialog.ProjectName;
                 session.ProjectInfo.Cliente = dialog.Client;
@@ -413,10 +432,10 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
                 host.ProjectEdit.Discard();
                 host.Documents.DiscardChanges();
                 projectLock.ReleaseLock();
-                projectLock.TryAcquireLock(fullPath);
+                projectLock.TryAcquireLock(host.Session.CurrentProjectPath);
                 autoSave.Start();
 
-                recentProjects.AddProject(fullPath);
+                recentProjects.AddProject(host.Session.CurrentProjectPath);
                 RefreshRecentProjects();
                 RefreshChrome();
                 RefreshCurrentPage();
@@ -473,6 +492,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
 
         autoSave.Stop();
         projectLock.ReleaseLock();
+        host.Session.SetReadOnly(false);
 
         host.UndoService.Clear();
         host.Session.NewProject(Environment.UserName);
@@ -562,41 +582,33 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
 
     private async Task OpenProjectFromPathAsync(string path)
     {
-        var lockCheck = projectLock.CheckLock(path);
-        if (lockCheck == LockCheckResult.LockedBySameMachineAlive ||
-            lockCheck == LockCheckResult.LockedBySameMachineDead)
+        var inspection = projectLock.InspectLock(path);
+        bool acquired = false;
+        if (inspection.IsWritableCandidate)
+            acquired = projectLock.TryAcquireLock(path);
+
+        if (!acquired && inspection.State is not ProjectLockState.NotLocked)
         {
             if (!WpfDialogService.Confirm("Proyecto bloqueado",
-                    $"Este proyecto ya está abierto en otra ventana en este equipo.{Environment.NewLine}¿Desea abrirlo igualmente como solo lectura?",
+                    $"El archivo ya tiene un lock ({inspection.Message}).${Environment.NewLine}¿Desea abrirlo igualmente en modo solo lectura?",
                     isWarning: true))
                 return;
-            isReadOnly = true;
         }
-        else if (lockCheck == LockCheckResult.LockedByOtherMachine)
-        {
-            if (!WpfDialogService.Confirm("Proyecto bloqueado",
-                    $"El proyecto está siendo editado desde otro equipo.{Environment.NewLine}¿Desea forzar el bloqueo?",
-                    isWarning: true))
-                return;
-            projectLock.RemoveStaleLock(path);
-            projectLock.TryAcquireLock(path);
-            isReadOnly = false;
-        }
-        else
-        {
-            projectLock.TryAcquireLock(path);
-            isReadOnly = false;
-        }
+
+        IsReadOnly = !acquired;
+        host.Session.SetReadOnly(IsReadOnly, IsReadOnly ? inspection.Message : "");
 
         try
         {
             await host.ProjectWorkspace.OpenAsync(path);
+            host.Services.BudgetCalculation.ResetIncrementalCache();
+            TryApplyCachedUfValue();
             host.UndoService.Clear();
             host.ProjectEdit.Discard();
             host.Documents.DiscardChanges();
             autoSave.Start();
 
-            recentProjects.AddProject(path);
+            recentProjects.AddProject(host.Session.CurrentProjectPath);
             RefreshRecentProjects();
             RefreshChrome();
             RefreshCurrentPage();
@@ -614,6 +626,11 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         if (!host.ProjectWorkspace.HasOpenProject)
         {
             WpfDialogService.Info("Guardar", "No hay proyecto abierto.");
+            return;
+        }
+        if (IsReadOnly)
+        {
+            WpfDialogService.Warning("Guardar", "El proyecto está en modo solo lectura. Abra una copia escribible para guardar cambios.");
             return;
         }
 
@@ -641,11 +658,23 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             if (!host.ProjectWorkspace.HasOpenProject)
                 return;
         }
+        if (IsReadOnly)
+        {
+            WpfDialogService.Warning("Guardar como", "El proyecto está en modo solo lectura. Abra una copia escribible para usar Guardar como.");
+            return;
+        }
 
         string defaultName = ProjectTextValidator.MakeSafeFileName(host.Session.ProjectInfo.Nombre) + ProjectFileTypes.CurrentExtension;
         var path = WpfDialogService.PromptSaveFile(defaultName);
         if (path == null)
             return;
+
+        var targetLock = projectLock.InspectLock(path);
+        if (targetLock.State is ProjectLockState.LocalMachineAlive or ProjectLockState.RemoteRecent or ProjectLockState.Corrupt)
+        {
+            WpfDialogService.Warning("Guardar como", $"El destino ya está bloqueado o no es seguro ({targetLock.Message}).");
+            return;
+        }
 
         try
         {
@@ -654,13 +683,14 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
 
             await host.ProjectWorkspace.SaveAsAsync(path);
             projectLock.ReleaseLock();
-            projectLock.TryAcquireLock(path);
+            if (projectLock.TryAcquireLock(host.Session.CurrentProjectPath))
+                host.Session.SetReadOnly(false);
             autoSave.Start();
-            recentProjects.AddProject(path);
+            recentProjects.AddProject(host.Session.CurrentProjectPath);
             RefreshRecentProjects();
             RefreshChrome();
             RefreshCurrentPage();
-            WpfDialogService.Info("Guardar como", $"Copia guardada en:{Environment.NewLine}{path}");
+            WpfDialogService.Info("Guardar como", $"Copia guardada en:{Environment.NewLine}{host.Session.CurrentProjectPath}");
         }
         catch (Exception ex)
         {
@@ -680,6 +710,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         OnPropertyChanged(nameof(ActiveProjectLabel));
         OnPropertyChanged(nameof(ActiveProjectPath));
         OnPropertyChanged(nameof(HasOpenProject));
+        OnPropertyChanged(nameof(IsLandingScreen));
         UserInitials = BuildInitials(host.Session.ProjectInfo.UsuarioNombre);
         OnPropertyChanged(nameof(UserInitials));
         RefreshQuickSearchResults();
@@ -701,6 +732,19 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             : host.Session.ProjectInfo.EstadoPresupuesto;
         VersionChip = host.Session.ProjectInfo.OfertaPdf?.RevisionTag ?? "Rev 0";
         RefreshContext();
+    }
+
+    private void TryApplyCachedUfValue()
+    {
+        if (host.Session.ValorUfClp > 0m) return;
+        var currency = host.Session.ProjectCurrency;
+        if (string.Equals(currency, "UF", StringComparison.OrdinalIgnoreCase)) return;
+
+        var cached = EconomicIndicatorCache.TryRead();
+        if (cached == null || EconomicIndicatorCache.IsStale(cached.FetchedAt)) return;
+
+        host.Session.ValorUfClp = cached.UfClp;
+        host.Session.MarkDirty();
     }
 
     private void RefreshRecentProjects()
@@ -836,72 +880,72 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         {
             case ShellRoute.Dashboard:
             {
-                var vm = new DashboardViewModel(shell);
+                var vm = new DashboardViewModel(shell, appHost);
                 return (new DashboardView { DataContext = vm }, vm);
             }
             case ShellRoute.Project:
             {
-                var vm = new ProjectViewModel(shell);
+                var vm = new ProjectViewModel(shell, appHost);
                 return (new ProjectView { DataContext = vm }, vm);
             }
             case ShellRoute.Documents:
             {
-                var vm = new DocumentsViewModel(shell);
+                var vm = new DocumentsViewModel(shell, appHost);
                 return (new DocumentsView { DataContext = vm }, vm);
             }
             case ShellRoute.Itemized:
             {
-                var vm = new ItemizadoViewModel(shell);
+                var vm = new ItemizadoViewModel(shell, appHost);
                 return (new ItemizadoView { DataContext = vm }, vm);
             }
             case ShellRoute.Takeoff:
             {
-                var vm = new CubicacionFeature.CubicacionViewModel(shell);
+                var vm = new CubicacionFeature.CubicacionViewModel(shell, appHost);
                 return (new CubicacionFeature.CubicacionView(vm), vm);
             }
             case ShellRoute.Apu:
             {
-                var vm = new ApuFeature.ApuWorkspaceVm(shell);
+                var vm = new ApuFeature.ApuWorkspaceVm(shell, appHost);
                 return (new ApuFeature.ApuView(vm), vm);
             }
             case ShellRoute.Templates:
             {
-                var vm = new TemplatesFeature.PlantillasVm(shell);
+                var vm = new TemplatesFeature.PlantillasVm(shell, appHost);
                 return (new TemplatesFeature.PlantillasView(vm), vm);
             }
             case ShellRoute.Prices:
             {
-                var vm = new PriceBankViewModel();
+                var vm = new PriceBankViewModel(appHost);
                 return (new PriceBankView { DataContext = vm }, vm);
             }
             case ShellRoute.Quotes:
             {
-                var vm = new QuotesFeature.QuotesViewModel(shell);
+                var vm = new QuotesFeature.QuotesViewModel(shell, appHost);
                 return (new QuotesFeature.QuotesView { DataContext = vm }, vm);
             }
             case ShellRoute.Purchases:
             {
-                var vm = new PurchasesFeature.PurchaseListViewModel(shell);
+                var vm = new PurchasesFeature.PurchaseListViewModel(shell, appHost);
                 return (new PurchasesFeature.PurchaseListView { DataContext = vm }, vm);
             }
             case ShellRoute.Review:
             {
-                var vm = new ReviewFeature.ReviewViewModel(shell);
+                var vm = new ReviewFeature.ReviewViewModel(shell, appHost);
                 return (new ReviewFeature.ReviewView { DataContext = vm }, vm);
             }
             case ShellRoute.Versions:
             {
-                var vm = new VersionsFeature.VersionsViewModel(shell);
+                var vm = new VersionsFeature.VersionsViewModel(shell, appHost);
                 return (new VersionsFeature.VersionsView { DataContext = vm }, vm);
             }
             case ShellRoute.Delivery:
             {
-                var vm = new DeliveryFeature.DeliveryViewModel();
+                var vm = new DeliveryFeature.DeliveryViewModel(appHost);
                 return (new DeliveryFeature.DeliveryView(vm), vm);
             }
             case ShellRoute.Export:
             {
-                var vm = new ExportFeature.ExportViewModel();
+                var vm = new ExportFeature.ExportViewModel(appHost);
                 return (new ExportFeature.ExportView { DataContext = vm }, vm);
             }
             case ShellRoute.Currency:
@@ -911,7 +955,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             }
             case ShellRoute.Preferences:
             {
-                var vm = new PreferencesViewModel();
+                var vm = new PreferencesViewModel(appHost);
                 return (new PreferencesView { DataContext = vm }, vm);
             }
             case ShellRoute.ChangeOrders:

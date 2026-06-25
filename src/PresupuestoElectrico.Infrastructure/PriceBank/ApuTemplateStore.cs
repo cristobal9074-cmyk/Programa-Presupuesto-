@@ -11,14 +11,24 @@ namespace PresupuestoElectrico;
 /// </summary>
 public sealed class ApuTemplateStore : IApuTemplateStore
 {
+    private static string? databasePathOverride;
     private readonly string databasePath;
 
     public ApuTemplateStore(string? databasePath = null)
     {
-        this.databasePath = string.IsNullOrWhiteSpace(databasePath) ? GetDefaultDatabasePath() : databasePath;
+        this.databasePath = string.IsNullOrWhiteSpace(databasePath)
+            ? GetDefaultDatabasePath()
+            : databasePath;
     }
 
     public string DatabasePath => databasePath;
+
+    public static IDisposable UseDatabasePathForTests(string path)
+    {
+        string? previous = databasePathOverride;
+        databasePathOverride = path;
+        return new DatabasePathScope(previous);
+    }
 
     public IReadOnlyList<ApuTemplateRow> GetAll()
     {
@@ -130,8 +140,16 @@ public sealed class ApuTemplateStore : IApuTemplateStore
 
     private static string GetDefaultDatabasePath()
     {
+        if (!string.IsNullOrWhiteSpace(databasePathOverride))
+            return databasePathOverride;
+
         string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (string.IsNullOrWhiteSpace(root)) root = AppContext.BaseDirectory;
         return Path.Combine(root, "PresupuestoElectricoPRO", "banco_precios.db");
+    }
+
+    private sealed class DatabasePathScope(string? previous) : IDisposable
+    {
+        public void Dispose() => databasePathOverride = previous;
     }
 }

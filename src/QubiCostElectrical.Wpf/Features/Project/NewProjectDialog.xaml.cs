@@ -7,6 +7,11 @@ namespace QubiCostElectrical.Wpf.Features.Project;
 
 public sealed partial class NewProjectDialog : Window
 {
+    private bool _fileNameUserEdited;
+    private bool _projectNameUserEdited;
+    private bool _updatingFileName;
+    private bool _updatingProjectName;
+
     public string ProjectName => NameBox.Text.Trim();
     public string Client => ClientBox.Text.Trim();
     public string Location => LocationBox.Text.Trim();
@@ -19,11 +24,7 @@ public sealed partial class NewProjectDialog : Window
         get
         {
             var folder = TargetFolder;
-            var file = FileName;
-            if (string.IsNullOrWhiteSpace(file))
-                file = ProjectTextValidator.MakeSafeFileName(ProjectName) + ProjectFileTypes.CurrentExtension;
-            else if (!file.EndsWith(ProjectFileTypes.CurrentExtension) && !file.EndsWith(ProjectFileTypes.LegacyExtension) && !file.EndsWith(".db") && !file.EndsWith(".json"))
-                file += ProjectFileTypes.CurrentExtension;
+            var file = NormalizeProjectFileName(FileName);
             return Path.Combine(folder, file);
         }
     }
@@ -36,7 +37,28 @@ public sealed partial class NewProjectDialog : Window
         Directory.CreateDirectory(FolderBox.Text);
         var safe = ProjectTextValidator.MakeSafeFileName(NameBox.Text);
         FileNameBox.Text = safe + ProjectFileTypes.CurrentExtension;
+        NameBox.TextChanged += OnProjectNameChanged;
+        FileNameBox.TextChanged += OnFileNameUserEdited;
         Loaded += (_, _) => { NameBox.Focus(); NameBox.SelectAll(); };
+    }
+
+    private void OnProjectNameChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (_updatingProjectName)
+            return;
+
+        _projectNameUserEdited = true;
+        if (_fileNameUserEdited) return;
+        _updatingFileName = true;
+        var safe = ProjectTextValidator.MakeSafeFileName(NameBox.Text);
+        FileNameBox.Text = safe + ProjectFileTypes.CurrentExtension;
+        _updatingFileName = false;
+    }
+
+    private void OnFileNameUserEdited(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (!_updatingFileName)
+            _fileNameUserEdited = true;
     }
 
     private void OnBrowseFolder(object sender, RoutedEventArgs e)
@@ -55,8 +77,25 @@ public sealed partial class NewProjectDialog : Window
         {
             var selected = Path.GetDirectoryName(dialog.FileName);
             if (!string.IsNullOrWhiteSpace(selected))
+            {
                 FolderBox.Text = selected;
+                ApplyProjectNameFromFolder(selected);
+            }
         }
+    }
+
+    private void ApplyProjectNameFromFolder(string selectedFolder)
+    {
+        if (_projectNameUserEdited && !string.IsNullOrWhiteSpace(NameBox.Text))
+            return;
+
+        var folderName = new DirectoryInfo(selectedFolder).Name.Trim();
+        if (string.IsNullOrWhiteSpace(folderName))
+            return;
+
+        _updatingProjectName = true;
+        NameBox.Text = folderName;
+        _updatingProjectName = false;
     }
 
     private void OnCreate(object sender, RoutedEventArgs e)
@@ -79,5 +118,21 @@ public sealed partial class NewProjectDialog : Window
         }
 
         DialogResult = true;
+    }
+
+    private static string NormalizeProjectFileName(string fileName)
+    {
+        var file = fileName.Trim();
+        if (string.IsNullOrWhiteSpace(file))
+            return "";
+
+        if (file.EndsWith(ProjectFileTypes.CurrentExtension, StringComparison.OrdinalIgnoreCase))
+            return file;
+
+        var extension = Path.GetExtension(file);
+        if (string.IsNullOrWhiteSpace(extension))
+            return file + ProjectFileTypes.CurrentExtension;
+
+        return Path.ChangeExtension(file, ProjectFileTypes.CurrentExtension) ?? file + ProjectFileTypes.CurrentExtension;
     }
 }

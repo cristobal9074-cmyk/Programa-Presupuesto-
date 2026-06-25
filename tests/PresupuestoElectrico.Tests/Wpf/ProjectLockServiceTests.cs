@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using QubiCostElectrical.Wpf.Infrastructure;
 using Xunit;
@@ -86,6 +87,16 @@ public sealed class ProjectLockServiceTests
             using var svc = new ProjectLockService();
             svc.TryAcquireLock(path);
             Assert.True(File.Exists(path + ".lock"));
+            var stale = new ProjectLockData
+            {
+                MachineName = Environment.MachineName,
+                ProcessId = Environment.ProcessId,
+                InstanceId = "stale-instance",
+                CreatedAtUtc = DateTime.UtcNow.AddMinutes(-10),
+                LastHeartbeatUtc = DateTime.UtcNow.AddMinutes(-10),
+                NormalizedPath = Path.GetFullPath(path)
+            };
+            File.WriteAllText(path + ".lock", System.Text.Json.JsonSerializer.Serialize(stale));
             svc.RemoveStaleLock(path);
             Assert.False(File.Exists(path + ".lock"));
         }

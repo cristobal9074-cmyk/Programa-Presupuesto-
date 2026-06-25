@@ -53,7 +53,7 @@ public sealed class LetterheadTests
         };
         UserPreferencesStore.Save(prefs);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         Assert.Equal("Empresa Cargada", vm.CompanyName);
         Assert.Equal("76.123.456-7", vm.Rut);
         Assert.Equal("Ing. Pérez", vm.ProfessionalName);
@@ -65,7 +65,7 @@ public sealed class LetterheadTests
     public void InitialLoad_NewStore_DefaultsAreEmpty()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
 
         Assert.Equal("", vm.CompanyName);
         Assert.Equal("", vm.LogoPath);
@@ -78,7 +78,7 @@ public sealed class LetterheadTests
     public void Modify_CompanyName_SetsDirty()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "Nueva Empresa";
         Assert.True(vm.HasPendingChanges);
     }
@@ -87,7 +87,7 @@ public sealed class LetterheadTests
     public void Modify_SignaturePath_SetsDirty()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.ProfessionalSignatureImagePath = "/ruta/firma.png";
         Assert.True(vm.HasPendingChanges);
     }
@@ -101,7 +101,7 @@ public sealed class LetterheadTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "No debe guardarse";
         vm.Cancel();
 
@@ -118,7 +118,7 @@ public sealed class LetterheadTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "Empresa Aplicada";
         vm.Address = "Av. Principal 123";
         var ok = vm.ApplyChanges();
@@ -138,7 +138,7 @@ public sealed class LetterheadTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "Constructora XYZ";
         vm.Rut = "77.000.001-1";
         vm.Phone = "+56 2 2345 6789";
@@ -166,11 +166,11 @@ public sealed class LetterheadTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "Empresa Persistente";
         vm.TrySave();
 
-        var vm2 = new PreferencesViewModel();
+        var vm2 = new PreferencesViewModel(WpfAppHost.Current);
         Assert.Equal("Empresa Persistente", vm2.CompanyName);
     }
 
@@ -186,7 +186,7 @@ public sealed class LetterheadTests
         var prefs = new UserPreferences { LetterheadCompanyName = "Empresa Guardada" };
         UserPreferencesStore.Save(prefs);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.RestoreDefaults(() => true);
 
         Assert.Equal("", vm.CompanyName);
@@ -202,7 +202,7 @@ public sealed class LetterheadTests
     public void ValidateLogo_ValidPng_ReturnsNull()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         var logoPath = CreateSmallPng();
         Assert.Null(vm.ValidateLogoPath(logoPath));
     }
@@ -211,7 +211,7 @@ public sealed class LetterheadTests
     public void ValidateLogo_ValidJpg_ReturnsNull()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         var logoPath = CreateSmallJpg();
         Assert.Null(vm.ValidateLogoPath(logoPath));
     }
@@ -222,7 +222,7 @@ public sealed class LetterheadTests
     public void ValidateLogo_Nonexistent_ReturnsError()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         var error = vm.ValidateLogoPath(@"C:\no\existe\logo.png");
         Assert.NotNull(error);
         Assert.Contains("no existe", error, StringComparison.OrdinalIgnoreCase);
@@ -239,7 +239,7 @@ public sealed class LetterheadTests
         File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
 
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         var error = vm.ValidateLogoPath(path);
         Assert.NotNull(error);
         Assert.Contains("xtensión", error, StringComparison.OrdinalIgnoreCase);
@@ -256,7 +256,7 @@ public sealed class LetterheadTests
         File.WriteAllBytes(path, Array.Empty<byte>());
 
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         var error = vm.ValidateLogoPath(path);
         Assert.NotNull(error);
     }
@@ -267,7 +267,7 @@ public sealed class LetterheadTests
     public void ValidateSignature_ValidPng_ReturnsNull()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         var sigPath = CreateSmallPng();
         Assert.Null(vm.ValidateSignaturePath(sigPath));
     }
@@ -278,7 +278,7 @@ public sealed class LetterheadTests
     public void ValidateSignature_Nonexistent_ReturnsError()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         var error = vm.ValidateSignaturePath(@"C:\no\firma.jpg");
         Assert.NotNull(error);
     }
@@ -289,7 +289,7 @@ public sealed class LetterheadTests
     public void ValidateLogo_Empty_ReturnsNull()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         Assert.Null(vm.ValidateLogoPath(""));
         Assert.Null(vm.ValidateLogoPath(null));
     }
@@ -300,7 +300,7 @@ public sealed class LetterheadTests
     public void ValidateSignature_Empty_ReturnsNull()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         Assert.Null(vm.ValidateSignaturePath(""));
         Assert.Null(vm.ValidateSignaturePath(null));
     }
@@ -314,7 +314,7 @@ public sealed class LetterheadTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "Solo Nombre";
         var ok = vm.ApplyChanges();
 
@@ -334,7 +334,7 @@ public sealed class LetterheadTests
         var prefs = new UserPreferences { LetterheadCompanyName = "Empresa Original" };
         UserPreferencesStore.Save(prefs);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.LogoPath = @"C:\no\existe\logo.bmp";
         vm.TrySave();
 
@@ -353,7 +353,7 @@ public sealed class LetterheadTests
         var host = WpfAppHost.Current;
         host.Session.NewProject("membrete-isolation-test");
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "Empresa Global";
         vm.TrySave();
 
@@ -374,7 +374,7 @@ public sealed class LetterheadTests
         host.Session.NewProject("offer-isolation-test");
         host.Session.OfferPdfSettings.CompanyName = "Empresa del Proyecto";
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.CompanyName = "Empresa Global";
         vm.TrySave();
 
@@ -495,7 +495,7 @@ public sealed class LetterheadTests
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
 
         var logoPath = CreateSmallPng();
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.LogoPath = logoPath;
         vm.TrySave();
 
@@ -516,7 +516,7 @@ public sealed class LetterheadTests
         var prefs = new UserPreferences { LetterheadCompanyName = "Empresa Sin Tocar" };
         UserPreferencesStore.Save(prefs);
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         var _2 = vm.CompanyName;
         var _3 = vm.LogoPath;
 
@@ -634,7 +634,7 @@ public sealed class LetterheadTests
     public void SetLogoPath_ValidPng_LogoImageSourceNotNull()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.LogoPath = CreateSmallPng();
         Assert.NotNull(vm.LogoImageSource);
     }
@@ -643,7 +643,7 @@ public sealed class LetterheadTests
     public void SetLogoPath_Empty_LogoImageSourceIsNull()
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.LogoPath = CreateSmallPng();
         vm.LogoPath = "";
         Assert.Null(vm.LogoImageSource);
@@ -654,7 +654,7 @@ public sealed class LetterheadTests
     {
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
         var logoPath = CreateSmallPng();
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.LogoPath = logoPath;
         Assert.NotNull(vm.LogoImageSource);
         File.Delete(logoPath);
@@ -669,7 +669,7 @@ public sealed class LetterheadTests
         var host = WpfAppHost.Current;
         host.Session.NewProject("logo-isolation");
 
-        var vm = new PreferencesViewModel();
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
         vm.LogoPath = CreateSmallPng();
 
         Assert.False(host.Session.IsDirty);

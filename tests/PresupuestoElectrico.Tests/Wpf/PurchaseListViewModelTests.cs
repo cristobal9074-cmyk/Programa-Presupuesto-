@@ -50,7 +50,7 @@ public sealed class PurchaseListViewModelTests
     [Fact]
     public void Refresh_WithoutProject_ShowsEmptyStateAndDisablesExport()
     {
-        var vm = new PurchaseListViewModel(new FakeShellHost());
+        var vm = new PurchaseListViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.True(vm.ShowEmptyState);
         Assert.Empty(vm.Rows);
@@ -65,7 +65,7 @@ public sealed class PurchaseListViewModelTests
     public async Task Refresh_WithProject_BuildsConsolidatedRowsAndCategories()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"purchase-list-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"purchase-list-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("purchase-list-test");
         host.Session.ProjectInfo.Nombre = "Proyecto compra";
         host.Session.Cubicacion.Add(new CubicacionRow
@@ -106,7 +106,7 @@ public sealed class PurchaseListViewModelTests
         });
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm = new PurchaseListViewModel(new FakeShellHost());
+        var vm = new PurchaseListViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.False(vm.ShowEmptyState);
         Assert.Equal(2, vm.Rows.Count);
@@ -121,7 +121,7 @@ public sealed class PurchaseListViewModelTests
     public async Task SearchText_FiltersRows()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"purchase-list-filter-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"purchase-list-filter-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("purchase-list-filter-test");
         host.Session.ProjectInfo.Nombre = "Proyecto filtro";
         host.Session.Cubicacion.Add(new CubicacionRow
@@ -162,7 +162,7 @@ public sealed class PurchaseListViewModelTests
         });
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm = new PurchaseListViewModel(new FakeShellHost());
+        var vm = new PurchaseListViewModel(new FakeShellHost(), WpfAppHost.Current);
         vm.SearchText = "PVC";
 
         var visible = vm.FilteredRows.Cast<CompraMaterialViewModel>().ToList();

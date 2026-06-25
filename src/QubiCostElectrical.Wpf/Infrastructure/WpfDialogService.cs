@@ -61,7 +61,7 @@ public static class WpfDialogService
   {
     var dialog = new Microsoft.Win32.SaveFileDialog
     {
-      Filter = "Proyecto de Qubi Cost Electrical (*.qce)|*.qce|Proyecto heredado (*.pepro)|*.pepro|SQLite (*.db)|*.db|JSON (*.json)|*.json",
+      Filter = "Proyecto Qubi Cost Electrical (*.qce)|*.qce",
       FileName = defaultName,
       AddExtension = true,
       DefaultExt = ".qce"
@@ -149,7 +149,7 @@ public static class WpfDialogService
   {
     var dialog = new Microsoft.Win32.OpenFileDialog
     {
-      Filter = "Archivos de Qubi Cost Electrical (*.qce;*.pepro)|*.qce;*.pepro|Proyectos actuales (*.qce)|*.qce|Proyectos heredados (*.pepro)|*.pepro|Todos los archivos (*.*)|*.*"
+      Filter = "Proyecto Qubi Cost Electrical (*.qce)|*.qce|Proyecto heredado (*.pepro)|*.pepro|Todos los archivos (*.*)|*.*"
     };
     return dialog.ShowDialog() == true ? dialog.FileName : null;
   }

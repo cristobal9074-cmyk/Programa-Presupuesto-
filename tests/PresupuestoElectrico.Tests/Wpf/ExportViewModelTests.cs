@@ -20,7 +20,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void Constructor_DoesNotThrow()
     {
-        var ex = Record.Exception(() => new ExportViewModel());
+        var ex = Record.Exception(() => new ExportViewModel(WpfAppHost.Current));
         Assert.Null(ex);
     }
 
@@ -28,7 +28,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void Constructor_ExportCommands_NotNull()
     {
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
 
         Assert.NotNull(vm.ExportOfferPdfCommand);
         Assert.NotNull(vm.ExportExcelCommand);
@@ -38,6 +38,7 @@ public sealed class ExportViewModelTests
         Assert.NotNull(vm.ExportScTechnicalReportCommand);
         Assert.NotNull(vm.ExportJsonCommand);
         Assert.NotNull(vm.ExportPackageCommand);
+        Assert.NotNull(vm.PreviewOfferCommand);
     }
 
     // 3. CanExport sin proyecto abierto = false
@@ -45,7 +46,7 @@ public sealed class ExportViewModelTests
     public void CanExport_WithoutProject_IsFalse()
     {
         WpfAppHost.Initialize();
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
 
         // Sin proyecto abierto los comandos de exportación están deshabilitados
         Assert.False(vm.ExportOfferPdfCommand.CanExecute(null));
@@ -56,6 +57,7 @@ public sealed class ExportViewModelTests
         Assert.False(vm.ExportScTechnicalReportCommand.CanExecute(null));
         Assert.False(vm.ExportJsonCommand.CanExecute(null));
         Assert.False(vm.ExportPackageCommand.CanExecute(null));
+        Assert.False(vm.PreviewOfferCommand.CanExecute(null));
     }
 
     // 4. CanExport: el guard usa HasOpenProject — verifica que el WorkspaceService lo reporta correctamente
@@ -71,7 +73,7 @@ public sealed class ExportViewModelTests
 
         // Con proyecto: HasOpenProject = true
         host.Session.NewProject("export-guard-test");
-        host.Session.CurrentProjectPath = "export-guard-test.pepro";
+        host.Session.CurrentProjectPath = "export-guard-test.qce";
         Assert.True(host.ProjectWorkspace.HasOpenProject);
     }
 
@@ -79,7 +81,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void Actions_HasEightEntries()
     {
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         Assert.Equal(8, vm.Actions.Count);
     }
 
@@ -87,7 +89,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void PackageItems_HasSevenEntries()
     {
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         Assert.Equal(7, vm.PackageItems.Count);
     }
 
@@ -95,7 +97,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void ScopeModes_HasThreeEntries()
     {
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         Assert.Equal(3, vm.ScopeModes.Count);
         Assert.Contains("Completo", vm.ScopeModes);
         Assert.Contains("Partida", vm.ScopeModes);
@@ -107,7 +109,7 @@ public sealed class ExportViewModelTests
     public void SummaryText_WithoutProject_IndicatesNoProject()
     {
         WpfAppHost.Initialize();
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
 
         Assert.Contains("Sin proyecto", vm.SummaryText, StringComparison.OrdinalIgnoreCase);
     }
@@ -117,10 +119,20 @@ public sealed class ExportViewModelTests
     public void SummaryText_WithoutProject_IsDefaultMessage()
     {
         WpfAppHost.Initialize();
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
 
         // Sin proyecto: "Sin proyecto abierto."
         Assert.Equal("Sin proyecto abierto.", vm.SummaryText);
+    }
+
+    [Fact]
+    public void PreviewStatusText_WithoutProject_ExplainsPreviewIsBlocked()
+    {
+        WpfAppHost.Initialize();
+        var vm = new ExportViewModel(WpfAppHost.Current);
+
+        Assert.Contains("Abre un proyecto", vm.PreviewStatusText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("Sin vista previa generada.", vm.PreviewFileText);
     }
 
     // 10. ProjectTitle refleja info del proyecto
@@ -132,7 +144,7 @@ public sealed class ExportViewModelTests
         host.Session.NewProject("export-title-test");
         host.Session.ProjectInfo.Nombre = "Edificio Torres del Mar";
 
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         vm.Refresh();
 
         Assert.Equal("Edificio Torres del Mar", vm.ProjectTitle);
@@ -147,7 +159,7 @@ public sealed class ExportViewModelTests
         host.Session.NewProject("export-client-test");
         host.Session.ProjectInfo.Cliente = "Inmobiliaria Ejemplo";
 
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         vm.Refresh();
 
         Assert.Equal("Inmobiliaria Ejemplo", vm.ClientName);
@@ -157,7 +169,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void SelectedScopeMode_Default_IsCompleto()
     {
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         Assert.Equal("Completo", vm.SelectedScopeMode);
     }
 
@@ -165,7 +177,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void IsPartidaScope_Default_IsFalse()
     {
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         Assert.False(vm.IsPartidaScope);
     }
 
@@ -173,7 +185,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void IsAreaScope_Default_IsFalse()
     {
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         Assert.False(vm.IsAreaScope);
     }
 
@@ -181,7 +193,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void SelectedScopeMode_SetPartida_UpdatesIsPartidaScope()
     {
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         vm.SelectedScopeMode = "Partida";
 
         Assert.True(vm.IsPartidaScope);
@@ -192,7 +204,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void SelectedScopeMode_SetArea_UpdatesIsAreaScope()
     {
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         vm.SelectedScopeMode = "Área";
 
         Assert.True(vm.IsAreaScope);
@@ -203,7 +215,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void ExportScopeSummaryText_Completo_ContainsCompleto()
     {
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         vm.SelectedScopeMode = "Completo";
 
         Assert.Contains("completa", vm.ExportScopeSummaryText, StringComparison.OrdinalIgnoreCase);
@@ -214,7 +226,7 @@ public sealed class ExportViewModelTests
     public void ExportScopeSummaryText_Partida_NoSelection_AsksToSelect()
     {
         WpfAppHost.Initialize();
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         vm.SelectedScopeMode = "Partida";
         vm.SelectedPartida = null;
 
@@ -226,7 +238,7 @@ public sealed class ExportViewModelTests
     public void ExportScopeSummaryText_Area_NoSelection_AsksToSelect()
     {
         WpfAppHost.Initialize();
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         vm.SelectedScopeMode = "Área";
         vm.SelectedArea = "";
 
@@ -278,7 +290,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void Refresh_CalledTwice_DoesNotThrow()
     {
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         var ex = Record.Exception(() => { vm.Refresh(); vm.Refresh(); });
         Assert.Null(ex);
     }
@@ -287,7 +299,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void Refresh_DoesNotAccumulateActions()
     {
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
         int first = vm.Actions.Count;
         vm.Refresh();
         Assert.Equal(first, vm.Actions.Count);
@@ -298,7 +310,7 @@ public sealed class ExportViewModelTests
     public void StateText_Default_IsBorrador()
     {
         WpfAppHost.Initialize();
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
 
         Assert.Equal("Borrador", vm.StateText);
     }
@@ -328,7 +340,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void CorporateThemeText_And_ReportTemplateText_AreNotNull()
     {
-        var vm = new ExportViewModel();
+        var vm = new ExportViewModel(WpfAppHost.Current);
 
         Assert.NotNull(vm.CorporateThemeText);
         Assert.NotNull(vm.ReportTemplateText);

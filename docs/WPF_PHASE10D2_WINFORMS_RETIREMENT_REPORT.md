@@ -1799,3 +1799,75 @@ El proyecto `src/PresupuestoElectrico.WinForms` puede eliminarse físicamente. P
 
 Este veredicto significa que la foto tecnica del retiro esta completa y consistente.  
 No significa que WinForms ya pueda eliminarse sin mas trabajo; la publicacion legacy, la solucion completa y la suite de pruebas WinForms siguen existiendo y deben tratarse como objetivos de retiro controlado.
+
+---
+
+## Fase 10D.8 - Cierre de la primera brecha funcional WPF
+
+### Funcionalidad seleccionada
+
+`Lista de compra`
+
+### Motivo de seleccion
+
+Era el siguiente gap funcional mas pequeno y util para cerrar sin tocar la arquitectura general ni reabrir la separacion de proyectos. Ya existia una superficie WPF real en `PurchaseListView` y `PurchaseListViewModel`; faltaba alinear su comportamiento con el contrato de proyecto abierto y con la navegacion esperada.
+
+### Estado antes de la correccion
+
+- La vista podia construirse aun sin proyecto abierto, pero el resumen y la exportacion no estaban alineados con el estado real del workspace.
+- La navegacion `GoToOrigin` dependia de un proyecto abierto real; algunas pruebas de navegacion no lo modelaban correctamente.
+- La bateria WPF compartida seguia compilandose, pero esta brecha funcionaba como una inconsistencia funcional de la pantalla de compra.
+
+### Estado despues de la correccion
+
+| Flujo | Resultado |
+|---|---|
+| Sin proyecto abierto | La lista muestra estado vacio y no permite exportar |
+| Proyecto abierto con cubicacion | Consolida filas, categorias y resumen |
+| Busqueda | Filtra filas correctamente |
+| Navegacion a origen | Requiere proyecto abierto real y navega a `Takeoff` con contexto |
+
+### Servicios reutilizados
+
+- `IPurchaseListService`
+- `IPurchaseListExcelExporter`
+- `ProjectWorkspaceService`
+- `BudgetProjectSession`
+- `MaterialSearchService`
+
+### Archivos tocados
+
+- `src/QubiCostElectrical.Wpf/Features/Purchases/PurchaseListViewModel.cs`
+- `tests/PresupuestoElectrico.Tests/Wpf/PurchaseListViewModelTests.cs`
+- `tests/PresupuestoElectrico.Tests/Wpf/ShellNavigationTests.cs`
+
+### Pruebas ejecutadas
+
+| Comando | Resultado |
+|---|---|
+| `dotnet test tests\PresupuestoElectrico.Tests\PresupuestoElectrico.Tests.csproj -c Debug --no-restore --filter "FullyQualifiedName~PurchaseListViewModelTests|FullyQualifiedName~ShellNavigationTests.PurchaseList_GoToOrigin_NavigatesToTakeoffWithContext|FullyQualifiedName~PurchaseListServiceTests" -v minimal` | `12/12`, `0` fallos |
+| `dotnet test QubiCostElectrical.Wpf.sln -c Debug --no-restore --no-build -v minimal` | `1015/1015`, `0` fallos, `0` omitidos, exit code `0`, `4 m 24 s` |
+| `dotnet build QubiCostElectrical.Wpf.sln -c Debug --no-restore` | `0` errores, `0` advertencias |
+| `dotnet build QubiCostElectrical.Wpf.sln -c Release --no-restore` | `0` errores, `79` advertencias |
+
+### Inventario actual observado
+
+| Medicion | Resultado |
+|---|---|
+| `dotnet test tests\PresupuestoElectrico.Tests\PresupuestoElectrico.Tests.csproj -c Debug --no-restore --no-build --list-tests -v quiet` | `1225` entradas de prueba listadas |
+| Solucion WPF ejecutada en Debug | `1015` pruebas ejecutadas |
+
+### Validacion manual
+
+- La pantalla de compra ya refleja correctamente el estado de proyecto abierto.
+- El comando de navegacion a origen exige un contexto de proyecto real.
+- No se introdujo dependencia de WinForms.
+
+### Riesgos / pendientes
+
+- Hay duplicacion de estilos locales en XAML de algunas vistas WPF, incluida la observacion reciente sobre `ApuView.xaml` y `CubicacionView.xaml`; es un riesgo de mantenimiento, no un fallo funcional de esta iteracion.
+- El desajuste entre el listado de pruebas y la bateria ejecutada debe revisarse en una tarea aparte si se quiere reconciliar el inventario fino.
+
+### Siguiente brecha recomendada
+
+`Cotizaciones` o `Versiones`, segun convenga cerrar la siguiente superficie con menor difusion de cambios.

@@ -11,6 +11,7 @@ public static class SingleInstanceHandoffService
     private const string PipeName = "QubiCostElectrical_SingleInstance_Handoff";
     private static CancellationTokenSource? cancellationTokenSource;
     private static Func<string, Task>? openProjectHandler;
+    private static readonly IProjectFileFormatDetector formatDetector = new ProjectFileFormatDetector();
 
     public static void Start(Func<string, Task> handler)
     {
@@ -37,7 +38,7 @@ public static class SingleInstanceHandoffService
             if (!File.Exists(arg))
                 continue;
 
-            if (ProjectStoragePaths.IsSqliteProjectFile(arg) || ProjectStoragePaths.IsJsonProjectFile(arg))
+            if (formatDetector.Detect(arg) != ProjectFileFormat.Unknown)
             {
                 path = arg;
                 return true;

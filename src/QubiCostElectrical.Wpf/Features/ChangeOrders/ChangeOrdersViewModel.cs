@@ -54,12 +54,12 @@ public sealed class ChangeOrdersViewModel : INotifyPropertyChanged, IDisposable,
     }
 
     // ── Capacidades de acción ──────────────────────────────────────────────
-    public bool CanEdit           => Selected != null && !ChangeOrderStateMachine.IsLocked(Selected.Estado);
-    public bool CanDelete         => Selected != null && !ChangeOrderStateMachine.IsLocked(Selected.Estado);
-    public bool CanEnviarRevision => Selected != null && ChangeOrderStateMachine.IsTransitionAllowed(Selected.Estado, "En revisión");
-    public bool CanAprobar        => Selected != null && ChangeOrderStateMachine.IsTransitionAllowed(Selected.Estado, "Aprobado");
-    public bool CanRechazar       => Selected != null && ChangeOrderStateMachine.IsTransitionAllowed(Selected.Estado, "Rechazado");
-    public bool CanReabrir        => Selected != null && ChangeOrderStateMachine.IsTransitionAllowed(Selected.Estado, "Borrador") && Selected.Estado == "Rechazado";
+    public bool CanEdit           => Selected != null && !ChangeOrderStateMachine.IsLocked(Selected.Estado) && !_host.Session.IsReadOnly;
+    public bool CanDelete         => Selected != null && !ChangeOrderStateMachine.IsLocked(Selected.Estado) && !_host.Session.IsReadOnly;
+    public bool CanEnviarRevision => Selected != null && ChangeOrderStateMachine.IsTransitionAllowed(Selected.Estado, "En revisión") && !_host.Session.IsReadOnly;
+    public bool CanAprobar        => Selected != null && ChangeOrderStateMachine.IsTransitionAllowed(Selected.Estado, "Aprobado") && !_host.Session.IsReadOnly;
+    public bool CanRechazar       => Selected != null && ChangeOrderStateMachine.IsTransitionAllowed(Selected.Estado, "Rechazado") && !_host.Session.IsReadOnly;
+    public bool CanReabrir        => Selected != null && ChangeOrderStateMachine.IsTransitionAllowed(Selected.Estado, "Borrador") && Selected.Estado == "Rechazado" && !_host.Session.IsReadOnly;
 
     // ── Resumen ────────────────────────────────────────────────────────────
     public int     TotalOrdenes    => _host.Session.OrdenesCambio.Count;
@@ -89,7 +89,7 @@ public sealed class ChangeOrdersViewModel : INotifyPropertyChanged, IDisposable,
 
     public void AddNew()
     {
-        if (!HasProject) return;
+        if (!HasProject || _host.Session.IsReadOnly) return;
         var oc = new ChangeOrderRow
         {
             Numero             = NextNumero(),
@@ -112,7 +112,7 @@ public sealed class ChangeOrdersViewModel : INotifyPropertyChanged, IDisposable,
 
     public void EditSelected()
     {
-        if (Selected is not { } vm) return;
+        if (_host.Session.IsReadOnly || Selected is not { } vm) return;
         if (ChangeOrderStateMachine.IsLocked(vm.Estado)) return;
         var oc = FindRow(vm.Id);
         if (oc == null) return;
@@ -129,7 +129,7 @@ public sealed class ChangeOrdersViewModel : INotifyPropertyChanged, IDisposable,
 
     public void DeleteSelected()
     {
-        if (Selected is not { } vm) return;
+        if (_host.Session.IsReadOnly || Selected is not { } vm) return;
         if (ChangeOrderStateMachine.IsLocked(vm.Estado)) return;
         var oc = FindRow(vm.Id);
         if (oc == null) return;

@@ -84,9 +84,9 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
     private decimal comparisonDeltaUf;
     private decimal comparisonDeltaPct;
 
-    public VersionsViewModel(IShellNavigationHost shell)
+    public VersionsViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
-        host = WpfAppHost.Current;
+        this.host = host;
         this.shell = shell;
         versionComparison = host.Services.VersionComparison;
 

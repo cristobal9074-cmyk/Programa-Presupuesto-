@@ -15,7 +15,7 @@ public sealed class ChangeOrdersViewModelTests
         WpfAppHost.Initialize();
         var host = WpfAppHost.Current;
         host.Session.NewProject(projectName);
-        host.Session.CurrentProjectPath = $"{projectName}.pepro";
+        host.Session.CurrentProjectPath = $"{projectName}.qce";
         host.Session.OrdenesCambio.Clear();
         return host;
     }
@@ -383,8 +383,8 @@ public sealed class ChangeOrdersViewModelTests
         Assert.Single(items);
     }
 
-    private static string TempPepro(string prefix) =>
-        Path.Combine(Path.GetTempPath(), $"{prefix}_{Guid.NewGuid():N}.pepro");
+    private static string TempQce(string prefix) =>
+        Path.Combine(Path.GetTempPath(), $"{prefix}_{Guid.NewGuid():N}.qce");
 
     private static void CleanupPepro(string path)
     {
@@ -396,7 +396,7 @@ public sealed class ChangeOrdersViewModelTests
     [Fact]
     public async Task Persistence_SaveAndReload_KeepsOrders()
     {
-        var path = TempPepro("persist");
+        var path = TempQce("persist");
         try
         {
             var host = SetupHost("persist-test");
@@ -416,7 +416,7 @@ public sealed class ChangeOrdersViewModelTests
     [Fact]
     public async Task DeleteSelected_SaveAndReload_OrderIsGone()
     {
-        var path = TempPepro("del");
+        var path = TempQce("del");
         try
         {
             var host = SetupHost("delete-test");
@@ -438,7 +438,7 @@ public sealed class ChangeOrdersViewModelTests
     [Fact]
     public async Task EstadoChange_SaveAndReload_Persists()
     {
-        var path = TempPepro("estado");
+        var path = TempQce("estado");
         try
         {
             var host = SetupHost("estado-test");
@@ -471,7 +471,7 @@ public sealed class ChangeOrdersViewModelTests
     [Fact]
     public async Task SaveProject_ClearsDirty()
     {
-        var path = TempPepro("dirty");
+        var path = TempQce("dirty");
         try
         {
             var host = SetupHost("dirty-test");
@@ -549,11 +549,11 @@ public sealed class ChangeOrdersViewModelTests
              r.Name.Contains("System.Windows.Forms", StringComparison.OrdinalIgnoreCase)));
     }
 
-    // ── 39. Compatibilidad .pepro — reapertura conserva datos ────────────
+    // ── 39. Persistencia .qce — reapertura conserva datos ────────────────
     [Fact]
-    public async Task PeproFile_AfterReopen_ContainsChangeOrder()
+    public async Task QceFile_AfterReopen_ContainsChangeOrder()
     {
-        var path = TempPepro("compat");
+        var path = TempQce("compat");
         try
         {
             var host = SetupHost("compat-test");

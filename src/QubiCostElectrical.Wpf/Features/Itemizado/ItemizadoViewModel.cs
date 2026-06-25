@@ -35,25 +35,25 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     private string summaryStripText = "";
     private string? pendingSelectionId;
 
-    public ItemizadoViewModel(IShellNavigationHost shell)
+    public ItemizadoViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
         this.shell = shell;
-        host = WpfAppHost.Current;
+        this.host = host;
         presenter = host.Itemizado;
         workspace = host.ItemizadoWorkspace;
         rowsView = CollectionViewSource.GetDefaultView(Rows);
         rowsView.Filter = FilterRow;
 
-        ImportExcelCommand = new RelayCommand(() => _ = ImportExcelAsync(), () => !ShowEmptyState);
-        PasteExcelCommand = new RelayCommand(() => _ = PasteFromClipboardAsync(), () => !ShowEmptyState);
-        AddPartidaCommand = new RelayCommand(AddPartida, () => !ShowEmptyState);
-        AddTitleCommand = new RelayCommand(AddTitle, () => !ShowEmptyState);
+        ImportExcelCommand = new RelayCommand(() => _ = ImportExcelAsync(), () => !ShowEmptyState && !host.Session.IsReadOnly);
+        PasteExcelCommand = new RelayCommand(() => _ = PasteFromClipboardAsync(), () => !ShowEmptyState && !host.Session.IsReadOnly);
+        AddPartidaCommand = new RelayCommand(AddPartida, () => !ShowEmptyState && !host.Session.IsReadOnly);
+        AddTitleCommand = new RelayCommand(AddTitle, () => !ShowEmptyState && !host.Session.IsReadOnly);
         CubicarCommand = new RelayCommand(() => _ = CubicarSelectedAsync(), CanCubicar);
-        MoveUpCommand = new RelayCommand(MoveUp, () => HasSelection);
-        MoveDownCommand = new RelayCommand(MoveDown, () => HasSelection);
+        MoveUpCommand = new RelayCommand(MoveUp, () => HasSelection && !host.Session.IsReadOnly);
+        MoveDownCommand = new RelayCommand(MoveDown, () => HasSelection && !host.Session.IsReadOnly);
         DuplicateCommand = new RelayCommand(DuplicateSelected, CanDuplicate);
-        DeleteCommand = new RelayCommand(DeleteSelected, () => HasSelection);
-        ClearAllCommand = new RelayCommand(ClearAll, () => !ShowEmptyState && !ShowEmptyItemizado);
+        DeleteCommand = new RelayCommand(DeleteSelected, () => HasSelection && !host.Session.IsReadOnly);
+        ClearAllCommand = new RelayCommand(ClearAll, () => !ShowEmptyState && !ShowEmptyItemizado && !host.Session.IsReadOnly);
         OpenProjectCommand = new RelayCommand(() => _ = shell.OpenProjectAsync());
         SetFilterCommand = new RelayCommand<ItemizadoFilterMode>(mode => FilterMode = mode);
         ClearSearchCommand = new RelayCommand(() => SearchText = "", () => !string.IsNullOrWhiteSpace(SearchText));
@@ -171,11 +171,14 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     public ICommand ClearSearchCommand { get; }
 
     private bool HasSelection => SelectedRow != null && !ShowEmptyState;
+    private bool CanEdit => !host.Session.IsReadOnly;
 
     public void Refresh() => Reload(syncOnly: false);
 
     public void OnCellEdited()
     {
+        if (host.Session.IsReadOnly)
+            return;
         host.Session.MarkDirty("itemizado");
         UpdateSaveState();
         RefreshPresentation();
@@ -348,6 +351,8 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
 
     private async Task ImportExcelAsync()
     {
+        if (host.Session.IsReadOnly)
+            return;
         var path = WpfDialogService.PromptOpenExcel();
         if (path == null)
             return;
@@ -392,6 +397,8 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
 
     private async Task PasteFromClipboardAsync(string text)
     {
+        if (host.Session.IsReadOnly)
+            return;
         try
         {
             var (result, plan) = presenter.TryBuildPastePlan(text);
@@ -432,6 +439,8 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
 
     private void AddPartida()
     {
+        if (host.Session.IsReadOnly)
+            return;
         int index = SelectedRow == null ? -1 : host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id);
         var result = presenter.AddBelow(index, "Nueva partida", "GL");
         pendingSelectionId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
@@ -441,6 +450,8 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
 
     private void AddTitle()
     {
+        if (host.Session.IsReadOnly)
+            return;
         var result = presenter.AddTitle();
         pendingSelectionId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
         Reload(syncOnly: false);
@@ -449,6 +460,8 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
 
     private void MoveUp()
     {
+        if (host.Session.IsReadOnly)
+            return;
         if (SelectedRow == null)
             return;
         int index = host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id);
@@ -459,6 +472,8 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
 
     private void MoveDown()
     {
+        if (host.Session.IsReadOnly)
+            return;
         if (SelectedRow == null)
             return;
         int index = host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id);
@@ -469,6 +484,8 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
 
     private void DuplicateSelected()
     {
+        if (host.Session.IsReadOnly)
+            return;
         if (SelectedRow == null || SelectedRow.EsTitulo)
             return;
         int index = host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id);
@@ -480,6 +497,8 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
 
     private void DeleteSelected()
     {
+        if (host.Session.IsReadOnly)
+            return;
         if (SelectedRow == null)
             return;
         int index = host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id);
@@ -502,6 +521,8 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
 
     private void ClearAll()
     {
+        if (host.Session.IsReadOnly)
+            return;
         int count = presenter.CountRows();
         if (!WpfDialogService.Confirm("Vaciar itemizado",
                 presenter.BuildClearConfirmationMessage(count), isWarning: true))
@@ -512,15 +533,17 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
         StatusMessage = "Itemizado vaciado.";
     }
 
-    private bool CanCubicar() => GetSelectedPartidaIds().Count > 0;
+    private bool CanCubicar() => !host.Session.IsReadOnly && GetSelectedPartidaIds().Count > 0;
 
-    private bool CanDuplicate() => SelectedRow != null && !SelectedRow.EsTitulo && !ShowEmptyState;
+    private bool CanDuplicate() => !host.Session.IsReadOnly && SelectedRow != null && !SelectedRow.EsTitulo && !ShowEmptyState;
 
     private List<string> GetSelectedPartidaIds()
         => allRows.Where(x => x.IsSelected && !x.EsTitulo).Select(x => x.Id).ToList();
 
     private async Task CubicarSelectedAsync()
     {
+        if (host.Session.IsReadOnly)
+            return;
         var ids = GetSelectedPartidaIds();
         if (ids.Count == 0 && SelectedRow != null && !SelectedRow.EsTitulo)
             ids.Add(SelectedRow.Id);

@@ -47,7 +47,10 @@ public sealed class ItemizadoPresenter
             _session.Itemizado);
 
     public void SyncFromView(IReadOnlyList<ItemizadoEditableCell> cells)
-        => _services.Itemizado.SyncEditableRows(_session.Itemizado, cells);
+    {
+        _session.EnsureWritable("editar el itemizado");
+        _services.Itemizado.SyncEditableRows(_session.Itemizado, cells);
+    }
 
     public (ItemizadoImportPlan? Plan, string? Error) TryBuildImportPlan(string filePath, string actionLabel = "Importar itemizado")
     {
@@ -78,6 +81,7 @@ public sealed class ItemizadoPresenter
 
     public void CommitReplace(IReadOnlyList<ItemizadoRow> rows)
     {
+        _session.EnsureWritable("reemplazar el itemizado");
         _services.Itemizado.ReplaceAll(
             _session.Itemizado,
             _session.Cubicacion,
@@ -108,6 +112,7 @@ public sealed class ItemizadoPresenter
 
     public ItemizadoMutationResult AddBelow(int selectedIndex, string desc, string unidad)
     {
+        _session.EnsureWritable("agregar una fila al itemizado");
         var result = _services.Itemizado.AddBelow(_session.Itemizado, selectedIndex, desc, unidad);
         _session.MarkDirty("itemizado");
         return result;
@@ -115,6 +120,7 @@ public sealed class ItemizadoPresenter
 
     public ItemizadoMutationResult AddTitle()
     {
+        _session.EnsureWritable("agregar un título al itemizado");
         var result = _services.Itemizado.AddTitle(_session.Itemizado);
         _session.MarkDirty("itemizado");
         return result;
@@ -122,6 +128,7 @@ public sealed class ItemizadoPresenter
 
     public ItemizadoMutationResult Move(int selectedIndex, int direction)
     {
+        _session.EnsureWritable("mover filas del itemizado");
         var result = _services.Itemizado.Move(_session.Itemizado, selectedIndex, direction);
         _session.MarkDirty("itemizado");
         return result;
@@ -129,6 +136,7 @@ public sealed class ItemizadoPresenter
 
     public ItemizadoMutationResult MoveTo(int fromIndex, int toIndex)
     {
+        _session.EnsureWritable("reordenar el itemizado");
         var result = _services.Itemizado.MoveTo(_session.Itemizado, fromIndex, toIndex);
         _session.MarkDirty("itemizado");
         return result;
@@ -136,6 +144,7 @@ public sealed class ItemizadoPresenter
 
     public ItemizadoMutationResult DeleteAt(int selectedIndex)
     {
+        _session.EnsureWritable("eliminar filas del itemizado");
         var result = _services.Itemizado.DeleteAt(
             _session.Itemizado,
             _session.Cubicacion,
@@ -148,6 +157,7 @@ public sealed class ItemizadoPresenter
 
     public ItemizadoMutationResult DuplicateAt(int selectedIndex)
     {
+        _session.EnsureWritable("duplicar filas del itemizado");
         var result = _services.Itemizado.DuplicateAt(_session.Itemizado, selectedIndex);
         _session.MarkDirty("itemizado");
         return result;
@@ -155,6 +165,7 @@ public sealed class ItemizadoPresenter
 
     public void ClearAll()
     {
+        _session.EnsureWritable("vaciar el itemizado");
         _services.Itemizado.Clear(_session.Itemizado, _session.Cubicacion, _session.QtyHeadersByItem);
         _session.ClearCubicacionCompositionLayers();
         _session.MarkDirty("itemizado", "cubicacion", "qty_headers");
@@ -162,6 +173,7 @@ public sealed class ItemizadoPresenter
 
     public void ApplyAssistedPartida(int rowIndex, string code, string description, string unit)
     {
+        _session.EnsureWritable("asistir una partida del itemizado");
         _services.Itemizado.ApplyAssistedPartidaDetails(_session.Itemizado, rowIndex, code, description, unit);
         _session.MarkDirty("itemizado");
     }

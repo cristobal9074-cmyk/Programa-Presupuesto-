@@ -30,6 +30,7 @@ public partial class App : Application
 
         Infrastructure.WpfAppHost.Initialize();
         GlobalErrorHandler.Initialize();
+        ApuTemplateSeeder.SeedIfNeeded(new ApuTemplateStore());
         base.OnStartup(e);
         SingleInstanceHandoffService.Start(HandleOpenProjectRequestAsync);
 

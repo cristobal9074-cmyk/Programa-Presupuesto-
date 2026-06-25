@@ -38,11 +38,21 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
     private string? _validationError;
     private string _saveStatus = "";
 
-    public PreferencesViewModel()
+    public PreferencesViewModel(WpfAppHost host)
     {
         _saved = UserPreferencesStore.Load();
         _draft = Clone(_saved);
         LoadFromDraft();
+        Updates = new UpdatesViewModel(
+            service: new VelopackUpdateService(ProductVersionInfo.GitHubReleasesUrl),
+            confirmInstallFn: () => WpfDialogService.Confirm(
+                "Instalar y reiniciar",
+                "La aplicación se cerrará y reiniciará para instalar la actualización.\n¿Continuar?"),
+            hasUnsavedProjectFn: () =>
+            {
+                try { return host.Session?.IsDirty == true; }
+                catch { return false; }
+            });
     }
 
     // ── General ───────────────────────────────────────────────────────────
@@ -94,17 +104,7 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
 
     // ── Actualizaciones ──────────────────────────────────────────────────
 
-    public UpdatesViewModel Updates { get; } =
-        new UpdatesViewModel(
-            service: new VelopackUpdateService(ProductVersionInfo.GitHubReleasesUrl),
-            confirmInstallFn: () => WpfDialogService.Confirm(
-                "Instalar y reiniciar",
-                "La aplicación se cerrará y reiniciará para instalar la actualización.\n¿Continuar?"),
-            hasUnsavedProjectFn: () =>
-            {
-                try { return WpfAppHost.Current?.Session?.IsDirty == true; }
-                catch { return false; }
-            });
+    public UpdatesViewModel Updates { get; }
 
     // ── Diagnóstico (read-only) ───────────────────────────────────────────
 
@@ -171,17 +171,13 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
 
     public void OpenLogsFolder(IFileOpenService opener)
     {
-        var path = LogsFolderPath;
-        if (!Directory.Exists(path))
-            Directory.CreateDirectory(path);
+        var path = EnsureWritableFolder(LogsFolderPath, "Logs");
         opener.OpenFolder(path);
     }
 
     public void OpenRecoveryFolder(IFileOpenService opener)
     {
-        var path = RecoveryFolderPath;
-        if (!Directory.Exists(path))
-            Directory.CreateDirectory(path);
+        var path = EnsureWritableFolder(RecoveryFolderPath, "Autosave");
         opener.OpenFolder(path);
     }
 
@@ -262,6 +258,33 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
         RecentFiles                = new List<string>(src.RecentFiles),
         PriceFeedUrls              = new List<string>(src.PriceFeedUrls),
     };
+
+    private static string EnsureWritableFolder(string preferredPath, string leafFolderName)
+    {
+        try
+        {
+            if (!Directory.Exists(preferredPath))
+                Directory.CreateDirectory(preferredPath);
+
+            return preferredPath;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return CreateTempFallbackFolder(leafFolderName, ex);
+        }
+        catch (IOException ex)
+        {
+            return CreateTempFallbackFolder(leafFolderName, ex);
+        }
+    }
+
+    private static string CreateTempFallbackFolder(string leafFolderName, Exception ex)
+    {
+        var fallback = Path.Combine(Path.GetTempPath(), "QubiCostElectrical", leafFolderName);
+        Directory.CreateDirectory(fallback);
+        AppLog.Warning("Preferences", $"No se pudo usar la carpeta principal de preferencias; se usará '{fallback}'.", ex);
+        return fallback;
+    }
 
     private void SetDirty() => HasPendingChanges = true;
 

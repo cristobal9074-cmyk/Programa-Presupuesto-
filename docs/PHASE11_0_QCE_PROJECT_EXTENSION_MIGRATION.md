@@ -1,20 +1,20 @@
-# FASE 11.0 — Migración de extensión de proyecto a `.qce`
+# FASE 11.0 — Política oficial de extensión de proyecto `.qce`
 
 ## Commit base
 
 `7577886` — refactor: remove legacy WinForms application
 
-## Extensión anterior
-
-`.pepro` (Presupuesto Eléctrico PRO)
-
-## Extensión nueva
+## Formato oficial actual
 
 `.qce` (Qubi Cost Electrical Project)
 
-## Formato interno
+## Formato legacy
 
-Sin cambio. El archivo `.qce` contiene exactamente el mismo JSON serializado que el `.pepro`. No se introdujo cifrado, compresión ni nuevo esquema.
+`.pepro` (Presupuesto Eléctrico PRO, solo migración y apertura)
+
+## Formato interno actual
+
+El archivo `.qce` es el formato comercial visible y debe contener el proyecto sin exponer archivos laterales al usuario. La detección se basa en el contenido interno del archivo, no en la extensión por sí sola.
 
 ## Fuente única de verdad
 
@@ -34,7 +34,7 @@ public static class ProjectFileTypes
 
 ## Estrategia de compatibilidad
 
-Los archivos `.pepro` se abren sin modificación. No se realiza conversión automática.
+Los archivos `.pepro` se abren como legacy, se respaldan antes de migrar y se convierten a `.qce` para continuar trabajando sobre el formato actual. No se guardan cambios nuevos sobre `.pepro`.
 
 ## Comportamiento de Guardar
 
@@ -42,7 +42,7 @@ Los archivos `.pepro` se abren sin modificación. No se realiza conversión auto
 |---|---|
 | Proyecto nuevo | Se guarda como `.qce` |
 | Proyecto `.qce` abierto → Guardar | Conserva la ruta `.qce` |
-| Proyecto `.pepro` abierto → Guardar | Conserva la ruta `.pepro` original |
+| Proyecto `.pepro` abierto → Guardar | Migra y guarda como `.qce` |
 
 ## Comportamiento de Guardar como
 
@@ -50,25 +50,25 @@ Los archivos `.pepro` se abren sin modificación. No se realiza conversión auto
 |---|---|
 | Proyecto nuevo | Sugiere `.qce` |
 | Proyecto `.pepro` abierto → Guardar como | Sugiere `.qce` como predeterminado |
-| Filtros disponibles | `.qce` primero, `.pepro` como heredado |
+| Filtros disponibles | `.qce` como formato principal, `.pepro` sólo como heredado |
 
 ## Recientes
 
-`RecentProjectsService` acepta `.qce` y `.pepro` sin distinción. No se eliminan entradas legacy.
+`RecentProjectsService` conserva entradas `.pepro` legacy para apertura e importación, pero el flujo normal crea y guarda `.qce`.
 
 ## Backups y autosaves
 
 El autosave se genera como `<ruta-del-proyecto>.autosave`:
 
 - `Hospital.qce` → `Hospital.qce.autosave`
-- `Hospital.pepro` → `Hospital.pepro.autosave` (conservado para legacy)
+- `Hospital.pepro` → `Hospital.pepro.autosave` (legacy, sólo mientras exista soporte histórico)
 
 Fallback sin proyecto abierto usa `.qce.autosave`.
 
 El sidecar SQLite se genera como `<nombre><ext>.db`:
 
 - `Hospital.qce` → `Hospital.qce.db`
-- `Hospital.pepro` → `Hospital.pepro.db` (sin cambio)
+- `Hospital.pepro` → `Hospital.pepro.db` (legacy)
 
 ## Asociación de archivo
 
@@ -128,12 +128,12 @@ dotnet test  QubiCostElectrical.Wpf.sln             → 1177/1177
 
 ## Riesgos
 
-- Usuarios con proyectos `.pepro` existentes: no requieren acción, la apertura es transparente.
-- Doble clic en `.pepro` desde el explorador de Windows: requiere que la instalación anterior haya registrado la asociación para `.pepro`. La FASE 11.1 puede agregar esa asociación secundaria si se requiere.
+- Usuarios con proyectos `.pepro` existentes: pueden importarlos o abrirlos para migrar a `.qce`.
+- Doble clic en `.pepro` desde el explorador de Windows: se admite como compatibilidad legacy si la asociación existe; el formato público sigue siendo `.qce`.
 - El formato de intercambio `.peprox` no fue modificado; permanece igual.
 
 ## Veredicto
 
 ```
-EXTENSIÓN `.QCE` ACTIVA — COMPATIBILIDAD `.PEPRO` CONSERVADA
+EXTENSIÓN `.QCE` ACTIVA — `.PEPRO` SOLO LEGACY
 ```

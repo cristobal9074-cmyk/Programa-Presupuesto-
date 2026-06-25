@@ -249,7 +249,7 @@ public sealed class ProjectPickerTests : IDisposable
     {
         WpfAppHost.Initialize();
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"picker_close_{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"picker_close_{Guid.NewGuid():N}.qce");
         try
         {
             host.Session.NewProject("picker-test");
@@ -277,7 +277,7 @@ public sealed class ProjectPickerTests : IDisposable
     {
         WpfAppHost.Initialize();
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"picker_cancel_{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"picker_cancel_{Guid.NewGuid():N}.qce");
         try
         {
             host.Session.NewProject("picker-cancel-test");

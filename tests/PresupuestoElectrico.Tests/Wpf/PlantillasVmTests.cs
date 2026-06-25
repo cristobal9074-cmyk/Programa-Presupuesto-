@@ -13,7 +13,7 @@ using Xunit;
 namespace PresupuestoElectrico.Tests.Wpf;
 
 [Collection(WpfHostCollectionDefinition.Name)]
-public sealed class PlantillasVmTests
+public sealed class PlantillasVmTests : IDisposable
 {
     private sealed class FakeShellHost : IShellNavigationHost
     {
@@ -71,9 +71,21 @@ public sealed class PlantillasVmTests
         public void AddRow(ApuTemplateRow row) => rows.Add(row);
     }
 
+    private readonly IDisposable templateDbScope;
+    private readonly string templateDbPath;
+
     public PlantillasVmTests()
     {
         WpfAppHost.Initialize();
+        templateDbPath = Path.Combine(Path.GetTempPath(), $"apu-templates-{Guid.NewGuid():N}.db");
+        templateDbScope = ApuTemplateStore.UseDatabasePathForTests(templateDbPath);
+    }
+
+    public void Dispose()
+    {
+        templateDbScope.Dispose();
+        foreach (var path in new[] { templateDbPath, templateDbPath + "-wal", templateDbPath + "-shm" })
+            try { if (File.Exists(path)) File.Delete(path); } catch { }
     }
 
     // Helpers
@@ -91,7 +103,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void Constructor_DoesNotThrow()
     {
-        var ex = Record.Exception(() => new PlantillasVm(new FakeShellHost()));
+        var ex = Record.Exception(() => new PlantillasVm(new FakeShellHost(), WpfAppHost.Current));
         Assert.Null(ex);
     }
 
@@ -102,7 +114,7 @@ public sealed class PlantillasVmTests
         var host = WpfAppHost.Current;
         host.Session.NewProject("plantillas-test-no-proj");
 
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
 
         // ShowEmptyState solo true si no hay store. Con store disponible = false.
         Assert.False(vm.ShowEmptyState);
@@ -112,7 +124,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void HasTemplateStore_WithAvailableStore_IsTrue()
     {
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         Assert.True(vm.HasTemplateStore);
     }
 
@@ -120,7 +132,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void Constructor_CollectionsInitialized()
     {
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         Assert.NotNull(vm.Templates);
         Assert.NotNull(vm.Conjuntos);
         Assert.NotNull(vm.TemplateRecursos);
@@ -131,7 +143,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void Constructor_Commands_NotNull()
     {
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         Assert.NotNull(vm.CreateTemplateCommand);
         Assert.NotNull(vm.DeleteTemplateCommand);
         Assert.NotNull(vm.DuplicateTemplateCommand);
@@ -210,7 +222,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void KpiTemplatesCount_ReflectsLoadedTemplates()
     {
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         int initial = vm.KpiTemplatesCount;
 
         Assert.Equal(vm.Templates.Count, initial);
@@ -220,7 +232,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void TemplateFilter_Set_DoesNotThrow()
     {
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         var ex = Record.Exception(() => vm.TemplateFilter = "Cable");
         Assert.Null(ex);
         Assert.Equal("Cable", vm.TemplateFilter);
@@ -239,7 +251,7 @@ public sealed class PlantillasVmTests
         store.AddRow(row);
 
         var itemVm = new ApuTemplateItemVm(row);
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         vm.SelectedTemplate = itemVm;
 
         // TemplateRecursos se carga desde JsonRecursos del item — verifica sin crash
@@ -250,7 +262,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void SelectedTemplate_Null_ClearsRecursos()
     {
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         vm.SelectedTemplate = null;
         Assert.Null(vm.SelectedTemplate);
     }
@@ -259,7 +271,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void DeleteTemplateCommand_WithoutSelection_CannotExecute()
     {
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         vm.SelectedTemplate = null;
         Assert.False(vm.DeleteTemplateCommand.CanExecute(null));
     }
@@ -268,7 +280,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void DuplicateTemplateCommand_WithoutSelection_CannotExecute()
     {
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         Assert.False(vm.DuplicateTemplateCommand.CanExecute(null));
     }
 
@@ -276,7 +288,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void RenameTemplateCommand_WithoutSelection_CannotExecute()
     {
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         Assert.False(vm.RenameTemplateCommand.CanExecute(null));
     }
 
@@ -284,7 +296,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void ImportCommand_CanExecute_True()
     {
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         Assert.True(vm.ImportCommand.CanExecute(null));
     }
 
@@ -292,7 +304,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void Refresh_DoesNotThrow()
     {
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         var ex = Record.Exception(() => vm.Refresh());
         Assert.Null(ex);
     }
@@ -301,7 +313,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void ActiveTab_Set_DoesNotThrow()
     {
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         var ex = Record.Exception(() => vm.ActiveTab = 1);
         Assert.Null(ex);
         Assert.Equal(1, vm.ActiveTab);
@@ -437,7 +449,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void StatusMessage_Default_IsEmpty()
     {
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         Assert.Equal("", vm.StatusMessage);
     }
 
@@ -445,7 +457,7 @@ public sealed class PlantillasVmTests
     [Fact]
     public void Load_CalledTwice_DoesNotThrow()
     {
-        var vm = new PlantillasVm(new FakeShellHost());
+        var vm = new PlantillasVm(new FakeShellHost(), WpfAppHost.Current);
         var ex = Record.Exception(() => { vm.Load(); vm.Load(); });
         Assert.Null(ex);
     }

@@ -70,24 +70,24 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
     private bool showEmptyState = true;
     private bool isDirty;
 
-    public DocumentsViewModel(IShellNavigationHost shell)
+    public DocumentsViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
         this.shell = shell;
-        host = WpfAppHost.Current;
+        this.host = host;
         FilteredRows = new ObservableCollection<AntecedenteRowVm>();
         TipoOptions = new ObservableCollection<string>(new[] { "Todos" }.Concat(AntecedenteTecnicoTipo.All));
 
-        AddPlanoCommand = new RelayCommand(() => AddNew(AntecedenteTecnicoTipo.Plano), () => !ShowEmptyState);
-        AddAddendaCommand = new RelayCommand(() => AddNew(AntecedenteTecnicoTipo.Addenda), () => !ShowEmptyState);
-        AddConsultaCommand = new RelayCommand(() => AddNew(AntecedenteTecnicoTipo.Consulta), () => !ShowEmptyState);
-        DuplicateCommand = new RelayCommand(DuplicateSelected, () => SelectedRow != null);
-        RemoveCommand = new RelayCommand(RemoveSelected, () => SelectedRow != null);
-        MarkVigenteCommand = new RelayCommand(MarkVigente, () => SelectedRow != null);
-        AttachFileCommand = new RelayCommand(AttachFile, () => SelectedRow != null);
-        SaveCommand = new RelayCommand(Save, () => HasPendingChanges);
-        CancelCommand = new RelayCommand(Cancel, () => HasPendingChanges);
-        SyncPlanosCommand = new RelayCommand(SyncPlanos, () => !ShowEmptyState);
-        AppendExclusionsCommand = new RelayCommand(() => AppendExclusions(replace: false), () => !ShowEmptyState);
+        AddPlanoCommand = new RelayCommand(() => AddNew(AntecedenteTecnicoTipo.Plano), () => !ShowEmptyState && !host.Session.IsReadOnly);
+        AddAddendaCommand = new RelayCommand(() => AddNew(AntecedenteTecnicoTipo.Addenda), () => !ShowEmptyState && !host.Session.IsReadOnly);
+        AddConsultaCommand = new RelayCommand(() => AddNew(AntecedenteTecnicoTipo.Consulta), () => !ShowEmptyState && !host.Session.IsReadOnly);
+        DuplicateCommand = new RelayCommand(DuplicateSelected, () => SelectedRow != null && !host.Session.IsReadOnly);
+        RemoveCommand = new RelayCommand(RemoveSelected, () => SelectedRow != null && !host.Session.IsReadOnly);
+        MarkVigenteCommand = new RelayCommand(MarkVigente, () => SelectedRow != null && !host.Session.IsReadOnly);
+        AttachFileCommand = new RelayCommand(AttachFile, () => SelectedRow != null && !host.Session.IsReadOnly);
+        SaveCommand = new RelayCommand(Save, () => HasPendingChanges && !host.Session.IsReadOnly);
+        CancelCommand = new RelayCommand(Cancel, () => HasPendingChanges && !host.Session.IsReadOnly);
+        SyncPlanosCommand = new RelayCommand(SyncPlanos, () => !ShowEmptyState && !host.Session.IsReadOnly);
+        AppendExclusionsCommand = new RelayCommand(() => AppendExclusions(replace: false), () => !ShowEmptyState && !host.Session.IsReadOnly);
         OpenProjectCommand = new RelayCommand(() => _ = shell.OpenProjectAsync());
     }
 
@@ -232,6 +232,8 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
 
     private void AddNew(string tipo)
     {
+        if (host.Session.IsReadOnly)
+            return;
         var row = host.Documents.AddNew(tipo);
         var vm = new AntecedenteRowVm(row);
         allRows.Add(vm);
@@ -242,7 +244,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
 
     private void DuplicateSelected()
     {
-        if (SelectedRow == null) return;
+        if (host.Session.IsReadOnly || SelectedRow == null) return;
         host.Documents.Duplicate(SelectedRow.Model);
         Load();
         MarkDirtyLocal();
@@ -250,7 +252,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
 
     private void RemoveSelected()
     {
-        if (SelectedRow == null) return;
+        if (host.Session.IsReadOnly || SelectedRow == null) return;
         if (!WpfDialogService.Confirm("Quitar antecedente", "¿Quitar el registro seleccionado?", isWarning: true))
             return;
         host.Documents.Remove(SelectedRow.Model);
@@ -262,7 +264,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
 
     private void MarkVigente()
     {
-        if (SelectedRow == null) return;
+        if (host.Session.IsReadOnly || SelectedRow == null) return;
         host.Documents.MarkVigente(SelectedRow.Model);
         foreach (var row in allRows)
             row.RefreshEstado();
@@ -271,7 +273,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
 
     private void AttachFile()
     {
-        if (SelectedRow == null) return;
+        if (host.Session.IsReadOnly || SelectedRow == null) return;
         var path = WpfDialogService.PromptOpenDocument();
         if (path == null) return;
         SelectedRow.RutaArchivo = path;
@@ -280,6 +282,8 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
 
     private void Save()
     {
+        if (host.Session.IsReadOnly)
+            return;
         host.Documents.SetFechaCorte(SinFechaCorte ? null : FechaCorte);
         host.Documents.SaveChanges();
         isDirty = false;
@@ -297,6 +301,8 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
 
     private void SyncPlanos()
     {
+        if (host.Session.IsReadOnly)
+            return;
         int count = host.Documents.SyncPlanosToOffer();
         StatusMessage = count > 0
             ? $"Se sincronizaron {count} planos vigentes a la oferta."
@@ -306,6 +312,8 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
 
     private void AppendExclusions(bool replace)
     {
+        if (host.Session.IsReadOnly)
+            return;
         int count = host.Documents.AppendExclusionsToOffer(replace);
         StatusMessage = count > 0
             ? $"Se incorporaron {count} exclusiones al texto de oferta."
@@ -324,6 +332,8 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
 
     private void MarkDirtyLocal()
     {
+        if (host.Session.IsReadOnly)
+            return;
         isDirty = true;
         NotifyDirty();
     }

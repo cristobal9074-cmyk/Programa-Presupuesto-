@@ -87,10 +87,9 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
     private string statusMessage = "";
     private int activeTab;
 
-    public PlantillasVm(IShellNavigationHost shell)
+    public PlantillasVm(IShellNavigationHost shell, WpfAppHost host)
     {
         this.shell = shell;
-        var host = WpfAppHost.Current;
         session = host.Session;
         templateStore = TryGetTemplateStore();
 

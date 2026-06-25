@@ -63,7 +63,7 @@ public sealed class ProjectFileTypesTests
         Assert.Equal(expected, ProjectStoragePaths.IsSqliteProjectFile(path));
     }
 
-    // ── 10. Guardar .pepro conserva extensión en autosave ────────────────────
+    // ── 10. Legacy .pepro conserva extensión en autosave mientras exista soporte ─
 
     [Fact]
     public void AutoSave_PeproProject_PreservesLegacyExtension()
@@ -72,7 +72,7 @@ public sealed class ProjectFileTypesTests
         Assert.EndsWith("Hospital.pepro.autosave", result);
     }
 
-    // ── 11. Guardar como desde .pepro propone .qce (probado en ShellViewModel) ─
+    // ── 11. Guardar como desde .pepro propone .qce (solo compatibilidad legacy) ─
 
     [Fact]
     public void CurrentExtension_DiffersFromLegacy()
@@ -89,7 +89,7 @@ public sealed class ProjectFileTypesTests
         Assert.EndsWith("Hospital.qce.autosave", result);
     }
 
-    // ── 15 & 17. Backup/autosave de .pepro conserva extensión ────────────────
+    // ── 15 & 17. Backup/autosave de .pepro conserva extensión legacy ──────────
 
     [Fact]
     public void AutoSave_PeproProject_UsesLegacyAutosave()

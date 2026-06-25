@@ -8,6 +8,7 @@ public interface IShellNavigationHost
 {
   WpfAppHost Host { get; }
   ShellRoute CurrentRoute { get; }
+  string ActiveProjectLabel { get; }
   bool RequestNavigate(ShellRoute route, bool force = false);
   bool RequestNavigate(ShellRoute route, WorkspaceNavigationContext? context, bool force = false);
   Task NewProjectAsync();

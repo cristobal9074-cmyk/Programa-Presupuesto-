@@ -1,4 +1,6 @@
+using System.IO;
 using System.Threading;
+using PresupuestoElectrico;
 using Xunit;
 using QubiCostElectrical.Wpf.Infrastructure;
 
@@ -120,10 +122,10 @@ public sealed class SingleInstanceTests
     [Fact]
     public void ExtractOpenProjectPath_PicksSupportedProjectFile()
     {
-        var temp = Path.Combine(Path.GetTempPath(), $"handoff_{Guid.NewGuid():N}.pepro");
+        var temp = Path.Combine(Path.GetTempPath(), $"handoff_{Guid.NewGuid():N}.qce");
         try
         {
-            File.WriteAllText(temp, "{}");
+            new ProjectRepository().SaveSQLiteSnapshot(temp, new ProjectFileData());
             var args = new[] { "ignored.txt", temp, "--flag" };
             var found = SingleInstanceHandoffService.TryExtractOpenProjectPath(args, out var path);
             Assert.True(found);

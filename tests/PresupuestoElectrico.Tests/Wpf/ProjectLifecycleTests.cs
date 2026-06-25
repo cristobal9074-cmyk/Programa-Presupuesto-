@@ -230,14 +230,14 @@ public sealed class ProjectLifecycleTests : IDisposable
 
     private static ProjectViewModel CreateProjectVm()
     {
-        var vm = new ProjectViewModel(new FakeShell());
+        var vm = new ProjectViewModel(new FakeShell(), WpfAppHost.Current);
         vm.Load();
         return vm;
     }
 
     private static async Task<string> SetupOpenProject(WpfAppHost host)
     {
-        var path = Path.Combine(Path.GetTempPath(), $"lifecycle_{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"lifecycle_{Guid.NewGuid():N}.qce");
         host.Session.NewProject("lifecycle-user");
         host.Session.ProjectInfo.Nombre = "Proyecto Prueba Lifecycle";
         await host.ProjectWorkspace.SaveAsAsync(path);

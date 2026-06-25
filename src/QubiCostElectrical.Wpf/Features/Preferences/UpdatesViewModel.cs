@@ -181,7 +181,8 @@ public sealed class UpdatesViewModel : ViewModelBase
             var progress = new Progress<int>(p =>
             {
                 DownloadProgress = p;
-                StatusMessage = $"Descargando… {p}%";
+                if (downloadCts != null)
+                    StatusMessage = $"Descargando… {p}%";
             });
             await service.DownloadUpdateAsync(progress, downloadCts.Token);
             State = UpdateState.ReadyToInstall;
@@ -237,9 +238,5 @@ public sealed class UpdatesViewModel : ViewModelBase
 
     private static bool DefaultConfirmInstall() => true;
 
-    private static bool DefaultHasUnsavedProject()
-    {
-        try { return WpfAppHost.Current?.Session?.IsDirty == true; }
-        catch { return false; }
-    }
+    private static bool DefaultHasUnsavedProject() => false;
 }

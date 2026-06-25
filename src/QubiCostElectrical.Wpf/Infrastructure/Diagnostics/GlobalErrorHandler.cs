@@ -132,7 +132,7 @@ public static class GlobalErrorHandler
             {
                 var path = WpfAppHost.Current.FileDialog.PromptSaveFile(
                     "Guardar proyecto como", $"{host.Session.ProjectInfo.Nombre}{ProjectFileTypes.CurrentExtension}",
-                    $"Proyecto de Qubi Cost Electrical (*{ProjectFileTypes.CurrentExtension})|*{ProjectFileTypes.CurrentExtension}|Todos|*.*");
+                    $"Proyecto Qubi Cost Electrical (*{ProjectFileTypes.CurrentExtension})|*{ProjectFileTypes.CurrentExtension}");
                 if (path != null)
                 {
                     _ = host.ProjectWorkspace.SaveAsAsync(path);

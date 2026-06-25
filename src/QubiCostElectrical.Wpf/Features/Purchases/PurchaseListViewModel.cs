@@ -38,9 +38,9 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
     private bool showEmptyState = true;
     private CompraMaterialViewModel? selectedRow;
 
-    public PurchaseListViewModel(IShellNavigationHost shell)
+    public PurchaseListViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
-        host = WpfAppHost.Current;
+        this.host = host;
         this.shell = shell;
         purchaseList = host.Services.PurchaseList;
         purchaseListExcel = host.Services.PurchaseListExcel;

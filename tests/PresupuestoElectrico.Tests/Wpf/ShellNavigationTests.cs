@@ -53,7 +53,7 @@ public sealed class ShellNavigationTests
     public async Task PurchaseList_GoToOrigin_NavigatesToTakeoffWithContext()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"purchase-nav-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"purchase-nav-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("purchase-nav-test");
         host.Session.ProjectInfo.Nombre = "Proyecto compras";
         host.Session.Itemizado.Add(new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Iluminación" });
@@ -76,7 +76,7 @@ public sealed class ShellNavigationTests
         await host.ProjectWorkspace.SaveAsAsync(path);
 
         var shell = new FakeShell();
-        var vm = new PurchaseListViewModel(shell);
+        var vm = new PurchaseListViewModel(shell, WpfAppHost.Current);
         vm.SelectedRow = vm.Rows.FirstOrDefault(r =>
             string.Equals(r.Codigo, "LUM-001", StringComparison.OrdinalIgnoreCase));
 
@@ -103,7 +103,7 @@ public sealed class ShellNavigationTests
             Proveedor = "ProveedorA"
         });
         var shell = new FakeShell();
-        var vm = new QuotesViewModel(shell);
+        var vm = new QuotesViewModel(shell, WpfAppHost.Current);
 
         var row = new QuoteComparisonRowVm(
             "CAB-001",
@@ -129,7 +129,7 @@ public sealed class ShellNavigationTests
     public async Task Versions_GoToItem_NavigatesToTakeoffWithItemId()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"versions-nav-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"versions-nav-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("versions-nav-test");
         host.Session.ProjectInfo.Nombre = "Proyecto versiones";
         host.Session.Itemizado.Add(new ItemizadoRow { Id = "P2", Item = "2.1", Descripcion = "Canalización" });
@@ -150,7 +150,7 @@ public sealed class ShellNavigationTests
         await host.ProjectWorkspace.SaveAsAsync(path);
 
         var shell = new FakeShell();
-        var vm = new VersionsViewModel(shell);
+        var vm = new VersionsViewModel(shell, WpfAppHost.Current);
 
         Assert.NotEmpty(vm.Versions);
 

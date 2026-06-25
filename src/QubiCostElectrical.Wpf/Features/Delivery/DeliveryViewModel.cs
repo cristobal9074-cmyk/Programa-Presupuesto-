@@ -34,9 +34,9 @@ public sealed class DeliveryViewModel : ViewModelBase, IRefreshablePage
     private string deliverySummaryText = "Selecciona los documentos para preparar la entrega.";
     private bool hasProject;
 
-    public DeliveryViewModel()
+    public DeliveryViewModel(WpfAppHost host)
     {
-        host = WpfAppHost.Current;
+        this.host = host;
         refreshCommand = new RelayCommand(Refresh);
         saveOfferSettingsCommand = new RelayCommand(SaveOfferSettings);
         previewCommand = new RelayCommand(async () => await PreviewAsync(), CanExport);

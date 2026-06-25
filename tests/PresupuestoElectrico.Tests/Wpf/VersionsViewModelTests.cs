@@ -71,7 +71,7 @@ public sealed class VersionsViewModelTests
     [Fact]
     public void Constructor_WithoutProject_ShowsEmptyState()
     {
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.True(vm.ShowEmptyState);
         Assert.Empty(vm.Versions);
@@ -82,7 +82,7 @@ public sealed class VersionsViewModelTests
     [Fact]
     public void Constructor_WithoutProject_StatusMessageAndCommandsDisabled()
     {
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.Contains("Abre", vm.StatusMessage);
         Assert.False(vm.NewCommand.CanExecute(null));
@@ -95,7 +95,7 @@ public sealed class VersionsViewModelTests
     [Fact]
     public void Constructor_WithoutProject_SummaryAndActiveVersionText()
     {
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.Equal("Sin proyecto abierto", vm.SummaryText);
         Assert.Equal("Sin versión activa", vm.ActiveVersionText);
@@ -106,12 +106,12 @@ public sealed class VersionsViewModelTests
     public async Task Refresh_ProjectWithNoVersions_ShowsEmptyStateWithProjectMessage()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"ver-empty-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"ver-empty-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("ver-empty-test");
         host.Session.Versiones.Clear();
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.True(vm.ShowEmptyState);
         Assert.Empty(vm.Versions);
@@ -123,13 +123,13 @@ public sealed class VersionsViewModelTests
     public async Task Refresh_ProjectWithVersions_HidesEmptyStateAndEnablesNew()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"ver-one-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"ver-one-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("ver-one-test");
         host.Session.Versiones.Clear();
         host.Session.Versiones.Add(MakeVersion("V1", "Base"));
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.False(vm.ShowEmptyState);
         Assert.Single(vm.Versions);
@@ -141,7 +141,7 @@ public sealed class VersionsViewModelTests
     public async Task Refresh_ProjectWithMultipleVersions_LoadsAll()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"ver-multi-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"ver-multi-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("ver-multi-test");
         host.Session.Versiones.Clear();
         host.Session.Versiones.Add(MakeVersion("V1", "Primera", 10m));
@@ -149,7 +149,7 @@ public sealed class VersionsViewModelTests
         host.Session.Versiones.Add(MakeVersion("V3", "Tercera", 15m));
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.Equal(3, vm.Versions.Count);
         Assert.False(vm.ShowEmptyState);
@@ -160,7 +160,7 @@ public sealed class VersionsViewModelTests
     public async Task Refresh_ProjectWithVersions_OrderedByDateDescending()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"ver-order-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"ver-order-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("ver-order-test");
         host.Session.Versiones.Clear();
 
@@ -176,7 +176,7 @@ public sealed class VersionsViewModelTests
         host.Session.Versiones.Add(recent);
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.Equal("V2", vm.Versions[0].Codigo);
         Assert.Equal("V1", vm.Versions[1].Codigo);
@@ -187,13 +187,13 @@ public sealed class VersionsViewModelTests
     public async Task SelectedVersion_Set_EnablesActionCommands()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"ver-sel-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"ver-sel-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("ver-sel-test");
         host.Session.Versiones.Clear();
         host.Session.Versiones.Add(MakeVersion("V1", "Base"));
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
         vm.SelectedVersion = vm.Versions[0];
 
         Assert.True(vm.ActivateCommand.CanExecute(null));
@@ -206,13 +206,13 @@ public sealed class VersionsViewModelTests
     public async Task SelectedVersion_Null_DisablesActionCommands()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"ver-nullsel-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"ver-nullsel-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("ver-nullsel-test");
         host.Session.Versiones.Clear();
         host.Session.Versiones.Add(MakeVersion("V1", "Base"));
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
         vm.SelectedVersion = null;
 
         Assert.False(vm.ActivateCommand.CanExecute(null));
@@ -225,7 +225,7 @@ public sealed class VersionsViewModelTests
     public async Task Refresh_ActiveVersion_MarkedIsActive()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"ver-active-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"ver-active-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("ver-active-test");
         host.Session.Versiones.Clear();
         var v = MakeVersion("V1", "Base");
@@ -233,7 +233,7 @@ public sealed class VersionsViewModelTests
         host.Session.ActiveVersionId = v.Id;
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.True(vm.Versions[0].IsActive);
         Assert.Contains("Activa:", vm.ActiveVersionText);
@@ -245,7 +245,7 @@ public sealed class VersionsViewModelTests
     public async Task ActivateCommand_SetsActiveVersionId()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"ver-activate-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"ver-activate-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("ver-activate-test");
         host.Session.Versiones.Clear();
         var v1 = MakeVersion("V1", "Base");
@@ -255,7 +255,7 @@ public sealed class VersionsViewModelTests
         host.Session.ActiveVersionId = v1.Id;
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
         vm.SelectedVersion = vm.Versions.First(v => v.Codigo == "V2");
         vm.ActivateCommand.Execute(null);
 
@@ -267,14 +267,14 @@ public sealed class VersionsViewModelTests
     public async Task SummaryText_WithVersions_ShowsCount()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"ver-summary-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"ver-summary-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("ver-summary-test");
         host.Session.Versiones.Clear();
         host.Session.Versiones.Add(MakeVersion("V1", "Base"));
         host.Session.Versiones.Add(MakeVersion("V2", "Rev1"));
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.Contains("2", vm.SummaryText);
         Assert.Contains("versiones", vm.SummaryText);
@@ -284,16 +284,16 @@ public sealed class VersionsViewModelTests
     [Fact]
     public async Task StatusMessage_DifferentiatesNoProjectFromEmptyVersions()
     {
-        var vm1 = new VersionsViewModel(new FakeShellHost());
+        var vm1 = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
         string msgNoProject = vm1.StatusMessage;
 
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"ver-diffmsg-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"ver-diffmsg-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("ver-diffmsg-test");
         host.Session.Versiones.Clear();
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm2 = new VersionsViewModel(new FakeShellHost());
+        var vm2 = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
         string msgEmptyProject = vm2.StatusMessage;
 
         Assert.NotEqual(msgNoProject, msgEmptyProject);
@@ -306,7 +306,7 @@ public sealed class VersionsViewModelTests
     public async Task VersionRowVm_DeltaText_ShowsPlusOrDash()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"ver-delta-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"ver-delta-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("ver-delta-test");
         host.Session.Versiones.Clear();
 
@@ -322,7 +322,7 @@ public sealed class VersionsViewModelTests
         host.Session.Versiones.Add(v2);
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         var recent = vm.Versions.First(v => v.Codigo == "V2");
         Assert.StartsWith("+", recent.DeltaText);
@@ -333,7 +333,7 @@ public sealed class VersionsViewModelTests
     public async Task GoToItemCommand_WhenComparisonRowSelected_NavigatesToTakeoff()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"ver-gotoitem-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"ver-gotoitem-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("ver-gotoitem-test");
         host.Session.Itemizado.Add(new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Canalización" });
         host.Session.Cubicacion.Add(new CubicacionRow
@@ -366,7 +366,7 @@ public sealed class VersionsViewModelTests
         await host.ProjectWorkspace.SaveAsAsync(path);
 
         var shell = new FakeShellHost();
-        var vm = new VersionsViewModel(shell);
+        var vm = new VersionsViewModel(shell, WpfAppHost.Current);
         vm.SelectedVersion = vm.Versions.First();
 
         if (vm.ComparisonRows.Count > 0)
@@ -384,7 +384,7 @@ public sealed class VersionsViewModelTests
     [Fact]
     public void GoToItemCommand_WithoutComparisonRow_Disabled()
     {
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
 
         Assert.False(vm.GoToItemCommand.CanExecute(null));
     }
@@ -394,12 +394,12 @@ public sealed class VersionsViewModelTests
     public async Task Refresh_AfterAddingVersionToSession_UpdatesList()
     {
         var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"ver-reload-{Guid.NewGuid():N}.pepro");
+        var path = Path.Combine(Path.GetTempPath(), $"ver-reload-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("ver-reload-test");
         host.Session.Versiones.Clear();
         await host.ProjectWorkspace.SaveAsAsync(path);
 
-        var vm = new VersionsViewModel(new FakeShellHost());
+        var vm = new VersionsViewModel(new FakeShellHost(), WpfAppHost.Current);
         Assert.Empty(vm.Versions);
 
         host.Session.Versiones.Add(MakeVersion("V1", "Nueva"));

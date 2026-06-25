@@ -102,9 +102,9 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
     private bool showEmptyState = true;
     private IReadOnlyList<PriceBankEntry> allEntries = Array.Empty<PriceBankEntry>();
 
-    public QuotesViewModel(IShellNavigationHost shell)
+    public QuotesViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
-        host = WpfAppHost.Current;
+        this.host = host;
         this.shell = shell;
         store = host.Services.PriceBankStore;
 
