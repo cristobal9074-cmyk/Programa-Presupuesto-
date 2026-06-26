@@ -13,7 +13,7 @@
       </Border>
 
       <!-- ─── Estado actual ─────────────────────────────────────────────── -->
-      <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}"
+      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
               BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
         <StackPanel>
           <TextBlock Text="TASAS VIGENTES" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" Margin="0,0,0,14"/>
@@ -58,7 +58,7 @@
       </Border>
 
       <!-- ─── Editar tasas ───────────────────────────────────────────────── -->
-      <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}"
+      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
               BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
         <StackPanel>
           <TextBlock Text="ACTUALIZAR TASAS" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" Margin="0,0,0,14"/>
@@ -125,7 +125,7 @@
       </Border>
 
       <!-- ─── Historial ──────────────────────────────────────────────────── -->
-      <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}"
+      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
               BorderThickness="1" CornerRadius="12" Padding="20">
         <StackPanel>
           <TextBlock Text="HISTORIAL DE TASAS" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" Margin="0,0,0,14"/>
@@ -137,7 +137,7 @@
           <DataGrid ItemsSource="{Binding Historial}"
                     AutoGenerateColumns="False" IsReadOnly="True"
                     HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                    BorderThickness="1" BorderBrush="{StaticResource Brush.Line}"
+                    BorderThickness="1" BorderBrush="{DynamicResource Brush.Line}"
                     RowHeight="34" FontSize="10"
                     Visibility="{Binding Historial.Count, Converter={StaticResource NullToVisibility}, ConverterParameter=NonEmpty}">
             <DataGrid.Columns>

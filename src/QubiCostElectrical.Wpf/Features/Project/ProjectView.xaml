@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
   <Grid>
-    <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Lg}" Padding="32"
+    <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Lg}" Padding="32"
             Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}">
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520">
         <TextBlock Text="Sin proyecto abierto" Style="{StaticResource Text.ViewTitle}" HorizontalAlignment="Center" Margin="0,0,0,8" />
@@ -25,7 +25,7 @@
         </StackPanel>
       </DockPanel>
 
-      <TextBlock Text="{Binding ValidationSummary}" Foreground="{StaticResource Brush.Amber}" TextWrapping="Wrap" Margin="0,0,0,10" />
+      <TextBlock Text="{Binding ValidationSummary}" Foreground="{DynamicResource Brush.Amber}" TextWrapping="Wrap" Margin="0,0,0,10" />
 
       <TabControl>
         <TabItem Header="Información general">
@@ -106,27 +106,27 @@
           </Grid>
 
           <!-- Metric strip -->
-          <Border DockPanel.Dock="Bottom" Background="{StaticResource Brush.Canvas}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,1,0,0" Padding="12,10">
+          <Border DockPanel.Dock="Bottom" Background="{DynamicResource Brush.Canvas}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,1,0,0" Padding="12,10">
             <UniformGrid Columns="4">
               <StackPanel Margin="0,0,16,0">
                 <TextBlock Text="GASTOS GENERALES" Style="{StaticResource Text.Caption}" />
-                <TextBlock FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource Brush.Ink}">
+                <TextBlock FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource Brush.Ink}">
                   <Run Text="{Binding GastosGeneralesText, Mode=OneWay}" /><Run Text="%" />
                 </TextBlock>
               </StackPanel>
               <StackPanel Margin="0,0,16,0">
                 <TextBlock Text="UTILIDAD OBJETIVO" Style="{StaticResource Text.Caption}" />
-                <TextBlock FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource Brush.Ink}">
+                <TextBlock FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource Brush.Ink}">
                   <Run Text="{Binding UtilidadText, Mode=OneWay}" /><Run Text="%" />
                 </TextBlock>
               </StackPanel>
               <StackPanel Margin="0,0,16,0">
                 <TextBlock Text="MONEDA" Style="{StaticResource Text.Caption}" />
-                <TextBlock Text="{Binding MonedaPresupuesto, Mode=OneWay}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource Brush.Ink}" />
+                <TextBlock Text="{Binding MonedaPresupuesto, Mode=OneWay}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource Brush.Ink}" />
               </StackPanel>
               <StackPanel>
                 <TextBlock Text="VALIDEZ OFERTA" Style="{StaticResource Text.Caption}" />
-                <TextBlock FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource Brush.Ink}">
+                <TextBlock FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource Brush.Ink}">
                   <Run Text="{Binding ValidityDaysText, Mode=OneWay}" /><Run Text=" días" />
                 </TextBlock>
               </StackPanel>

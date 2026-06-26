@@ -7,19 +7,19 @@
       <Border CornerRadius="10" Padding="8,3" HorizontalAlignment="Left">
         <Border.Style>
           <Style TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource Brush.Line2}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Line2}" />
             <Style.Triggers>
               <DataTrigger Binding="{Binding StatusKind}" Value="ok">
-                <Setter Property="Background" Value="{StaticResource Brush.GreenSoft}" />
+                <Setter Property="Background" Value="{DynamicResource Brush.GreenSoft}" />
               </DataTrigger>
               <DataTrigger Binding="{Binding StatusKind}" Value="warn">
-                <Setter Property="Background" Value="{StaticResource Brush.AmberSoft}" />
+                <Setter Property="Background" Value="{DynamicResource Brush.AmberSoft}" />
               </DataTrigger>
               <DataTrigger Binding="{Binding StatusKind}" Value="info">
-                <Setter Property="Background" Value="{StaticResource Brush.BlueSoft}" />
+                <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
               </DataTrigger>
               <DataTrigger Binding="{Binding StatusKind}" Value="bad">
-                <Setter Property="Background" Value="{StaticResource Brush.RedSoft}" />
+                <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
               </DataTrigger>
             </Style.Triggers>
           </Style>
@@ -30,7 +30,7 @@
   </UserControl.Resources>
 
   <Grid>
-    <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Lg}" Padding="32"
+    <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Lg}" Padding="32"
             Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}">
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
         <TextBlock Text="Sin proyecto abierto" Style="{StaticResource Text.ViewTitle}" HorizontalAlignment="Center" Margin="0,0,0,8" />
@@ -55,7 +55,7 @@
           <TextBlock Text="Itemizado" Style="{StaticResource Text.ViewTitle}" />
           <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
             <TextBlock Text="{Binding HeaderSubtitle}" Style="{StaticResource Text.Body}" Margin="0,0,12,0" />
-            <Border Background="{StaticResource Brush.Line2}" CornerRadius="8" Padding="8,3" Margin="0,0,8,0">
+            <Border Background="{DynamicResource Brush.Line2}" CornerRadius="8" Padding="8,3" Margin="0,0,8,0">
               <TextBlock Text="{Binding SaveStateLabel}" Style="{StaticResource Text.Caption}" />
             </Border>
           </StackPanel>
@@ -91,7 +91,7 @@
                 <Style TargetType="Button" BasedOn="{StaticResource Button.Ghost}">
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding IsFilterTodos}" Value="True">
-                      <Setter Property="Background" Value="{StaticResource Brush.BlueSoft}" />
+                      <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
                     </DataTrigger>
                   </Style.Triggers>
                 </Style>
@@ -193,14 +193,14 @@
           </StackPanel>
           <StackPanel Grid.Column="3">
             <TextBlock Text="Sin precio" Style="{StaticResource Text.Caption}" />
-            <TextBlock Text="{Binding SummarySinPrecio}" FontWeight="SemiBold" Foreground="{StaticResource Brush.Red}" />
+            <TextBlock Text="{Binding SummarySinPrecio}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Red}" />
           </StackPanel>
         </Grid>
       </Border>
 
-      <TextBlock Grid.Row="4" Text="{Binding SummaryStripText}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,0,0,6"
+      <TextBlock Grid.Row="4" Text="{Binding SummaryStripText}" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,0,6"
                  Visibility="{Binding ShowEmptyItemizado, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}" />
-      <TextBlock Grid.Row="5" Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{StaticResource Brush.Amber}" />
+      <TextBlock Grid.Row="5" Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Amber}" />
     </Grid>
   </Grid>
 </UserControl>

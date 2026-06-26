@@ -65,6 +65,8 @@ public sealed class UserPreferences
     // ── Navegación ────────────────────────────────────────────────────────
     /// <summary>Última pestaña abierta al cerrar la app.</summary>
     public string LastPage        { get; set; } = "Cubicacion";
+    /// <summary>Email del último usuario que inició sesión (para pre-llenar login).</summary>
+    public string LastUserEmail { get; set; } = "";
     /// <summary>Ruta del último proyecto abierto (para ofrecer reapertura).</summary>
     public string LastProjectPath { get; set; } = "";
     /// <summary>Últimas N rutas abiertas (max 8), más reciente primero.</summary>

@@ -4,7 +4,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using PresupuestoElectrico;
+using QubiCostElectrical.Wpf.Auth;
 using QubiCostElectrical.Wpf.Features.Currency;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Features.Documents;
@@ -67,6 +69,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     private string searchText = "";
     private bool isSearchPaletteOpen;
     private bool isProjectPickerOpen;
+    private bool isUserMenuOpen;
     private QuickSearchItemVm? selectedQuickSearchItem;
     private readonly ObservableCollection<QuickSearchItemVm> quickSearchResults = new();
 
@@ -95,12 +98,15 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         autoSave = new AutoSaveService();
         projectLock = new ProjectLockService();
         recentProjects = new RecentProjectsService();
+        LogoutCommand = new RelayCommand(Logout);
         executeQuickSearchItemCommand = new RelayCommand<QuickSearchItemVm>(item => _ = ExecuteQuickSearchItemAsync(item), item => item != null);
         host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
         host.Session.Saved += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(OnSaved);
         host.UndoService.PropertyChanged += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshUndoRedo);
         ProductVersion = $"v{ProductVersionInfo.ProductVersion}";
-        UserInitials = BuildInitials(host.Session.ProjectInfo.UsuarioNombre);
+        UserInitials = SessionManager.UserInitials;
+        UserDisplayName = SessionManager.UserDisplayName;
+        UserEmail = SessionManager.UserEmail;
         PostCloseNavigate = () => RequestNavigate(ShellRoute.Dashboard, force: true);
         RefreshChrome();
         RefreshQuickSearchResults();
@@ -175,6 +181,46 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     }
 
     public string UserInitials { get; private set; }
+    public string UserDisplayName { get; private set; }
+    public string UserEmail { get; private set; }
+
+    public bool IsUserMenuOpen
+    {
+        get => isUserMenuOpen;
+        set => SetProperty(ref isUserMenuOpen, value);
+    }
+
+    public ICommand LogoutCommand { get; }
+
+    private void Logout()
+    {
+        IsUserMenuOpen = false;
+        host.Auth.Logout();
+        SessionManager.ClearSession();
+
+        System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
+        {
+            var login = new LoginWindow(host.Auth);
+            login.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+
+            foreach (System.Windows.Window window in System.Windows.Application.Current.Windows)
+            {
+                if (window != login)
+                    window.Close();
+            }
+
+            if (login.ShowDialog() == true)
+            {
+                var shell = new ShellWindow();
+                System.Windows.Application.Current.MainWindow = shell;
+                shell.Show();
+            }
+            else
+            {
+                System.Windows.Application.Current.Shutdown();
+            }
+        });
+    }
 
     public string StatusChip
     {
@@ -711,7 +757,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         OnPropertyChanged(nameof(ActiveProjectPath));
         OnPropertyChanged(nameof(HasOpenProject));
         OnPropertyChanged(nameof(IsLandingScreen));
-        UserInitials = BuildInitials(host.Session.ProjectInfo.UsuarioNombre);
+        UserInitials = SessionManager.UserInitials;
         OnPropertyChanged(nameof(UserInitials));
         RefreshQuickSearchResults();
 

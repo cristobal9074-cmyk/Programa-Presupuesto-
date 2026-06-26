@@ -18,8 +18,8 @@
   <Style x:Key="Form.TextBox" TargetType="TextBox">
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
     <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
-    <Setter Property="Foreground" Value="{StaticResource Brush.Ink2}" />
-    <Setter Property="Background" Value="{StaticResource Brush.Surface}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
     <Setter Property="BorderBrush" Value="#DCE3EC" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="Padding" Value="10,8" />
@@ -46,7 +46,7 @@
   <Style x:Key="Form.SearchBox" TargetType="TextBox" BasedOn="{StaticResource Form.TextBox}">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Foreground" Value="{StaticResource Brush.HeaderInk}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.HeaderInk}" />
   </Style>
 
 </ResourceDictionary>

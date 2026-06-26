@@ -8,8 +8,8 @@
   </ResourceDictionary.MergedDictionaries>
 
   <Style x:Key="Card.Surface" TargetType="Border">
-    <Setter Property="Background" Value="{StaticResource Brush.Surface}" />
-    <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource Radius.Md}" />
     <Setter Property="Padding" Value="{StaticResource Padding.Card}" />
@@ -24,7 +24,7 @@
   </Style>
 
   <Style x:Key="Card.Header" TargetType="Border">
-    <Setter Property="BorderBrush" Value="{StaticResource Brush.Line2}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line2}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
     <Setter Property="Padding" Value="16,14,16,10" />
   </Style>
@@ -36,32 +36,32 @@
   </Style>
 
   <Style x:Key="Badge.Ok" TargetType="Border" BasedOn="{StaticResource Badge.Status}">
-    <Setter Property="Background" Value="{StaticResource Brush.GreenSoft}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.GreenSoft}" />
   </Style>
 
   <Style x:Key="Badge.Warn" TargetType="Border" BasedOn="{StaticResource Badge.Status}">
-    <Setter Property="Background" Value="{StaticResource Brush.AmberSoft}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.AmberSoft}" />
   </Style>
 
   <Style x:Key="Badge.Info" TargetType="Border" BasedOn="{StaticResource Badge.Status}">
-    <Setter Property="Background" Value="{StaticResource Brush.BlueSoft}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
   </Style>
 
   <Style x:Key="Badge.Bad" TargetType="Border" BasedOn="{StaticResource Badge.Status}">
-    <Setter Property="Background" Value="{StaticResource Brush.RedSoft}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
   </Style>
 
   <Style x:Key="Text.Badge" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
     <Setter Property="FontSize" Value="{StaticResource Font.Size.2xs}" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{StaticResource Brush.Ink2}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}" />
   </Style>
 
   <Style x:Key="Context.Chip" TargetType="Border">
     <Setter Property="Height" Value="28" />
     <Setter Property="Background" Value="#F7F9FC" />
-    <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="6" />
     <Setter Property="Padding" Value="8,0" />

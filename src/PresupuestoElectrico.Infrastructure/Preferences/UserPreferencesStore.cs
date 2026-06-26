@@ -132,6 +132,9 @@ public static class UserPreferencesStore
         // Onboarding: normaliza nulos de archivos antiguos.
         p.OnboardingVersion = (p.OnboardingVersion ?? "").Trim();
 
+        // Autenticación.
+        p.LastUserEmail = (p.LastUserEmail ?? "").Trim().ToLowerInvariant();
+
         // Archivos y rutas.
         p.DefaultProjectFolder = (p.DefaultProjectFolder ?? "").Trim();
 

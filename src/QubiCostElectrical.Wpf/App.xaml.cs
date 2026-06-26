@@ -1,11 +1,14 @@
-﻿using System.Diagnostics;
+﻿using System;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
-using QubiCostElectrical.Wpf.Infrastructure.Diagnostics;
-using QubiCostElectrical.Wpf.Infrastructure;
-using QubiCostElectrical.Wpf.Shell;
 using PresupuestoElectrico;
+using QubiCostElectrical.Wpf.Auth;
+using QubiCostElectrical.Wpf.Infrastructure;
+using QubiCostElectrical.Wpf.Infrastructure.Diagnostics;
+using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf;
 
@@ -13,11 +16,15 @@ public partial class App : Application
 {
     private const string MutexName = "QubiCostElectrical_SingleInstance";
     private Mutex? mutex;
+    private IAuthService? _authService;
+    private string[] _startupArgs = [];
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        mutex = new Mutex(initiallyOwned: true, name: MutexName, out bool createdNew);
-        if (!createdNew)
+        _startupArgs = e.Args;
+
+        mutex = new Mutex(initiallyOwned: false, name: MutexName);
+        if (!mutex.WaitOne(0))
         {
             if (SingleInstanceHandoffService.TryExtractOpenProjectPath(e.Args, out var projectPath))
                 SingleInstanceHandoffService.TrySendOpenProjectRequest(projectPath);
@@ -28,14 +35,64 @@ public partial class App : Application
             return;
         }
 
+        QuestPdfBootstrap.EnsureCommunityLicense();
+
+        SplashWindow splash = null!;
         Infrastructure.WpfAppHost.Initialize();
+        QubiCostElectrical.Wpf.DesignSystem.ThemeManager.Initialize();
+        splash = new SplashWindow(() =>
+        {
+            splash.Dispatcher.Invoke(() =>
+            {
+                splash.Close();
+                ShowAuthFlow();
+            });
+        });
+        splash.Show();
+
+        base.OnStartup(e);
+    }
+
+    private void ShowAuthFlow()
+    {
         GlobalErrorHandler.Initialize();
         ApuTemplateSeeder.SeedIfNeeded(new ApuTemplateStore());
-        base.OnStartup(e);
+
+        _authService = new AuthService();
+
+        var session = _authService.TryRestoreSessionAsync().GetAwaiter().GetResult();
+
+        if (session != null)
+        {
+            SessionManager.SetSession(session);
+            ShowShellWindow();
+            return;
+        }
+
+        var login = new LoginWindow(_authService);
+        login.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+
+        if (login.ShowDialog() == true)
+        {
+            ShowShellWindow();
+        }
+        else
+        {
+            Shutdown();
+        }
+    }
+
+    private void ShowShellWindow()
+    {
+        var shell = new ShellWindow();
+        MainWindow = shell;
+
         SingleInstanceHandoffService.Start(HandleOpenProjectRequestAsync);
 
-        if (SingleInstanceHandoffService.TryExtractOpenProjectPath(e.Args, out var startupPath))
-            Dispatcher.BeginInvoke(new Action(() => _ = HandleOpenProjectRequestAsync(startupPath)));
+        if (SingleInstanceHandoffService.TryExtractOpenProjectPath(_startupArgs, out var path))
+            Dispatcher.BeginInvoke(new Action(() => _ = HandleOpenProjectRequestAsync(path)));
+
+        shell.Show();
     }
 
     protected override void OnExit(ExitEventArgs e)

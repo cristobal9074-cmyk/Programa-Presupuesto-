@@ -20,34 +20,34 @@
   <Style x:Key="Text.Caption" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
     <Setter Property="FontSize" Value="{StaticResource Font.Size.xs}" />
-    <Setter Property="Foreground" Value="{StaticResource Brush.Muted}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}" />
   </Style>
 
   <Style x:Key="Text.Body" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
     <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
-    <Setter Property="Foreground" Value="{StaticResource Brush.Ink2}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}" />
   </Style>
 
   <Style x:Key="Text.PageTitle" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
     <Setter Property="FontSize" Value="{StaticResource Font.Size.xl}" />
     <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="Foreground" Value="{StaticResource Brush.Ink}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
   </Style>
 
   <Style x:Key="Text.ViewTitle" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
     <Setter Property="FontSize" Value="{StaticResource Font.Size.2xl}" />
     <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="Foreground" Value="{StaticResource Brush.Ink}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
   </Style>
 
   <Style x:Key="Text.KpiValue" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
     <Setter Property="FontSize" Value="{StaticResource Font.Size.2xl}" />
     <Setter Property="FontWeight" Value="ExtraBold" />
-    <Setter Property="Foreground" Value="{StaticResource Brush.Ink}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
   </Style>
 
   <Style x:Key="Text.HeaderBrand" TargetType="TextBlock">

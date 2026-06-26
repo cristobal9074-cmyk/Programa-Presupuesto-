@@ -19,6 +19,7 @@ public sealed class WpfAppHost
   public IFileDialogService FileDialog { get; }
   public IFileOpenService FileOpener { get; }
   public WpfUndoService UndoService { get; }
+  public IAuthService Auth { get; }
 
   private WpfAppHost(
       BudgetProjectSession session,
@@ -30,7 +31,8 @@ public sealed class WpfAppHost
       ItemizadoPresenter itemizado,
       IItemizadoWorkspaceService itemizadoWorkspace,
       IFileDialogService fileDialog,
-      IFileOpenService fileOpener)
+      IFileOpenService fileOpener,
+      IAuthService auth)
   {
     Session = session;
     Services = services;
@@ -44,13 +46,13 @@ public sealed class WpfAppHost
     FileDialog = fileDialog;
     FileOpener = fileOpener;
     UndoService = new WpfUndoService();
+    Auth = auth;
   }
 
   public static FileLogger? Logger { get; private set; }
 
   public static void Initialize()
   {
-    QuestPdfBootstrap.EnsureCommunityLicense();
     Logger = new FileLogger();
     var services = AppServices.CreateDefault();
     var session = new BudgetProjectSession();
@@ -68,6 +70,7 @@ public sealed class WpfAppHost
     var itemizadoWorkspace = new ItemizadoWorkspaceService();
     var fileDialog = new WpfFileDialogService();
     var fileOpener = new WpfFileOpenService();
-    Current = new WpfAppHost(session, services, projectWorkspace, documents, projectEdit, dashboard, itemizado, itemizadoWorkspace, fileDialog, fileOpener);
+    var auth = new AuthService();
+    Current = new WpfAppHost(session, services, projectWorkspace, documents, projectEdit, dashboard, itemizado, itemizadoWorkspace, fileDialog, fileOpener, auth);
   }
 }

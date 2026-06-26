@@ -48,6 +48,7 @@
     <Resource Include="Assets\QubiCostElectrical.ico" />
     <Resource Include="Assets\isolate_the_isometric_cube_logo_mark_from_data_image_image_6._remove_the_white.png" />
     <Resource Include="Assets\qubi_cost_electrical_refined_logo.png" />
+    <Resource Include="Fonts\Inter.ttc" />
   </ItemGroup>
 
   <ItemGroup>

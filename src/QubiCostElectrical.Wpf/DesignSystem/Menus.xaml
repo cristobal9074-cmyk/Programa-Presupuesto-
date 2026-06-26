@@ -13,7 +13,7 @@
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
     <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{StaticResource Brush.HeaderNav}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.HeaderNav}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Cursor" Value="Hand" />
@@ -34,10 +34,10 @@
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Bd" Property="Background" Value="#0DFFFFFF" />
-              <Setter Property="Foreground" Value="{StaticResource Brush.White}" />
+              <Setter Property="Foreground" Value="{DynamicResource Brush.White}" />
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter Property="Foreground" Value="{StaticResource Brush.White}" />
+              <Setter Property="Foreground" Value="{DynamicResource Brush.White}" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -46,8 +46,8 @@
   </Style>
 
   <Style x:Key="Menu.DropdownPanel" TargetType="Border">
-    <Setter Property="Background" Value="{StaticResource Brush.Surface}" />
-    <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="0,0,10,10" />
     <Setter Property="Padding" Value="6" />

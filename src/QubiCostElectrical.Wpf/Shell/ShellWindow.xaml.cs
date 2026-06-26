@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
 using QubiCostElectrical.Wpf.Navigation;
 
 namespace QubiCostElectrical.Wpf.Shell;
@@ -14,16 +15,22 @@ public partial class ShellWindow : Window
     public ShellWindow()
     {
         InitializeComponent();
+        Closing += (_, _) => Application.Current.Shutdown();
         _viewModel = new ShellViewModel();
         DataContext = _viewModel;
         _viewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(ShellViewModel.CurrentRoute))
+            {
                 UpdateNavVisuals();
+                AnimatePageTransition();
+            }
             if (e.PropertyName is nameof(ShellViewModel.IsSearchPaletteOpen))
                 QuickSearchPopup.IsOpen = _viewModel.IsSearchPaletteOpen;
             if (e.PropertyName is nameof(ShellViewModel.IsProjectPickerOpen))
                 ProjectPickerPopup.IsOpen = _viewModel.IsProjectPickerOpen;
+            if (e.PropertyName is nameof(ShellViewModel.IsUserMenuOpen))
+                UserMenuPopup.IsOpen = _viewModel.IsUserMenuOpen;
         };
         QuickSearchPopup.IsOpen = _viewModel.IsSearchPaletteOpen;
         ProjectPickerPopup.IsOpen = _viewModel.IsProjectPickerOpen;
@@ -77,7 +84,7 @@ public partial class ShellWindow : Window
         MaxRestoreIcon.Text = WindowState == WindowState.Maximized ? "❐" : "□";
     }
 
-    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+    private void OnCloseClick(object sender, RoutedEventArgs e) => Application.Current.Shutdown();
 
     // ─── Navigation ───────────────────────────────────────────────────────
 
@@ -284,6 +291,44 @@ public partial class ShellWindow : Window
     {
         if (_viewModel.IsSearchPaletteOpen)
             _viewModel.CloseQuickSearch();
+    }
+
+    private void OnUserAvatarClick(object sender, RoutedEventArgs e)
+    {
+        _viewModel.IsUserMenuOpen = !_viewModel.IsUserMenuOpen;
+        UserMenuPopup.IsOpen = _viewModel.IsUserMenuOpen;
+    }
+
+    private void OnUserMenuPopupClosed(object? sender, EventArgs e)
+    {
+        if (_viewModel.IsUserMenuOpen)
+            _viewModel.IsUserMenuOpen = false;
+    }
+
+    private void OnThemeToggleClick(object sender, RoutedEventArgs e)
+    {
+        var isDark = !DesignSystem.ThemeManager.IsDarkMode;
+        DesignSystem.ThemeManager.SetDarkMode(isDark);
+        ThemeToggleButton.Content = isDark
+            ? new TextBlock { Text = "☀️", FontSize = 12 }
+            : new TextBlock { Text = "🌙", FontSize = 12 };
+    }
+
+    private void AnimatePageTransition()
+    {
+        PageContent.Opacity = 0;
+        var story = new Storyboard();
+        var anim = new DoubleAnimation
+        {
+            From = 0,
+            To = 1,
+            Duration = new Duration(TimeSpan.FromSeconds(0.3)),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        };
+        Storyboard.SetTarget(anim, PageContent);
+        Storyboard.SetTargetProperty(anim, new PropertyPath("Opacity"));
+        story.Children.Add(anim);
+        story.Begin();
     }
 
     private void CloseAllDropdowns()

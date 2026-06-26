@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
         ShowInTaskbar="False"
-        Background="{StaticResource Brush.Canvas}"
+        Background="{DynamicResource Brush.Canvas}"
         FontFamily="Segoe UI">
   <Grid Margin="20,16,20,12">
     <Grid.RowDefinitions>
@@ -25,7 +25,7 @@
         <TextBlock Text="Cliente" Style="{StaticResource Form.Label}" />
         <Grid Margin="0,0,0,10">
           <TextBox x:Name="ClientBox" Style="{StaticResource Form.TextBox}" />
-          <TextBlock Text="Nombre del cliente (opcional)" IsHitTestVisible="False" Foreground="{StaticResource Brush.Muted}"
+          <TextBlock Text="Nombre del cliente (opcional)" IsHitTestVisible="False" Foreground="{DynamicResource Brush.Muted}"
                      VerticalAlignment="Center" Margin="8,0,0,0" FontSize="12">
             <TextBlock.Style>
               <Style TargetType="TextBlock">
@@ -43,7 +43,7 @@
         <TextBlock Text="Ubicación" Style="{StaticResource Form.Label}" />
         <Grid Margin="0,0,0,10">
           <TextBox x:Name="LocationBox" Style="{StaticResource Form.TextBox}" />
-          <TextBlock Text="Ciudad o dirección de la obra (opcional)" IsHitTestVisible="False" Foreground="{StaticResource Brush.Muted}"
+          <TextBlock Text="Ciudad o dirección de la obra (opcional)" IsHitTestVisible="False" Foreground="{DynamicResource Brush.Muted}"
                      VerticalAlignment="Center" Margin="8,0,0,0" FontSize="12">
             <TextBlock.Style>
               <Style TargetType="TextBlock">

@@ -43,25 +43,25 @@
   </Style>
 
   <Style x:Key="Button.Primary" TargetType="Button" BasedOn="{StaticResource Button.Base}">
-    <Setter Property="Foreground" Value="{StaticResource Brush.White}" />
-    <Setter Property="Background" Value="{StaticResource Brush.PrimaryButton}" />
-    <Setter Property="BorderBrush" Value="{StaticResource Brush.Blue}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.White}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.PrimaryButton}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Blue}" />
   </Style>
 
   <Style x:Key="Button.Secondary" TargetType="Button" BasedOn="{StaticResource Button.Base}">
-    <Setter Property="Foreground" Value="{StaticResource Brush.Ink2}" />
-    <Setter Property="Background" Value="{StaticResource Brush.Surface}" />
-    <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
   </Style>
 
   <Style x:Key="Button.Ghost" TargetType="Button" BasedOn="{StaticResource Button.Base}">
-    <Setter Property="Foreground" Value="{StaticResource Brush.Ink3}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}" />
     <Setter Property="Background" Value="#F2F5F9" />
     <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
 
   <Style x:Key="Button.Link" TargetType="Button" BasedOn="{StaticResource Button.Base}">
-    <Setter Property="Foreground" Value="{StaticResource Brush.Blue}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Padding" Value="4,0" />
@@ -90,7 +90,7 @@
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Bd" Property="Background" Value="#1AFFFFFF" />
-              <Setter Property="Foreground" Value="{StaticResource Brush.White}" />
+              <Setter Property="Foreground" Value="{DynamicResource Brush.White}" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -104,7 +104,7 @@
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
     <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{StaticResource Brush.HeaderNav}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.HeaderNav}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Cursor" Value="Hand" />
@@ -121,16 +121,16 @@
                          HorizontalAlignment="Center"
                          VerticalAlignment="Center" />
               <Border x:Name="ActiveLine" Height="2" VerticalAlignment="Bottom" Margin="10,0"
-                      Background="{StaticResource Brush.HeaderNavActive}" Visibility="Collapsed" />
+                      Background="{DynamicResource Brush.HeaderNavActive}" Visibility="Collapsed" />
             </Grid>
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Bd" Property="Background" Value="#0DFFFFFF" />
-              <Setter Property="Foreground" Value="{StaticResource Brush.White}" />
+              <Setter Property="Foreground" Value="{DynamicResource Brush.White}" />
             </Trigger>
             <DataTrigger Binding="{Binding Path=(shell:NavigationVisuals.IsActive), RelativeSource={RelativeSource Self}}" Value="True">
-              <Setter Property="Foreground" Value="{StaticResource Brush.White}" />
+              <Setter Property="Foreground" Value="{DynamicResource Brush.White}" />
               <Setter TargetName="ActiveLine" Property="Visibility" Value="Visible" />
             </DataTrigger>
           </ControlTemplate.Triggers>

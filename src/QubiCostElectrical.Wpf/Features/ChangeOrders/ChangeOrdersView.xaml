@@ -161,7 +161,7 @@
     </StackPanel>
 
     <!-- ─── Tabla ─────────────────────────────────────────────────────────── -->
-    <Border Grid.Row="4" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1" CornerRadius="10"
+    <Border Grid.Row="4" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="10"
             Visibility="{Binding HasNoProject, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
       <DataGrid ItemsSource="{Binding Items}"
                 SelectedItem="{Binding Selected, Mode=TwoWay}"

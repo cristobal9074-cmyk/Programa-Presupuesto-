@@ -7,7 +7,7 @@
 
     <Style x:Key="PanelHeader" TargetType="Border">
       <Setter Property="Background" Value="#F7F9FB"/>
-      <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}"/>
       <Setter Property="BorderThickness" Value="0,0,0,1"/>
       <Setter Property="Padding" Value="10,8"/>
     </Style>
@@ -19,29 +19,29 @@
       <Setter Property="Cursor" Value="Hand"/>
       <Style.Triggers>
         <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Background" Value="{StaticResource Brush.BlueSoft}"/>
+          <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}"/>
         </Trigger>
         <Trigger Property="IsSelected" Value="True">
-          <Setter Property="Background" Value="{StaticResource Brush.BlueSoft}"/>
+          <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}"/>
         </Trigger>
       </Style.Triggers>
     </Style>
 
     <Style x:Key="SectionLabel" TargetType="TextBlock">
       <Setter Property="FontSize" Value="10"/>
-      <Setter Property="Foreground" Value="{StaticResource Brush.Muted}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Margin" Value="0,0,0,2"/>
     </Style>
 
     <Style x:Key="DetailValue" TargetType="TextBlock">
       <Setter Property="FontSize" Value="12"/>
-      <Setter Property="Foreground" Value="{StaticResource Brush.Ink}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
 
     <Style x:Key="ChipBadge" TargetType="Border">
-      <Setter Property="Background" Value="{StaticResource Brush.BlueSoft}"/>
+      <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}"/>
       <Setter Property="CornerRadius" Value="3"/>
       <Setter Property="Padding" Value="6,2"/>
     </Style>
@@ -51,17 +51,17 @@
   <Grid HorizontalAlignment="Stretch">
     <!-- Empty state solo cuando no hay store disponible -->
     <Border Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}"
-            Background="{StaticResource Brush.Surface}"
+            Background="{DynamicResource Brush.Surface}"
             CornerRadius="8" Margin="24"
             HorizontalAlignment="Center" VerticalAlignment="Center"
             Width="360" Padding="32">
       <StackPanel HorizontalAlignment="Center">
         <TextBlock Text="Banco de plantillas no disponible"
                    FontSize="15" FontWeight="SemiBold"
-                   Foreground="{StaticResource Brush.Ink}"
+                   Foreground="{DynamicResource Brush.Ink}"
                    HorizontalAlignment="Center" Margin="0,0,0,6"/>
         <TextBlock Text="No se pudo acceder al almacenamiento de plantillas APU. Verifica los permisos de la carpeta de datos de la aplicación."
-                   FontSize="12" Foreground="{StaticResource Brush.Muted}"
+                   FontSize="12" Foreground="{DynamicResource Brush.Muted}"
                    TextWrapping="Wrap" TextAlignment="Center"/>
       </StackPanel>
     </Border>
@@ -94,21 +94,21 @@
           <StackPanel>
             <TextBlock Text="CONJUNTOS ELÉCTRICOS" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
             <TextBlock Text="{Binding KpiConjuntosCount}" Style="{StaticResource Text.KpiValue}" />
-            <TextBlock Text="Combinaciones de materiales y MO" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
+            <TextBlock Text="Combinaciones de materiales y MO" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Muted}" Margin="0,6,0,0" />
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,0">
           <StackPanel>
             <TextBlock Text="PLANTILLAS APU" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
             <TextBlock Text="{Binding KpiTemplatesCount}" Style="{StaticResource Text.KpiValue}" />
-            <TextBlock Text="Fórmulas y criterios de cantidad" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
+            <TextBlock Text="Fórmulas y criterios de cantidad" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Muted}" Margin="0,6,0,0" />
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card.Kpi}">
           <StackPanel>
             <TextBlock Text="RECURSOS TOTALES" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
             <TextBlock Text="{Binding KpiTotalRecursos}" Style="{StaticResource Text.KpiValue}" />
-            <TextBlock Text="Materiales, MO y equipos en biblioteca" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
+            <TextBlock Text="Materiales, MO y equipos en biblioteca" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Muted}" Margin="0,6,0,0" />
           </StackPanel>
         </Border>
       </UniformGrid>
@@ -130,7 +130,7 @@
 
             <!-- Panel izquierdo: lista de plantillas -->
             <Border Grid.Column="0"
-                    BorderBrush="{StaticResource Brush.Line}"
+                    BorderBrush="{DynamicResource Brush.Line}"
                     BorderThickness="0,0,1,0">
               <Grid>
                 <Grid.RowDefinitions>
@@ -141,23 +141,23 @@
 
                 <Border Grid.Row="0" Style="{StaticResource PanelHeader}">
                   <TextBlock Text="PLANTILLAS" FontSize="11" FontWeight="Bold"
-                             Foreground="{StaticResource Brush.Muted}"/>
+                             Foreground="{DynamicResource Brush.Muted}"/>
                 </Border>
 
                 <!-- Filtro -->
                 <Border Grid.Row="1" Padding="8,6"
-                        BorderBrush="{StaticResource Brush.Line}"
+                        BorderBrush="{DynamicResource Brush.Line}"
                         BorderThickness="0,0,0,1">
                   <TextBox Text="{Binding TemplateFilter, UpdateSourceTrigger=PropertyChanged}"
                            Padding="6,4" FontSize="12"
-                           Background="{StaticResource Brush.Surface}"
-                           BorderBrush="{StaticResource Brush.Line}">
+                           Background="{DynamicResource Brush.Surface}"
+                           BorderBrush="{DynamicResource Brush.Line}">
                     <TextBox.Style>
                       <Style TargetType="TextBox">
                         <Style.Resources>
                           <VisualBrush x:Key="Hint" TileMode="None" Stretch="None" AlignmentX="Left" AlignmentY="Center">
                             <VisualBrush.Visual>
-                              <TextBlock Text="Buscar plantilla..." Foreground="{StaticResource Brush.Muted}" FontSize="12" Margin="4,0"/>
+                              <TextBlock Text="Buscar plantilla..." Foreground="{DynamicResource Brush.Muted}" FontSize="12" Margin="4,0"/>
                             </VisualBrush.Visual>
                           </VisualBrush>
                         </Style.Resources>
@@ -189,14 +189,14 @@
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{Binding Nombre}"
                                    FontSize="12" FontWeight="SemiBold"
-                                   Foreground="{StaticResource Brush.Ink}"
+                                   Foreground="{DynamicResource Brush.Ink}"
                                    TextTrimming="CharacterEllipsis"/>
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,2,0,0">
                           <TextBlock Text="{Binding Categoria}" FontSize="10"
-                                     Foreground="{StaticResource Brush.Muted}"/>
-                          <TextBlock Text=" · " FontSize="10" Foreground="{StaticResource Brush.Muted}"/>
+                                     Foreground="{DynamicResource Brush.Muted}"/>
+                          <TextBlock Text=" · " FontSize="10" Foreground="{DynamicResource Brush.Muted}"/>
                           <TextBlock Text="{Binding RecursoCount, StringFormat={}{0} recursos}"
-                                     FontSize="10" Foreground="{StaticResource Brush.Muted}"/>
+                                     FontSize="10" Foreground="{DynamicResource Brush.Muted}"/>
                         </StackPanel>
                       </Grid>
                     </DataTemplate>
@@ -206,18 +206,18 @@
             </Border>
 
             <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"
-                          Background="{StaticResource Brush.Line}"/>
+                          Background="{DynamicResource Brush.Line}"/>
 
             <!-- Panel derecho: detalle de plantilla -->
             <Grid Grid.Column="2">
               <!-- Sin selección -->
               <Border Visibility="{Binding SelectedTemplate, Converter={StaticResource NullToVisibility}}"
-                      Background="{StaticResource Brush.Surface}"
+                      Background="{DynamicResource Brush.Surface}"
                       CornerRadius="8" Margin="24"
                       HorizontalAlignment="Center" VerticalAlignment="Center"
                       Width="320" Padding="24">
                 <TextBlock Text="Selecciona una plantilla para ver su detalle."
-                           FontSize="12" Foreground="{StaticResource Brush.Muted}"
+                           FontSize="12" Foreground="{DynamicResource Brush.Muted}"
                            TextWrapping="Wrap" TextAlignment="Center"/>
               </Border>
 
@@ -240,21 +240,21 @@
                     <StackPanel Grid.Column="0">
                       <TextBlock Text="{Binding SelectedTemplate.Nombre}"
                                  FontSize="14" FontWeight="Bold"
-                                 Foreground="{StaticResource Brush.Ink}"
+                                 Foreground="{DynamicResource Brush.Ink}"
                                  TextTrimming="CharacterEllipsis"/>
                       <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                         <Border Style="{StaticResource ChipBadge}">
                           <TextBlock Text="{Binding SelectedTemplate.Categoria}"
                                      FontSize="10" FontWeight="SemiBold"
-                                     Foreground="{StaticResource Brush.Blue}"/>
+                                     Foreground="{DynamicResource Brush.Blue}"/>
                         </Border>
                         <TextBlock Text="{Binding SelectedTemplate.Unidad}"
-                                   FontSize="10" Foreground="{StaticResource Brush.Muted}"
+                                   FontSize="10" Foreground="{DynamicResource Brush.Muted}"
                                    VerticalAlignment="Center" Margin="8,0,0,0"/>
-                        <TextBlock Text="·" Foreground="{StaticResource Brush.Muted}"
+                        <TextBlock Text="·" Foreground="{DynamicResource Brush.Muted}"
                                    VerticalAlignment="Center" Margin="6,0"/>
                         <TextBlock Text="{Binding SelectedTemplate.ActualizadoLabel}"
-                                   FontSize="10" Foreground="{StaticResource Brush.Muted}"
+                                   FontSize="10" Foreground="{DynamicResource Brush.Muted}"
                                    VerticalAlignment="Center"/>
                       </StackPanel>
                     </StackPanel>
@@ -280,11 +280,11 @@
 
                 <!-- Descripción -->
                 <Border Grid.Row="1" Padding="14,8"
-                        BorderBrush="{StaticResource Brush.Line}"
+                        BorderBrush="{DynamicResource Brush.Line}"
                         BorderThickness="0,0,0,1">
                   <TextBlock Text="{Binding SelectedTemplate.Descripcion}"
                              Style="{StaticResource DetailValue}"
-                             Foreground="{StaticResource Brush.Muted}"/>
+                             Foreground="{DynamicResource Brush.Muted}"/>
                 </Border>
 
                 <!-- Tabla de recursos -->
@@ -318,9 +318,9 @@
                 <!-- Pie: total recursos -->
                 <Border Grid.Row="3" Padding="14,8"
                         Background="#F7F9FB"
-                        BorderBrush="{StaticResource Brush.Line}"
+                        BorderBrush="{DynamicResource Brush.Line}"
                         BorderThickness="0,1,0,0">
-                  <TextBlock FontSize="11" Foreground="{StaticResource Brush.Muted}">
+                  <TextBlock FontSize="11" Foreground="{DynamicResource Brush.Muted}">
                     <Run Text="{Binding SelectedTemplate.RecursoCount, Mode=OneWay, StringFormat={}{0} recursos · }"/>
                     <Run Text="Unidad: "/>
                     <Run Text="{Binding SelectedTemplate.Unidad}" FontWeight="SemiBold"/>
@@ -342,7 +342,7 @@
 
             <!-- Panel izquierdo: lista de conjuntos -->
             <Border Grid.Column="0"
-                    BorderBrush="{StaticResource Brush.Line}"
+                    BorderBrush="{DynamicResource Brush.Line}"
                     BorderThickness="0,0,1,0">
               <Grid>
                 <Grid.RowDefinitions>
@@ -353,23 +353,23 @@
 
                 <Border Grid.Row="0" Style="{StaticResource PanelHeader}">
                   <TextBlock Text="CONJUNTOS" FontSize="11" FontWeight="Bold"
-                             Foreground="{StaticResource Brush.Muted}"/>
+                             Foreground="{DynamicResource Brush.Muted}"/>
                 </Border>
 
                 <!-- Filtro -->
                 <Border Grid.Row="1" Padding="8,6"
-                        BorderBrush="{StaticResource Brush.Line}"
+                        BorderBrush="{DynamicResource Brush.Line}"
                         BorderThickness="0,0,0,1">
                   <TextBox Text="{Binding ConjuntoFilter, UpdateSourceTrigger=PropertyChanged}"
                            Padding="6,4" FontSize="12"
-                           Background="{StaticResource Brush.Surface}"
-                           BorderBrush="{StaticResource Brush.Line}">
+                           Background="{DynamicResource Brush.Surface}"
+                           BorderBrush="{DynamicResource Brush.Line}">
                     <TextBox.Style>
                       <Style TargetType="TextBox">
                         <Style.Resources>
                           <VisualBrush x:Key="Hint2" TileMode="None" Stretch="None" AlignmentX="Left" AlignmentY="Center">
                             <VisualBrush.Visual>
-                              <TextBlock Text="Buscar conjunto..." Foreground="{StaticResource Brush.Muted}" FontSize="12" Margin="4,0"/>
+                              <TextBlock Text="Buscar conjunto..." Foreground="{DynamicResource Brush.Muted}" FontSize="12" Margin="4,0"/>
                             </VisualBrush.Visual>
                           </VisualBrush>
                         </Style.Resources>
@@ -401,19 +401,19 @@
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Row="0" Orientation="Horizontal">
                           <TextBlock Text="{Binding Codigo}" FontSize="10"
-                                     Foreground="{StaticResource Brush.Muted}"
+                                     Foreground="{DynamicResource Brush.Muted}"
                                      VerticalAlignment="Center" Margin="0,0,6,0"/>
                           <TextBlock Text="{Binding Nombre}"
                                      FontSize="12" FontWeight="SemiBold"
-                                     Foreground="{StaticResource Brush.Ink}"
+                                     Foreground="{DynamicResource Brush.Ink}"
                                      TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,2,0,0">
                           <TextBlock Text="{Binding TipoConjunto}" FontSize="10"
-                                     Foreground="{StaticResource Brush.Muted}"/>
-                          <TextBlock Text=" · " FontSize="10" Foreground="{StaticResource Brush.Muted}"/>
+                                     Foreground="{DynamicResource Brush.Muted}"/>
+                          <TextBlock Text=" · " FontSize="10" Foreground="{DynamicResource Brush.Muted}"/>
                           <TextBlock Text="{Binding RecursoCount, StringFormat={}{0} recursos}"
-                                     FontSize="10" Foreground="{StaticResource Brush.Muted}"/>
+                                     FontSize="10" Foreground="{DynamicResource Brush.Muted}"/>
                         </StackPanel>
                       </Grid>
                     </DataTemplate>
@@ -423,18 +423,18 @@
             </Border>
 
             <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"
-                          Background="{StaticResource Brush.Line}"/>
+                          Background="{DynamicResource Brush.Line}"/>
 
             <!-- Panel derecho: detalle de conjunto -->
             <Grid Grid.Column="2">
               <!-- Sin selección -->
               <Border Visibility="{Binding SelectedConjunto, Converter={StaticResource NullToVisibility}}"
-                      Background="{StaticResource Brush.Surface}"
+                      Background="{DynamicResource Brush.Surface}"
                       CornerRadius="8" Margin="24"
                       HorizontalAlignment="Center" VerticalAlignment="Center"
                       Width="320" Padding="24">
                 <TextBlock Text="Selecciona un conjunto para ver sus recursos."
-                           FontSize="12" Foreground="{StaticResource Brush.Muted}"
+                           FontSize="12" Foreground="{DynamicResource Brush.Muted}"
                            TextWrapping="Wrap" TextAlignment="Center"/>
               </Border>
 
@@ -457,26 +457,26 @@
                     <StackPanel Grid.Column="0">
                       <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{Binding SelectedConjunto.Codigo}"
-                                   FontSize="11" Foreground="{StaticResource Brush.Muted}"
+                                   FontSize="11" Foreground="{DynamicResource Brush.Muted}"
                                    VerticalAlignment="Bottom" Margin="0,0,8,1"/>
                         <TextBlock Text="{Binding SelectedConjunto.Nombre}"
                                    FontSize="14" FontWeight="Bold"
-                                   Foreground="{StaticResource Brush.Ink}"
+                                   Foreground="{DynamicResource Brush.Ink}"
                                    TextTrimming="CharacterEllipsis"/>
                       </StackPanel>
                       <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                         <Border Style="{StaticResource ChipBadge}">
                           <TextBlock Text="{Binding SelectedConjunto.TipoConjunto}"
                                      FontSize="10" FontWeight="SemiBold"
-                                     Foreground="{StaticResource Brush.Blue}"/>
+                                     Foreground="{DynamicResource Brush.Blue}"/>
                         </Border>
                         <TextBlock Text="{Binding SelectedConjunto.Unidad}"
-                                   FontSize="10" Foreground="{StaticResource Brush.Muted}"
+                                   FontSize="10" Foreground="{DynamicResource Brush.Muted}"
                                    VerticalAlignment="Center" Margin="8,0,0,0"/>
-                        <TextBlock Text="·" Foreground="{StaticResource Brush.Muted}"
+                        <TextBlock Text="·" Foreground="{DynamicResource Brush.Muted}"
                                    VerticalAlignment="Center" Margin="6,0"/>
                         <TextBlock Text="{Binding SelectedConjunto.ActualizadoLabel}"
-                                   FontSize="10" Foreground="{StaticResource Brush.Muted}"
+                                   FontSize="10" Foreground="{DynamicResource Brush.Muted}"
                                    VerticalAlignment="Center"/>
                       </StackPanel>
                     </StackPanel>
@@ -485,29 +485,29 @@
 
                 <!-- Descripción y parámetros clave -->
                 <Border Grid.Row="1" Padding="14,8"
-                        BorderBrush="{StaticResource Brush.Line}"
+                        BorderBrush="{DynamicResource Brush.Line}"
                         BorderThickness="0,0,0,1">
                   <WrapPanel>
                     <TextBlock Text="{Binding SelectedConjunto.Descripcion}"
                                Style="{StaticResource DetailValue}"
-                               Foreground="{StaticResource Brush.Muted}"
+                               Foreground="{DynamicResource Brush.Muted}"
                                Margin="0,0,16,0"/>
                     <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
                       <TextBlock Text="Herr.:" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                       <TextBlock Text="{Binding SelectedConjunto.Source.HerramientasPct, StringFormat={}{0:N1}%}"
-                                 FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink}"
+                                 FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}"
                                  VerticalAlignment="Center"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
                       <TextBlock Text="Merma:" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                       <TextBlock Text="{Binding SelectedConjunto.Source.MermaPct, StringFormat={}{0:N1}%}"
-                                 FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink}"
+                                 FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}"
                                  VerticalAlignment="Center"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal">
                       <TextBlock Text="Imprev.:" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                       <TextBlock Text="{Binding SelectedConjunto.Source.ImprevistosAlzaPct, StringFormat={}{0:N1}%}"
-                                 FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink}"
+                                 FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}"
                                  VerticalAlignment="Center"/>
                     </StackPanel>
                   </WrapPanel>
@@ -545,9 +545,9 @@
                 <!-- Pie -->
                 <Border Grid.Row="3" Padding="14,8"
                         Background="#F7F9FB"
-                        BorderBrush="{StaticResource Brush.Line}"
+                        BorderBrush="{DynamicResource Brush.Line}"
                         BorderThickness="0,1,0,0">
-                  <TextBlock FontSize="11" Foreground="{StaticResource Brush.Muted}">
+                  <TextBlock FontSize="11" Foreground="{DynamicResource Brush.Muted}">
                     <Run Text="{Binding SelectedConjunto.RecursoCount, Mode=OneWay, StringFormat={}{0} recursos · }"/>
                     <Run Text="Unidad: "/>
                     <Run Text="{Binding SelectedConjunto.Unidad}" FontWeight="SemiBold"/>
@@ -562,12 +562,12 @@
 
       <!-- Barra de estado -->
       <Border Grid.Row="2" VerticalAlignment="Bottom" DockPanel.Dock="Bottom"
-              Background="{StaticResource Brush.Canvas}"
-              BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,1,0,0"
+              Background="{DynamicResource Brush.Canvas}"
+              BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,1,0,0"
               Padding="12,4"
               Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}, ConverterParameter=NonEmpty}">
         <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Text.Caption}"
-                   Foreground="{StaticResource Brush.Muted}" />
+                   Foreground="{DynamicResource Brush.Muted}" />
       </Border>
     </Grid>
   </Grid>

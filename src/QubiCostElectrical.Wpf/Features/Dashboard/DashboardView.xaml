@@ -10,7 +10,7 @@
       <Setter Property="Background" Value="#0EFFFFFF" />
       <Setter Property="BorderBrush" Value="#1FFFFFFF" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Foreground" Value="{StaticResource Brush.White}" />
+      <Setter Property="Foreground" Value="{DynamicResource Brush.White}" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Template">
         <Setter.Value>
@@ -42,9 +42,9 @@
     </Style>
 
     <Style x:Key="LandingPrimaryActionButton" TargetType="Button" BasedOn="{StaticResource LandingSidebarActionButton}">
-      <Setter Property="Background" Value="{StaticResource Brush.PrimaryButton}" />
+      <Setter Property="Background" Value="{DynamicResource Brush.PrimaryButton}" />
       <Setter Property="BorderBrush" Value="#3B82F6" />
-      <Setter Property="Foreground" Value="{StaticResource Brush.White}" />
+      <Setter Property="Foreground" Value="{DynamicResource Brush.White}" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
@@ -68,8 +68,8 @@
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
             <Border x:Name="Bd"
-                    Background="{StaticResource Brush.Surface}"
-                    BorderBrush="{StaticResource Brush.Line}"
+                    Background="{DynamicResource Brush.Surface}"
+                    BorderBrush="{DynamicResource Brush.Line}"
                     BorderThickness="1"
                     CornerRadius="14"
                     Padding="14">
@@ -77,11 +77,11 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.BlueHover}" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.BlueHover}" />
                 <Setter TargetName="Bd" Property="BorderBrush" Value="#C7D8F7" />
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.BlueSelected}" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.BlueSelected}" />
                 <Setter TargetName="Bd" Property="BorderBrush" Value="#9CC0F8" />
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
@@ -103,7 +103,7 @@
         </Grid.ColumnDefinitions>
 
         <Border Grid.Column="0"
-                Background="{StaticResource Brush.NavyDeep}"
+                Background="{DynamicResource Brush.NavyDeep}"
                 BorderBrush="#10233B"
                 BorderThickness="0,0,1,0">
           <Grid Margin="24,24,24,18">
@@ -114,7 +114,7 @@
             </Grid.RowDefinitions>
 
             <StackPanel>
-              <Border Width="64" Height="64" CornerRadius="16" Background="{StaticResource Brush.PrimaryButton}" Margin="0,0,0,18">
+              <Border Width="64" Height="64" CornerRadius="16" Background="{DynamicResource Brush.PrimaryButton}" Margin="0,0,0,18">
                 <Grid>
                   <Rectangle Width="30" Height="30" RadiusX="6" RadiusY="6" Stroke="#D8E7FF" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center" />
                   <Rectangle Width="12" Height="12" Fill="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -138,8 +138,8 @@
                   </Grid.ColumnDefinitions>
                   <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF22" VerticalAlignment="Center">
                     <Grid>
-                      <Rectangle Width="12" Height="2" Fill="{StaticResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                      <Rectangle Width="2" Height="12" Fill="{StaticResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Rectangle Width="12" Height="2" Fill="{DynamicResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Rectangle Width="2" Height="12" Fill="{DynamicResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
@@ -159,8 +159,8 @@
                   </Grid.ColumnDefinitions>
                   <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF14" VerticalAlignment="Center">
                     <Grid>
-                      <Rectangle Width="14" Height="10" Stroke="{StaticResource Brush.White}" StrokeThickness="1.4" RadiusX="1" RadiusY="1" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                      <Rectangle Width="9" Height="4" Fill="{StaticResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" />
+                      <Rectangle Width="14" Height="10" Stroke="{DynamicResource Brush.White}" StrokeThickness="1.4" RadiusX="1" RadiusY="1" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Rectangle Width="9" Height="4" Fill="{DynamicResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" />
                     </Grid>
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
@@ -182,8 +182,8 @@
                   </Grid.ColumnDefinitions>
                   <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF12" VerticalAlignment="Center">
                     <Grid>
-                      <Ellipse Width="13" Height="13" Stroke="{StaticResource Brush.White}" StrokeThickness="1.4" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                      <Rectangle Width="11" Height="2" Fill="{StaticResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,4,0,0" />
+                      <Ellipse Width="13" Height="13" Stroke="{DynamicResource Brush.White}" StrokeThickness="1.4" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Rectangle Width="11" Height="2" Fill="{DynamicResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,4,0,0" />
                     </Grid>
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
@@ -203,9 +203,9 @@
                   </Grid.ColumnDefinitions>
                   <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF12" VerticalAlignment="Center">
                     <Grid>
-                      <Rectangle Width="12" Height="14" Stroke="{StaticResource Brush.White}" StrokeThickness="1.3" RadiusX="1" RadiusY="1" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                      <Line X1="8" Y1="11" X2="19" Y2="11" Stroke="{StaticResource Brush.White}" StrokeThickness="1" />
-                      <Line X1="8" Y1="14" X2="17" Y2="14" Stroke="{StaticResource Brush.White}" StrokeThickness="1" />
+                      <Rectangle Width="12" Height="14" Stroke="{DynamicResource Brush.White}" StrokeThickness="1.3" RadiusX="1" RadiusY="1" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Line X1="8" Y1="11" X2="19" Y2="11" Stroke="{DynamicResource Brush.White}" StrokeThickness="1" />
+                      <Line X1="8" Y1="14" X2="17" Y2="14" Stroke="{DynamicResource Brush.White}" StrokeThickness="1" />
                     </Grid>
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
@@ -225,8 +225,8 @@
                   </Grid.ColumnDefinitions>
                   <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF12" VerticalAlignment="Center">
                     <Grid>
-                      <Ellipse Width="13" Height="13" Stroke="{StaticResource Brush.White}" StrokeThickness="1.3" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                      <Ellipse Width="4" Height="4" Fill="{StaticResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Ellipse Width="13" Height="13" Stroke="{DynamicResource Brush.White}" StrokeThickness="1.3" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Ellipse Width="4" Height="4" Fill="{DynamicResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
@@ -253,26 +253,26 @@
             </Grid.RowDefinitions>
 
             <StackPanel>
-              <TextBlock Text="¡Bienvenido!" Style="{StaticResource Text.ViewTitle}" FontSize="34" FontWeight="Bold" Foreground="{StaticResource Brush.Ink}" />
+              <TextBlock Text="¡Bienvenido!" Style="{StaticResource Text.ViewTitle}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}" />
               <TextBlock Text="Continúa donde lo dejaste o crea un nuevo presupuesto."
                          Style="{StaticResource Text.Body}"
                          FontSize="16"
-                         Foreground="{StaticResource Brush.Ink3}"
+                         Foreground="{DynamicResource Brush.Ink3}"
                          Margin="0,8,0,0" />
               <Border Margin="0,18,0,0"
                       HorizontalAlignment="Left"
-                      Background="{StaticResource Brush.BlueFaint}"
-                      BorderBrush="{StaticResource Brush.Line}"
+                      Background="{DynamicResource Brush.BlueFaint}"
+                      BorderBrush="{DynamicResource Brush.Line}"
                       BorderThickness="1"
                       CornerRadius="14"
                       Padding="14,10"
                       Visibility="{Binding HasOpenProject, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
-                  <TextBlock Text="Proyecto activo" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink3}" />
+                  <TextBlock Text="Proyecto activo" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink3}" />
                   <TextBlock Text="{Binding ActiveProjectLabel, Mode=OneWay}"
                              FontSize="16"
                              FontWeight="SemiBold"
-                             Foreground="{StaticResource Brush.Ink}"
+                             Foreground="{DynamicResource Brush.Ink}"
                              TextTrimming="CharacterEllipsis"
                              MaxWidth="420"
                              Margin="0,2,0,0" />
@@ -293,23 +293,23 @@
 
                 <Grid Grid.Row="1">
                   <Grid Visibility="{Binding HasRecentProjects, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
-                    <Border Background="{StaticResource Brush.BlueFaint}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1" CornerRadius="14" Padding="28" HorizontalAlignment="Stretch">
+                    <Border Background="{DynamicResource Brush.BlueFaint}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="14" Padding="28" HorizontalAlignment="Stretch">
                       <StackPanel HorizontalAlignment="Center" MaxWidth="420">
-                        <Border Width="56" Height="56" CornerRadius="18" Background="{StaticResource Brush.BlueSoft}" HorizontalAlignment="Center">
+                        <Border Width="56" Height="56" CornerRadius="18" Background="{DynamicResource Brush.BlueSoft}" HorizontalAlignment="Center">
                           <Grid>
-                            <Rectangle Width="22" Height="16" Stroke="{StaticResource Brush.Blue}" StrokeThickness="1.5" RadiusX="2" RadiusY="2" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            <Rectangle Width="12" Height="4" Fill="{StaticResource Brush.Blue}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,19,0,0" />
+                            <Rectangle Width="22" Height="16" Stroke="{DynamicResource Brush.Blue}" StrokeThickness="1.5" RadiusX="2" RadiusY="2" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Rectangle Width="12" Height="4" Fill="{DynamicResource Brush.Blue}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,19,0,0" />
                           </Grid>
                         </Border>
                         <TextBlock Text="Todavía no tienes proyectos recientes"
                                    FontSize="18"
                                    FontWeight="SemiBold"
-                                   Foreground="{StaticResource Brush.Ink}"
+                                   Foreground="{DynamicResource Brush.Ink}"
                                    TextAlignment="Center"
                                    Margin="0,18,0,6" />
                         <TextBlock Text="Crea un proyecto nuevo o abre uno existente para comenzar."
                                    FontSize="12"
-                                   Foreground="{StaticResource Brush.Ink3}"
+                                   Foreground="{DynamicResource Brush.Ink3}"
                                    TextAlignment="Center"
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,18" />
@@ -350,16 +350,16 @@
                           </Border>
 
                           <StackPanel Grid.Column="1" Margin="0,2,16,0">
-                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding DisplayPath}" FontSize="11" Foreground="{StaticResource Brush.Ink3}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" Margin="0,4,0,0" />
-                            <TextBlock Text="{Binding StatusCaption}" FontSize="10" Foreground="{StaticResource Brush.Muted}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding DisplayPath}" FontSize="11" Foreground="{DynamicResource Brush.Ink3}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding StatusCaption}" FontSize="10" Foreground="{DynamicResource Brush.Muted}" Margin="0,4,0,0" />
                           </StackPanel>
 
                           <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <Border Background="{Binding AccentSoftBrush}" CornerRadius="10" Padding="10,4" HorizontalAlignment="Right">
                               <TextBlock Text="{Binding StatusText}" FontSize="10" FontWeight="SemiBold" Foreground="{Binding StatusForeground}" />
                             </Border>
-                            <TextBlock Text="{Binding DisplayDate}" FontSize="10" Foreground="{StaticResource Brush.Ink3}" HorizontalAlignment="Right" Margin="0,10,0,0" />
+                            <TextBlock Text="{Binding DisplayDate}" FontSize="10" Foreground="{DynamicResource Brush.Ink3}" HorizontalAlignment="Right" Margin="0,10,0,0" />
                           </StackPanel>
                         </Grid>
                       </DataTemplate>
@@ -376,7 +376,7 @@
                     <TextBlock Text="Resumen rápido" Style="{StaticResource Text.PageTitle}" FontSize="20" />
                     <TextBlock Text="Cálculo directo desde los proyectos recientes disponibles."
                                FontSize="11"
-                               Foreground="{StaticResource Brush.Ink3}"
+                               Foreground="{DynamicResource Brush.Ink3}"
                                Margin="0,4,0,0" />
                   </StackPanel>
                 </DockPanel>
@@ -403,8 +403,8 @@
                           </Border>
                           <StackPanel Grid.Column="1" Margin="14,2,0,0">
                             <TextBlock Text="{Binding Value}" FontSize="24" FontWeight="Bold" Foreground="{Binding AccentBrush}" />
-                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ink}" Margin="0,4,0,0" />
-                            <TextBlock Text="{Binding Caption}" FontSize="10" Foreground="{StaticResource Brush.Ink3}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding Caption}" FontSize="10" Foreground="{DynamicResource Brush.Ink3}" Margin="0,3,0,0" TextWrapping="Wrap" />
                           </StackPanel>
                         </Grid>
                       </Border>
@@ -455,7 +455,7 @@
                       </Border>
                     </DockPanel>
                     <TextBlock Text="{Binding Value}" Style="{StaticResource Text.KpiValue}" Foreground="{Binding AccentBrush}" />
-                    <TextBlock Text="{Binding Caption}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,6,0,0" />
+                    <TextBlock Text="{Binding Caption}" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Muted}" Margin="0,6,0,0" />
                   </StackPanel>
                 </Grid>
               </Border>
@@ -492,11 +492,11 @@
                             <Setter Property="Background" Value="#EEF2F7" />
                             <Style.Triggers>
                               <DataTrigger Binding="{Binding IsComplete}" Value="True">
-                                <Setter Property="Background" Value="{StaticResource Brush.Blue}" />
+                                <Setter Property="Background" Value="{DynamicResource Brush.Blue}" />
                               </DataTrigger>
                               <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                <Setter Property="Background" Value="{StaticResource Brush.Surface}" />
-                                <Setter Property="BorderBrush" Value="{StaticResource Brush.Blue}" />
+                                <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource Brush.Blue}" />
                                 <Setter Property="BorderThickness" Value="2" />
                               </DataTrigger>
                             </Style.Triggers>
@@ -514,15 +514,15 @@
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding IsCurrent}" Value="True">
                                   <Setter Property="Text" Value="▶" />
-                                  <Setter Property="Foreground" Value="{StaticResource Brush.Blue}" />
+                                  <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
                                 </DataTrigger>
                               </Style.Triggers>
                             </Style>
                           </TextBlock.Style>
                         </TextBlock>
                       </Border>
-                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="10" Foreground="{StaticResource Brush.Ink}" />
-                      <TextBlock Text="{Binding Detail}" FontSize="9" Foreground="{StaticResource Brush.Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="10" Foreground="{DynamicResource Brush.Ink}" />
+                      <TextBlock Text="{Binding Detail}" FontSize="9" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                     </StackPanel>
                   </Button>
                 </DataTemplate>
@@ -542,7 +542,7 @@
               <DockPanel Margin="0,0,0,10">
                 <StackPanel DockPanel.Dock="Left">
                   <TextBlock Text="Distribución del costo directo" Style="{StaticResource Text.SectionLabel}" FontSize="11" />
-                  <TextBlock Text="{Binding CostDirect}" Style="{StaticResource Text.Body}" Foreground="{StaticResource Brush.Muted}" Margin="0,4,0,0" />
+                  <TextBlock Text="{Binding CostDirect}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" Margin="0,4,0,0" />
                 </StackPanel>
                 <TextBlock DockPanel.Dock="Right" Text="{Binding CostTotal}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
               </DockPanel>
@@ -553,9 +553,9 @@
                   <ColumnDefinition Width="{Binding LaborShareWidth}" />
                   <ColumnDefinition Width="{Binding OtherShareWidth}" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Background="{StaticResource Brush.Blue}" CornerRadius="10,0,0,10" />
-                <Border Grid.Column="1" Background="{StaticResource Brush.Success}" />
-                <Border Grid.Column="2" Background="{StaticResource Brush.Amber}" CornerRadius="0,10,10,0" />
+                <Border Grid.Column="0" Background="{DynamicResource Brush.Blue}" CornerRadius="10,0,0,10" />
+                <Border Grid.Column="1" Background="{DynamicResource Brush.Success}" />
+                <Border Grid.Column="2" Background="{DynamicResource Brush.Amber}" CornerRadius="0,10,10,0" />
               </Grid>
 
               <ItemsControl ItemsSource="{Binding CostShares}">
@@ -566,7 +566,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Border Background="{StaticResource Brush.Canvas}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1"
+                    <Border Background="{DynamicResource Brush.Canvas}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1"
                             CornerRadius="{StaticResource Radius.Sm}" Padding="10" Margin="0,0,8,8">
                       <StackPanel>
                         <DockPanel Margin="0,0,0,8">
@@ -574,7 +574,7 @@
                           <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
                         </DockPanel>
                         <TextBlock Text="{Binding AmountLabel}" FontWeight="Bold" FontSize="14" Foreground="{Binding AccentBrush}" />
-                        <TextBlock Text="{Binding PercentageLabel}" Style="{StaticResource Text.Caption}" Foreground="{StaticResource Brush.Muted}" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding PercentageLabel}" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Muted}" Margin="0,4,0,0" />
                       </StackPanel>
                     </Border>
                   </DataTemplate>
@@ -592,7 +592,7 @@
               <ItemsControl ItemsSource="{Binding Alerts}" MaxHeight="240">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Border Margin="0,0,0,1" Padding="10,8" BorderBrush="{StaticResource Brush.Line2}" BorderThickness="0,0,0,1">
+                    <Border Margin="0,0,0,1" Padding="10,8" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,0,1">
                       <Grid>
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="28" />
@@ -602,13 +602,13 @@
                         <Border Grid.Column="0" Width="24" Height="24" CornerRadius="6" VerticalAlignment="Center">
                           <Border.Style>
                             <Style TargetType="Border">
-                              <Setter Property="Background" Value="{StaticResource Brush.BlueSoft}" />
+                              <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
                               <Style.Triggers>
                                 <DataTrigger Binding="{Binding SeverityLabel}" Value="Bloqueante">
-                                  <Setter Property="Background" Value="{StaticResource Brush.RedSoft}" />
+                                  <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding SeverityLabel}" Value="Crítico">
-                                  <Setter Property="Background" Value="{StaticResource Brush.AmberSoft}" />
+                                  <Setter Property="Background" Value="{DynamicResource Brush.AmberSoft}" />
                                 </DataTrigger>
                               </Style.Triggers>
                             </Style>
@@ -616,13 +616,13 @@
                           <TextBlock Text="!" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="11">
                             <TextBlock.Style>
                               <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{StaticResource Brush.Blue}" />
+                                <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
                                 <Style.Triggers>
                                   <DataTrigger Binding="{Binding SeverityLabel}" Value="Bloqueante">
-                                    <Setter Property="Foreground" Value="{StaticResource Brush.Red}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Red}" />
                                   </DataTrigger>
                                   <DataTrigger Binding="{Binding SeverityLabel}" Value="Crítico">
-                                    <Setter Property="Foreground" Value="{StaticResource Brush.Amber}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Amber}" />
                                   </DataTrigger>
                                 </Style.Triggers>
                               </Style>
@@ -630,8 +630,8 @@
                           </TextBlock>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="10" TextWrapping="Wrap" Foreground="{StaticResource Brush.Ink}" />
-                          <TextBlock Text="{Binding Detail}" FontSize="9" Foreground="{StaticResource Brush.Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="10" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Ink}" />
+                          <TextBlock Text="{Binding Detail}" FontSize="9" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
                         </StackPanel>
                         <Button Grid.Column="2" Style="{StaticResource Button.Link}" Content="Ir" Command="{Binding NavigateCommand}" Margin="8,0,0,0" VerticalAlignment="Center" />
                       </Grid>

@@ -5,7 +5,7 @@
     <StackPanel MaxWidth="780" Margin="0,0,24,24">
 
       <!-- ─── Identidad y membrete ─────────────────────────────────────────── -->
-      <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}"
+      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
               BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
         <StackPanel>
           <TextBlock Text="IDENTIDAD Y MEMBRETE" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" Margin="0,0,0,2"/>
@@ -74,7 +74,7 @@
                      FontSize="8" Foreground="#94A3B8" Margin="160,0,0,12"/>
 
           <!-- ── Profesional firmante ── -->
-          <Separator Margin="0,4,0,12" Background="{StaticResource Brush.Line}"/>
+          <Separator Margin="0,4,0,12" Background="{DynamicResource Brush.Line}"/>
           <TextBlock Text="PROFESIONAL FIRMANTE" FontSize="9" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,10"/>
 
           <Grid Margin="0,0,0,8">
@@ -128,7 +128,7 @@
       </Border>
 
       <!-- ─── Vista previa del membrete ──────────────────────────────────────── -->
-      <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}"
+      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
               BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
         <StackPanel>
           <TextBlock Text="VISTA PREVIA DEL MEMBRETE" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" Margin="0,0,0,2"/>
@@ -192,7 +192,7 @@
       </Border>
 
       <!-- ─── General ──────────────────────────────────────────────────────── -->
-      <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}"
+      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
               BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
         <StackPanel>
           <TextBlock Text="GENERAL" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" Margin="0,0,0,16"/>
@@ -221,7 +221,7 @@
       </Border>
 
       <!-- ─── Actualizaciones ─────────────────────────────────────────────── -->
-      <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}"
+      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
               BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16"
               DataContext="{Binding Updates}">
         <StackPanel>
@@ -248,7 +248,7 @@
           </Grid>
 
           <!-- Mensaje de estado -->
-          <Border Background="#F8FAFC" BorderBrush="{StaticResource Brush.Line}"
+          <Border Background="#F8FAFC" BorderBrush="{DynamicResource Brush.Line}"
                   BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,0,10"
                   Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}, ConverterParameter=NonEmpty}">
             <TextBlock Text="{Binding StatusMessage}" FontSize="9" Foreground="#475569"
@@ -326,7 +326,7 @@
       </Border>
 
       <!-- ─── Diagnóstico ──────────────────────────────────────────────────── -->
-      <Border Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Line}"
+      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
               BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
         <StackPanel>
           <TextBlock Text="DIAGNÓSTICO" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" Margin="0,0,0,16"/>
