@@ -7,7 +7,7 @@ $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 $sln = Join-Path $root "QubiCostElectrical.Wpf.sln"
 
 Write-Host "===============================================" -ForegroundColor Cyan
-Write-Host "  Validacion pre-release — Qubi Cost Electrical" -ForegroundColor Cyan
+Write-Host "  Validacion pre-release - Qubi Cost Electrical" -ForegroundColor Cyan
 Write-Host "===============================================" -ForegroundColor Cyan
 
 # 1. Identidad del producto
