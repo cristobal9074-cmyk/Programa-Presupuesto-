@@ -5,6 +5,8 @@
 **/TestResults/
 **/publish/
 artifacts/
+deploy/publish/
+deploy/releases/
 
 # ── IDE / editor ─────────────────────────────────────────────────────────────
 *.user
