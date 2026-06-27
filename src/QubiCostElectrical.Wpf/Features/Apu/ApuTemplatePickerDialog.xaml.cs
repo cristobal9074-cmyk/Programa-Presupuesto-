@@ -3,7 +3,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 
 namespace QubiCostElectrical.Wpf.Features.Apu;
 

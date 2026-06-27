@@ -1,5 +1,5 @@
 using System;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Features.Apu;
@@ -32,7 +32,7 @@ public sealed class ApuRecursoVm : ViewModelBase
     public string CodigoMaterial
     {
         get => Source.CodigoMaterial;
-        set { Source.CodigoMaterial = value; OnPropertyChanged(); }
+        set { Source.CodigoMaterial = CodeHelper.Normalize(value); OnPropertyChanged(); }
     }
 
     public string Descripcion

@@ -4,7 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
 using QubiCostElectrical.Wpf.Shell;
@@ -185,7 +185,10 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
         GoToTemplatesCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Templates));
         GoToPreferencesCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Preferences));
         OpenRecentProjectCommand = new RelayCommand<string>(path => _ = shell.OpenRecentProjectAsync(path ?? string.Empty), path => !string.IsNullOrWhiteSpace(path));
+        ExitApplicationCommand = new RelayCommand(ExitApplication);
     }
+
+    private static void ExitApplication() => Application.Current.Shutdown();
 
     public ObservableCollection<DashboardKpiCardVm> KpiCards { get; }
     public ObservableCollection<DashboardCostShareVm> CostShares { get; }
@@ -278,6 +281,7 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
     public ICommand GoToPreferencesCommand { get; }
     public ICommand OpenRecentProjectCommand { get; }
     public ICommand NewProjectCommand { get; }
+    public ICommand ExitApplicationCommand { get; }
     public string VersionLabel => $"v{ProductVersionInfo.ProductVersion}";
 
     public void Refresh() => Load();

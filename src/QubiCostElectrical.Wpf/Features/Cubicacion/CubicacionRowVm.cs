@@ -1,5 +1,5 @@
 using System.Globalization;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Features.Cubicacion;
@@ -57,9 +57,10 @@ public sealed class CubicacionRowVm : ViewModelBase
         get => codigo;
         set
         {
-            if (SetProperty(ref codigo, value))
+            var normalized = CodeHelper.Normalize(value);
+            if (SetProperty(ref codigo, normalized))
             {
-                Source.Codigo = value;
+                Source.Codigo = normalized;
                 OnPropertyChanged(nameof(HasContent));
             }
         }

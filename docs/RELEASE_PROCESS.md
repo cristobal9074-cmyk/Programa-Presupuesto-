@@ -1,97 +1,168 @@
-# Release Process
+# Release Process — Qubi Cost Electrical
 
 ## Prerrequisitos
 
-- .NET 8 SDK
+- .NET 10 SDK (o la versión indicada en `global.json` si existe)
 - Git
-- Inno Setup 6 (solo para instalador `.exe`)
-- Acceso al repositorio con permisos de push y creación de tags
+- Inno Setup 6 (instalador `.exe` en CI)
+- Velopack CLI (`dotnet tool install -g vpk`) para empaquetado local
+- **Firma Authenticode** (obligatoria antes de GA comercial):
+  - Certificado de firma de código (EV recomendado para SmartScreen)
+  - Variables: `CODE_SIGNING_CERT_PFX`, `CODE_SIGNING_CERT_PASSWORD`
+  - En CI: secretos `CODE_SIGNING_CERT_BASE64` y `CODE_SIGNING_CERT_PASSWORD`
+
+## Identidad congelada
+
+Antes de cualquier tag de release:
+
+```powershell
+.\scripts\Verify-ProductIdentity.ps1 -Strict
+```
+
+La solución canónica es `QubiCostElectrical.Wpf.sln`. No usar `PresupuestoElectrico.sln` (eliminado).
 
 ## Pasos
 
-### 1. Asegurar repositorio limpio
+### 1. Repositorio limpio
 
 ```powershell
 git status --porcelain
 # Debe devolver vacío
 ```
 
-### 2. Validar versión en Directory.Build.props
+### 2. Versión en Directory.Build.props
 
-```powershell
-# La versión se lee de <VersionPrefix> en Directory.Build.props
-# Es la ÚNICA fuente de verdad para la versión del producto
+Fuente única de verdad:
+
+```xml
+<VersionPrefix>1.0.0</VersionPrefix>
+<VersionSuffix>rc.2</VersionSuffix>
 ```
 
-### 3. Ejecutar validación completa
+La versión completa es `1.0.0-rc.2` cuando hay sufijo.
+
+### 3. Validación pre-release
 
 ```powershell
 .\scripts\Validate-Release.ps1
-# Ejecuta: restore → build → test
-# Verifica: repo limpio, versión consistente
 ```
 
-### 4. Bump versión (si aplica)
+Ejecuta: identidad → restore → build → test.
 
-Editar `Directory.Build.props`:
+### 4. Bump de versión (si aplica)
 
-```xml
-<VersionPrefix>3.140.2</VersionPrefix>
-```
+Editar `Directory.Build.props` y actualizar `CLAUDE.md` + `CHANGELOG.md`.
 
-### 5. Actualizar CLAUDE.md
-
-Reflejar la nueva versión en la tabla de versiones del CLAUDE.md.
-
-### 6. Actualizar CHANGELOG.md
-
-Agregar entrada con los cambios de la nueva versión.
-
-### 7. Commit de versionado
+### 5. Commit de versionado
 
 ```powershell
 git add Directory.Build.props CHANGELOG.md CLAUDE.md
-git commit -m "release: bump to 3.140.2"
+git commit -m "release: bump to 1.0.0-rc.3"
 ```
 
-### 8. Tag semántico
+### 6. Tag semántico
 
 ```powershell
-git tag v3.140.2
+git tag v1.0.0-rc.3
 ```
 
-### 9. Push + tags
+Convención: `v` + versión completa (incluye `-rc.N` si aplica).
+
+### 7. Push + tags
 
 ```powershell
 git push origin master --tags
 ```
 
-### 10. CI publica automáticamente
+### 8. CI publica artefactos
 
-El workflow `.github/workflows/build.yml` detecta el tag `v*` y:
-1. Build + test
-2. Publica self-contained win-x64
-3. Compila instalador Inno Setup
-4. Genera ZIP fuente
-5. SHA-256 de cada artefacto
-6. Crea GitHub Release con artefactos
+El workflow `.github/workflows/build.yml` en push/tag `v*`:
 
-### 11. Verificar release en GitHub
+1. Build + test (`QubiCostElectrical.Wpf.sln`)
+2. Publish win-x64 self-contained
+3. Firma Authenticode (si hay secretos de certificado)
+4. Instalador Inno Setup (`installer/QubiCostElectrical.iss`)
+5. ZIP fuente + SHA-256
+6. GitHub Release
 
-Revisar que los artefactos estén completos en la página de releases.
+### 9. Build local alternativo (Velopack)
 
-### 12. Smoke test
+```powershell
+.\deploy\build-release.ps1 -Sign
+# Con certificado en variables de entorno
+```
 
-Seguir `docs/SMOKE_TEST.md` para validar la instalación manualmente.
+### 10. Smoke test humano obligatorio
 
-### 13. Publicar release notes
+Completar **todos** los ítems de `docs/SMOKE_TEST.md` antes de marcar la release como estable.
 
-Editar las release notes en GitHub con cambios destacados.
+No publicar GA comercial sin:
 
-### 14. Comunicar
+- [ ] Tag `v*` creado y artefactos en GitHub Releases
+- [ ] Binarios firmados (SmartScreen sin “Run anyway” en máquina limpia)
+- [ ] Checklist de regresión humana firmado
+- [ ] QuestPDF: elegibilidad Community confirmada o licencia Professional activa
 
-Notificar a usuarios sobre la nueva versión disponible.
+### 11. Publicar release notes
 
-### 15. Post-release
+Editar notas en GitHub con cambios destacados del `CHANGELOG.md`.
 
-Verificar que `git status --porcelain` sigue vacío y que no hay regresiones.
+## Firma Authenticode
+
+### Local
+
+```powershell
+$env:CODE_SIGNING_CERT_PFX = "C:\certs\qubicost-codesign.pfx"
+$env:CODE_SIGNING_CERT_PASSWORD = "..."
+.\deploy\Sign-Authenticode.ps1 -Paths @(
+    "publish\win-x64\QubiCostElectrical.exe",
+    "artifacts\QubiCostElectrical-Setup-*.exe"
+)
+```
+
+O integrado en el pipeline:
+
+```powershell
+.\deploy\build-release.ps1 -Sign
+```
+
+### CI (GitHub Actions)
+
+Configurar secretos del repositorio:
+
+| Secreto | Contenido |
+|---------|-----------|
+| `CODE_SIGNING_CERT_BASE64` | Certificado `.pfx` en base64 |
+| `CODE_SIGNING_CERT_PASSWORD` | Contraseña del PFX |
+
+Sin estos secretos, CI publica artefactos **sin firmar** (válido solo para RC internas).
+
+### Obtener certificado
+
+- Proveedores: DigiCert, Sectigo, SSL.com (EV Code Signing)
+- SmartScreen confía más rápido con certificado EV y reputación acumulada
+- Documentar fecha de primera firma para seguimiento de reputación
+
+## Licencias de terceros
+
+### QuestPDF
+
+| Escenario | Acción |
+|-----------|--------|
+| Empresa con ingresos &lt; USD 1M/año | `LicenseType.Community` (default en `QuestPdfBootstrap`) |
+| Ingresos ≥ USD 1M o requisito legal del cliente | Comprar Professional/Enterprise; `QUESTPDF_LICENSE=Professional` |
+| Redistribución del binario | No eliminar avisos propietarios de QuestPDF en el ensamblado |
+
+La licencia Community **no** exige watermark en PDFs generados; sí exige declarar el tipo de licencia en código (`QuestPDF.Settings.License`).
+
+Verificar elegibilidad antes de cobrar por el software.
+
+### Otros
+
+- ClosedXML, DocumentFormat.OpenXml: revisar licencias MIT/Apache en `THIRD_PARTY_NOTICES.txt`
+
+## Post-release
+
+- `git status --porcelain` vacío
+- Artefactos y SHA-256 en release de GitHub
+- Issues de regresión abiertos si el smoke test falló algún ítem

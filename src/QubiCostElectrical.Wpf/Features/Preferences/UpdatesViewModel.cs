@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Features.Preferences;

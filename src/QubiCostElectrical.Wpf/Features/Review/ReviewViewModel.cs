@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows.Data;
 using System.Windows.Input;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Features.Apu;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Infrastructure;
@@ -13,6 +13,31 @@ using QubiCostElectrical.Wpf.Navigation;
 using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.Review;
+
+public enum ChecklistStatus { Pass, Warning, Fail }
+
+internal static class FinalReviewIssueExtensions
+{
+    public static string CategoryTextFor(FinalReviewCategory category) => category switch
+    {
+        FinalReviewCategory.EmptyPartida => "Partida vac\u00eda",
+        FinalReviewCategory.MaterialWithoutPrice => "Material sin precio",
+        FinalReviewCategory.AreaNotAssigned => "\u00c1rea no asignada",
+        FinalReviewCategory.MissingApu => "Partida sin APU",
+        FinalReviewCategory.ZeroQuantity => "Cantidad cero",
+        FinalReviewCategory.MissingCurrencyUf => "UF / moneda no configurada",
+        FinalReviewCategory.NegativeMargin => "Margen negativo",
+        FinalReviewCategory.ZeroTotalSale => "Total venta cero",
+        FinalReviewCategory.IvaInconsistent => "IVA inconsistente",
+        FinalReviewCategory.ApuIncomplete => "APU incompleto",
+        FinalReviewCategory.PriceTraceability => "Trazabilidad de precio",
+        FinalReviewCategory.MarkupInvalid => "Markup inv\u00e1lido",
+        FinalReviewCategory.AntecedentePendienteMandante => "Pendiente del mandante",
+        FinalReviewCategory.MedicionSinRegistroPlano => "Medici\u00f3n sin registro de plano",
+        FinalReviewCategory.FechaCorteAntecedentesNoDefinida => "Fecha de corte no definida",
+        _ => "Revisi\u00f3n"
+    };
+}
 
 public sealed class ReviewIssueVm
 {
@@ -35,13 +60,55 @@ public sealed class ReviewIssueVm
     public FinalReviewSeverity Severity => Source.Severity;
 }
 
+public sealed class ChecklistItemVm
+{
+    private readonly Action<FinalReviewCategory?> onFilter;
+    private readonly Func<bool> canFilter;
+
+    public ChecklistItemVm(
+        string text,
+        ChecklistStatus status,
+        int issueCount,
+        FinalReviewCategory? category,
+        Action<FinalReviewCategory?> onFilter,
+        Func<bool> canFilter)
+    {
+        Text = text;
+        Status = status;
+        IssueCount = issueCount;
+        Category = category;
+        this.onFilter = onFilter;
+        this.canFilter = canFilter;
+        NavigateCommand = new RelayCommand(ExecuteFilter, () => canFilter() && issueCount > 0 && category.HasValue);
+    }
+
+    public string Text { get; }
+    public ChecklistStatus Status { get; }
+    public int IssueCount { get; }
+    public FinalReviewCategory? Category { get; }
+    public bool CanNavigate => IssueCount > 0 && Category.HasValue;
+    public ICommand NavigateCommand { get; }
+
+    public string Icon => Status switch
+    {
+        ChecklistStatus.Pass => "\u2713",
+        ChecklistStatus.Warning => "\u25B2",
+        _ => "\u2717"
+    };
+
+    private void ExecuteFilter()
+    {
+        onFilter(Category);
+    }
+}
+
 public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
 {
     private static readonly string[] SeverityOptionsInternal =
     [
         "Todas",
         "Bloqueante",
-        "Crítico",
+        "Cr\u00edtico",
         "Advertencia",
         "Info"
     ];
@@ -50,7 +117,7 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
     private readonly IShellNavigationHost shell;
     private readonly IFinalReviewService finalReview;
     private readonly ObservableCollection<ReviewIssueVm> issues = new();
-    private readonly ObservableCollection<string> checklist = new();
+    private readonly ObservableCollection<ChecklistItemVm> checklist = new();
     private readonly ObservableCollection<string> blockers = new();
     private readonly ObservableCollection<string> criticals = new();
     private readonly ObservableCollection<string> warnings = new();
@@ -58,15 +125,18 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
     private readonly ICollectionView issuesView;
     private readonly RelayCommand refreshCommand;
     private readonly RelayCommand goToIssueCommand;
+    private readonly RelayCommand resetFilterCommand;
 
     private string searchText = "";
     private string selectedSeverity = "Todas";
     private string summaryText = "0 problemas";
     private string projectSummary = "Sin proyecto abierto.";
-    private string statusMessage = "Revisión no calculada.";
+    private string statusMessage = "Revisi\u00f3n no calculada.";
     private bool readyToExport;
     private decimal confidencePct;
     private ReviewIssueVm? selectedIssue;
+    private FinalReviewCategory? activeCategoryFilter;
+    private string filterLabel = "Todas las categor\u00edas";
 
     public ReviewViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
@@ -76,6 +146,7 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
 
         refreshCommand = new RelayCommand(Refresh);
         goToIssueCommand = new RelayCommand(GoToSelectedIssue, CanGoToSelectedIssue);
+        resetFilterCommand = new RelayCommand(ClearCategoryFilter, () => activeCategoryFilter.HasValue);
 
         issuesView = CollectionViewSource.GetDefaultView(issues);
         issuesView.Filter = FilterIssue;
@@ -89,7 +160,7 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
 
     public ObservableCollection<ReviewIssueVm> Issues => issues;
     public ICollectionView FilteredIssues => issuesView;
-    public ObservableCollection<string> Checklist => checklist;
+    public ObservableCollection<ChecklistItemVm> Checklist => checklist;
     public ObservableCollection<string> Blockers => blockers;
     public ObservableCollection<string> Criticals => criticals;
     public ObservableCollection<string> Warnings => warnings;
@@ -131,6 +202,14 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
         }
     }
 
+    public string FilterLabel
+    {
+        get => filterLabel;
+        private set => SetProperty(ref filterLabel, value);
+    }
+
+    public bool HasActiveFilter => activeCategoryFilter.HasValue;
+
     public string SummaryText
     {
         get => summaryText;
@@ -166,6 +245,24 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
 
     public ICommand RefreshCommand => refreshCommand;
     public ICommand GoToIssueCommand => goToIssueCommand;
+    public ICommand ResetFilterCommand => resetFilterCommand;
+
+    private void SetCategoryFilter(FinalReviewCategory? category)
+    {
+        activeCategoryFilter = category;
+        FilterLabel = category.HasValue
+            ? FinalReviewIssueExtensions.CategoryTextFor(category.Value)
+            : "Todas las categor\u00edas";
+        OnPropertyChanged(nameof(HasActiveFilter));
+        resetFilterCommand.RaiseCanExecuteChanged();
+        issuesView.Refresh();
+        UpdateSummary();
+    }
+
+    private void ClearCategoryFilter()
+    {
+        SetCategoryFilter(null);
+    }
 
     public void Refresh()
     {
@@ -185,7 +282,7 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
         foreach (var issue in summary.Issues)
             issues.Add(new ReviewIssueVm(issue));
 
-        SelectedIssue = issues.FirstOrDefault(x => string.Equals(x.Source.Id, selectedIssueId, System.StringComparison.OrdinalIgnoreCase))
+        SelectedIssue = issues.FirstOrDefault(x => string.Equals(x.Source.Id, selectedIssueId, StringComparison.OrdinalIgnoreCase))
             ?? issues.FirstOrDefault();
 
         BuildCollections(summary);
@@ -195,13 +292,39 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
 
     private void BuildCollections(FinalReviewSummary summary)
     {
+        bool hasProject = host.ProjectWorkspace.HasOpenProject;
+
         checklist.Clear();
-        checklist.Add(summary.BlockingCount == 0 ? "Correcto" : $"{summary.BlockingCount:N0} bloqueantes");
-        checklist.Add(summary.EmptyPartidas == 0 ? "Partidas completas" : $"{summary.EmptyPartidas:N0} partidas vacías o incompletas");
-        checklist.Add(summary.MaterialsWithoutPrice == 0 ? "Precios completos" : $"{summary.MaterialsWithoutPrice:N0} materiales sin precio");
-        checklist.Add(summary.MissingApus == 0 ? "APU completos" : $"{summary.MissingApus:N0} APUs incompletos o faltantes");
-        checklist.Add(summary.AreasNotAssigned == 0 ? "Áreas asignadas" : $"{summary.AreasNotAssigned:N0} líneas sin área");
-        checklist.Add(summary.ReadyToExport ? "Listo para exportar" : "Bloqueado para exportar");
+        checklist.Add(new ChecklistItemVm(
+            summary.BlockingCount == 0 ? "Sin bloqueos" : $"{summary.BlockingCount:N0} bloqueantes",
+            summary.BlockingCount == 0 ? ChecklistStatus.Pass : ChecklistStatus.Fail,
+            summary.BlockingCount, null,
+            _ => { }, () => hasProject));
+        checklist.Add(new ChecklistItemVm(
+            summary.EmptyPartidas == 0 ? "Partidas completas" : $"{summary.EmptyPartidas:N0} partidas vac\u00edas",
+            summary.EmptyPartidas == 0 ? ChecklistStatus.Pass : ChecklistStatus.Fail,
+            summary.EmptyPartidas, FinalReviewCategory.EmptyPartida,
+            SetCategoryFilter, () => hasProject));
+        checklist.Add(new ChecklistItemVm(
+            summary.MaterialsWithoutPrice == 0 ? "Precios completos" : $"{summary.MaterialsWithoutPrice:N0} materiales sin precio",
+            summary.MaterialsWithoutPrice == 0 ? ChecklistStatus.Pass : ChecklistStatus.Fail,
+            summary.MaterialsWithoutPrice, FinalReviewCategory.MaterialWithoutPrice,
+            SetCategoryFilter, () => hasProject));
+        checklist.Add(new ChecklistItemVm(
+            summary.MissingApus == 0 ? "APU completos" : $"{summary.MissingApus:N0} APUs incompletos o faltantes",
+            summary.MissingApus == 0 ? ChecklistStatus.Pass : ChecklistStatus.Fail,
+            summary.MissingApus, FinalReviewCategory.MissingApu,
+            SetCategoryFilter, () => hasProject));
+        checklist.Add(new ChecklistItemVm(
+            summary.AreasNotAssigned == 0 ? "\u00c1reas asignadas" : $"{summary.AreasNotAssigned:N0} l\u00edneas sin \u00e1rea",
+            summary.AreasNotAssigned == 0 ? ChecklistStatus.Pass : ChecklistStatus.Warning,
+            summary.AreasNotAssigned, FinalReviewCategory.AreaNotAssigned,
+            SetCategoryFilter, () => hasProject));
+        checklist.Add(new ChecklistItemVm(
+            summary.ReadyToExport ? "Listo para exportar" : "Bloqueado para exportar",
+            summary.ReadyToExport ? ChecklistStatus.Pass : ChecklistStatus.Fail,
+            summary.BlockingCount, null,
+            _ => { }, () => hasProject));
 
         blockers.Clear();
         criticals.Clear();
@@ -209,13 +332,13 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
         infos.Clear();
 
         foreach (var issue in summary.Issues.Where(x => x.Severity == FinalReviewSeverity.Blocker).Take(8))
-            blockers.Add($"• {issue.CategoryText} · {issue.Problem}");
+            blockers.Add($"\u2022 {issue.CategoryText} \u2014 {issue.Problem}");
         foreach (var issue in summary.Issues.Where(x => x.Severity == FinalReviewSeverity.Critical).Take(8))
-            criticals.Add($"• {issue.CategoryText} · {issue.Problem}");
+            criticals.Add($"\u2022 {issue.CategoryText} \u2014 {issue.Problem}");
         foreach (var issue in summary.Issues.Where(x => x.Severity == FinalReviewSeverity.Warning).Take(8))
-            warnings.Add($"• {issue.CategoryText} · {issue.Problem}");
+            warnings.Add($"\u2022 {issue.CategoryText} \u2014 {issue.Problem}");
         foreach (var issue in summary.Issues.Where(x => x.Severity == FinalReviewSeverity.Info).Take(8))
-            infos.Add($"• {issue.CategoryText} · {issue.Problem}");
+            infos.Add($"\u2022 {issue.CategoryText} \u2014 {issue.Problem}");
 
         ReadyToExport = summary.ReadyToExport;
         ConfidencePct = summary.ConfidencePct;
@@ -226,16 +349,16 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
     private void UpdateProjectSummary()
     {
         ProjectSummary = host.ProjectWorkspace.HasOpenProject
-            ? $"{host.Session.ProjectInfo.Nombre} · {host.Session.Itemizado.Count(x => !x.EsTitulo):N0} partidas"
+            ? $"{host.Session.ProjectInfo.Nombre} \u2014 {host.Session.Itemizado.Count(x => !x.EsTitulo):N0} partidas"
             : "Sin proyecto abierto";
     }
 
     private void UpdateSummary()
     {
         int visible = issuesView.Cast<object>().Count();
-        SummaryText = $"{visible:N0} visibles · {issues.Count:N0} total · {Math.Max(0, issues.Count(x => x.Severity == FinalReviewSeverity.Blocker)):N0} bloqueantes";
+        SummaryText = $"{visible:N0} visibles \u2014 {issues.Count:N0} total \u2014 {Math.Max(0, issues.Count(x => x.Severity == FinalReviewSeverity.Blocker)):N0} bloqueantes";
         StatusMessage = ReadyToExport
-            ? "La revisión está lista para exportar."
+            ? "La revisi\u00f3n est\u00e1 lista para exportar."
             : "Hay bloqueos que deben corregirse antes de exportar.";
     }
 
@@ -246,6 +369,9 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
 
         if (!string.Equals(SelectedSeverity, "Todas", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(issue.SeverityText, SelectedSeverity, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (activeCategoryFilter.HasValue && issue.Source.Category != activeCategoryFilter.Value)
             return false;
 
         if (string.IsNullOrWhiteSpace(SearchText))

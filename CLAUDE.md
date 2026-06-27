@@ -13,11 +13,11 @@ Aplicacion de escritorio WPF (.NET 8) para presupuestos electricos profesionales
 
 ## Estructura del proyecto
 
-- `src/PresupuestoElectrico.Domain` — modelos, motores de calculo y reglas puras
-- `src/PresupuestoElectrico.Application` — servicios, validacion y view models
-- `src/PresupuestoElectrico.Infrastructure` — SQLite, Excel, PDF, Word
+- `src/QubiCostElectrical.Domain` — modelos, motores de calculo y reglas puras
+- `src/QubiCostElectrical.Application` — servicios, validacion y casos de uso
+- `src/QubiCostElectrical.Infrastructure` — SQLite, Excel, PDF, Word, BC3 (pendiente)
 - `src/QubiCostElectrical.Wpf` — UI WPF, navegacion y composicion visual
-- `tests/PresupuestoElectrico.Tests` — pruebas unitarias
+- `tests/QubiCostElectrical.Tests` — pruebas unitarias
 - `docs/` — documentacion funcional y tecnica
 
 ## Comandos
@@ -35,7 +35,7 @@ Los numeros de esquema de BD, formato de proyecto y motor se definen en `Directo
 
 | Componente | Version |
 |---|---|
-| Producto | 1.0.0-rc.2 |
+| Producto | 1.0.0-rc.3 |
 | Base de datos SQLite | 20 |
 | Formato de proyecto | 6 |
 | Motor de calculo | 2 |

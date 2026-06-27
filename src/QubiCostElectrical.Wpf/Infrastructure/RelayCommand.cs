@@ -4,50 +4,44 @@ namespace QubiCostElectrical.Wpf.Infrastructure;
 
 public sealed class RelayCommand : ICommand
 {
-    private readonly Action execute;
-    private readonly Func<bool>? canExecute;
+    private readonly CommunityToolkit.Mvvm.Input.RelayCommand inner;
 
     public RelayCommand(Action execute, Func<bool>? canExecute = null)
     {
-        this.execute = execute ?? throw new ArgumentNullException(nameof(execute));
-        this.canExecute = canExecute;
+        inner = canExecute != null
+            ? new CommunityToolkit.Mvvm.Input.RelayCommand(execute, canExecute)
+            : new CommunityToolkit.Mvvm.Input.RelayCommand(execute);
     }
 
-    public event EventHandler? CanExecuteChanged;
+    public event EventHandler? CanExecuteChanged
+    {
+        add => inner.CanExecuteChanged += value;
+        remove => inner.CanExecuteChanged -= value;
+    }
 
-    public bool CanExecute(object? parameter) => canExecute?.Invoke() ?? true;
-
-    public void Execute(object? parameter) => execute();
-
-    public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+    public bool CanExecute(object? parameter) => inner.CanExecute(parameter);
+    public void Execute(object? parameter) => inner.Execute(parameter);
+    public void RaiseCanExecuteChanged() => inner.NotifyCanExecuteChanged();
 }
 
 public sealed class RelayCommand<T> : ICommand
 {
-    private readonly Action<T?> execute;
-    private readonly Func<T?, bool>? canExecute;
+    private readonly CommunityToolkit.Mvvm.Input.RelayCommand<T> inner;
 
-    public RelayCommand(Action<T?> execute, Func<T?, bool>? canExecute = null)
+    public RelayCommand(Action<T?> execute, Predicate<T?>? canExecute = null)
     {
-        this.execute = execute ?? throw new ArgumentNullException(nameof(execute));
-        this.canExecute = canExecute;
+        inner = canExecute != null
+            ? new CommunityToolkit.Mvvm.Input.RelayCommand<T>(execute, canExecute)
+            : new CommunityToolkit.Mvvm.Input.RelayCommand<T>(execute);
     }
 
-    public event EventHandler? CanExecuteChanged;
-
-    public bool CanExecute(object? parameter)
+    public event EventHandler? CanExecuteChanged
     {
-        if (canExecute == null) return true;
-        return parameter is T typed ? canExecute(typed) : canExecute(default);
+        add => inner.CanExecuteChanged += value;
+        remove => inner.CanExecuteChanged -= value;
     }
 
-    public void Execute(object? parameter)
-    {
-        if (parameter is T typed)
-            execute(typed);
-        else
-            execute(default);
-    }
-
-    public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+    public bool CanExecute(object? parameter) => inner.CanExecute(parameter);
+    public void Execute(object? parameter) => inner.Execute(parameter);
+    public void RaiseCanExecuteChanged() => inner.NotifyCanExecuteChanged();
 }

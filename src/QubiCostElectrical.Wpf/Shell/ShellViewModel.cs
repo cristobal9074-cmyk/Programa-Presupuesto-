@@ -1,36 +1,22 @@
+using System;
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using PresupuestoElectrico;
+using CommunityToolkit.Mvvm.Input;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Auth;
-using QubiCostElectrical.Wpf.Features.Currency;
-using QubiCostElectrical.Wpf.Features.Dashboard;
-using QubiCostElectrical.Wpf.Features.Documents;
-using CubicacionFeature = QubiCostElectrical.Wpf.Features.Cubicacion;
-using ApuFeature = QubiCostElectrical.Wpf.Features.Apu;
-using QuotesFeature = QubiCostElectrical.Wpf.Features.Quotes;
-using PurchasesFeature = QubiCostElectrical.Wpf.Features.Purchases;
-using TemplatesFeature = QubiCostElectrical.Wpf.Features.Templates;
-using QubiCostElectrical.Wpf.Features.Itemizado;
-using QubiCostElectrical.Wpf.Features.Prices;
-using QubiCostElectrical.Wpf.Features.Project;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
-using QubiCostElectrical.Wpf.Views.Placeholder;
-using DeliveryFeature = QubiCostElectrical.Wpf.Features.Delivery;
-using ExportFeature = QubiCostElectrical.Wpf.Features.Export;
-using ReviewFeature = QubiCostElectrical.Wpf.Features.Review;
-using VersionsFeature = QubiCostElectrical.Wpf.Features.Versions;
-using QubiCostElectrical.Wpf.Features.Preferences;
-using QubiCostElectrical.Wpf.Features.ChangeOrders;
+using QubiCostElectrical.Wpf.Features.Apu;
+using QubiCostElectrical.Wpf.Features.Dashboard;
+using QubiCostElectrical.Wpf.Features.Project;
 
 namespace QubiCostElectrical.Wpf.Shell;
 
-public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
+public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
 {
     public sealed class QuickSearchItemVm
     {
@@ -55,7 +41,6 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     private readonly ObservableCollection<RecentProjectInfo> recentProjectItems = new();
     private bool isReadOnly;
     private bool isBusy;
-    private readonly RelayCommand<QuickSearchItemVm> executeQuickSearchItemCommand;
     private ShellRoute currentRoute = ShellRoute.Dashboard;
     private UserControl? currentView;
     private object? currentPageVm;
@@ -73,7 +58,6 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     private QuickSearchItemVm? selectedQuickSearchItem;
     private readonly ObservableCollection<QuickSearchItemVm> quickSearchResults = new();
 
-    // Overridable in tests to avoid real dialogs
     internal Func<ThreeWayResult> ShowCloseProjectDialog = () =>
         WpfDialogService.ConfirmSaveDiscardCancel("Cerrar proyecto",
             "El proyecto tiene cambios sin guardar.\n¿Desea guardarlos antes de cerrar?");
@@ -96,13 +80,12 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
     {
         host = WpfAppHost.Current;
         autoSave = new AutoSaveService();
+        autoSave.PropertyChanged += (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
         projectLock = new ProjectLockService();
         recentProjects = new RecentProjectsService();
-        LogoutCommand = new RelayCommand(Logout);
-        executeQuickSearchItemCommand = new RelayCommand<QuickSearchItemVm>(item => _ = ExecuteQuickSearchItemAsync(item), item => item != null);
-        host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
-        host.Session.Saved += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(OnSaved);
-        host.UndoService.PropertyChanged += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshUndoRedo);
+        host.Session.Changed += (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
+        host.Session.Saved += (_, _) => Application.Current?.Dispatcher.InvokeAsync(() => { autoSave.MarkSaved(); OnSaved(); });
+        host.UndoService.PropertyChanged += (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshUndoRedo);
         ProductVersion = $"v{ProductVersionInfo.ProductVersion}";
         UserInitials = SessionManager.UserInitials;
         UserDisplayName = SessionManager.UserDisplayName;
@@ -127,7 +110,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             OnPropertyChanged(nameof(CanRedo));
             OnPropertyChanged(nameof(CanSaveProject));
             OnPropertyChanged(nameof(CanSaveProjectAs));
-            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+            CommandManager.InvalidateRequerySuggested();
         }
     }
 
@@ -190,20 +173,22 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         set => SetProperty(ref isUserMenuOpen, value);
     }
 
-    public ICommand LogoutCommand { get; }
-
-    private void Logout()
+    [RelayCommand]
+    private async Task Logout()
     {
         IsUserMenuOpen = false;
+        if (!await CloseProjectAsync())
+            return;
+
         host.Auth.Logout();
         SessionManager.ClearSession();
 
-        System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
+        Application.Current.Dispatcher.BeginInvoke(() =>
         {
             var login = new LoginWindow(host.Auth);
             login.WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
-            foreach (System.Windows.Window window in System.Windows.Application.Current.Windows)
+            foreach (Window window in Application.Current.Windows)
             {
                 if (window != login)
                     window.Close();
@@ -212,12 +197,12 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             if (login.ShowDialog() == true)
             {
                 var shell = new ShellWindow();
-                System.Windows.Application.Current.MainWindow = shell;
+                Application.Current.MainWindow = shell;
                 shell.Show();
             }
             else
             {
-                System.Windows.Application.Current.Shutdown();
+                Application.Current.Shutdown();
             }
         });
     }
@@ -281,7 +266,6 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         OnPropertyChanged(nameof(CanRedo));
     }
 
-
     public ObservableCollection<QuickSearchItemVm> QuickSearchResults => quickSearchResults;
 
     public QuickSearchItemVm? SelectedQuickSearchItem
@@ -291,11 +275,9 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         {
             if (!SetProperty(ref selectedQuickSearchItem, value))
                 return;
-            executeQuickSearchItemCommand.RaiseCanExecuteChanged();
+            ExecuteQuickSearchItemCommand.NotifyCanExecuteChanged();
         }
     }
-
-    public System.Windows.Input.ICommand ExecuteQuickSearchItemCommand => executeQuickSearchItemCommand;
 
     public ObservableCollection<RecentProjectInfo> RecentProjects => recentProjectItems;
 
@@ -383,374 +365,6 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             SelectedQuickSearchItem = QuickSearchResults[0];
     }
 
-    public bool RequestNavigate(ShellRoute route, bool force = false)
-        => RequestNavigate(route, null, force);
-
-    public bool RequestNavigate(ShellRoute route, WorkspaceNavigationContext? context, bool force = false)
-    {
-        if (!force && currentPageVm is IPageWithPendingChanges pending && pending.HasPendingChanges)
-        {
-            if (!WpfDialogService.Confirm("Cambios sin guardar",
-                    "Hay cambios sin guardar en esta pantalla. ¿Desea descartarlos y continuar?", isWarning: true))
-                return false;
-            pending.TryDiscardChanges();
-        }
-
-        if (context is TakeoffNavigationContext takeoff)
-            host.Session.PendingTakeoffNavigation = takeoff;
-
-        if (context is ApuFeature.ApuNavContext apuCtx && currentView is ApuFeature.ApuView apuView)
-        {
-            apuView.ApplyNavContext(apuCtx);
-            return true;
-        }
-
-        if (context is PriceBankNavigationContext pbCtx && currentView is PriceBankView pbView)
-        {
-            pbView.ApplyNavContext(pbCtx);
-            return true;
-        }
-
-        if (route == currentRoute && currentView != null && context == null)
-            return true;
-
-        CurrentRoute = route;
-        var (view, vm) = CreateView(route, this, host);
-        CurrentView = view;
-        currentPageVm = vm;
-        RefreshContext();
-        return true;
-    }
-
-    public async Task NewProjectAsync()
-    {
-        if (IsBusy) return;
-        IsBusy = true;
-        try
-        {
-            IsProjectPickerOpen = false;
-
-            if (host.ProjectWorkspace.HasOpenProject)
-            {
-                if (!await CloseProjectAsync())
-                    return;
-            }
-            else if (currentPageVm is IPageWithPendingChanges pending && pending.HasPendingChanges)
-            {
-                if (!ShowPendingChangesOnNewDialog())
-                    return;
-                pending.TryDiscardChanges();
-            }
-
-            var dialog = new NewProjectDialog();
-            dialog.Owner = System.Windows.Application.Current?.MainWindow;
-            if (dialog.ShowDialog() != true)
-                return;
-
-            var fullPath = dialog.FullPath;
-
-            if (File.Exists(fullPath))
-            {
-                if (!WpfDialogService.Confirm("Archivo existente",
-                        $"Ya existe un archivo en:\n{fullPath}\n\n¿Desea reemplazarlo?", isWarning: true))
-                    return;
-            }
-
-            try
-            {
-                var dir = Path.GetDirectoryName(fullPath);
-                if (!string.IsNullOrWhiteSpace(dir))
-                    Directory.CreateDirectory(dir);
-
-                var session = host.Session;
-                var userName = session.ProjectInfo.UsuarioNombre;
-                var userRole = session.ProjectInfo.UsuarioRol;
-
-                host.UndoService.Clear();
-                host.Services.BudgetCalculation.ResetIncrementalCache();
-                session.NewProject(userName, userRole);
-                session.ProjectInfo.Nombre = dialog.ProjectName;
-                session.ProjectInfo.Cliente = dialog.Client;
-                session.ProjectInfo.Ubicacion = dialog.Location;
-                session.ProjectInfo.MonedaPresupuesto = dialog.Currency;
-
-                await host.ProjectWorkspace.SaveAsAsync(fullPath);
-                host.ProjectEdit.Discard();
-                host.Documents.DiscardChanges();
-                projectLock.ReleaseLock();
-                projectLock.TryAcquireLock(host.Session.CurrentProjectPath);
-                autoSave.Start();
-
-                recentProjects.AddProject(host.Session.CurrentProjectPath);
-                RefreshRecentProjects();
-                RefreshChrome();
-                RefreshCurrentPage();
-                RequestNavigate(ShellRoute.Dashboard, force: true);
-            }
-            catch (Exception ex)
-            {
-                WpfDialogService.Error("Nuevo proyecto", ex.Message);
-            }
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    public async Task<bool> CloseProjectAsync()
-    {
-        if (!host.ProjectWorkspace.HasOpenProject)
-            return true;
-
-        bool hasDirtyState = host.Session.IsDirty ||
-            (currentPageVm is IPageWithPendingChanges p && p.HasPendingChanges);
-
-        if (hasDirtyState)
-        {
-            var choice = ShowCloseProjectDialog();
-            switch (choice)
-            {
-                case ThreeWayResult.Save:
-                    if (!TryApplyCurrentPageChanges())
-                        return false;
-                    try
-                    {
-                        await host.ProjectWorkspace.SaveAsync();
-                        AutoSaveService.DeleteAutoSave(host.Session.CurrentProjectPath);
-                    }
-                    catch (Exception ex)
-                    {
-                        WpfDialogService.Error("Guardar proyecto", $"No se pudo guardar:\n{ex.Message}\n\nEl cierre fue cancelado.");
-                        return false;
-                    }
-                    break;
-
-                case ThreeWayResult.Discard:
-                    if (currentPageVm is IPageWithPendingChanges pending)
-                        pending.TryDiscardChanges();
-                    break;
-
-                case ThreeWayResult.Cancel:
-                    return false;
-            }
-        }
-
-        autoSave.Stop();
-        projectLock.ReleaseLock();
-        host.Session.SetReadOnly(false);
-
-        host.UndoService.Clear();
-        host.Session.NewProject(Environment.UserName);
-        host.ProjectEdit.Discard();
-        host.Documents.DiscardChanges();
-        IsReadOnly = false;
-
-        PostCloseNavigate();
-        RefreshChrome();
-        OnPropertyChanged(nameof(HasOpenProject));
-        return true;
-    }
-
-    public async Task OpenProjectAsync()
-    {
-        if (IsBusy) return;
-        IsBusy = true;
-        try
-        {
-            IsProjectPickerOpen = false;
-
-            if (host.ProjectWorkspace.HasOpenProject)
-            {
-                if (!await CloseProjectAsync())
-                    return;
-            }
-            else if (currentPageVm is IPageWithPendingChanges pending && pending.HasPendingChanges)
-            {
-                if (!ShowPendingChangesOnOpenDialog())
-                    return;
-                pending.TryDiscardChanges();
-            }
-
-            var path = WpfDialogService.PromptOpenFile();
-            if (path == null)
-                return;
-
-            await OpenProjectFromPathAsync(path);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    public async Task OpenRecentProjectAsync(string path)
-    {
-        if (IsBusy) return;
-        IsBusy = true;
-        try
-        {
-            IsProjectPickerOpen = false;
-
-            if (!File.Exists(path))
-            {
-                recentProjects.RemoveProject(path);
-                RefreshRecentProjects();
-                ShowMissingFileWarning(path);
-                return;
-            }
-
-            if (host.ProjectWorkspace.HasOpenProject)
-            {
-                if (!await CloseProjectAsync())
-                    return;
-            }
-            else if (currentPageVm is IPageWithPendingChanges pending && pending.HasPendingChanges)
-            {
-                if (!ShowPendingChangesOnOpenDialog())
-                    return;
-                pending.TryDiscardChanges();
-            }
-
-            await OpenProjectFromPathAsync(path);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    public void RemoveRecentProject(string path)
-    {
-        recentProjects.RemoveProject(path);
-        RefreshRecentProjects();
-    }
-
-    private async Task OpenProjectFromPathAsync(string path)
-    {
-        var inspection = projectLock.InspectLock(path);
-        bool acquired = false;
-        if (inspection.IsWritableCandidate)
-            acquired = projectLock.TryAcquireLock(path);
-
-        if (!acquired && inspection.State is not ProjectLockState.NotLocked)
-        {
-            if (!WpfDialogService.Confirm("Proyecto bloqueado",
-                    $"El archivo ya tiene un lock ({inspection.Message}).${Environment.NewLine}¿Desea abrirlo igualmente en modo solo lectura?",
-                    isWarning: true))
-                return;
-        }
-
-        IsReadOnly = !acquired;
-        host.Session.SetReadOnly(IsReadOnly, IsReadOnly ? inspection.Message : "");
-
-        try
-        {
-            await host.ProjectWorkspace.OpenAsync(path);
-            host.Services.BudgetCalculation.ResetIncrementalCache();
-            TryApplyCachedUfValue();
-            host.UndoService.Clear();
-            host.ProjectEdit.Discard();
-            host.Documents.DiscardChanges();
-            autoSave.Start();
-
-            recentProjects.AddProject(host.Session.CurrentProjectPath);
-            RefreshRecentProjects();
-            RefreshChrome();
-            RefreshCurrentPage();
-            RequestNavigate(ShellRoute.Dashboard, force: true);
-            OnPropertyChanged(nameof(HasOpenProject));
-        }
-        catch (Exception ex)
-        {
-            WpfDialogService.Error("Abrir proyecto", ex.Message);
-        }
-    }
-
-    public async Task SaveProjectAsync()
-    {
-        if (!host.ProjectWorkspace.HasOpenProject)
-        {
-            WpfDialogService.Info("Guardar", "No hay proyecto abierto.");
-            return;
-        }
-        if (IsReadOnly)
-        {
-            WpfDialogService.Warning("Guardar", "El proyecto está en modo solo lectura. Abra una copia escribible para guardar cambios.");
-            return;
-        }
-
-        try
-        {
-            if (!TryApplyCurrentPageChanges())
-                return;
-
-            await host.ProjectWorkspace.SaveAsync();
-            AutoSaveService.DeleteAutoSave(host.Session.CurrentProjectPath);
-            RefreshChrome();
-            WpfDialogService.Info("Guardar", "Proyecto guardado correctamente.");
-        }
-        catch (Exception ex)
-        {
-            WpfDialogService.Error("Guardar proyecto", ex.Message);
-        }
-    }
-
-    public async Task SaveProjectAsAsync()
-    {
-        if (!host.ProjectWorkspace.HasOpenProject)
-        {
-            await OpenProjectAsync();
-            if (!host.ProjectWorkspace.HasOpenProject)
-                return;
-        }
-        if (IsReadOnly)
-        {
-            WpfDialogService.Warning("Guardar como", "El proyecto está en modo solo lectura. Abra una copia escribible para usar Guardar como.");
-            return;
-        }
-
-        string defaultName = ProjectTextValidator.MakeSafeFileName(host.Session.ProjectInfo.Nombre) + ProjectFileTypes.CurrentExtension;
-        var path = WpfDialogService.PromptSaveFile(defaultName);
-        if (path == null)
-            return;
-
-        var targetLock = projectLock.InspectLock(path);
-        if (targetLock.State is ProjectLockState.LocalMachineAlive or ProjectLockState.RemoteRecent or ProjectLockState.Corrupt)
-        {
-            WpfDialogService.Warning("Guardar como", $"El destino ya está bloqueado o no es seguro ({targetLock.Message}).");
-            return;
-        }
-
-        try
-        {
-            if (!TryApplyCurrentPageChanges())
-                return;
-
-            await host.ProjectWorkspace.SaveAsAsync(path);
-            projectLock.ReleaseLock();
-            if (projectLock.TryAcquireLock(host.Session.CurrentProjectPath))
-                host.Session.SetReadOnly(false);
-            autoSave.Start();
-            recentProjects.AddProject(host.Session.CurrentProjectPath);
-            RefreshRecentProjects();
-            RefreshChrome();
-            RefreshCurrentPage();
-            WpfDialogService.Info("Guardar como", $"Copia guardada en:{Environment.NewLine}{host.Session.CurrentProjectPath}");
-        }
-        catch (Exception ex)
-        {
-            WpfDialogService.Error("Guardar como", ex.Message);
-        }
-    }
-
-    private void OnSaved()
-    {
-        host.UndoService.OnSaved();
-        AutoSaveService.DeleteAutoSave(host.Session.CurrentProjectPath);
-        System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
-    }
-
     public void RefreshChrome()
     {
         OnPropertyChanged(nameof(ActiveProjectLabel));
@@ -770,7 +384,10 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             return;
         }
 
-        SaveStateText = host.Session.IsDirty ? "Cambios sin guardar" : "Guardado";
+        string autoState = autoSave.StatusText;
+        SaveStateText = string.IsNullOrWhiteSpace(autoState)
+            ? (host.Session.IsDirty ? "Sin guardar" : "Guardado")
+            : autoState;
         var review = host.Dashboard.BuildAlerts(host.Session.CreateSnapshot());
         AlertCount = review.TotalIssues.ToString();
         StatusChip = string.IsNullOrWhiteSpace(host.Session.ProjectInfo.EstadoPresupuesto)
@@ -778,26 +395,6 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             : host.Session.ProjectInfo.EstadoPresupuesto;
         VersionChip = host.Session.ProjectInfo.OfertaPdf?.RevisionTag ?? "Rev 0";
         RefreshContext();
-    }
-
-    private void TryApplyCachedUfValue()
-    {
-        if (host.Session.ValorUfClp > 0m) return;
-        var currency = host.Session.ProjectCurrency;
-        if (string.Equals(currency, "UF", StringComparison.OrdinalIgnoreCase)) return;
-
-        var cached = EconomicIndicatorCache.TryRead();
-        if (cached == null || EconomicIndicatorCache.IsStale(cached.FetchedAt)) return;
-
-        host.Session.ValorUfClp = cached.UfClp;
-        host.Session.MarkDirty();
-    }
-
-    private void RefreshRecentProjects()
-    {
-        recentProjectItems.Clear();
-        foreach (var item in recentProjects.GetProjects())
-            recentProjectItems.Add(item);
     }
 
     private void RefreshContext()
@@ -838,6 +435,12 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
                 continue;
 
             quickSearchResults.Add(item);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            foreach (var item in BuildBusinessSearchResults(query))
+                quickSearchResults.Add(item);
         }
 
         if (quickSearchResults.Count == 0)
@@ -890,6 +493,130 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         ];
     }
 
+    private IReadOnlyList<QuickSearchItemVm> BuildBusinessSearchResults(string query)
+    {
+        var results = new List<QuickSearchItemVm>();
+
+        if (!host.ProjectWorkspace.HasOpenProject)
+            return results;
+
+        var session = host.Session;
+        const int maxPerCategory = 5;
+
+        AddActionSuggestions(query, results);
+
+        var partidaHits = 0;
+        foreach (var row in session.Itemizado)
+        {
+            if (partidaHits >= maxPerCategory) break;
+            if (row.EsTitulo) continue;
+
+            var code = Normalize(row.Item);
+            var desc = Normalize(row.Descripcion);
+            if (!code.Contains(query) && !desc.Contains(query))
+                continue;
+
+            partidaHits++;
+            var label = !string.IsNullOrWhiteSpace(row.Item)
+                ? $"{row.Item} — {row.Descripcion}"
+                : row.Descripcion;
+            var itemId = row.Id;
+            var itemCode = row.Item;
+            var itemDesc = row.Descripcion;
+            results.Add(new QuickSearchItemVm(
+                label, "Ir a cubicación", "",
+                () => { host.Session.PendingTakeoffNavigation = new TakeoffNavigationContext(itemId, itemCode, itemDesc); RequestNavigate(ShellRoute.Takeoff); return Task.CompletedTask; }));
+        }
+
+        var apuHits = 0;
+        foreach (var apu in session.Apus)
+        {
+            if (apuHits >= maxPerCategory) break;
+            if (apu.Recursos == null) continue;
+
+            foreach (var recurso in apu.Recursos)
+            {
+                if (apuHits >= maxPerCategory) break;
+
+                var codigo = Normalize(recurso.CodigoMaterial);
+                var descN = Normalize(recurso.Descripcion);
+                if (!codigo.Contains(query) && !descN.Contains(query))
+                    continue;
+
+                apuHits++;
+                var label = !string.IsNullOrWhiteSpace(recurso.CodigoMaterial)
+                    ? $"{recurso.CodigoMaterial} — {recurso.Descripcion}"
+                    : recurso.Descripcion;
+                var aItemId = apu.ItemId;
+                var aCodigo = recurso.CodigoMaterial;
+                var aDesc = recurso.Descripcion;
+                results.Add(new QuickSearchItemVm(
+                    label, "APU", "",
+                    () => { RequestNavigate(ShellRoute.Apu, new ApuNavContext(aItemId, aCodigo ?? "", aDesc ?? "")); return Task.CompletedTask; }));
+            }
+        }
+
+        var bankHits = 0;
+        foreach (var entry in host.Services.PriceBankStore.GetAll())
+        {
+            if (bankHits >= maxPerCategory) break;
+
+            var codigo = Normalize(entry.Codigo);
+            var desc = Normalize(entry.Descripcion);
+            if (!codigo.Contains(query) && !desc.Contains(query))
+                continue;
+
+            bankHits++;
+            var label = !string.IsNullOrWhiteSpace(entry.Codigo)
+                ? $"{entry.Codigo} — {entry.Descripcion}"
+                : entry.Descripcion;
+            var bankCode = entry.Codigo ?? "";
+            results.Add(new QuickSearchItemVm(
+                label, "Banco de precios", "",
+                () => { RequestNavigate(ShellRoute.Prices, new PriceBankNavigationContext(bankCode)); return Task.CompletedTask; }));
+        }
+
+        return results;
+    }
+
+    private void AddActionSuggestions(string query, List<QuickSearchItemVm> results)
+    {
+        var q = Normalize(query);
+
+        if (ContainsAny(q, ["NUEV", "CRE", "AGREG"]))
+        {
+            results.Add(new QuickSearchItemVm("Crear nueva partida", "Itemizado → agregar partida", "Ctrl+N",
+                () => { RequestNavigate(ShellRoute.Itemized); return Task.CompletedTask; }));
+        }
+
+        if (ContainsAny(q, ["REVIS", "ALERT", "ERROR", "PENDIENT"]))
+        {
+            results.Add(new QuickSearchItemVm("Ir a revisión de alertas", "Validar pendientes y problemas", "",
+                () => { RequestNavigate(ShellRoute.Review); return Task.CompletedTask; }));
+        }
+
+        if (ContainsAny(q, ["VERS", "VERSION"]))
+        {
+            results.Add(new QuickSearchItemVm("Nueva versión del presupuesto", "Crear versionado del proyecto", "",
+                () => { RequestNavigate(ShellRoute.Versions); return Task.CompletedTask; }));
+        }
+
+        if (ContainsAny(q, ["EXCEL", "EXPORT", "PDF", "DOCX", "XLSX"]))
+        {
+            results.Add(new QuickSearchItemVm("Exportar proyecto", "Preparar entrega (PDF / DOCX / XLSX)", "",
+                () => { RequestNavigate(ShellRoute.Export); return Task.CompletedTask; }));
+        }
+
+        if (ContainsAny(q, ["COMPR", "PURCH", "MATERIAL"]))
+        {
+            results.Add(new QuickSearchItemVm("Ir a lista de compra", "Materiales por adquirir del proyecto", "",
+                () => { RequestNavigate(ShellRoute.Purchases); return Task.CompletedTask; }));
+        }
+    }
+
+    private static bool ContainsAny(string text, string[] candidates)
+        => candidates.Any(c => text.Contains(c));
+
     private static bool MatchesQuery(QuickSearchItemVm item, string query)
     {
         if (string.IsNullOrWhiteSpace(query))
@@ -905,6 +632,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
             ? string.Empty
             : value.Trim().ToUpperInvariant();
 
+    [RelayCommand(CanExecute = nameof(CanExecuteQuickSearchItem))]
     private Task ExecuteQuickSearchItemAsync(QuickSearchItemVm? item)
     {
         if (item == null)
@@ -914,115 +642,7 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigationHost
         return item.ExecuteAsync();
     }
 
-    private Task NavigateAsync(ShellRoute route)
-    {
-        Navigate(route);
-        return Task.CompletedTask;
-    }
-
-    private static (UserControl View, object? ViewModel) CreateView(ShellRoute route, IShellNavigationHost shell, WpfAppHost appHost)
-    {
-        switch (route)
-        {
-            case ShellRoute.Dashboard:
-            {
-                var vm = new DashboardViewModel(shell, appHost);
-                return (new DashboardView { DataContext = vm }, vm);
-            }
-            case ShellRoute.Project:
-            {
-                var vm = new ProjectViewModel(shell, appHost);
-                return (new ProjectView { DataContext = vm }, vm);
-            }
-            case ShellRoute.Documents:
-            {
-                var vm = new DocumentsViewModel(shell, appHost);
-                return (new DocumentsView { DataContext = vm }, vm);
-            }
-            case ShellRoute.Itemized:
-            {
-                var vm = new ItemizadoViewModel(shell, appHost);
-                return (new ItemizadoView { DataContext = vm }, vm);
-            }
-            case ShellRoute.Takeoff:
-            {
-                var vm = new CubicacionFeature.CubicacionViewModel(shell, appHost);
-                return (new CubicacionFeature.CubicacionView(vm), vm);
-            }
-            case ShellRoute.Apu:
-            {
-                var vm = new ApuFeature.ApuWorkspaceVm(shell, appHost);
-                return (new ApuFeature.ApuView(vm), vm);
-            }
-            case ShellRoute.Templates:
-            {
-                var vm = new TemplatesFeature.PlantillasVm(shell, appHost);
-                return (new TemplatesFeature.PlantillasView(vm), vm);
-            }
-            case ShellRoute.Prices:
-            {
-                var vm = new PriceBankViewModel(appHost);
-                return (new PriceBankView { DataContext = vm }, vm);
-            }
-            case ShellRoute.Quotes:
-            {
-                var vm = new QuotesFeature.QuotesViewModel(shell, appHost);
-                return (new QuotesFeature.QuotesView { DataContext = vm }, vm);
-            }
-            case ShellRoute.Purchases:
-            {
-                var vm = new PurchasesFeature.PurchaseListViewModel(shell, appHost);
-                return (new PurchasesFeature.PurchaseListView { DataContext = vm }, vm);
-            }
-            case ShellRoute.Review:
-            {
-                var vm = new ReviewFeature.ReviewViewModel(shell, appHost);
-                return (new ReviewFeature.ReviewView { DataContext = vm }, vm);
-            }
-            case ShellRoute.Versions:
-            {
-                var vm = new VersionsFeature.VersionsViewModel(shell, appHost);
-                return (new VersionsFeature.VersionsView { DataContext = vm }, vm);
-            }
-            case ShellRoute.Delivery:
-            {
-                var vm = new DeliveryFeature.DeliveryViewModel(appHost);
-                return (new DeliveryFeature.DeliveryView(vm), vm);
-            }
-            case ShellRoute.Export:
-            {
-                var vm = new ExportFeature.ExportViewModel(appHost);
-                return (new ExportFeature.ExportView { DataContext = vm }, vm);
-            }
-            case ShellRoute.Currency:
-            {
-                var vm = new CurrencyViewModel(appHost);
-                return (new CurrencyView { DataContext = vm }, vm);
-            }
-            case ShellRoute.Preferences:
-            {
-                var vm = new PreferencesViewModel(appHost);
-                return (new PreferencesView { DataContext = vm }, vm);
-            }
-            case ShellRoute.ChangeOrders:
-            {
-                var vm = new ChangeOrdersViewModel(appHost);
-                return (new ChangeOrdersView { DataContext = vm }, vm);
-            }
-            default:
-                return (CreatePlaceholder(route), null);
-        }
-    }
-
-    private static UserControl CreatePlaceholder(ShellRoute route) => route switch
-    {
-        ShellRoute.Takeoff => new TakeoffPlaceholderView(),
-        ShellRoute.Apu => new ApuPlaceholderView(),
-        ShellRoute.Templates => new TemplatesPlaceholderView(),
-        ShellRoute.Quotes => new QuotesPlaceholderView(),
-        ShellRoute.Purchases => new PurchasesPlaceholderView(),
-        _ => new DashboardPlaceholderView()
-    };
+    private bool CanExecuteQuickSearchItem(QuickSearchItemVm? item) => item != null;
 
     private static string BuildInitials(string? name)
     {

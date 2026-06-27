@@ -1,9 +1,10 @@
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
@@ -34,6 +35,8 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     private string summarySinPrecio = "0";
     private string summaryStripText = "";
     private string? pendingSelectionId;
+    private readonly Dictionary<string, decimal> costTotalsByItem = new(StringComparer.OrdinalIgnoreCase);
+    private bool hasPendingUndoForEdit;
 
     public ItemizadoViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
@@ -59,7 +62,11 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
         ClearSearchCommand = new RelayCommand(() => SearchText = "", () => !string.IsNullOrWhiteSpace(SearchText));
 
         host.Session.Changed += OnSessionChanged;
-        host.Session.Saved += (_, _) => UpdateSaveState();
+        host.Session.Saved += (_, _) =>
+        {
+            hasPendingUndoForEdit = false;
+            UpdateSaveState();
+        };
     }
 
     public ObservableCollection<ItemizadoRowVm> Rows { get; } = new();
@@ -90,6 +97,7 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
             OnPropertyChanged(nameof(IsFilterSinCubicar));
             OnPropertyChanged(nameof(IsFilterSinPrecio));
             rowsView?.Refresh();
+            EnsureSelectionVisible();
         }
     }
 
@@ -107,8 +115,11 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
             if (!SetProperty(ref searchText, value))
                 return;
             rowsView?.Refresh();
+            EnsureSelectionVisible();
         }
     }
+
+    public bool IsReadOnly => host.Session.IsReadOnly;
 
     public bool ShowEmptyState
     {
@@ -170,18 +181,36 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     public ICommand SetFilterCommand { get; }
     public ICommand ClearSearchCommand { get; }
 
-    private bool HasSelection => SelectedRow != null && !ShowEmptyState;
+    private bool HasSelection => IsSelectionVisible && !ShowEmptyState;
+    private bool IsSelectionVisible => SelectedRow != null && PassesCurrentFilter(SelectedRow);
     private bool CanEdit => !host.Session.IsReadOnly;
 
     public void Refresh() => Reload(syncOnly: false);
 
-    public void OnCellEdited()
+    public void OnCellEdited(string? columnHeader = null)
     {
         if (host.Session.IsReadOnly)
             return;
+        if (!hasPendingUndoForEdit)
+        {
+            host.UndoService.PushUndoPoint(host.Session, "Editar itemizado");
+            hasPendingUndoForEdit = true;
+        }
         host.Session.MarkDirty("itemizado");
         UpdateSaveState();
-        RefreshPresentation();
+
+        bool needsCostRefresh = string.Equals(columnHeader, "Cantidad", StringComparison.OrdinalIgnoreCase);
+        if (needsCostRefresh)
+            RefreshPresentation(includeCosts: true);
+        else if (string.Equals(columnHeader, "Descripción", StringComparison.OrdinalIgnoreCase)
+                 || string.Equals(columnHeader, "Ud.", StringComparison.OrdinalIgnoreCase)
+                 || string.Equals(columnHeader, "Ítem", StringComparison.OrdinalIgnoreCase))
+        {
+            RefreshPresentation(includeCosts: false);
+            rowsView?.Refresh();
+        }
+        else
+            rowsView?.Refresh();
     }
 
     public void HandleDeleteKey()
@@ -210,8 +239,11 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
 
     private void OnSessionChanged(object? sender, ProjectSessionChangedEventArgs e)
     {
-        if (e.Kind is ProjectSessionChangeKind.Itemizado or ProjectSessionChangeKind.Cubicacion or ProjectSessionChangeKind.ProjectInfo)
-            RefreshPresentation();
+        OnPropertyChanged(nameof(IsReadOnly));
+        if (e.Kind == ProjectSessionChangeKind.Cubicacion)
+            RefreshPresentation(includeCosts: true);
+        else if (e.Kind is ProjectSessionChangeKind.Itemizado or ProjectSessionChangeKind.ProjectInfo)
+            RefreshPresentation(includeCosts: false);
     }
 
     private void Reload(bool syncOnly)
@@ -230,11 +262,13 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
             SyncRowModels();
 
         var state = workspace.BuildPageState(presenter, host.Session);
-        ApplyPresentation(state);
+        ApplyPresentation(state, includeCosts: true);
         ShowEmptyItemizado = host.Session.Itemizado.Count == 0;
         UpdateHeader(state);
         UpdateSaveState();
         RestoreSelection();
+        hasPendingUndoForEdit = false;
+        OnPropertyChanged(nameof(IsReadOnly));
     }
 
     private void SyncRowModels()
@@ -268,21 +302,31 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
         rowsView?.Refresh();
     }
 
-    private void RefreshPresentation()
+    private void RefreshPresentation(bool includeCosts = true)
     {
         if (ShowEmptyState)
             return;
-        var state = workspace.BuildPageState(presenter, host.Session);
-        ApplyPresentation(state);
+        var state = workspace.BuildPageState(
+            presenter,
+            host.Session,
+            includeCosts ? null : costTotalsByItem);
+        ApplyPresentation(state, includeCosts);
         UpdateHeader(state);
     }
 
-    private void ApplyPresentation(ItemizadoPageState state)
+    private void ApplyPresentation(ItemizadoPageState state, bool includeCosts)
     {
         foreach (var presentation in state.Rows)
         {
             if (rowsById.TryGetValue(presentation.Id, out var vm))
                 vm.ApplyPresentation(presentation);
+        }
+
+        if (includeCosts)
+        {
+            costTotalsByItem.Clear();
+            foreach (var presentation in state.Rows.Where(x => !x.EsTitulo))
+                costTotalsByItem[presentation.Id] = presentation.TotalUf;
         }
 
         SummaryPartidas = state.Summary.TotalPartidas.ToString("N0");
@@ -293,7 +337,17 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
         SummaryStripText =
             $"{state.Summary.TotalPartidas:N0} partidas · {state.Summary.Completas:N0} completas · {pct}% listo · {state.Summary.TotalUfCubicadas:N3} UF cubicadas";
         rowsView?.Refresh();
+        EnsureSelectionVisible();
     }
+
+    private void EnsureSelectionVisible()
+    {
+        if (SelectedRow == null || PassesCurrentFilter(SelectedRow))
+            return;
+        SelectedRow = null;
+    }
+
+    private bool PassesCurrentFilter(ItemizadoRowVm row) => FilterRow(row);
 
     private void UpdateHeader(ItemizadoPageState state)
     {
@@ -369,10 +423,13 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
             if (plan == null)
                 return;
 
+            IReadOnlyList<ItemizadoRow> rowsToImport = plan.Rows;
             if (ItemizadoImportPreviewPolicy.ShouldShowImportPreview(plan))
             {
-                if (!ItemizadoImportDialog.ShowPreview(plan, out var confirmed) || !confirmed)
+                var importResult = ItemizadoImportDialog.ShowPreview(plan);
+                if (!importResult.Confirmed)
                     return;
+                rowsToImport = importResult.Rows;
             }
 
             if (plan.RequiresReplaceConfirmation &&
@@ -380,11 +437,11 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
                     presenter.BuildReplaceConfirmationMessage(plan.CurrentRowCount, plan.ActionLabel), isWarning: true))
                 return;
 
-            presenter.CommitReplace(plan.Rows);
-            pendingSelectionId = plan.Rows.FirstOrDefault(x => !x.EsTitulo)?.Id;
+            host.UndoService.PushUndoPoint(host.Session, "Importar itemizado");
+            presenter.CommitReplace(rowsToImport);
+            pendingSelectionId = rowsToImport.FirstOrDefault(x => !x.EsTitulo)?.Id;
             Reload(syncOnly: false);
-            StatusMessage = $"Importación completada: {presenter.BuildImportStatusMessage(plan.Partidas, plan.Titulos)}.";
-            await host.ProjectWorkspace.SaveAsync();
+            StatusMessage = $"Importación completada: {presenter.BuildImportStatusMessage(plan.Partidas, plan.Titulos)}. Guarde el proyecto para persistir los cambios.";
             UpdateSaveState();
         }
         catch (Exception ex)
@@ -408,10 +465,13 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
                 return;
             }
 
+            IReadOnlyList<ItemizadoRow> pasteRows = plan?.Rows ?? new List<ItemizadoRow>();
             if (ItemizadoImportPreviewPolicy.ShouldShowPastePreview(result))
             {
-                if (!ItemizadoPasteDialog.ShowPreview(result, plan, out var confirmed) || !confirmed)
+                var importResult = ItemizadoPasteDialog.ShowPreview(result, plan);
+                if (!importResult.Confirmed)
                     return;
+                pasteRows = importResult.Rows;
             }
 
             if (plan == null)
@@ -422,13 +482,13 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
                     presenter.BuildReplaceConfirmationMessage(plan.CurrentRowCount, plan.ActionLabel), isWarning: true))
                 return;
 
-            presenter.CommitReplace(plan.Rows);
-            pendingSelectionId = plan.Rows.FirstOrDefault(x => !x.EsTitulo)?.Id;
+            host.UndoService.PushUndoPoint(host.Session, "Pegar itemizado");
+            presenter.CommitReplace(pasteRows);
+            pendingSelectionId = pasteRows.FirstOrDefault(x => !x.EsTitulo)?.Id;
             Reload(syncOnly: false);
-            StatusMessage = $"Pegado completado: {presenter.BuildImportStatusMessage(plan.Partidas, plan.Titulos)}.";
+            StatusMessage = $"Pegado completado: {presenter.BuildImportStatusMessage(plan.Partidas, plan.Titulos)}. Guarde el proyecto para persistir los cambios.";
             if (!string.IsNullOrWhiteSpace(result.Warning))
                 StatusMessage += $" Advertencia: {result.Warning}";
-            await host.ProjectWorkspace.SaveAsync();
             UpdateSaveState();
         }
         catch (Exception ex)
@@ -441,7 +501,10 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     {
         if (host.Session.IsReadOnly)
             return;
-        int index = SelectedRow == null ? -1 : host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id);
+        host.UndoService.PushUndoPoint(host.Session, "Agregar partida");
+        int index = IsSelectionVisible && SelectedRow != null
+            ? host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id)
+            : -1;
         var result = presenter.AddBelow(index, "Nueva partida", "GL");
         pendingSelectionId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
         Reload(syncOnly: false);
@@ -452,6 +515,7 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     {
         if (host.Session.IsReadOnly)
             return;
+        host.UndoService.PushUndoPoint(host.Session, "Agregar título");
         var result = presenter.AddTitle();
         pendingSelectionId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
         Reload(syncOnly: false);
@@ -462,8 +526,9 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     {
         if (host.Session.IsReadOnly)
             return;
-        if (SelectedRow == null)
+        if (!IsSelectionVisible || SelectedRow == null)
             return;
+        host.UndoService.PushUndoPoint(host.Session, "Mover partida");
         int index = host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id);
         var result = presenter.Move(index, -1);
         pendingSelectionId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
@@ -474,8 +539,9 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     {
         if (host.Session.IsReadOnly)
             return;
-        if (SelectedRow == null)
+        if (!IsSelectionVisible || SelectedRow == null)
             return;
+        host.UndoService.PushUndoPoint(host.Session, "Mover partida");
         int index = host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id);
         var result = presenter.Move(index, 1);
         pendingSelectionId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
@@ -486,8 +552,9 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     {
         if (host.Session.IsReadOnly)
             return;
-        if (SelectedRow == null || SelectedRow.EsTitulo)
+        if (!IsSelectionVisible || SelectedRow == null || SelectedRow.EsTitulo)
             return;
+        host.UndoService.PushUndoPoint(host.Session, "Duplicar partida");
         int index = host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id);
         var result = presenter.DuplicateAt(index);
         pendingSelectionId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
@@ -499,7 +566,7 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     {
         if (host.Session.IsReadOnly)
             return;
-        if (SelectedRow == null)
+        if (!IsSelectionVisible || SelectedRow == null)
             return;
         int index = host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id);
         if (index < 0)
@@ -511,6 +578,7 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
                 presenter.BuildDeleteConfirmationMessage(description, affected), isWarning: true))
             return;
 
+        host.UndoService.PushUndoPoint(host.Session, affected > 1 ? "Eliminar filas" : "Eliminar partida");
         var result = presenter.DeleteAt(index);
         pendingSelectionId = result.SelectedIndex >= 0
             ? host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id
@@ -528,6 +596,7 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
                 presenter.BuildClearConfirmationMessage(count), isWarning: true))
             return;
 
+        host.UndoService.PushUndoPoint(host.Session, "Vaciar itemizado");
         presenter.ClearAll();
         Reload(syncOnly: false);
         StatusMessage = "Itemizado vaciado.";
@@ -535,17 +604,20 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
 
     private bool CanCubicar() => !host.Session.IsReadOnly && GetSelectedPartidaIds().Count > 0;
 
-    private bool CanDuplicate() => !host.Session.IsReadOnly && SelectedRow != null && !SelectedRow.EsTitulo && !ShowEmptyState;
+    private bool CanDuplicate() => !host.Session.IsReadOnly && IsSelectionVisible && SelectedRow != null && !SelectedRow.EsTitulo && !ShowEmptyState;
 
     private List<string> GetSelectedPartidaIds()
-        => allRows.Where(x => x.IsSelected && !x.EsTitulo).Select(x => x.Id).ToList();
+        => allRows
+            .Where(x => x.IsSelected && !x.EsTitulo && PassesCurrentFilter(x))
+            .Select(x => x.Id)
+            .ToList();
 
     private async Task CubicarSelectedAsync()
     {
         if (host.Session.IsReadOnly)
             return;
         var ids = GetSelectedPartidaIds();
-        if (ids.Count == 0 && SelectedRow != null && !SelectedRow.EsTitulo)
+        if (ids.Count == 0 && IsSelectionVisible && SelectedRow != null && !SelectedRow.EsTitulo)
             ids.Add(SelectedRow.Id);
 
         if (ids.Count == 0)

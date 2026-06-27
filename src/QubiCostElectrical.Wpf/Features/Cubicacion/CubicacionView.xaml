@@ -2,51 +2,15 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:QubiCostElectrical.Wpf.Features.Cubicacion"
-             xmlns:domain="clr-namespace:PresupuestoElectrico;assembly=PresupuestoElectrico.Domain"
+             xmlns:domain="clr-namespace:QubiCostElectrical;assembly=QubiCostElectrical.Domain"
              KeyDown="OnKeyDown">
 
   <UserControl.Resources>
-    <!-- Converters locales de visibilidad inversa -->
-    <Style x:Key="LeftPanelHeader" TargetType="Border">
-      <Setter Property="Background" Value="#F7F9FB" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
-      <Setter Property="BorderThickness" Value="0,0,0,1" />
-      <Setter Property="Padding" Value="10,8" />
-    </Style>
-
     <Style x:Key="FormulaBar" TargetType="Border">
-      <Setter Property="Background" Value="#FAFBFD" />
+      <Setter Property="Background" Value="{DynamicResource Brush.Surface2}" />
       <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
       <Setter Property="BorderThickness" Value="0,0,0,1" />
       <Setter Property="Padding" Value="8,6" />
-    </Style>
-
-    <Style x:Key="TotalsLabel" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}" />
-      <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="Margin" Value="0,0,0,2" />
-    </Style>
-
-    <Style x:Key="TotalsValue" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
-    </Style>
-
-    <Style x:Key="PartidaItem" TargetType="ListBoxItem">
-      <Setter Property="Padding" Value="8,6" />
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Style.Triggers>
-        <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
-        </Trigger>
-        <Trigger Property="IsSelected" Value="True">
-          <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
-        </Trigger>
-      </Style.Triggers>
     </Style>
   </UserControl.Resources>
 
@@ -76,7 +40,7 @@
         </Grid.RowDefinitions>
 
         <!-- Encabezado izquierdo -->
-        <Border Grid.Row="0" Style="{StaticResource LeftPanelHeader}">
+        <Border Grid.Row="0" Style="{StaticResource Card.LeftPanelHeader}">
           <DockPanel LastChildFill="True">
             <TextBlock Text="PARTIDAS" FontSize="11" FontWeight="Bold"
                        Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" />
@@ -103,7 +67,7 @@
                  VirtualizingStackPanel.IsVirtualizing="True"
                  VirtualizingStackPanel.VirtualizationMode="Recycling"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 ItemContainerStyle="{StaticResource PartidaItem}">
+                 ItemContainerStyle="{StaticResource ListBoxItem.Partida}">
           <ListBox.ItemTemplate>
             <DataTemplate DataType="{x:Type local:PartidaListItemVm}">
               <Grid>
@@ -399,26 +363,26 @@
               Visibility="{Binding HasPartida, Converter={StaticResource BoolToVisibility}}">
         <StackPanel Orientation="Horizontal">
           <StackPanel Margin="0,0,28,0">
-            <TextBlock Style="{StaticResource TotalsLabel}" Text="MATERIALES" />
-            <TextBlock Style="{StaticResource TotalsValue}" Text="{Binding TotalMateriales, StringFormat='UF {0:N4}'}" />
+            <TextBlock Style="{StaticResource Text.TotalsLabel}" Text="MATERIALES" />
+            <TextBlock Style="{StaticResource Text.TotalsValue}" Text="{Binding TotalMateriales, StringFormat='UF {0:N4}'}" />
           </StackPanel>
           <StackPanel Margin="0,0,28,0">
-            <TextBlock Style="{StaticResource TotalsLabel}" Text="MANO DE OBRA" />
-            <TextBlock Style="{StaticResource TotalsValue}" Text="{Binding TotalManoObra, StringFormat='UF {0:N4}'}" />
+            <TextBlock Style="{StaticResource Text.TotalsLabel}" Text="MANO DE OBRA" />
+            <TextBlock Style="{StaticResource Text.TotalsValue}" Text="{Binding TotalManoObra, StringFormat='UF {0:N4}'}" />
           </StackPanel>
           <StackPanel Margin="0,0,28,0">
-            <TextBlock Style="{StaticResource TotalsLabel}" Text="COSTO DIRECTO" />
-            <TextBlock Style="{StaticResource TotalsValue}" FontSize="15"
+            <TextBlock Style="{StaticResource Text.TotalsLabel}" Text="COSTO DIRECTO" />
+            <TextBlock Style="{StaticResource Text.TotalsValue}" FontSize="15"
                        Foreground="{DynamicResource Brush.Blue}"
                        Text="{Binding TotalCostoDirecto, StringFormat='UF {0:N4}'}" />
           </StackPanel>
           <StackPanel Margin="0,0,28,0">
-            <TextBlock Style="{StaticResource TotalsLabel}" Text="PRECIO UNITARIO" />
-            <TextBlock Style="{StaticResource TotalsValue}" Text="{Binding PrecioUnitario, StringFormat='UF {0:N4}'}" />
+            <TextBlock Style="{StaticResource Text.TotalsLabel}" Text="PRECIO UNITARIO" />
+            <TextBlock Style="{StaticResource Text.TotalsValue}" Text="{Binding PrecioUnitario, StringFormat='UF {0:N4}'}" />
           </StackPanel>
           <StackPanel>
-            <TextBlock Style="{StaticResource TotalsLabel}" Text="TOTAL PARTIDA" />
-            <TextBlock Style="{StaticResource TotalsValue}" FontSize="16" FontWeight="Bold"
+            <TextBlock Style="{StaticResource Text.TotalsLabel}" Text="TOTAL PARTIDA" />
+            <TextBlock Style="{StaticResource Text.TotalsValue}" FontSize="16" FontWeight="Bold"
                        Foreground="{DynamicResource Brush.Navy}"
                        Text="{Binding TotalPartida, StringFormat='UF {0:N4}'}" />
           </StackPanel>
@@ -442,7 +406,7 @@
         </Grid.RowDefinitions>
 
         <!-- Encabezado derecho -->
-        <Border Grid.Row="0" Style="{StaticResource LeftPanelHeader}">
+        <Border Grid.Row="0" Style="{StaticResource Card.LeftPanelHeader}">
           <DockPanel LastChildFill="True">
             <Button DockPanel.Dock="Left" Style="{StaticResource Button.Ghost}"
                     Content="›" FontSize="14" Padding="4,0"
@@ -596,17 +560,17 @@
               <StackPanel Margin="12,10">
 
                 <!-- Área / Zona -->
-                <TextBlock Text="ÁREA / ZONA" Style="{StaticResource TotalsLabel}" />
+                <TextBlock Text="ÁREA / ZONA" Style="{StaticResource Text.TotalsLabel}" />
                 <TextBox Text="{Binding RightPanel.Zona, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource Form.TextBox}" FontSize="12" Margin="0,3,0,10" />
 
                 <!-- Tipo (solo lectura) -->
-                <TextBlock Text="TIPO" Style="{StaticResource TotalsLabel}" />
+                <TextBlock Text="TIPO" Style="{StaticResource Text.TotalsLabel}" />
                 <TextBlock Text="{Binding SelectedRow.Tipo}" Style="{StaticResource Text.Body}"
                            Margin="0,2,0,10" />
 
                 <!-- Redondeo -->
-                <TextBlock Text="REDONDEO" Style="{StaticResource TotalsLabel}" />
+                <TextBlock Text="REDONDEO" Style="{StaticResource Text.TotalsLabel}" />
                 <Grid Margin="0,3,0,10">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -627,7 +591,7 @@
                 </Grid>
 
                 <!-- Merma override -->
-                <TextBlock Text="MERMA (%)" Style="{StaticResource TotalsLabel}" />
+                <TextBlock Text="MERMA (%)" Style="{StaticResource Text.TotalsLabel}" />
                 <DockPanel Margin="0,3,0,0">
                   <TextBlock DockPanel.Dock="Right"
                              Text="{Binding RightPanel.MermaPctOverrideDisplay}"
@@ -646,11 +610,11 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="12,10">
 
-                <TextBlock Text="PROVEEDOR" Style="{StaticResource TotalsLabel}" />
+                <TextBlock Text="PROVEEDOR" Style="{StaticResource Text.TotalsLabel}" />
                 <TextBlock Text="{Binding RightPanel.ProveedorNombre}"
                            Style="{StaticResource Text.Body}" Margin="0,2,0,10" />
 
-                <TextBlock Text="FECHA PRECIO" Style="{StaticResource TotalsLabel}" />
+                <TextBlock Text="FECHA PRECIO" Style="{StaticResource Text.TotalsLabel}" />
                 <TextBlock Text="{Binding RightPanel.FechaPrecio}" Margin="0,2,0,0">
                   <TextBlock.Style>
                     <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
@@ -672,7 +636,7 @@
                              TextWrapping="Wrap" />
                 </Border>
 
-                <TextBlock Text="FUENTE" Style="{StaticResource TotalsLabel}" Margin="0,10,0,2" />
+                <TextBlock Text="FUENTE" Style="{StaticResource Text.TotalsLabel}" Margin="0,10,0,2" />
                 <TextBlock Text="{Binding RightPanel.FuentePrecio}"
                            Style="{StaticResource Text.Body}" />
               </StackPanel>
@@ -686,7 +650,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
               </Grid.RowDefinitions>
-              <TextBlock Grid.Row="0" Text="NOTA DE RECURSO" Style="{StaticResource TotalsLabel}"
+              <TextBlock Grid.Row="0" Text="NOTA DE RECURSO" Style="{StaticResource Text.TotalsLabel}"
                          Margin="0,0,0,6" />
               <TextBox Grid.Row="1"
                        Text="{Binding RightPanel.Comentario, UpdateSourceTrigger=PropertyChanged}"

@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Views.Placeholder;

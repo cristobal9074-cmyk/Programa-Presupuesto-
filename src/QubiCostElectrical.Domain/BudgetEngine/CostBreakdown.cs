@@ -1,0 +1,160 @@
+using System.Collections.Generic;
+
+namespace QubiCostElectrical;
+
+/// <summary>
+/// Error o anomalía detectada durante el cálculo. No interrumpe el cálculo;
+/// se acumula en CostBreakdown.Inconsistencias para que la UI decida si bloquear o advertir.
+/// </summary>
+public sealed class BudgetInconsistencia
+{
+    public string? ItemId { get; set; }
+    public string? Descripcion { get; set; }
+    /// <summary>CantidadCero | PorcentajeInvalido | ValorNegativo</summary>
+    public string Tipo { get; set; } = "";
+    public string Detalle { get; set; } = "";
+}
+
+/// <summary>
+/// Desglose auditable por origen. Permite responder de dónde salió cada número.
+/// </summary>
+public sealed class CostOriginBreakdown
+{
+    public string Origen { get; set; } = BudgetCostOrigin.Cubicacion;
+    public string ItemId { get; set; } = "";
+    public string Codigo { get; set; } = "";
+    public string Descripcion { get; set; } = "";
+    public string Area { get; set; } = "General";
+    public decimal MaterialesUf { get; set; }
+    public decimal ManoObraUf { get; set; }
+    public decimal EquiposUf { get; set; }
+    public decimal SubcontratosUf { get; set; }
+    public decimal HerramientasUf { get; set; }
+    public decimal TransporteUf { get; set; }
+    public decimal MermasUf { get; set; }
+    public decimal OrdenesCambioUf { get; set; }
+    // Hist.: permite auditar si esta línea usa un recargo por partida
+    // y no la regla global del proyecto. -1 = usar global.
+    public decimal MermaPctOverride { get; set; } = -1m;
+    public decimal HerramientasPctOverride { get; set; } = -1m;
+    public decimal TotalUf => MaterialesUf + ManoObraUf + EquiposUf + SubcontratosUf + HerramientasUf + TransporteUf + MermasUf + OrdenesCambioUf;
+}
+
+public sealed class CostOriginSummary
+{
+    public string Origen { get; set; } = "";
+    public decimal MaterialesUf { get; set; }
+    public decimal ManoObraUf { get; set; }
+    public decimal EquiposUf { get; set; }
+    public decimal SubcontratosUf { get; set; }
+    public decimal HerramientasUf { get; set; }
+    public decimal TransporteUf { get; set; }
+    public decimal MermasUf { get; set; }
+    public decimal OrdenesCambioUf { get; set; }
+    public decimal TotalUf { get; set; }
+}
+
+/// <summary>
+/// Resultado único de costos. Este objeto es la fuente oficial para Dashboard, Cubicación,
+/// APU, Sensibilidad, PDF y Excel.
+/// </summary>
+public sealed class CostBreakdown
+{
+    public decimal MaterialesUf { get; set; }
+    public decimal ManoObraUf { get; set; }
+    public decimal EquiposUf { get; set; }
+    public decimal SubcontratosUf { get; set; }
+    public decimal HerramientasUf { get; set; }
+    public decimal TransporteUf { get; set; }
+    public decimal MermasUf { get; set; }
+    public decimal OrdenesCambioUf { get; set; }
+    public decimal CostoDirectoUf { get; set; }
+    public decimal RiesgoUf { get; set; }
+    public decimal BaseCostoUf { get; set; }
+    public decimal GastosGeneralesUf { get; set; }
+    public decimal SubtotalUf { get; set; }
+    public decimal UtilidadUf { get; set; }
+    public decimal DescuentoUf { get; set; }
+    public decimal TotalVentaNetoUf { get; set; }
+    public decimal IvaUf { get; set; }
+    public decimal TotalVentaConIvaUf { get; set; }
+    public decimal TotalVentaUf { get; set; }
+    public decimal UfM2 { get; set; }
+    public decimal MargenRealPct { get; set; }
+    public BudgetApuMode ApuMode { get; set; } = BudgetApuMode.CubicacionMasApuComplementarios;
+    public List<CostOriginBreakdown> Origenes { get; set; } = new();
+    public List<CostOriginSummary> OrigenesResumen { get; set; } = new();
+
+    /// <summary>
+    /// Totales de materiales calculados durante la misma pasada del BudgetEngine.
+    /// Permite que el Dashboard muestre materiales críticos sin volver a recorrer
+    /// Cubicación ni APUs en el hilo UI.
+    /// </summary>
+    public List<MaterialCostTotal> MaterialesCriticos { get; set; } = new();
+
+    /// <summary>
+    /// Anomalías detectadas durante el cálculo. Si hay entradas aquí, la oferta debería
+    /// pedir confirmación antes de exportar o emitir.
+    /// </summary>
+    public List<BudgetInconsistencia> Inconsistencias { get; set; } = new();
+
+    // Alias para mantener legibilidad en las pantallas antiguas.
+    public decimal Directo => CostoDirectoUf;
+    public decimal GastosGenerales => GastosGeneralesUf;
+    public decimal Subtotal => SubtotalUf;
+    public decimal Utilidad => UtilidadUf;
+    public decimal Venta => TotalVentaUf;
+}
+
+public sealed class AreaCostBreakdown
+{
+    public string Area { get; set; } = "General";
+    public decimal MaterialesUf { get; set; }
+    public decimal ManoObraUf { get; set; }
+    public decimal EquiposUf { get; set; }
+    public decimal SubcontratosUf { get; set; }
+    public decimal HerramientasUf { get; set; }
+    public decimal TransporteUf { get; set; }
+    public decimal MermasUf { get; set; }
+    public decimal OrdenesCambioUf { get; set; }
+    public decimal TotalUf { get; set; }
+}
+
+public sealed class MaterialCostTotal
+{
+    public string Codigo { get; set; } = "";
+    public string Descripcion { get; set; } = "";
+    public string Unidad { get; set; } = "";
+    public decimal Cantidad { get; set; }
+    public decimal TotalUf { get; set; }
+}
+
+internal sealed class DirectCostResult
+{
+    public decimal MaterialesUf { get; set; }
+    public decimal ManoObraUf { get; set; }
+    public decimal EquiposUf { get; set; }
+    public decimal SubcontratosUf { get; set; }
+    public decimal HerramientasUf { get; set; }
+    public decimal TransporteUf { get; set; }
+    public decimal MermasUf { get; set; }
+    public decimal OrdenesCambioUf { get; set; }
+    public List<CostOriginBreakdown> Origenes { get; } = new();
+    public List<MaterialCostTotal> Materiales { get; } = new();
+    public List<BudgetInconsistencia> Inconsistencias { get; } = new();
+    public decimal TotalUf => MaterialesUf + ManoObraUf + EquiposUf + SubcontratosUf + HerramientasUf + TransporteUf + MermasUf + OrdenesCambioUf;
+
+    public AreaCostBreakdown ToArea(string area = "General") => new()
+    {
+        Area = area,
+        MaterialesUf = MaterialesUf,
+        ManoObraUf = ManoObraUf,
+        EquiposUf = EquiposUf,
+        SubcontratosUf = SubcontratosUf,
+        HerramientasUf = HerramientasUf,
+        TransporteUf = TransporteUf,
+        MermasUf = MermasUf,
+        OrdenesCambioUf = OrdenesCambioUf,
+        TotalUf = TotalUf
+    };
+}

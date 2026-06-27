@@ -38,9 +38,9 @@
             <Border Width="34" Height="34" CornerRadius="{StaticResource Radius.Brand}" Background="{DynamicResource Brush.BrandMark}" Margin="0,0,9,0">
               <Viewbox Width="22" Height="22">
                 <Canvas Width="28" Height="28">
-                  <Polygon Points="14,1 27,7.5 27,20.5 14,27 1,20.5 1,7.5" Fill="#1A3B6E" Stroke="#4B8DF7" StrokeThickness="1.3"/>
-                  <Polygon Points="14,1 27,7.5 14,14 1,7.5" Fill="#2D5FAF" Stroke="#60A5FA" StrokeThickness="1"/>
-                  <Path Data="M16 5 L11 14 L14 14 L12 23 L19 12 L16 12 Z" Fill="White" Stroke="#BFDBFE" StrokeThickness="0.5"/>
+                  <Polygon Points="14,1 27,7.5 27,20.5 14,27 1,20.5 1,7.5" Fill="{DynamicResource Brush.BrandDark}" Stroke="{DynamicResource Brush.Blue3}" StrokeThickness="1.3"/>
+                  <Polygon Points="14,1 27,7.5 14,14 1,7.5" Fill="{DynamicResource Brush.BrandMid}" Stroke="{DynamicResource Brush.BrandStroke}" StrokeThickness="1"/>
+                  <Path Data="M16 5 L11 14 L14 14 L12 23 L19 12 L16 12 Z" Fill="White" Stroke="{DynamicResource Brush.BrandStroke3}" StrokeThickness="0.5"/>
                 </Canvas>
               </Viewbox>
             </Border>
@@ -50,29 +50,29 @@
             </StackPanel>
           </StackPanel>
 
-          <Button x:Name="ProjectPickerButton" DockPanel.Dock="Left" Margin="14,0,0,0" Height="34" MinWidth="220" Cursor="Hand" Background="#0DFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" Padding="10,0" Click="OnProjectPickerClick" AutomationProperties.Name="Selector de proyectos" AutomationProperties.HelpText="{Binding ActiveProjectLabel, Mode=OneWay}">
+          <Button x:Name="ProjectPickerButton" DockPanel.Dock="Left" Margin="14,0,0,0" Height="34" MinWidth="220" Cursor="Hand" Background="{DynamicResource Brush.White8}" BorderBrush="{DynamicResource Brush.White18}" BorderThickness="1" Padding="10,0" Click="OnProjectPickerClick" AutomationProperties.Name="Selector de proyectos" AutomationProperties.HelpText="{Binding ActiveProjectLabel, Mode=OneWay}">
             <StackPanel Orientation="Horizontal">
-              <Border Width="22" Height="22" CornerRadius="6" Background="#2B5992FF" Margin="0,0,8,0">
+              <Border Width="22" Height="22" CornerRadius="6" Background="{DynamicResource Brush.HeaderIconBlue}" Margin="0,0,8,0">
                 <Viewbox Width="14" Height="14">
                   <Canvas Width="28" Height="28">
-                    <Polygon Points="14,1 27,7.5 27,20.5 14,27 1,20.5 1,7.5" Fill="#1A3B6E" Stroke="#91B7FF" StrokeThickness="1.3"/>
+                    <Polygon Points="14,1 27,7.5 27,20.5 14,27 1,20.5 1,7.5" Fill="{DynamicResource Brush.BrandDark}" Stroke="{DynamicResource Brush.BrandStroke2}" StrokeThickness="1.3"/>
                     <Path Data="M16 5 L11 14 L14 14 L12 23 L19 12 L16 12 Z" Fill="White"/>
                   </Canvas>
                 </Viewbox>
               </Border>
               <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="PROYECTO ACTIVO" FontSize="7" Foreground="#91A6BD" />
+                <TextBlock Text="PROYECTO ACTIVO" FontSize="7" Foreground="{DynamicResource Brush.HeaderLabel}" />
                 <TextBlock Text="{Binding ActiveProjectLabel, Mode=OneWay}" FontSize="9" Foreground="{DynamicResource Brush.White}" FontWeight="SemiBold" />
               </StackPanel>
-              <TextBlock Text="▼" Margin="8,0,0,0" FontSize="9" Foreground="#87A0BA" VerticalAlignment="Center" />
+              <TextBlock Text="▼" Margin="8,0,0,0" FontSize="9" Foreground="{DynamicResource Brush.HeaderNav}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
 
-                    <Border x:Name="SearchShell" DockPanel.Dock="Left" Margin="14,0,0,0" Height="34" Width="352" Background="#0F1730" BorderBrush="#244A73" BorderThickness="1" CornerRadius="11" VerticalAlignment="Center">
+                    <Border x:Name="SearchShell" DockPanel.Dock="Left" Margin="14,0,0,0" Height="34" Width="352" Background="{DynamicResource Brush.NavyDeep}" BorderBrush="{DynamicResource Brush.NavyBorder}" BorderThickness="1" CornerRadius="11" VerticalAlignment="Center">
             <DockPanel Margin="9,0">
-              <TextBlock Text="⌕" Foreground="#8EA8C2" VerticalAlignment="Center" Margin="0,0,7,0" FontSize="12" />
-              <Border DockPanel.Dock="Right" BorderBrush="#245B86" BorderThickness="1" CornerRadius="5" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center" Background="#10233B">
-                <TextBlock Text="Ctrl+K" FontSize="8" Foreground="#B9C8D8" FontWeight="SemiBold" />
+              <TextBlock Text="⌕" Foreground="{DynamicResource Brush.Ink5}" VerticalAlignment="Center" Margin="0,0,7,0" FontSize="12" />
+              <Border DockPanel.Dock="Right" BorderBrush="{DynamicResource Brush.NavyBorder2}" BorderThickness="1" CornerRadius="5" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center" Background="{DynamicResource Brush.NavyDeep2}">
+                <TextBlock Text="Ctrl+K" FontSize="8" Foreground="{DynamicResource Brush.Slate3}" FontWeight="SemiBold" />
               </Border>
               <TextBox x:Name="TopSearchBox"
                        Style="{StaticResource Form.SearchBox}"
@@ -101,7 +101,7 @@
                     Padding="14"
                     SnapsToDevicePixels="True">
               <Border.Effect>
-                <DropShadowEffect BlurRadius="20" ShadowDepth="6" Direction="270" Color="#30000000" Opacity="0.28" />
+                <DropShadowEffect BlurRadius="20" ShadowDepth="6" Direction="270" Color="{DynamicResource Color.Shadow}" Opacity="0.28" />
               </Border.Effect>
               <StackPanel>
                 <Grid Margin="2,0,2,12">
@@ -110,7 +110,7 @@
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <TextBlock Text="Comandos rápidos" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink2}" />
-                  <TextBlock Grid.Column="1" Text="Enter abre · Esc cierra" FontSize="8" Foreground="#72859A" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="Enter abre · Esc cierra" FontSize="8" Foreground="{DynamicResource Brush.HeaderDim}" VerticalAlignment="Center" />
                 </Grid>
                 <ListBox ItemsSource="{Binding QuickSearchResults}"
                          x:Name="QuickSearchList"
@@ -138,12 +138,12 @@
                             </Border>
                             <ControlTemplate.Triggers>
                               <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="#F2F6FB" />
-                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#D8E3EE" />
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Brush.Surface2}" />
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
                               </Trigger>
                               <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="#E8F1FF" />
-                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#A6C6FF" />
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Brush.BlueSelected}" />
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource Brush.BlueIconBg2}" />
                               </Trigger>
                             </ControlTemplate.Triggers>
                           </ControlTemplate>
@@ -165,10 +165,10 @@
                           </Grid.ColumnDefinitions>
                           <StackPanel>
                             <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink2}" />
-                            <TextBlock Text="{Binding Subtitle}" Margin="0,2,0,0" FontSize="8" Foreground="#74889B" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Subtitle}" Margin="0,2,0,0" FontSize="8" Foreground="{DynamicResource Brush.Ink4}" TextTrimming="CharacterEllipsis" />
                           </StackPanel>
-                          <Border Grid.Column="1" Margin="10,0,0,0" Padding="7,2" VerticalAlignment="Center" CornerRadius="6" Background="#EDF3FA" BorderBrush="#D8E3EE" BorderThickness="1">
-                            <TextBlock Text="{Binding Shortcut}" FontSize="8" FontWeight="SemiBold" Foreground="#56708A" />
+                          <Border Grid.Column="1" Margin="10,0,0,0" Padding="7,2" VerticalAlignment="Center" CornerRadius="6" Background="{DynamicResource Brush.BlueFaint}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1">
+                            <TextBlock Text="{Binding Shortcut}" FontSize="8" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink6}" />
                           </Border>
                         </Grid>
                       </Button>
@@ -203,12 +203,12 @@
                     PreviewKeyDown="OnProjectPickerKeyDown"
                     Focusable="True">
               <Border.Effect>
-                <DropShadowEffect BlurRadius="24" ShadowDepth="8" Direction="270" Color="#30000000" Opacity="0.30" />
+                <DropShadowEffect BlurRadius="24" ShadowDepth="8" Direction="270" Color="{DynamicResource Color.Shadow}" Opacity="0.30" />
               </Border.Effect>
               <StackPanel Margin="14,12">
 
                 <!-- Header -->
-                <TextBlock Text="PROYECTO" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" Margin="4,0,0,10" />
+                <TextBlock Text="PROYECTO" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" Margin="4,0,0,10" />
 
                 <!-- Acciones principales -->
                 <Button x:Name="NewProjectBtn"
@@ -225,21 +225,21 @@
                       <Style TargetType="Border">
                         <Style.Triggers>
                           <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
-                            <Setter Property="Background" Value="#F0F5FF" />
+                            <Setter Property="Background" Value="{DynamicResource Brush.BlueHover}" />
                           </DataTrigger>
                         </Style.Triggers>
                       </Style>
                     </Border.Style>
                     <DockPanel>
-                      <Border Width="26" Height="26" CornerRadius="7" Background="#E8F0FE" Margin="0,0,10,0" VerticalAlignment="Center">
-                        <TextBlock Text="+" FontSize="16" FontWeight="Bold" Foreground="#3B82F6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Border Width="26" Height="26" CornerRadius="7" Background="{DynamicResource Brush.BlueHover}" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="+" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue2}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Border>
                       <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Nuevo proyecto" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink2}" />
-                        <TextBlock Text="Crear un nuevo presupuesto" FontSize="8" Foreground="#74889B" />
+                        <TextBlock Text="Crear un nuevo presupuesto" FontSize="8" Foreground="{DynamicResource Brush.Ink4}" />
                       </StackPanel>
-                      <Border DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,2" CornerRadius="5" Background="#EDF3FA" BorderBrush="#D8E3EE" BorderThickness="1" VerticalAlignment="Center">
-                        <TextBlock Text="Ctrl+N" FontSize="7" FontWeight="SemiBold" Foreground="#56708A" />
+                      <Border DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,2" CornerRadius="5" Background="{DynamicResource Brush.BlueFaint}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" VerticalAlignment="Center">
+                        <TextBlock Text="Ctrl+N" FontSize="7" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink6}" />
                       </Border>
                     </DockPanel>
                   </Border>
@@ -258,21 +258,21 @@
                       <Style TargetType="Border">
                         <Style.Triggers>
                           <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
-                            <Setter Property="Background" Value="#F0F5FF" />
+                            <Setter Property="Background" Value="{DynamicResource Brush.BlueHover}" />
                           </DataTrigger>
                         </Style.Triggers>
                       </Style>
                     </Border.Style>
                     <DockPanel>
-                      <Border Width="26" Height="26" CornerRadius="7" Background="#E8F4EE" Margin="0,0,10,0" VerticalAlignment="Center">
-                        <TextBlock Text="↗" FontSize="13" Foreground="#22C55E" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Border Width="26" Height="26" CornerRadius="7" Background="{DynamicResource Brush.SuccessBg}" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="↗" FontSize="13" Foreground="{DynamicResource Brush.SuccessBright}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Border>
                       <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Abrir archivo" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink2}" />
-                        <TextBlock Text="Abrir un presupuesto existente" FontSize="8" Foreground="#74889B" />
+                        <TextBlock Text="Abrir un presupuesto existente" FontSize="8" Foreground="{DynamicResource Brush.Ink4}" />
                       </StackPanel>
-                      <Border DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,2" CornerRadius="5" Background="#EDF3FA" BorderBrush="#D8E3EE" BorderThickness="1" VerticalAlignment="Center">
-                        <TextBlock Text="Ctrl+O" FontSize="7" FontWeight="SemiBold" Foreground="#56708A" />
+                      <Border DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,2" CornerRadius="5" Background="{DynamicResource Brush.BlueFaint}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" VerticalAlignment="Center">
+                        <TextBlock Text="Ctrl+O" FontSize="7" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink6}" />
                       </Border>
                     </DockPanel>
                   </Border>
@@ -292,21 +292,21 @@
                       <Style TargetType="Border">
                         <Style.Triggers>
                           <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
-                            <Setter Property="Background" Value="#F0F5FF" />
+                            <Setter Property="Background" Value="{DynamicResource Brush.BlueHover}" />
                           </DataTrigger>
                         </Style.Triggers>
                       </Style>
                     </Border.Style>
                     <DockPanel>
-                      <Border Width="26" Height="26" CornerRadius="7" Background="#EFF6FF" Margin="0,0,10,0" VerticalAlignment="Center">
-                        <TextBlock Text="⎘" FontSize="13" Foreground="#3B82F6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Border Width="26" Height="26" CornerRadius="7" Background="{DynamicResource Brush.BlueFaint}" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="⎘" FontSize="13" Foreground="{DynamicResource Brush.Blue2}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Border>
                       <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Guardar como…" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink2}" />
-                        <TextBlock Text="Guardar una copia con nuevo nombre" FontSize="8" Foreground="#74889B" />
+                        <TextBlock Text="Guardar una copia con nuevo nombre" FontSize="8" Foreground="{DynamicResource Brush.Ink4}" />
                       </StackPanel>
-                      <Border DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,2" CornerRadius="5" Background="#EDF3FA" BorderBrush="#D8E3EE" BorderThickness="1" VerticalAlignment="Center">
-                        <TextBlock Text="Ctrl+⇧+S" FontSize="7" FontWeight="SemiBold" Foreground="#56708A" />
+                      <Border DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,2" CornerRadius="5" Background="{DynamicResource Brush.BlueFaint}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" VerticalAlignment="Center">
+                        <TextBlock Text="Ctrl+⇧+S" FontSize="7" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink6}" />
                       </Border>
                     </DockPanel>
                   </Border>
@@ -327,21 +327,21 @@
                       <Style TargetType="Border">
                         <Style.Triggers>
                           <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
-                            <Setter Property="Background" Value="#FFF5F5" />
+                            <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
                           </DataTrigger>
                         </Style.Triggers>
                       </Style>
                     </Border.Style>
                     <DockPanel>
-                      <Border Width="26" Height="26" CornerRadius="7" Background="#FEECEC" Margin="0,0,10,0" VerticalAlignment="Center">
-                        <TextBlock Text="×" FontSize="14" FontWeight="Bold" Foreground="#EF4444" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Border Width="26" Height="26" CornerRadius="7" Background="{DynamicResource Brush.DangerBg}" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="×" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Brush.Danger2}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Border>
                       <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Cerrar proyecto" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink2}" />
-                        <TextBlock Text="{Binding ActiveProjectLabel, Mode=OneWay}" FontSize="8" Foreground="#74889B" TextTrimming="CharacterEllipsis" MaxWidth="200" />
+                        <TextBlock Text="{Binding ActiveProjectLabel, Mode=OneWay}" FontSize="8" Foreground="{DynamicResource Brush.Ink4}" TextTrimming="CharacterEllipsis" MaxWidth="200" />
                       </StackPanel>
-                      <Border DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,2" CornerRadius="5" Background="#EDF3FA" BorderBrush="#D8E3EE" BorderThickness="1" VerticalAlignment="Center">
-                        <TextBlock Text="Ctrl+W" FontSize="7" FontWeight="SemiBold" Foreground="#56708A" />
+                      <Border DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,2" CornerRadius="5" Background="{DynamicResource Brush.BlueFaint}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" VerticalAlignment="Center">
+                        <TextBlock Text="Ctrl+W" FontSize="7" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink6}" />
                       </Border>
                     </DockPanel>
                   </Border>
@@ -356,14 +356,14 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
-                  <TextBlock Text="RECIENTES" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" VerticalAlignment="Center" />
+                  <TextBlock Text="RECIENTES" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" VerticalAlignment="Center" />
                   <TextBlock Grid.Column="1" Text="{Binding RecentProjects.Count, Mode=OneWay, StringFormat='{}{0}/8'}"
-                             FontSize="8" Foreground="#A8B8C8" VerticalAlignment="Center" />
+                             FontSize="8" Foreground="{DynamicResource Brush.HeaderMuted}" VerticalAlignment="Center" />
                 </Grid>
 
                 <!-- Estado vacío -->
                 <TextBlock Text="No hay proyectos recientes"
-                           FontSize="10" Foreground="#A8B8C8" HorizontalAlignment="Center" Margin="0,8,0,8"
+                           FontSize="10" Foreground="{DynamicResource Brush.HeaderMuted}" HorizontalAlignment="Center" Margin="0,8,0,8"
                            Visibility="{Binding RecentProjects.Count, Converter={StaticResource NullToVisibility}, ConverterParameter=Empty}" />
 
                 <!-- Lista de recientes -->
@@ -386,7 +386,7 @@
                           <Style TargetType="Border">
                             <Style.Triggers>
                               <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#F2F6FB" />
+                                <Setter Property="Background" Value="{DynamicResource Brush.Surface2}" />
                               </Trigger>
                             </Style.Triggers>
                           </Style>
@@ -411,11 +411,11 @@
                                   ToolTip="{Binding Path}">
                             <StackPanel>
                               <DockPanel>
-                                <Ellipse Width="7" Height="7" Fill="#3B82F6" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Blue2}" Margin="0,0,7,0" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding Name}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink2}" TextTrimming="CharacterEllipsis" />
                               </DockPanel>
-                              <TextBlock Text="{Binding Path}" FontSize="7.5" Foreground="#8A9CB0" Margin="14,2,0,0" TextTrimming="CharacterEllipsis" />
-                              <TextBlock Text="{Binding DisplayDate}" FontSize="7.5" Foreground="#A0B0C0" Margin="14,1,0,0" />
+                              <TextBlock Text="{Binding Path}" FontSize="7.5" Foreground="{DynamicResource Brush.HeaderDate}" Margin="14,2,0,0" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Text="{Binding DisplayDate}" FontSize="7.5" Foreground="{DynamicResource Brush.HeaderDate}" Margin="14,1,0,0" />
                             </StackPanel>
                           </Button>
 
@@ -424,13 +424,13 @@
                                       Visibility="{Binding IsMissing, Converter={StaticResource BoolToVisibility}}"
                                       Opacity="0.55">
                             <DockPanel>
-                              <Ellipse Width="7" Height="7" Fill="#CBD5E1" Margin="0,0,7,0" VerticalAlignment="Center" />
-                              <TextBlock Text="{Binding Name}" FontSize="10" FontWeight="SemiBold" Foreground="#64748B" TextTrimming="CharacterEllipsis" />
+                              <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Slate3}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                              <TextBlock Text="{Binding Name}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Slate}" TextTrimming="CharacterEllipsis" />
                             </DockPanel>
-                            <TextBlock Text="{Binding Path}" FontSize="7.5" Foreground="#94A3B8" Margin="14,2,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Path}" FontSize="7.5" Foreground="{DynamicResource Brush.Slate2}" Margin="14,2,0,0" TextTrimming="CharacterEllipsis" />
                             <StackPanel Orientation="Horizontal" Margin="14,2,0,0">
-                              <Border CornerRadius="4" Padding="4,1" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1">
-                                <TextBlock Text="No encontrado" FontSize="7" Foreground="#EF4444" FontWeight="SemiBold" />
+                              <Border CornerRadius="4" Padding="4,1" Background="{DynamicResource Brush.DangerBg}" BorderBrush="{DynamicResource Brush.DangerBorder}" BorderThickness="1">
+                                <TextBlock Text="No encontrado" FontSize="7" Foreground="{DynamicResource Brush.Danger2}" FontWeight="SemiBold" />
                               </Border>
                             </StackPanel>
                           </StackPanel>
@@ -460,8 +460,8 @@
                                 </Style.Triggers>
                               </Style>
                             </Button.Style>
-                            <Border Width="22" Height="22" CornerRadius="6" Background="#F1F5F9">
-                              <TextBlock Text="×" FontSize="12" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Border Width="22" Height="22" CornerRadius="6" Background="{DynamicResource Brush.Canvas}">
+                              <TextBlock Text="×" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.Slate}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                           </Button>
                         </Grid>
@@ -477,30 +477,28 @@
 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Margin="0,0,10,0" VerticalAlignment="Center">
               <Ellipse Width="5" Height="5" Fill="{DynamicResource Brush.SaveDot}" Margin="0,0,5,0" />
-              <TextBlock Text="{Binding SaveStateText, Mode=OneWay}" FontSize="9" Foreground="#A7B8CB" />
+              <TextBlock Text="{Binding SaveStateText, Mode=OneWay}" FontSize="9" Foreground="{DynamicResource Brush.HeaderStatus}" />
             </StackPanel>
             <Button Style="{StaticResource Button.HeaderIcon}" ToolTip="Alertas" Margin="0,0,6,0">
-              <TextBlock Text="!" FontWeight="Bold" Foreground="#BFD0E2" />
+              <TextBlock Text="!" FontWeight="Bold" Foreground="{DynamicResource Brush.HeaderControl}" />
             </Button>
-            <Button x:Name="ThemeToggleButton" Style="{StaticResource Button.HeaderIcon}" ToolTip="Cambiar tema" Margin="0,0,6,0" Click="OnThemeToggleClick">
-              <TextBlock Text="🌙" FontSize="12" />
-            </Button>
+
             <Button x:Name="UndoButton" Style="{StaticResource Button.HeaderIcon}" Margin="0,0,2,0"
                     ToolTip="Deshacer (Ctrl+Z)" Click="OnUndoClick"
                     IsEnabled="{Binding CanUndo, Mode=OneWay}"
                     AutomationProperties.Name="Deshacer">
-              <TextBlock Text="↶" FontSize="14" Foreground="#BFD0E2" />
+              <TextBlock Text="↶" FontSize="14" Foreground="{DynamicResource Brush.HeaderControl}" />
             </Button>
             <Button x:Name="RedoButton" Style="{StaticResource Button.HeaderIcon}" Margin="0,0,8,0"
                     ToolTip="Rehacer (Ctrl+Y)" Click="OnRedoClick"
                     IsEnabled="{Binding CanRedo, Mode=OneWay}"
                     AutomationProperties.Name="Rehacer">
-              <TextBlock Text="↷" FontSize="14" Foreground="#BFD0E2" />
+              <TextBlock Text="↷" FontSize="14" Foreground="{DynamicResource Brush.HeaderControl}" />
             </Button>
-            <Button Style="{StaticResource Button.Secondary}" Content="Guardar" Margin="0,0,6,0" Foreground="{DynamicResource Brush.White}" Background="#14FFFFFF" BorderBrush="#1CFFFFFF" Click="OnSaveClick" IsEnabled="{Binding CanSaveProject, Mode=OneWay}" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Guardar" Margin="0,0,6,0" Foreground="{DynamicResource Brush.White}" Background="{DynamicResource Brush.White12}" BorderBrush="{DynamicResource Brush.White18}" Click="OnSaveClick" IsEnabled="{Binding CanSaveProject, Mode=OneWay}" />
             <Button Style="{StaticResource Button.Primary}" Content="Revisar" Margin="0,0,6,0" Click="OnReviewClick" />
-            <Border x:Name="UserAvatar" Width="30" Height="30" CornerRadius="{StaticResource Radius.Sm}" Background="#DCE8FF" Cursor="Hand" ToolTip="{Binding UserDisplayName, Mode=OneWay}" MouseDown="OnUserAvatarClick">
-              <TextBlock Text="{Binding UserInitials, Mode=OneWay}" FontSize="9" FontWeight="Bold" Foreground="#1D4ED8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Border x:Name="UserAvatar" Width="30" Height="30" CornerRadius="{StaticResource Radius.Sm}" Background="{DynamicResource Brush.BlueIconBg2}" Cursor="Hand" ToolTip="{Binding UserDisplayName, Mode=OneWay}" MouseDown="OnUserAvatarClick">
+              <TextBlock Text="{Binding UserInitials, Mode=OneWay}" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.BlueDark}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
             <Popup x:Name="UserMenuPopup"
                    PlacementTarget="{Binding ElementName=UserAvatar}"
@@ -519,11 +517,11 @@
                       Padding="6"
                       SnapsToDevicePixels="True">
                 <Border.Effect>
-                  <DropShadowEffect BlurRadius="16" ShadowDepth="6" Direction="270" Color="#30000000" Opacity="0.28" />
+                  <DropShadowEffect BlurRadius="16" ShadowDepth="6" Direction="270" Color="{DynamicResource Color.Shadow}" Opacity="0.28" />
                 </Border.Effect>
                 <StackPanel>
                   <TextBlock Text="{Binding UserDisplayName, Mode=OneWay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink2}" Margin="10,8,10,2" />
-                  <TextBlock Text="{Binding UserEmail, Mode=OneWay}" FontSize="8" Foreground="#72859A" Margin="10,0,10,8" />
+                  <TextBlock Text="{Binding UserEmail, Mode=OneWay}" FontSize="8" Foreground="{DynamicResource Brush.HeaderDim}" Margin="10,0,10,8" />
                   <Border Height="1" Background="{DynamicResource Brush.Line}" Margin="4,0" />
                   <Button Command="{Binding LogoutCommand}"
                           Background="Transparent"
@@ -533,8 +531,8 @@
                           Cursor="Hand"
                           HorizontalContentAlignment="Stretch">
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="⤷" FontSize="11" Foreground="#64748B" Margin="0,0,8,0" />
-                      <TextBlock Text="Cerrar sesión" FontSize="10" Foreground="#64748B" />
+                      <TextBlock Text="⤷" FontSize="11" Foreground="{DynamicResource Brush.Slate}" Margin="0,0,8,0" />
+                      <TextBlock Text="Cerrar sesión" FontSize="10" Foreground="{DynamicResource Brush.Slate}" />
                     </StackPanel>
                   </Button>
                 </StackPanel>
@@ -557,7 +555,7 @@
                           </Border>
                           <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                              <Setter TargetName="Bd" Property="Background" Value="#20FFFFFF" />
+                              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.White25}" />
                             </Trigger>
                           </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -565,7 +563,7 @@
                     </Setter>
                   </Style>
                 </Button.Style>
-                <TextBlock Text="─" FontSize="10" Foreground="#BFD0E2" Margin="0,4,0,0" />
+                <TextBlock Text="─" FontSize="10" Foreground="{DynamicResource Brush.HeaderControl}" Margin="0,4,0,0" />
               </Button>
               <Button x:Name="MaxRestoreButton" Width="34" Height="34"
                       Background="Transparent" BorderThickness="0"
@@ -581,7 +579,7 @@
                           </Border>
                           <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                              <Setter TargetName="Bd" Property="Background" Value="#20FFFFFF" />
+                              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.White25}" />
                             </Trigger>
                           </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -589,7 +587,7 @@
                     </Setter>
                   </Style>
                 </Button.Style>
-                <TextBlock x:Name="MaxRestoreIcon" Text="□" FontSize="10" Foreground="#BFD0E2" />
+                <TextBlock x:Name="MaxRestoreIcon" Text="□" FontSize="10" Foreground="{DynamicResource Brush.HeaderControl}" />
               </Button>
               <Button x:Name="CloseButton" Width="34" Height="34"
                       Background="Transparent" BorderThickness="0"
@@ -605,7 +603,7 @@
                           </Border>
                           <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                              <Setter TargetName="Bd" Property="Background" Value="#CC2222" />
+                              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Danger}" />
                             </Trigger>
                           </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -613,13 +611,13 @@
                     </Setter>
                   </Style>
                 </Button.Style>
-                <TextBlock Text="✕" FontSize="10" Foreground="#BFD0E2" />
+                <TextBlock Text="✕" FontSize="10" Foreground="{DynamicResource Brush.HeaderControl}" />
               </Button>
             </StackPanel>
           </StackPanel>
         </DockPanel>
 
-        <Border Height="1" Background="#14FFFFFF" />
+        <Border Height="1" Background="{DynamicResource Brush.White12}" />
 
         <DockPanel x:Name="MainNavPanel" Height="{StaticResource Layout.NavBarHeight}" Margin="20,0" LastChildFill="True">
           <Button x:Name="DashboardButton" Style="{StaticResource Button.NavHome}" Content="Resumen" Click="OnDashboardClick" />
@@ -634,7 +632,7 @@
     </Border>
 
     <Border Grid.Row="1"
-            Background="#F5FFFFFF"
+            Background="{DynamicResource Brush.Surface2}"
             BorderBrush="{DynamicResource Brush.Line}"
             BorderThickness="0,0,0,1"
             Padding="{StaticResource Padding.ContextBar}"
@@ -642,23 +640,23 @@
       <DockPanel LastChildFill="False">
         <StackPanel DockPanel.Dock="Left" MinWidth="240" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-            <TextBlock Text="{Binding BreadcrumbGroup, Mode=OneWay}" FontSize="9" FontWeight="SemiBold" Foreground="#476075" />
-            <TextBlock Text=" / " FontSize="9" Foreground="#8A96A6" />
-            <TextBlock Text="{Binding BreadcrumbProject, Mode=OneWay}" FontSize="9" Foreground="#8A96A6" />
+            <TextBlock Text="{Binding BreadcrumbGroup, Mode=OneWay}" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink2}" />
+            <TextBlock Text=" / " FontSize="9" Foreground="{DynamicResource Brush.HeaderStatus}" />
+            <TextBlock Text="{Binding BreadcrumbProject, Mode=OneWay}" FontSize="9" Foreground="{DynamicResource Brush.HeaderStatus}" />
           </StackPanel>
           <TextBlock Text="{Binding PageTitle, Mode=OneWay}" Style="{StaticResource Text.PageTitle}" />
         </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Border Style="{StaticResource Context.Chip}" Margin="0,0,6,0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="Estado " FontSize="8" Foreground="#53687E" />
-              <TextBlock Text="{Binding StatusChip, Mode=OneWay}" FontSize="8" FontWeight="Bold" Foreground="#263C53" />
+              <TextBlock Text="Estado " FontSize="8" Foreground="{DynamicResource Brush.Ink6}" />
+              <TextBlock Text="{Binding StatusChip, Mode=OneWay}" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource Brush.Navy3}" />
             </StackPanel>
           </Border>
           <Border Style="{StaticResource Context.Chip}" Margin="0,0,6,0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="Versión " FontSize="8" Foreground="#53687E" />
-              <TextBlock Text="{Binding VersionChip, Mode=OneWay}" FontSize="8" FontWeight="Bold" Foreground="#263C53" />
+              <TextBlock Text="Versión " FontSize="8" Foreground="{DynamicResource Brush.Ink6}" />
+              <TextBlock Text="{Binding VersionChip, Mode=OneWay}" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource Brush.Navy3}" />
             </StackPanel>
           </Border>
         </StackPanel>
@@ -666,8 +664,8 @@
     </Border>
 
     <Border Grid.Row="2"
-            Background="#FFF7E6"
-            BorderBrush="#F4C162"
+            Background="{DynamicResource Brush.AmberSoft}"
+            BorderBrush="{DynamicResource Brush.Amber2}"
             BorderThickness="0,0,0,1"
             Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVisibility}}">
       <Grid Margin="20,10">
@@ -675,8 +673,8 @@
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <TextBlock Text="Solo lectura" FontSize="10" FontWeight="Bold" Foreground="#8A5A00" Margin="0,0,10,0" />
-        <TextBlock Grid.Column="1" Text="{Binding ReadOnlyBannerText, Mode=OneWay}" FontSize="10" Foreground="#8A5A00" TextWrapping="Wrap" />
+        <TextBlock Text="Solo lectura" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Amber}" Margin="0,0,10,0" />
+        <TextBlock Grid.Column="1" Text="{Binding ReadOnlyBannerText, Mode=OneWay}" FontSize="10" Foreground="{DynamicResource Brush.Amber}" TextWrapping="Wrap" />
       </Grid>
     </Border>
 

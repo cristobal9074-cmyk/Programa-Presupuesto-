@@ -19,11 +19,17 @@ public partial class ItemizadoView : UserControl
 
     private ItemizadoViewModel? Vm => DataContext as ItemizadoViewModel;
 
+    private void OnGridBeginningEdit(object sender, DataGridBeginningEditEventArgs e)
+    {
+        if (Vm?.IsReadOnly == true)
+            e.Cancel = true;
+    }
+
     private void OnCellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
     {
         if (e.EditAction != DataGridEditAction.Commit)
             return;
-        Vm?.OnCellEdited();
+        Vm?.OnCellEdited(e.Column.Header?.ToString());
     }
 
     private async void OnGridPreviewKeyDown(object sender, KeyEventArgs e)

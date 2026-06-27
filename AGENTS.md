@@ -1,57 +1,59 @@
-# Presupuesto Eléctrico PRO — Guía para agentes (WPF Fase 1)
+# Qubi Cost Electrical — Guía para agentes
 
 ## Raíz del proyecto
 
 `C:\Users\cristobal1\Desktop\pruebas nuevo excel pega\1`
 
+## Producto
+
+- **Nombre comercial:** Qubi Cost Electrical
+- **Ejecutable:** `QubiCostElectrical.exe`
+- **Formato de proyecto:** `.qce` (SQLite)
+- **UI:** WPF (`src/QubiCostElectrical.Wpf`) — WinForms retirado
+- **Versión vigente:** ver `Directory.Build.props` (`1.0.0-rc.3` al escribir esto)
+
 ## Comandos
 
 ```powershell
 Set-Location "C:\Users\cristobal1\Desktop\pruebas nuevo excel pega\1"
-dotnet build PresupuestoElectrico.sln -c Debug
-dotnet build PresupuestoElectrico.sln -c Release
-dotnet test PresupuestoElectrico.sln -c Debug
+dotnet build QubiCostElectrical.Wpf.sln -c Release
+dotnet test QubiCostElectrical.Wpf.sln -c Release
 dotnet run --project src/QubiCostElectrical.Wpf/QubiCostElectrical.Wpf.csproj
+.\scripts\Validate-Release.ps1
+.\scripts\Verify-ProductIdentity.ps1
 ```
 
 ## Arquitectura
 
-- **Domain / Application / Infrastructure**: fuente de verdad de negocio, SQLite, cálculos, import/export.
-- **PresupuestoElectrico.WinForms**: UI legada; **no eliminar** en Fase 1.
-- **QubiCostElectrical.Wpf**: nueva UI; **prohibido** referenciar WinForms.
+- **QubiCostElectrical.Domain / Application / Infrastructure:** negocio, SQLite, cálculos, import/export.
+- **QubiCostElectrical.Wpf:** UI WPF; pantallas en `Features/{Modulo}/`.
+- **tests/QubiCostElectrical.Tests:** pruebas unitarias.
 
 ## Diseño visual
 
-- Fuente de verdad: `prototipo-presupuesto-electrico-pro.html`
-- Tokens centralizados: `src/QubiCostElectrical.Wpf/DesignSystem/*.xaml`
-- Skill UI: `ui-ux-pro-max` en `~/.cursor/skills/ui-ux-pro-max/` — usar para UX/accesibilidad; **paleta y tipografía del prototipo prevalecen**.
-- **Sin sidebar principal**. Shell: cabecera oscura + navegación horizontal + barra contextual + contenido ancho completo.
+- Prototipo de referencia: `prototipo-presupuesto-electrico-pro.html`
+- Tokens: `src/QubiCostElectrical.Wpf/DesignSystem/*.xaml`
+- Shell: cabecera oscura + navegación horizontal + barra contextual + contenido ancho completo.
 
-## Fase 1 — alcance
+## Módulos implementados (WPF)
 
-Implementado: shell, navegación provisional, placeholders.
+Shell, login, dashboard, proyecto, itemizado, cubicación, APU, banco de precios, cotizaciones, revisión, documentos, entrega/exportación (PDF/XLSX/DOCX), preferencias, historial, órdenes de cambio.
 
-**No implementar aún:** itemizado/cubicación/APU/banco completos, login real, WebView2, HTML embebido.
+## Distribución
 
-## Fase 8 — Delivery & Exportación (implementada)
+- Build local: `.\deploy\build-release.ps1` (Velopack)
+- Firma Authenticode: `.\deploy\Sign-Authenticode.ps1` con `CODE_SIGNING_CERT_PFX` y `CODE_SIGNING_CERT_PASSWORD`
+- Proceso de release: `docs/RELEASE_PROCESS.md`
+- Smoke test humano: `docs/SMOKE_TEST.md`
 
-Entrega comercial completa: `Features/Delivery/`, `Infrastructure/IFileDialogService.cs`, `WpfFileDialogService.cs`, `IFileOpenService.cs`, `WpfFileOpenService.cs`.
-- 6 documentos: PDF (QuestPDF), XLSX (ClosedXML), DOCX (OpenXML) — sin MS Office.
-- `DeliveryView` + `DeliveryViewModel` + `OfferSettingsEditorVm` + `DeliveryDocumentSelectorVm`.
-- Vista previa temporal + exportación por documento.
-- `IsBusy` protege contra exportación simultánea.
-- `CanExport()` bloquea si `Blockers > 0`.
-- Archivos temporales (>24h) se limpian al generar nueva preview.
-- `ReviewSummary` clonado (`Issues.ToList()`) en `GetSelectedContext()` — sin referencias mutables al dashboard.
-- `IFileOpenService` abstrae apertura de archivos/carpetas (tres resultados: Success / ViewerFailed / FileNotFound).
-- Botón "Abrir carpeta de preview" disponible tras generar preview.
-- `WpfDialogService.Warning()` añadido.
-- 842/842 pruebas: 823 original + 10 delivery + 9 frozen/cleanup/file-open.
-- Reportes: `docs/WPF_PHASE8_DELIVERY_REPORT.md`, `docs/WPF_PHASE8_EXPORT_COMPATIBILITY_REPORT.md`.
+## Licencias de terceros
+
+- **QuestPDF:** Community si ingresos anuales &lt; USD 1M; configurar `QuestPDF.Settings.License` en `QuestPdfBootstrap`. Para licencia comercial, variable `QUESTPDF_LICENSE=Professional`.
+- Detalle operativo en `docs/RELEASE_PROCESS.md` sección Licencias.
 
 ## Reglas
 
 - No cambiar SQLite, migraciones, cálculos ni fórmulas sin tarea explícita.
-- No migrar toda la solución de framework en la misma tarea que UI.
-- Lógica de negocio en Domain/Application, nunca en WPF code-behind de vistas finales.
-- Exportadores existen en Infrastructure — los nuevos archivos WPF solo los invocan, no los reemplazan.
+- Lógica de negocio en Domain/Application, nunca en code-behind de vistas.
+- No reintroducir nombres `PresupuestoElectrico` en scripts operativos ni UI visible.
+- Documentación histórica en `docs/WPF_*` puede mencionar WinForms; la fuente de verdad operativa es este archivo y `CLAUDE.md`.

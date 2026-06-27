@@ -7,8 +7,8 @@
       <Setter Property="Margin" Value="0,0,0,10" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="Background" Value="#0EFFFFFF" />
-      <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+      <Setter Property="Background" Value="{DynamicResource Brush.White8}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Brush.White18}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Foreground" Value="{DynamicResource Brush.White}" />
       <Setter Property="Cursor" Value="Hand" />
@@ -27,10 +27,10 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#18FFFFFF" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.White16}" />
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#22FFFFFF" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.White25}" />
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
@@ -43,16 +43,16 @@
 
     <Style x:Key="LandingPrimaryActionButton" TargetType="Button" BasedOn="{StaticResource LandingSidebarActionButton}">
       <Setter Property="Background" Value="{DynamicResource Brush.PrimaryButton}" />
-      <Setter Property="BorderBrush" Value="#3B82F6" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Brush.Blue2}" />
       <Setter Property="Foreground" Value="{DynamicResource Brush.White}" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <Style x:Key="LandingResourceButton" TargetType="Button" BasedOn="{StaticResource LandingSidebarActionButton}">
       <Setter Property="Height" Value="48" />
-      <Setter Property="Background" Value="#0AFFFFFF" />
-      <Setter Property="BorderBrush" Value="#18FFFFFF" />
-      <Setter Property="Foreground" Value="#EEF4FB" />
+      <Setter Property="Background" Value="{DynamicResource Brush.White8}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Brush.White16}" />
+      <Setter Property="Foreground" Value="{DynamicResource Brush.HeaderInk}" />
     </Style>
 
     <Style x:Key="LandingMetricCard" TargetType="Border" BasedOn="{StaticResource Card.Section}">
@@ -78,11 +78,11 @@
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.BlueHover}" />
-                <Setter TargetName="Bd" Property="BorderBrush" Value="#C7D8F7" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.BlueIconBg2}" />
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.BlueSelected}" />
-                <Setter TargetName="Bd" Property="BorderBrush" Value="#9CC0F8" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.BlueFocus}" />
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
@@ -104,7 +104,7 @@
 
         <Border Grid.Column="0"
                 Background="{DynamicResource Brush.NavyDeep}"
-                BorderBrush="#10233B"
+                BorderBrush="{DynamicResource Brush.NavyDeep2}"
                 BorderThickness="0,0,1,0">
           <Grid Margin="24,24,24,18">
             <Grid.RowDefinitions>
@@ -116,17 +116,17 @@
             <StackPanel>
               <Border Width="64" Height="64" CornerRadius="16" Background="{DynamicResource Brush.PrimaryButton}" Margin="0,0,0,18">
                 <Grid>
-                  <Rectangle Width="30" Height="30" RadiusX="6" RadiusY="6" Stroke="#D8E7FF" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  <Rectangle Width="12" Height="12" Fill="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <Rectangle Width="30" Height="30" RadiusX="6" RadiusY="6" Stroke="{DynamicResource Brush.BlueIconBg2}" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <Rectangle Width="12" Height="12" Fill="{DynamicResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
               </Border>
               <TextBlock Text="QUBI" Style="{StaticResource Text.HeaderBrand}" FontSize="22" />
-              <TextBlock Text="COST ELECTRICAL" FontSize="11" FontWeight="SemiBold" Foreground="#E9F0FA" Margin="0,2,0,0" />
-              <TextBlock Text="Presupuestos eléctricos profesionales" FontSize="10" Foreground="#91A6BD" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="220" />
+              <TextBlock Text="COST ELECTRICAL" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.BlueFaint}" Margin="0,2,0,0" />
+              <TextBlock Text="Presupuestos eléctricos profesionales" FontSize="10" Foreground="{DynamicResource Brush.HeaderLabel}" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="220" />
             </StackPanel>
 
             <StackPanel Grid.Row="1" Margin="0,28,0,0">
-              <TextBlock Text="ACCIONES" FontSize="10" FontWeight="Bold" Foreground="#91A6BD" Margin="2,0,0,10" />
+              <TextBlock Text="ACCIONES" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.HeaderLabel}" Margin="2,0,0,10" />
 
               <Button Style="{StaticResource LandingPrimaryActionButton}"
                       Command="{Binding NewProjectCommand}"
@@ -136,7 +136,7 @@
                     <ColumnDefinition Width="28" />
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF22" VerticalAlignment="Center">
+                  <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource Brush.White25}" VerticalAlignment="Center">
                     <Grid>
                       <Rectangle Width="12" Height="2" Fill="{DynamicResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       <Rectangle Width="2" Height="12" Fill="{DynamicResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -144,7 +144,7 @@
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="Nuevo proyecto" FontSize="15" FontWeight="SemiBold" />
-                    <TextBlock Text="Crear un presupuesto desde cero" FontSize="10" Foreground="#D6E3F5" Margin="0,2,0,0" />
+                    <TextBlock Text="Crear un presupuesto desde cero" FontSize="10" Foreground="{DynamicResource Brush.BlueFaint}" Margin="0,2,0,0" />
                   </StackPanel>
                 </Grid>
               </Button>
@@ -157,7 +157,7 @@
                     <ColumnDefinition Width="28" />
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF14" VerticalAlignment="Center">
+                  <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource Brush.White12}" VerticalAlignment="Center">
                     <Grid>
                       <Rectangle Width="14" Height="10" Stroke="{DynamicResource Brush.White}" StrokeThickness="1.4" RadiusX="1" RadiusY="1" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       <Rectangle Width="9" Height="4" Fill="{DynamicResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" />
@@ -165,12 +165,12 @@
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="Abrir proyecto…" FontSize="15" FontWeight="SemiBold" />
-                    <TextBlock Text="Continuar un archivo existente" FontSize="10" Foreground="#AFC0D5" Margin="0,2,0,0" />
+                    <TextBlock Text="Continuar un archivo existente" FontSize="10" Foreground="{DynamicResource Brush.HeaderMuted}" Margin="0,2,0,0" />
                   </StackPanel>
                 </Grid>
               </Button>
 
-              <TextBlock Text="RECURSOS" FontSize="10" FontWeight="Bold" Foreground="#91A6BD" Margin="2,18,0,10" />
+              <TextBlock Text="RECURSOS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.HeaderLabel}" Margin="2,18,0,10" />
 
               <Button Style="{StaticResource LandingResourceButton}"
                       Command="{Binding GoToPriceBankCommand}"
@@ -180,7 +180,7 @@
                     <ColumnDefinition Width="28" />
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF12" VerticalAlignment="Center">
+                  <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource Brush.White8}" VerticalAlignment="Center">
                     <Grid>
                       <Ellipse Width="13" Height="13" Stroke="{DynamicResource Brush.White}" StrokeThickness="1.4" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       <Rectangle Width="11" Height="2" Fill="{DynamicResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,4,0,0" />
@@ -188,7 +188,7 @@
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="Banco de precios" FontSize="14" FontWeight="SemiBold" />
-                    <TextBlock Text="Buscar y mantener materiales" FontSize="10" Foreground="#AFC0D5" Margin="0,1,0,0" />
+                    <TextBlock Text="Buscar y mantener materiales" FontSize="10" Foreground="{DynamicResource Brush.HeaderMuted}" Margin="0,1,0,0" />
                   </StackPanel>
                 </Grid>
               </Button>
@@ -201,7 +201,7 @@
                     <ColumnDefinition Width="28" />
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF12" VerticalAlignment="Center">
+                  <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource Brush.White8}" VerticalAlignment="Center">
                     <Grid>
                       <Rectangle Width="12" Height="14" Stroke="{DynamicResource Brush.White}" StrokeThickness="1.3" RadiusX="1" RadiusY="1" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       <Line X1="8" Y1="11" X2="19" Y2="11" Stroke="{DynamicResource Brush.White}" StrokeThickness="1" />
@@ -210,7 +210,7 @@
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="Plantillas APU" FontSize="14" FontWeight="SemiBold" />
-                    <TextBlock Text="Cargar bases y modelos" FontSize="10" Foreground="#AFC0D5" Margin="0,1,0,0" />
+                    <TextBlock Text="Cargar bases y modelos" FontSize="10" Foreground="{DynamicResource Brush.HeaderMuted}" Margin="0,1,0,0" />
                   </StackPanel>
                 </Grid>
               </Button>
@@ -223,7 +223,7 @@
                     <ColumnDefinition Width="28" />
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Width="28" Height="28" CornerRadius="8" Background="#FFFFFF12" VerticalAlignment="Center">
+                  <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource Brush.White8}" VerticalAlignment="Center">
                     <Grid>
                       <Ellipse Width="13" Height="13" Stroke="{DynamicResource Brush.White}" StrokeThickness="1.3" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       <Ellipse Width="4" Height="4" Fill="{DynamicResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -231,15 +231,35 @@
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="Preferencias" FontSize="14" FontWeight="SemiBold" />
-                    <TextBlock Text="Personalizar la aplicación" FontSize="10" Foreground="#AFC0D5" Margin="0,1,0,0" />
+                    <TextBlock Text="Personalizar la aplicación" FontSize="10" Foreground="{DynamicResource Brush.HeaderMuted}" Margin="0,1,0,0" />
                   </StackPanel>
                 </Grid>
               </Button>
             </StackPanel>
 
             <StackPanel Grid.Row="2">
-              <Border Height="1" Background="#1FFFFFFF" Margin="0,0,0,14" />
-              <TextBlock Text="{Binding VersionLabel}" FontSize="11" Foreground="#8EA8C2" />
+              <Button Style="{StaticResource LandingResourceButton}"
+                      Command="{Binding ExitApplicationCommand}"
+                      AutomationProperties.Name="Salir">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource Brush.White8}" VerticalAlignment="Center">
+                    <Grid>
+                      <Rectangle Width="10" Height="12" Stroke="{DynamicResource Brush.HeaderMuted}" StrokeThickness="1.3" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,4,0" />
+                      <Polygon Points="12,8 17,10 12,12" Fill="{DynamicResource Brush.HeaderMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0,0,0" />
+                    </Grid>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Salir" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Brush.HeaderMuted}" />
+                    <TextBlock Text="Cerrar la aplicación" FontSize="10" Foreground="{DynamicResource Brush.HeaderDim}" Margin="0,1,0,0" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+              <Border Height="1" Background="{DynamicResource Brush.White18}" Margin="0,14,0,14" />
+              <TextBlock Text="{Binding VersionLabel}" FontSize="11" Foreground="{DynamicResource Brush.Ink5}" />
             </StackPanel>
           </Grid>
         </Border>
@@ -489,7 +509,7 @@
                       <Border Width="22" Height="22" CornerRadius="11" HorizontalAlignment="Left" Margin="10,0,0,6">
                         <Border.Style>
                           <Style TargetType="Border">
-                            <Setter Property="Background" Value="#EEF2F7" />
+                            <Setter Property="Background" Value="{DynamicResource Brush.Surface2}" />
                             <Style.Triggers>
                               <DataTrigger Binding="{Binding IsComplete}" Value="True">
                                 <Setter Property="Background" Value="{DynamicResource Brush.Blue}" />
@@ -506,7 +526,7 @@
                           <TextBlock.Style>
                             <Style TargetType="TextBlock">
                               <Setter Property="Text" Value="·" />
-                              <Setter Property="Foreground" Value="#7B8797" />
+                              <Setter Property="Foreground" Value="{DynamicResource Brush.Ink4}" />
                               <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsComplete}" Value="True">
                                   <Setter Property="Text" Value="✓" />

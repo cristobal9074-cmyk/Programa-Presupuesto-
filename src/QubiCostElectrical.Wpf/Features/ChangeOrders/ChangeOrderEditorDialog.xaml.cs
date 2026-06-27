@@ -1,5 +1,5 @@
 using System.Windows;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 
 namespace QubiCostElectrical.Wpf.Features.ChangeOrders;
 

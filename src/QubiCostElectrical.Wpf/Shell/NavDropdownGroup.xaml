@@ -20,7 +20,7 @@
                 <Button Style="{StaticResource Menu.DropdownItem}"
                         Tag="{Binding Route}"
                         Click="OnItemClick">
-                  <TextBlock Text="{Binding Label, Mode=OneWay}" Foreground="#41566D" />
+                  <TextBlock Text="{Binding Label, Mode=OneWay}" Foreground="{DynamicResource Brush.Ink7}" />
                 </Button>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

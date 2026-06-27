@@ -3,8 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <UserControl.Resources>
     <Style x:Key="ChipCard" TargetType="Border">
-      <Setter Property="Background" Value="#F8FAFC"/>
-      <Setter Property="BorderBrush" Value="#E2E8F0"/>
+      <Setter Property="Background" Value="{DynamicResource Brush.Surface2}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Brush.SlateLight}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="8"/>
       <Setter Property="Padding" Value="12,8"/>
@@ -12,11 +12,11 @@
     <Style x:Key="ChipNum" TargetType="TextBlock">
       <Setter Property="FontSize" Value="16"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Foreground" Value="#1E293B"/>
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}"/>
     </Style>
     <Style x:Key="ChipLbl" TargetType="TextBlock">
       <Setter Property="FontSize" Value="10"/>
-      <Setter Property="Foreground" Value="#64748B"/>
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Slate}"/>
       <Setter Property="Margin" Value="0,2,0,0"/>
     </Style>
   </UserControl.Resources>
@@ -32,7 +32,7 @@
 
     <!-- ─── Título ────────────────────────────────────────────────────────── -->
     <TextBlock Grid.Row="0" Text="Órdenes de cambio"
-               FontSize="20" FontWeight="SemiBold" Foreground="#1E293B"
+               FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink2}"
                Margin="0,0,0,12"/>
 
     <!-- ─── Estado vacío — sin proyecto ────────────────────────────────────── -->
@@ -40,10 +40,10 @@
             Visibility="{Binding HasNoProject, Converter={StaticResource BoolToVisibility}}"
             VerticalAlignment="Center" HorizontalAlignment="Center">
       <StackPanel HorizontalAlignment="Center">
-        <TextBlock Text="Sin proyecto abierto" FontSize="14" Foreground="#94A3B8"
+        <TextBlock Text="Sin proyecto abierto" FontSize="14" Foreground="{DynamicResource Brush.Slate2}"
                    HorizontalAlignment="Center"/>
         <TextBlock Text="Abre o crea un proyecto para gestionar órdenes de cambio."
-                   FontSize="11" Foreground="#CBD5E1" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                   FontSize="11" Foreground="{DynamicResource Brush.Slate3}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
       </StackPanel>
     </Border>
 
@@ -70,20 +70,20 @@
       </Border>
       <Border Style="{StaticResource ChipCard}" Margin="0,0,6,0">
         <StackPanel>
-          <TextBlock Text="{Binding TotalAprobado}" Style="{StaticResource ChipNum}" Foreground="#16A34A"/>
+          <TextBlock Text="{Binding TotalAprobado}" Style="{StaticResource ChipNum}" Foreground="{DynamicResource Brush.Success}"/>
           <TextBlock Text="Aprobado" Style="{StaticResource ChipLbl}"/>
         </StackPanel>
       </Border>
       <Border Style="{StaticResource ChipCard}" Margin="0,0,6,0">
         <StackPanel>
-          <TextBlock Text="{Binding TotalRechazado}" Style="{StaticResource ChipNum}" Foreground="#DC2626"/>
+          <TextBlock Text="{Binding TotalRechazado}" Style="{StaticResource ChipNum}" Foreground="{DynamicResource Brush.Danger}"/>
           <TextBlock Text="Rechazado" Style="{StaticResource ChipLbl}"/>
         </StackPanel>
       </Border>
       <Border Style="{StaticResource ChipCard}" Margin="0,0,6,0">
         <StackPanel>
           <TextBlock Text="{Binding MontoAprobado, StringFormat={}{0:N3} UF}"
-                     Style="{StaticResource ChipNum}" Foreground="#16A34A" FontSize="13"/>
+                     Style="{StaticResource ChipNum}" Foreground="{DynamicResource Brush.Success}" FontSize="13"/>
           <TextBlock Text="Monto aprobado" Style="{StaticResource ChipLbl}"/>
         </StackPanel>
       </Border>
@@ -105,16 +105,16 @@
               IsEnabled="{Binding CanEdit}" Click="OnEditClick" Padding="12,0" Height="30"/>
       <Button Content="Eliminar" Margin="6,0,0,0" Padding="12,0" Height="30"
               IsEnabled="{Binding CanDelete}" Click="OnDeleteClick"
-              Foreground="#DC2626" Background="Transparent" BorderBrush="#FECACA" BorderThickness="1"/>
+              Foreground="{DynamicResource Brush.Danger}" Background="Transparent" BorderBrush="{DynamicResource Brush.DangerBorder}" BorderThickness="1"/>
       <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="8,4"/>
       <Button Style="{StaticResource Button.Secondary}" Content="→ En revisión" Margin="0,0,6,0"
               IsEnabled="{Binding CanEnviarRevision}" Click="OnEnviarRevisionClick" Padding="10,0" Height="30"/>
       <Button Style="{StaticResource Button.Secondary}" Content="✓ Aprobar" Margin="0,0,6,0"
               IsEnabled="{Binding CanAprobar}" Click="OnAprobarClick" Padding="10,0" Height="30"
-              Foreground="#16A34A"/>
+              Foreground="{DynamicResource Brush.Success}"/>
       <Button Style="{StaticResource Button.Secondary}" Content="✗ Rechazar" Margin="0,0,6,0"
               IsEnabled="{Binding CanRechazar}" Click="OnRechazarClick" Padding="10,0" Height="30"
-              Foreground="#DC2626"/>
+              Foreground="{DynamicResource Brush.Danger}"/>
       <Button Style="{StaticResource Button.Secondary}" Content="↩ Reabrir" Margin="0,0,0,0"
               IsEnabled="{Binding CanReabrir}" Click="OnReabrirClick" Padding="10,0" Height="30"/>
     </StackPanel>
@@ -122,7 +122,7 @@
     <!-- ─── Búsqueda y filtros ────────────────────────────────────────────── -->
     <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,10"
                 Visibility="{Binding HasNoProject, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
-      <Border BorderBrush="#C8D4E0" BorderThickness="1" CornerRadius="4" Padding="6,0" Width="220">
+      <Border BorderBrush="{DynamicResource Brush.SlateLight}" BorderThickness="1" CornerRadius="4" Padding="6,0" Width="220">
         <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                  BorderThickness="0" FontSize="11" VerticalAlignment="Center" Height="26"
                  AutomationProperties.Name="Buscar órdenes">
@@ -134,7 +134,7 @@
                     <Setter.Value>
                       <VisualBrush Stretch="None" AlignmentX="Left">
                         <VisualBrush.Visual>
-                          <TextBlock Text="Buscar…" Foreground="#94A3B8" FontSize="11"
+                          <TextBlock Text="Buscar…" Foreground="{DynamicResource Brush.Slate2}" FontSize="11"
                                      Padding="0,4,0,0"/>
                         </VisualBrush.Visual>
                       </VisualBrush>
@@ -156,7 +156,7 @@
         <ComboBoxItem Content="Rechazado" Tag="Rechazado"/>
       </ComboBox>
       <Button Content="Limpiar filtros" Margin="8,0,0,0" FontSize="11" Padding="8,0" Height="28"
-              Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1"
+              Background="Transparent" BorderBrush="{DynamicResource Brush.SlateLight}" BorderThickness="1"
               Click="OnClearFiltersClick"/>
     </StackPanel>
 

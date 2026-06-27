@@ -42,12 +42,96 @@
             <ItemsControl ItemsSource="{Binding Checklist}" Margin="0,10,0,0">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border Background="{DynamicResource Brush.BlueSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="10,8" Margin="0,0,0,8">
-                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                  <Border CornerRadius="{StaticResource Radius.Sm}" Padding="0" Margin="0,0,0,6">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Setter Property="Background" Value="{DynamicResource Brush.SuccessBg}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.SuccessBorder}" />
+                        <Setter Property="BorderThickness" Value="1" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Status}" Value="Warning">
+                            <Setter Property="Background" Value="{DynamicResource Brush.AmberSoft}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Amber2}" />
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding Status}" Value="Fail">
+                            <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.DangerBorder}" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="28" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+
+                      <TextBlock Text="{Binding Icon}"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 FontSize="13" FontWeight="Bold">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.SuccessDark}" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Status}" Value="Warning">
+                                <Setter Property="Foreground" Value="{DynamicResource Brush.Amber}" />
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding Status}" Value="Fail">
+                                <Setter Property="Foreground" Value="{DynamicResource Brush.DangerDark}" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+
+                      <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap"
+                                 VerticalAlignment="Center" FontSize="11" Margin="0,7,0,7">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Status}" Value="Fail">
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+
+                      <Border Grid.Column="2" Margin="0,0,6,0" Padding="6,2" CornerRadius="4"
+                              Visibility="{Binding CanNavigate, Converter={StaticResource BoolToVisibility}}">
+                        <Border.Style>
+                          <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource Brush.SuccessDark}" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Status}" Value="Warning">
+                                <Setter Property="Background" Value="{DynamicResource Brush.Amber}" />
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding Status}" Value="Fail">
+                                <Setter Property="Background" Value="{DynamicResource Brush.DangerDark}" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding IssueCount}" Foreground="{DynamicResource Brush.White}"
+                                   FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                      </Border>
+
+                      <Button Grid.Column="2" Content="Revisar"
+                              Command="{Binding NavigateCommand}"
+                              Style="{StaticResource Button.Ghost}"
+                              Margin="0,0,6,0"
+                              Visibility="{Binding CanNavigate, Converter={StaticResource BoolToVisibility}}" />
+                    </Grid>
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <Button Content="Mostrar todo" Command="{Binding ResetFilterCommand}"
+                    Visibility="{Binding HasActiveFilter, Converter={StaticResource BoolToVisibility}}"
+                    Style="{StaticResource Button.Link}" HorizontalAlignment="Center" Margin="0,4,0,0" />
           </StackPanel>
         </Border>
       </Grid>

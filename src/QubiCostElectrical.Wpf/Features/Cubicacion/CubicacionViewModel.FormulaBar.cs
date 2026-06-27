@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 
 namespace QubiCostElectrical.Wpf.Features.Cubicacion;
 

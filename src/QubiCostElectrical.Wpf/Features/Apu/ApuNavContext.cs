@@ -1,4 +1,4 @@
-using PresupuestoElectrico;
+using QubiCostElectrical;
 
 namespace QubiCostElectrical.Wpf.Features.Apu;
 

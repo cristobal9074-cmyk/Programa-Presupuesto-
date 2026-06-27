@@ -38,9 +38,9 @@
           <StackPanel Margin="2">
             <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{Binding Categoria}" FontSize="10" Foreground="#66758A"/>
-              <TextBlock Text=" · " FontSize="10" Foreground="#66758A"/>
-              <TextBlock Text="{Binding RecursoCount, StringFormat={}{0} rec.}" FontSize="10" Foreground="#66758A"/>
+              <TextBlock Text="{Binding Categoria}" FontSize="10" Foreground="{DynamicResource Brush.Muted}"/>
+              <TextBlock Text=" · " FontSize="10" Foreground="{DynamicResource Brush.Muted}"/>
+              <TextBlock Text="{Binding RecursoCount, StringFormat={}{0} rec.}" FontSize="10" Foreground="{DynamicResource Brush.Muted}"/>
             </StackPanel>
           </StackPanel>
         </DataTemplate>

@@ -13,9 +13,11 @@
         vpk      → dotnet tool install -g vpk
         gh       → https://cli.github.com  (solo para --publish)
 
-    Sin firma de código: SmartScreen mostrará "More info → Run anyway" la primera
-    vez que el usuario ejecute el instalador. Aceptable para beta; agregar firma
-    Authenticode antes de la versión comercial.
+    Sin firma de código: SmartScreen mostrará advertencia. Para distribución comercial,
+    configure CODE_SIGNING_CERT_PFX y use -Sign (ver docs/RELEASE_PROCESS.md).
+
+.PARAMETER Sign
+    Firma los artefactos Velopack con Authenticode si hay certificado configurado.
 
 .PARAMETER Version
     Versión completa a empaquetar (ej: "1.0.0-rc.1"). Si se omite, se compone desde
@@ -42,7 +44,8 @@ param(
     [string]$Version      = "",
     [switch]$Publish,
     [string]$GitHubRepo   = "",
-    [switch]$KeepReleases
+    [switch]$KeepReleases,
+    [switch]$Sign
 )
 
 $ErrorActionPreference = "Stop"
@@ -108,6 +111,19 @@ vpk pack `
     --channel     win
 
 if ($LASTEXITCODE -ne 0) { throw "vpk pack falló (código $LASTEXITCODE)" }
+
+if ($Sign) {
+    Write-Host "==> Firmando artefactos..." -ForegroundColor Cyan
+    $signScript = Join-Path $PSScriptRoot "Sign-Authenticode.ps1"
+    $artifacts = Get-ChildItem $releasesDir -File -Include *.exe,*.nupkg
+    if ($artifacts.Count -gt 0) {
+        & $signScript -Paths ($artifacts | ForEach-Object { $_.FullName })
+        if ($LASTEXITCODE -eq 1) { throw "Firma Authenticode falló" }
+        if ($LASTEXITCODE -eq 2) {
+            Write-Host "Firma omitida: configure CODE_SIGNING_CERT_PFX y CODE_SIGNING_CERT_PASSWORD" -ForegroundColor Yellow
+        }
+    }
+}
 
 Write-Host ""
 Write-Host "==> Release v$Version listo en: $releasesDir" -ForegroundColor Green

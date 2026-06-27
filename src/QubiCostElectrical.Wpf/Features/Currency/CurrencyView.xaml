@@ -5,18 +5,18 @@
     <StackPanel MaxWidth="780" Margin="0,0,24,24">
 
       <!-- ─── Aviso caché obsoleta ──────────────────────────────────────── -->
-      <Border Background="#FFFBEB" BorderBrush="#FCD34D" BorderThickness="1" CornerRadius="10"
+      <Border Background="{DynamicResource Brush.AmberSoft}" BorderBrush="{DynamicResource Brush.Amber2}" BorderThickness="1" CornerRadius="10"
               Padding="14,10" Margin="0,0,0,16"
               Visibility="{Binding CacheStale, Converter={StaticResource BoolToVisibility}}">
         <TextBlock Text="⚠ Los indicadores en caché tienen más de 24 horas. Actualiza los valores manualmente si es necesario."
-                   FontSize="10" Foreground="#92400E" TextWrapping="Wrap"/>
+                   FontSize="10" Foreground="{DynamicResource Brush.Amber}" TextWrapping="Wrap"/>
       </Border>
 
       <!-- ─── Estado actual ─────────────────────────────────────────────── -->
       <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
               BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
         <StackPanel>
-          <TextBlock Text="TASAS VIGENTES" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" Margin="0,0,0,14"/>
+          <TextBlock Text="TASAS VIGENTES" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" Margin="0,0,0,14"/>
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*"/>
@@ -26,30 +26,30 @@
 
             <!-- Moneda base -->
             <StackPanel Grid.Column="0" Margin="0,0,16,0">
-              <TextBlock Text="Moneda base del proyecto" FontSize="9" Foreground="#74889B" Margin="0,0,0,4"/>
-              <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="8" Padding="12,8">
-                <TextBlock Text="{Binding MonedaBase}" FontSize="18" FontWeight="Bold" Foreground="#1D4ED8"/>
+              <TextBlock Text="Moneda base del proyecto" FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,4"/>
+              <Border Background="{DynamicResource Brush.BlueFaint}" BorderBrush="{DynamicResource Brush.BrandStroke3}" BorderThickness="1" CornerRadius="8" Padding="12,8">
+                <TextBlock Text="{Binding MonedaBase}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Brush.BlueDark}"/>
               </Border>
             </StackPanel>
 
             <!-- UF / CLP -->
             <StackPanel Grid.Column="1" Margin="0,0,16,0">
-              <TextBlock Text="Valor UF en CLP" FontSize="9" Foreground="#74889B" Margin="0,0,0,4"/>
-              <Border Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="8" Padding="12,8">
+              <TextBlock Text="Valor UF en CLP" FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,4"/>
+              <Border Background="{DynamicResource Brush.SuccessBg}" BorderBrush="{DynamicResource Brush.SuccessBorder}" BorderThickness="1" CornerRadius="8" Padding="12,8">
                 <StackPanel>
-                  <TextBlock Text="{Binding ValorUfClp, StringFormat='$ {0:N0}'}" FontSize="16" FontWeight="Bold" Foreground="#166534"/>
-                  <TextBlock Text="{Binding FechaVigenciaDisplay, StringFormat='Vigente al {0}'}" FontSize="8" Foreground="#4D7C60" Margin="0,2,0,0"/>
+                  <TextBlock Text="{Binding ValorUfClp, StringFormat='$ {0:N0}'}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.SuccessDark}"/>
+                  <TextBlock Text="{Binding FechaVigenciaDisplay, StringFormat='Vigente al {0}'}" FontSize="8" Foreground="{DynamicResource Brush.SuccessDark}" Margin="0,2,0,0"/>
                 </StackPanel>
               </Border>
             </StackPanel>
 
             <!-- USD / CLP -->
             <StackPanel Grid.Column="2">
-              <TextBlock Text="Dólar observado (USD → CLP)" FontSize="9" Foreground="#74889B" Margin="0,0,0,4"/>
-              <Border Background="#FFF7ED" BorderBrush="#FED7AA" BorderThickness="1" CornerRadius="8" Padding="12,8">
+              <TextBlock Text="Dólar observado (USD → CLP)" FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,4"/>
+              <Border Background="{DynamicResource Brush.AmberSoft}" BorderBrush="{DynamicResource Brush.Amber2}" BorderThickness="1" CornerRadius="8" Padding="12,8">
                 <StackPanel>
-                  <TextBlock Text="{Binding TipoCambioUsdClp, StringFormat='$ {0:N0}'}" FontSize="16" FontWeight="Bold" Foreground="#9A3412"/>
-                  <TextBlock Text="{Binding ResumenUsd}" FontSize="8" Foreground="#9A3412" Margin="0,2,0,0"/>
+                  <TextBlock Text="{Binding TipoCambioUsdClp, StringFormat='$ {0:N0}'}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.AmberRisk}"/>
+                  <TextBlock Text="{Binding ResumenUsd}" FontSize="8" Foreground="{DynamicResource Brush.AmberRisk}" Margin="0,2,0,0"/>
                 </StackPanel>
               </Border>
             </StackPanel>
@@ -61,7 +61,7 @@
       <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
               BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
         <StackPanel>
-          <TextBlock Text="ACTUALIZAR TASAS" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" Margin="0,0,0,14"/>
+          <TextBlock Text="ACTUALIZAR TASAS" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" Margin="0,0,0,14"/>
 
           <!-- Selector de moneda del proyecto -->
           <Grid Margin="0,0,0,14">
@@ -70,12 +70,12 @@
               <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-              <TextBlock Text="Moneda del proyecto" FontSize="9" Foreground="#74889B" Margin="0,0,0,4"/>
+              <TextBlock Text="Moneda del proyecto" FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,4"/>
               <ComboBox ItemsSource="{Binding MonedasDisponibles}"
                         SelectedItem="{Binding MonedaSeleccionada}"
                         Height="36" FontSize="11"/>
             </StackPanel>
-            <TextBlock Grid.Column="1" Margin="16,20,0,0" FontSize="9" Foreground="#74889B" TextWrapping="Wrap"
+            <TextBlock Grid.Column="1" Margin="16,20,0,0" FontSize="9" Foreground="{DynamicResource Brush.Ink4}" TextWrapping="Wrap"
                        Text="UF mantiene base histórica. CLP requiere tasa UF. USD requiere tasa UF y dólar observado."/>
           </Grid>
 
@@ -89,29 +89,29 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0">
-              <TextBlock Text="Valor UF ($ CLP)" FontSize="9" Foreground="#74889B" Margin="0,0,0,4"/>
+              <TextBlock Text="Valor UF ($ CLP)" FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,4"/>
               <TextBox Text="{Binding EditUfClp, UpdateSourceTrigger=PropertyChanged}"
                        Style="{StaticResource Form.TextBox}" Height="36"/>
             </StackPanel>
 
             <StackPanel Grid.Column="2">
-              <TextBlock Text="Dólar observado ($ CLP)" FontSize="9" Foreground="#74889B" Margin="0,0,0,4"/>
+              <TextBlock Text="Dólar observado ($ CLP)" FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,4"/>
               <TextBox Text="{Binding EditUsdClp, UpdateSourceTrigger=PropertyChanged}"
                        Style="{StaticResource Form.TextBox}" Height="36"/>
             </StackPanel>
 
             <StackPanel Grid.Column="4">
-              <TextBlock Text="Fecha de vigencia" FontSize="9" Foreground="#74889B" Margin="0,0,0,4"/>
+              <TextBlock Text="Fecha de vigencia" FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,4"/>
               <TextBox Text="{Binding EditFecha, UpdateSourceTrigger=PropertyChanged}"
                        Style="{StaticResource Form.TextBox}" Height="36" ToolTip="Formato: dd/MM/yyyy"/>
             </StackPanel>
           </Grid>
 
           <!-- Error de validación -->
-          <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="8"
+          <Border Background="{DynamicResource Brush.DangerBg}" BorderBrush="{DynamicResource Brush.DangerBorder}" BorderThickness="1" CornerRadius="8"
                   Padding="12,8" Margin="0,12,0,0"
                   Visibility="{Binding ValidationError, Converter={StaticResource NullToVisibility}, ConverterParameter=NonEmpty}">
-            <TextBlock Text="{Binding ValidationError}" FontSize="10" Foreground="#DC2626"/>
+            <TextBlock Text="{Binding ValidationError}" FontSize="10" Foreground="{DynamicResource Brush.Danger}"/>
           </Border>
 
           <!-- Botones -->
@@ -128,10 +128,10 @@
       <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
               BorderThickness="1" CornerRadius="12" Padding="20">
         <StackPanel>
-          <TextBlock Text="HISTORIAL DE TASAS" FontSize="9" FontWeight="Bold" Foreground="#8EA8C2" Margin="0,0,0,14"/>
+          <TextBlock Text="HISTORIAL DE TASAS" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" Margin="0,0,0,14"/>
 
           <TextBlock Text="No hay historial de tasas registrado."
-                     FontSize="10" Foreground="#A8B8C8" HorizontalAlignment="Center" Margin="0,16"
+                     FontSize="10" Foreground="{DynamicResource Brush.HeaderMuted}" HorizontalAlignment="Center" Margin="0,16"
                      Visibility="{Binding Historial.Count, Converter={StaticResource NullToVisibility}, ConverterParameter=Empty}"/>
 
           <DataGrid ItemsSource="{Binding Historial}"

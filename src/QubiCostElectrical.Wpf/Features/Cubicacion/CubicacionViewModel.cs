@@ -4,7 +4,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Shell;
@@ -29,6 +29,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     private bool isLoading;
     private bool hasPendingChanges;
     private string saveStatusText = "Sin cambios";
+    private bool hasPendingUndoForEdit;
     // Totales
     private decimal totalMateriales;
     private decimal totalManoObra;
@@ -264,6 +265,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             return;
         }
 
+        hasPendingUndoForEdit = false;
         IsLoading = true;
 
         // Recalcular fórmulas antes de mostrar, para que los totales sean correctos
@@ -290,6 +292,8 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     {
         if (!CanEdit || selectedPartida == null || !selectedPartida.EsPartida) return;
 
+        host.UndoService.PushUndoPoint(session, $"Agregar recurso");
+
         var row = new CubicacionRow
         {
             Id = Guid.NewGuid().ToString("N"),
@@ -302,6 +306,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         var vm = new CubicacionRowVm(row);
         Rows.Add(vm);
         SelectedRow = vm;
+        hasPendingUndoForEdit = false;
         MarkDirty();
         OnPropertyChanged(nameof(IsEmpty));
         UpdatePartidaCount(selectedPartida);
@@ -321,6 +326,8 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         if (!WpfDialogService.Confirm("Eliminar recursos", msg, isWarning: true))
             return;
 
+        host.UndoService.PushUndoPoint(session, $"Eliminar {toDelete.Count} recurso(s)");
+
         foreach (var vm in toDelete)
         {
             session.Cubicacion.Remove(vm.Source);
@@ -330,6 +337,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         if (ReferenceEquals(SelectedRow, null) || toDelete.Contains(SelectedRow))
             SelectedRow = Rows.FirstOrDefault();
 
+        hasPendingUndoForEdit = false;
         MarkDirty();
         RefreshTotals();
         OnPropertyChanged(nameof(IsEmpty));
@@ -343,6 +351,8 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         var src = Rows.FirstOrDefault(r => r.IsSelected) ?? SelectedRow;
         if (src == null || selectedPartida == null) return;
 
+        host.UndoService.PushUndoPoint(session, $"Duplicar {src.Codigo}");
+
         var clone = cubSvc.CloneRowForItem(src.Source, selectedPartida.Id);
         int idx = session.Cubicacion.IndexOf(src.Source);
         session.Cubicacion.Insert(idx + 1, clone);
@@ -351,6 +361,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         int vmIdx = Rows.IndexOf(src);
         Rows.Insert(vmIdx + 1, cloneVm);
         SelectedRow = cloneVm;
+        hasPendingUndoForEdit = false;
         MarkDirty();
         RefreshTotals();
         UpdatePartidaCount(selectedPartida);
@@ -367,6 +378,8 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         int newVmIdx = vmIdx + direction;
         if (newVmIdx < 0 || newVmIdx >= Rows.Count) return;
 
+        host.UndoService.PushUndoPoint(session, $"Mover {src.Codigo}");
+
         // Move in session list within partida rows
         var partidaRows = session.Cubicacion
             .Where(r => string.Equals(r.ItemId, selectedPartida.Id, StringComparison.OrdinalIgnoreCase))
@@ -381,6 +394,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         Rows.RemoveAt(vmIdx);
         Rows.Insert(newVmIdx, src);
         SelectedRow = src;
+        hasPendingUndoForEdit = false;
         MarkDirty();
     }
 
@@ -394,6 +408,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     private void ApplyMaterial(MaterialRow? material)
     {
         if (!CanEdit || material == null || SelectedRow == null) return;
+        host.UndoService.PushUndoPoint(session, $"Aplicar material {material.Codigo}");
         cubSvc.ApplyMaterial(SelectedRow.Source, material);
         SelectedRow.Codigo = material.Codigo;
         SelectedRow.Descripcion = material.Descripcion;
@@ -416,6 +431,8 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     public void ApplyClipboardRows(IEnumerable<CubicacionClipboardRow> rows)
     {
         if (session.IsReadOnly || selectedPartida == null || !selectedPartida.EsPartida) return;
+
+        host.UndoService.PushUndoPoint(session, $"Pegar {rows.Count(r => !r.IsRejected)} recurso(s)");
 
         foreach (var cr in rows.Where(r => !r.IsRejected))
         {
@@ -555,6 +572,11 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     {
         if (session.IsReadOnly)
             return;
+        if (!hasPendingUndoForEdit)
+        {
+            host.UndoService.PushUndoPoint(session, $"Editar {row.Codigo}");
+            hasPendingUndoForEdit = true;
+        }
         row.RefreshDisplayProperties();
         RefreshTotals();
         ValidateRows();
@@ -567,6 +589,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     private void AplicarConjunto()
     {
         if (session.IsReadOnly || selectedPartida == null || !selectedPartida.EsPartida) return;
+        host.UndoService.PushUndoPoint(session, $"Aplicar conjunto eléctrico");
         if (session.ConjuntosElectricos.Count == 0)
         {
             Infrastructure.WpfDialogService.Info("Sin conjuntos", "No hay conjuntos eléctricos definidos en este proyecto.");

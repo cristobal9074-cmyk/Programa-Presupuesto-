@@ -1,6 +1,7 @@
 param(
     [string]$Configuration = "Release",
-    [string]$Runtime = "win-x64"
+    [string]$Runtime = "win-x64",
+    [switch]$Sign
 )
 
 $ErrorActionPreference = "Stop"
@@ -16,7 +17,11 @@ Write-Host "══════════════════════�
 $propsPath = Join-Path $root "Directory.Build.props"
 $propsContent = Get-Content -LiteralPath $propsPath -Raw
 $versionMatch = [regex]::Match($propsContent, '<VersionPrefix>([^<]+)</VersionPrefix>')
+$suffixMatch = [regex]::Match($propsContent, '<VersionSuffix>([^<]*)</VersionSuffix>')
 $version = if ($versionMatch.Success) { $versionMatch.Groups[1].Value } else { throw "VersionPrefix no encontrado" }
+if ($suffixMatch.Success -and $suffixMatch.Groups[1].Value) {
+    $version = "$version-$($suffixMatch.Groups[1].Value)"
+}
 Write-Host "Versión: $version" -ForegroundColor Yellow
 
 # ── 2. Limpiar publicación anterior ──────────────────────────────────────────
@@ -38,6 +43,14 @@ dotnet publish $root\src\QubiCostElectrical.Wpf\QubiCostElectrical.Wpf.csproj `
     --output $publishDir
 if ($LASTEXITCODE -ne 0) { throw "Publish falló" }
 Write-Host "  ✓ Publicado en $publishDir" -ForegroundColor Green
+
+if ($Sign) {
+    $exe = Join-Path $publishDir "QubiCostElectrical.exe"
+    if (Test-Path $exe) {
+        & (Join-Path $root "deploy\Sign-Authenticode.ps1") -Paths $exe
+        if ($LASTEXITCODE -eq 1) { throw "Firma Authenticode falló" }
+    }
+}
 
 # ── 4. Generar ZIP ──────────────────────────────────────────────────────────
 Write-Host "`nGenerando ZIP ejecutable..." -ForegroundColor Yellow

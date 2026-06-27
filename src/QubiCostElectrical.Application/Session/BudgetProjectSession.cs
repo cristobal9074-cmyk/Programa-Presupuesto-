@@ -1,0 +1,572 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+
+namespace QubiCostElectrical;
+
+public enum ProjectSessionChangeKind
+{
+    Unknown,
+    ProjectInfo,
+    Itemizado,
+    Materiales,
+    Cubicacion,
+    Plantillas,
+    Apu,
+    OrdenesCambio,
+    Versiones,
+    QtyHeaders,
+    Zonas,
+    Saved,
+    Reset
+}
+
+public sealed class ProjectSessionChangedEventArgs : EventArgs
+{
+    public ProjectSessionChangedEventArgs(ProjectSessionChangeKind kind, string scope, string reason, bool isDirty)
+    {
+        Kind = kind;
+        Scope = string.IsNullOrWhiteSpace(scope) ? "unknown" : scope.Trim();
+        Reason = string.IsNullOrWhiteSpace(reason) ? Scope : reason.Trim();
+        IsDirty = isDirty;
+        TimestampUtc = DateTime.UtcNow;
+    }
+
+    public ProjectSessionChangeKind Kind { get; }
+    public string Scope { get; }
+    public string Reason { get; }
+    public bool IsDirty { get; }
+    public DateTime TimestampUtc { get; }
+}
+
+/// <summary>
+/// Estado vivo del proyecto abierto.
+///
+/// Antes este estado vivía directamente en MainForm como decenas de campos
+/// privados. Mantenerlo aquí permite que MainForm actúe como shell de UI y que
+/// Cubicación, Itemizado, Materiales, APU, Exportación y Dashboard puedan
+/// consumir una única sesión sin duplicar datos ni depender de estado global de
+/// controles WinForms.
+///
+/// Hist.: además de centralizar datos, esta clase publica eventos de cambio por
+/// dominio. Así los módulos pueden suscribirse a MaterialsChanged,
+/// CubicacionChanged, ItemizadoChanged, etc., sin revisar strings ni acoplarse a
+/// MainForm. MainForm mantiene propiedades de compatibilidad, pero el estado real
+/// y sus invalidaciones viven aquí.
+/// </summary>
+public sealed class BudgetProjectSession
+{
+    private ProjectFileData data = new();
+
+    public event EventHandler<ProjectSessionChangedEventArgs>? Changed;
+    public event EventHandler<ProjectSessionChangedEventArgs>? ProjectChanged;
+    public event EventHandler<ProjectSessionChangedEventArgs>? ItemizadoChanged;
+    public event EventHandler<ProjectSessionChangedEventArgs>? MaterialsChanged;
+    public event EventHandler<ProjectSessionChangedEventArgs>? CubicacionChanged;
+    public event EventHandler<ProjectSessionChangedEventArgs>? ApuChanged;
+    public event EventHandler<ProjectSessionChangedEventArgs>? VersionsChanged;
+    public event EventHandler<ProjectSessionChangedEventArgs>? Saved;
+
+    public ProjectFileData Data
+    {
+        get
+        {
+            EnsureIntegrity(data);
+            return data;
+        }
+    }
+
+    public string CurrentProjectPath { get; set; } = "";
+    public bool IsReadOnly { get; private set; }
+    public string ReadOnlyReason { get; private set; } = "";
+    public string CurrentProjectName
+    {
+        get => ProjectInfo.Nombre;
+        set => ProjectInfo.Nombre = string.IsNullOrWhiteSpace(value) ? "Proyecto sin nombre" : value;
+    }
+
+    public string CurrentClientName
+    {
+        get => ProjectInfo.Cliente;
+        set => ProjectInfo.Cliente = string.IsNullOrWhiteSpace(value) ? "Cliente sin nombre" : value;
+    }
+
+    public string CurrentLocation
+    {
+        get => ProjectInfo.Ubicacion;
+        set => ProjectInfo.Ubicacion = string.IsNullOrWhiteSpace(value) ? "Sin ubicación" : value;
+    }
+
+    public string CurrentUserName
+    {
+        get => ProjectInfo.UsuarioNombre;
+        set => ProjectInfo.UsuarioNombre = string.IsNullOrWhiteSpace(value) ? Environment.UserName : value;
+    }
+
+    public string CurrentUserRole
+    {
+        get => ProjectInfo.UsuarioRol;
+        set => ProjectInfo.UsuarioRol = string.IsNullOrWhiteSpace(value) ? "Usuario" : value;
+    }
+
+    public string CurrentBudgetStatus
+    {
+        get => ProjectInfo.EstadoPresupuesto;
+        set => ProjectInfo.EstadoPresupuesto = string.IsNullOrWhiteSpace(value) ? "Borrador" : value;
+    }
+
+    public DateTime ProjectModifiedAt
+    {
+        get => ProjectInfo.FechaModificacion;
+        set => ProjectInfo.FechaModificacion = value == default ? AppClock.Now : value;
+    }
+
+    public DateTime ProjectCreatedAt
+    {
+        get => ProjectInfo.FechaCreacion;
+        set => ProjectInfo.FechaCreacion = value == default ? AppClock.Now : value;
+    }
+
+    public DateTime FechaTipoCambio
+    {
+        get => ProjectInfo.FechaTipoCambio;
+        set => ProjectInfo.FechaTipoCambio = value;
+    }
+
+    public decimal ValorUfClp
+    {
+        get => ProjectInfo.ValorUfClp;
+        set => ProjectInfo.ValorUfClp = value;
+    }
+
+    public string ProjectCurrency
+    {
+        get => ProjectInfo.MonedaPresupuesto;
+        set => ProjectInfo.MonedaPresupuesto = string.IsNullOrWhiteSpace(value) ? "UF" : value;
+    }
+
+    public decimal TipoCambioUsdClp
+    {
+        get => ProjectInfo.TipoCambioUsdClp;
+        set => ProjectInfo.TipoCambioUsdClp = value;
+    }
+
+    public bool AutoActualizarIndicadores
+    {
+        get => ProjectInfo.AutoActualizarIndicadores;
+        set => ProjectInfo.AutoActualizarIndicadores = value;
+    }
+
+    public decimal MetrosCuadrados
+    {
+        get => ProjectInfo.MetrosCuadrados;
+        set => ProjectInfo.MetrosCuadrados = value;
+    }
+
+    public decimal GastosGeneralesPct
+    {
+        get => ProjectInfo.GastosGeneralesPct;
+        set => ProjectInfo.GastosGeneralesPct = value;
+    }
+
+    public decimal UtilidadPct
+    {
+        get => ProjectInfo.UtilidadPct;
+        set => ProjectInfo.UtilidadPct = value;
+    }
+
+    public decimal HerramientasPct
+    {
+        get => ProjectInfo.HerramientasPct;
+        set => ProjectInfo.HerramientasPct = value;
+    }
+
+    public decimal MermasPct
+    {
+        get => ProjectInfo.MermasPct;
+        set => ProjectInfo.MermasPct = value;
+    }
+
+    public decimal RiesgoPct
+    {
+        get => ProjectInfo.RiesgoPct;
+        set => ProjectInfo.RiesgoPct = value;
+    }
+
+    public decimal DescuentoPct
+    {
+        get => ProjectInfo.DescuentoPct;
+        set => ProjectInfo.DescuentoPct = value;
+    }
+
+    public decimal IvaPct
+    {
+        get => ProjectInfo.IvaPct;
+        set => ProjectInfo.IvaPct = value;
+    }
+
+    public bool IncluirIvaEnTotal
+    {
+        get => ProjectInfo.IncluirIvaEnTotal;
+        set => ProjectInfo.IncluirIvaEnTotal = value;
+    }
+
+    public BudgetApuMode ApuCostingMode
+    {
+        get => BudgetSettings.ParseApuMode(ProjectInfo.ApuCostingMode);
+        set => ProjectInfo.ApuCostingMode = value.ToString();
+    }
+
+    public OfferPdfSettings OfferPdfSettings
+    {
+        get => ProjectInfo.OfertaPdf ??= new OfferPdfSettings();
+        set => ProjectInfo.OfertaPdf = value ?? new OfferPdfSettings();
+    }
+
+    public bool IsDirty { get; private set; }
+    public int StateVersion { get; private set; }
+
+    public string? PendingItemizadoSelectionId { get; set; }
+    public TakeoffNavigationContext? PendingTakeoffNavigation { get; set; }
+    public string? PendingMaterialSelectionCode { get; set; }
+    public string? PendingBuscadorTab { get; set; }
+
+    // Hist.: dirty-tracking granular por módulo. Permite autoguardado inteligente,
+    // invalidación incremental de KPIs y cachés de gráficos sin depender de strings sueltos
+    // repartidos en MainForm.
+    private readonly Dictionary<string, int> scopeVersions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> dirtyScopes = new(StringComparer.OrdinalIgnoreCase);
+
+    public int GetScopeVersion(string scope)
+    {
+        string normalized = NormalizeScope(scope);
+        return scopeVersions.TryGetValue(normalized, out int version) ? version : 0;
+    }
+
+    public IReadOnlyCollection<string> GetDirtyScopes() => dirtyScopes.ToArray();
+
+    public bool HasDirtyScope(string scope)
+    {
+        string normalized = NormalizeScope(scope);
+        return dirtyScopes.Contains(normalized);
+    }
+
+    public void ClearDirtyScopes(IEnumerable<string>? scopes = null)
+    {
+        if (scopes == null)
+        {
+            dirtyScopes.Clear();
+            return;
+        }
+
+        foreach (string scope in scopes)
+            dirtyScopes.Remove(NormalizeScope(scope));
+    }
+
+    public ProjectInfoRow ProjectInfo
+    {
+        get
+        {
+            data.Proyecto ??= new ProjectInfoRow();
+            EnsureProjectInfoIntegrity(data.Proyecto);
+            return data.Proyecto;
+        }
+    }
+
+    public List<ItemizadoRow> Itemizado => Data.Itemizado;
+    public List<MaterialRow> Materiales => Data.Materiales;
+    public List<CubicacionRow> Cubicacion => Data.Cubicacion;
+    public List<TemplateRow> Plantillas => Data.Plantillas;
+    public List<BudgetVersionRow> Versiones => Data.Versiones;
+    public List<ApuRow> Apus => Data.Apus;
+    public List<ChangeOrderRow> OrdenesCambio => Data.OrdenesCambio;
+    public Dictionary<string, string[]> QtyHeadersByItem => Data.QtyHeadersByItem;
+    public List<ZonaProyecto> ZonasProyecto => Data.Zonas;
+    public List<MeasurementLineRow> Mediciones => Data.Mediciones;
+    public List<BudgetStatusHistoryRow> BudgetStatusHistory => ProjectInfo.HistorialEstados;
+    public List<CubicacionCellCommentRow> CubicacionCellComments => ProjectInfo.CubicacionCellComments;
+    public List<TechnicalValidationRuleRow> TechnicalValidationRules => ProjectInfo.TechnicalValidationRules;
+    public List<RealCostRow> RealCosts => ProjectInfo.RealCosts;
+    public List<PartidaWorkflowRow> PartidaWorkflow => ProjectInfo.PartidaWorkflow;
+    public List<PartidaChangeTimelineRow> PartidaTimeline => ProjectInfo.PartidaTimeline;
+    public List<ProactiveAlertRuleRow> ProactiveAlertRules => ProjectInfo.ProactiveAlertRules;
+    public List<ConjuntoElectricoRow> ConjuntosElectricos => Data.ConjuntosElectricos;
+    public List<CubicacionRecursoRow> CubicacionRecursos => Data.CubicacionRecursos;
+    public List<CubicacionZonaCantidadRow> CubicacionZonaCantidades => Data.CubicacionZonaCantidades;
+    public List<CubicacionValorizacionRow> CubicacionValorizaciones => Data.CubicacionValorizaciones;
+    public List<PartidaApuVinculoRow> PartidaApuVinculos => Data.PartidaApuVinculos;
+    public List<AntecedenteTecnicoRow> AntecedentesTecnicos => ProjectInfo.AntecedentesTecnicos;
+    public LaborDaySettingsRow LaborDaySettings => ProjectInfo.LaborDaySettings;
+    public Dictionary<string, decimal> ProjectVariables => ProjectInfo.Variables;
+
+    public DateTime LastSQLiteSavedAt => ProjectInfo.LastSQLiteSavedAt;
+
+    public void SetSQLiteSavedAt(DateTime savedAt)
+    {
+        EnsureWritable("actualizar el estado de guardado");
+        ProjectInfo.LastSQLiteSavedAt = savedAt == default ? AppClock.Now : savedAt;
+        StateVersion++;
+        TouchScope("saved", markDirty: false);
+    }
+
+    public string ActiveVersionId
+    {
+        get => Data.ActiveVersionId ?? "";
+        set => Data.ActiveVersionId = value ?? "";
+    }
+
+    public void MarkDirty() => MarkDirty("project_info");
+
+    public void MarkDirty(params string[] scopes)
+    {
+        EnsureWritable("marcar cambios");
+        IsDirty = true;
+        StateVersion++;
+
+        if (scopes == null || scopes.Length == 0)
+        {
+            TouchScope("project_info");
+            PublishChanged("project_info", "Cambio de proyecto");
+            return;
+        }
+
+        foreach (string rawScope in scopes.Where(s => !string.IsNullOrWhiteSpace(s)))
+        {
+            string normalized = TouchScope(rawScope);
+            PublishChanged(normalized, normalized);
+        }
+    }
+
+    public void NotifyChanged(string scope, string reason = "")
+    {
+        MarkDirty(string.IsNullOrWhiteSpace(scope) ? "project_info" : scope);
+    }
+
+    public void MarkSaved()
+    {
+        IsDirty = false;
+        dirtyScopes.Clear();
+        StateVersion++;
+        TouchScope("saved", markDirty: false);
+        var args = new ProjectSessionChangedEventArgs(ProjectSessionChangeKind.Saved, "saved", "Proyecto guardado", IsDirty);
+        Saved?.Invoke(this, args);
+        Changed?.Invoke(this, args);
+    }
+
+    public void ClearCubicacionCompositionLayers()
+    {
+        data.CubicacionRecursos ??= new List<CubicacionRecursoRow>();
+        data.CubicacionZonaCantidades ??= new List<CubicacionZonaCantidadRow>();
+        data.CubicacionValorizaciones ??= new List<CubicacionValorizacionRow>();
+        data.PartidaApuVinculos ??= new List<PartidaApuVinculoRow>();
+        data.CubicacionRecursos.Clear();
+        data.CubicacionZonaCantidades.Clear();
+        data.CubicacionValorizaciones.Clear();
+        data.PartidaApuVinculos.Clear();
+    }
+
+    public void NewProject(string userName, string userRole = "Usuario")
+    {
+        EnsureWritable("crear un nuevo proyecto");
+        data = new ProjectFileData
+        {
+            Proyecto = new ProjectInfoRow
+            {
+                Nombre = "Proyecto sin nombre",
+                Cliente = "Cliente sin nombre",
+                Ubicacion = "Sin ubicación",
+                UsuarioNombre = string.IsNullOrWhiteSpace(userName) ? Environment.UserName : userName,
+                UsuarioRol = string.IsNullOrWhiteSpace(userRole) ? "Usuario" : userRole,
+                FechaCreacion = AppClock.Now,
+                FechaModificacion = AppClock.Now,
+                MonedaPresupuesto = "UF",
+                EstadoPresupuesto = "Borrador",
+                GastosGeneralesPct = 14m,
+                UtilidadPct = 18m,
+                IvaPct = 19m,
+                AutoActualizarIndicadores = true,
+                OfertaPdf = new OfferPdfSettings()
+            }
+        };
+
+        CurrentProjectPath = "";
+        IsDirty = false;
+        StateVersion++;
+        scopeVersions.Clear();
+        dirtyScopes.Clear();
+        TouchScope("reset", markDirty: false);
+        EnsureIntegrity(data);
+        PublishChanged("reset", "Nuevo proyecto");
+    }
+
+    public void ApplySnapshot(ProjectFileData? snapshot, string? projectPath = null, bool markDirty = false)
+    {
+        data = snapshot ?? new ProjectFileData();
+        EnsureIntegrity(data);
+        if (projectPath != null)
+            CurrentProjectPath = projectPath;
+        IsDirty = markDirty;
+        StateVersion++;
+        scopeVersions.Clear();
+        dirtyScopes.Clear();
+        TouchScope(markDirty ? "project_info" : "saved", markDirty);
+        PublishChanged(markDirty ? "project_info" : "saved", markDirty ? "Snapshot aplicado con cambios" : "Snapshot aplicado");
+    }
+
+    public void SetReadOnly(bool isReadOnly, string? reason = null)
+    {
+        IsReadOnly = isReadOnly;
+        ReadOnlyReason = isReadOnly
+            ? (string.IsNullOrWhiteSpace(reason) ? "Proyecto abierto en modo solo lectura." : reason.Trim())
+            : "";
+    }
+
+    public void EnsureWritable(string operation)
+    {
+        if (!IsReadOnly)
+            return;
+
+        throw new InvalidOperationException(
+            string.IsNullOrWhiteSpace(operation)
+                ? "El proyecto está en modo solo lectura."
+                : $"El proyecto está en modo solo lectura. No se puede {operation}.");
+    }
+
+    public ProjectFileData CreateMutableSnapshot()
+    {
+        EnsureIntegrity(data);
+        data.Proyecto.FechaModificacion = AppClock.Now;
+        return data;
+    }
+
+    public ProjectFileData CreateSnapshot()
+    {
+        EnsureIntegrity(data);
+        data.Proyecto.FechaModificacion = AppClock.Now;
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(data);
+        var snapshot = JsonSerializer.Deserialize<ProjectFileData>(bytes) ?? new ProjectFileData();
+        EnsureIntegrity(snapshot);
+        return snapshot;
+    }
+
+    private string TouchScope(string scope, bool markDirty = true)
+    {
+        string normalized = NormalizeScope(scope);
+        scopeVersions[normalized] = scopeVersions.TryGetValue(normalized, out int current) ? current + 1 : 1;
+        if (markDirty && normalized != "saved" && normalized != "reset")
+            dirtyScopes.Add(normalized);
+        return normalized;
+    }
+
+    private void PublishChanged(string scope, string reason)
+    {
+        string normalizedScope = NormalizeScope(scope);
+        var kind = MapKind(normalizedScope);
+        var args = new ProjectSessionChangedEventArgs(kind, normalizedScope, reason, IsDirty);
+
+        Changed?.Invoke(this, args);
+
+        switch (kind)
+        {
+            case ProjectSessionChangeKind.ProjectInfo:
+            case ProjectSessionChangeKind.Reset:
+                ProjectChanged?.Invoke(this, args);
+                break;
+            case ProjectSessionChangeKind.Itemizado:
+                ItemizadoChanged?.Invoke(this, args);
+                break;
+            case ProjectSessionChangeKind.Materiales:
+                MaterialsChanged?.Invoke(this, args);
+                break;
+            case ProjectSessionChangeKind.Cubicacion:
+            case ProjectSessionChangeKind.QtyHeaders:
+            case ProjectSessionChangeKind.Zonas:
+                CubicacionChanged?.Invoke(this, args);
+                break;
+            case ProjectSessionChangeKind.Apu:
+                ApuChanged?.Invoke(this, args);
+                break;
+            case ProjectSessionChangeKind.Versiones:
+                VersionsChanged?.Invoke(this, args);
+                break;
+        }
+    }
+
+    private static string NormalizeScope(string? scope)
+    {
+        if (string.IsNullOrWhiteSpace(scope)) return "project_info";
+        return scope.Trim().ToLowerInvariant() switch
+        {
+            "plantillas" or "template" or "templates" => "plantillas",
+            "conjuntos" or "conjuntos_electricos" => "conjuntos_electricos",
+            "apu" or "apus" or "hoja_costo" => "apu",
+            "ordenes" or "ordenes_cambio" or "change_orders" => "ordenes_cambio",
+            "version" or "versions" or "versiones" => "versiones",
+            "qty" or "qty_headers" or "cantidad_headers" => "qty_headers",
+            "calc" or "calculadora" => "calculadora",
+            "material" or "materiales" => "materiales",
+            "item" or "itemizado" => "itemizado",
+            "cubicacion" or "cubicación" => "cubicacion",
+            "reset" => "reset",
+            "saved" => "saved",
+            "project" or "proyecto" or "project_info" => "project_info",
+            var value => value
+        };
+    }
+
+    private static ProjectSessionChangeKind MapKind(string scope) => scope switch
+    {
+        "project_info" => ProjectSessionChangeKind.ProjectInfo,
+        "itemizado" => ProjectSessionChangeKind.Itemizado,
+        "materiales" => ProjectSessionChangeKind.Materiales,
+        "cubicacion" => ProjectSessionChangeKind.Cubicacion,
+        "plantillas" => ProjectSessionChangeKind.Plantillas,
+        "apu" => ProjectSessionChangeKind.Apu,
+        "ordenes_cambio" => ProjectSessionChangeKind.OrdenesCambio,
+        "versiones" => ProjectSessionChangeKind.Versiones,
+        "qty_headers" => ProjectSessionChangeKind.QtyHeaders,
+        "zonas" => ProjectSessionChangeKind.Zonas,
+        "saved" => ProjectSessionChangeKind.Saved,
+        "reset" => ProjectSessionChangeKind.Reset,
+        _ => ProjectSessionChangeKind.Unknown
+    };
+
+    private static void EnsureIntegrity(ProjectFileData value)
+    {
+        ProjectSnapshotIntegrity.Ensure(value);
+        EnsureProjectInfoIntegrity(value.Proyecto);
+        new CubicacionCompositionService().EnsureProject(value);
+    }
+
+    private static void EnsureProjectInfoIntegrity(ProjectInfoRow project)
+    {
+        project.Nombre = string.IsNullOrWhiteSpace(project.Nombre) ? "Proyecto sin nombre" : project.Nombre;
+        project.Cliente = string.IsNullOrWhiteSpace(project.Cliente) ? "Cliente sin nombre" : project.Cliente;
+        project.Ubicacion = string.IsNullOrWhiteSpace(project.Ubicacion) ? "Sin ubicación" : project.Ubicacion;
+        project.UsuarioNombre = string.IsNullOrWhiteSpace(project.UsuarioNombre) ? Environment.UserName : project.UsuarioNombre;
+        project.UsuarioRol = string.IsNullOrWhiteSpace(project.UsuarioRol) ? "Usuario" : project.UsuarioRol;
+        project.MonedaPresupuesto = string.IsNullOrWhiteSpace(project.MonedaPresupuesto) ? "UF" : project.MonedaPresupuesto;
+        project.EstadoPresupuesto = string.IsNullOrWhiteSpace(project.EstadoPresupuesto) ? "Borrador" : project.EstadoPresupuesto;
+        project.FechaCreacion = project.FechaCreacion == default ? AppClock.Now : project.FechaCreacion;
+        project.FechaModificacion = project.FechaModificacion == default ? AppClock.Now : project.FechaModificacion;
+        project.GastosGeneralesPct = project.GastosGeneralesPct < 0 ? 0m : project.GastosGeneralesPct;
+        project.UtilidadPct = project.UtilidadPct < 0 ? 0m : project.UtilidadPct;
+        project.IvaPct = project.IvaPct < 0 ? 0m : project.IvaPct;
+        project.HistorialEstados ??= new List<BudgetStatusHistoryRow>();
+        project.Variables ??= new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        project.OfertaPdf ??= new OfferPdfSettings();
+        project.CubicacionCellComments ??= new List<CubicacionCellCommentRow>();
+        project.TechnicalValidationRules ??= new List<TechnicalValidationRuleRow>();
+        project.RealCosts ??= new List<RealCostRow>();
+        project.PartidaWorkflow ??= new List<PartidaWorkflowRow>();
+        project.PartidaTimeline ??= new List<PartidaChangeTimelineRow>();
+        project.ProactiveAlertRules ??= new List<ProactiveAlertRuleRow>();
+        project.LaborDaySettings ??= new LaborDaySettingsRow();
+        project.TipoProyecto = string.IsNullOrWhiteSpace(project.TipoProyecto) ? "Edificio habitacional" : project.TipoProyecto;
+        project.EstadosPago ??= new List<EstadoPagoRow>();
+        project.RetencionPctDefault = project.RetencionPctDefault < 0 ? 0m : project.RetencionPctDefault;
+        project.PriceExpiryWarningDays = project.PriceExpiryWarningDays < 0 ? 150 : project.PriceExpiryWarningDays;
+        project.PriceExpiryCriticalDays = project.PriceExpiryCriticalDays < 0 ? 180 : project.PriceExpiryCriticalDays;
+    }
+}

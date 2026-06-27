@@ -1,4 +1,4 @@
-using PresupuestoElectrico;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure.Diagnostics;
 
 namespace QubiCostElectrical.Wpf.Infrastructure;

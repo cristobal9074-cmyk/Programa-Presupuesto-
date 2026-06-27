@@ -1,6 +1,15 @@
 # Changelog
 
-Las versiones siguen el formato `MAJOR.MINOR.PATCH` y corresponden a `VersionPrefix` en `Directory.Build.props`.
+Las versiones siguen el formato `MAJOR.MINOR.PATCH` y corresponden a `Directory.Build.props` + `VersionSuffix`.
+
+## 1.0.0-rc.3
+
+### Confianza y distribución
+- Pipeline Authenticode: `deploy/Sign-Authenticode.ps1`, CI con secretos, `-Sign` en builds
+- Identidad Qubi Cost congelada: `Verify-ProductIdentity.ps1`, splash y PDF sin marca legacy
+- QuestPDF: licencia declarada en `QuestPdfBootstrap` + `THIRD_PARTY_NOTICES.txt`
+- Docs operativos actualizados: `AGENTS.md`, `RELEASE_PROCESS.md`, `SMOKE_TEST.md`, `WPF_COMPATIBILITY_REPORT.md`
+- `Validate-Release.ps1` usa `QubiCostElectrical.Wpf.sln`
 
 ## 3.140.2
 

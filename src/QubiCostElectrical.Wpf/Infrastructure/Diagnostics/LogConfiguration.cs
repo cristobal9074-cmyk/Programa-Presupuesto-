@@ -1,6 +1,6 @@
 using System.IO;
 using System.Runtime.InteropServices;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 
 namespace QubiCostElectrical.Wpf.Infrastructure.Diagnostics;
 

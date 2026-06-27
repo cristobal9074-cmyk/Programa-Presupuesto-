@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 
 namespace QubiCostElectrical.Wpf.Infrastructure.Diagnostics;
 

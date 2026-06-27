@@ -1,5 +1,5 @@
 using System.IO;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 
 namespace QubiCostElectrical.Wpf.Infrastructure;
 

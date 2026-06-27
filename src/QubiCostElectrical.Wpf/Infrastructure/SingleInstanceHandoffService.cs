@@ -2,7 +2,7 @@ using System.IO;
 using System.IO.Pipes;
 using System.Text;
 using System.Windows;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 
 namespace QubiCostElectrical.Wpf.Infrastructure;
 

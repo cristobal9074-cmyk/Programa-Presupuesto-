@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Input;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Shell;
@@ -11,8 +11,13 @@ namespace QubiCostElectrical.Wpf.Features.Documents;
 public sealed class AntecedenteRowVm : ViewModelBase
 {
     private readonly AntecedenteTecnicoRow row;
+    private readonly Action? markDirty;
 
-    public AntecedenteRowVm(AntecedenteTecnicoRow row) => this.row = row;
+    public AntecedenteRowVm(AntecedenteTecnicoRow row, Action? markDirty = null)
+    {
+        this.row = row;
+        this.markDirty = markDirty;
+    }
 
     public AntecedenteTecnicoRow Model => row;
 
@@ -41,10 +46,10 @@ public sealed class AntecedenteRowVm : ViewModelBase
         }
     }
 
-    public bool EsVigente { get => row.EsVigente; set { row.EsVigente = value; OnPropertyChanged(); OnPropertyChanged(nameof(EstadoLabel)); } }
-    public bool EsPendienteMandante { get => row.EsPendienteMandante; set { row.EsPendienteMandante = value; OnPropertyChanged(); OnPropertyChanged(nameof(EstadoLabel)); } }
-    public bool EsExclusion { get => row.EsExclusion; set { row.EsExclusion = value; OnPropertyChanged(); } }
-    public bool IncluidoEnAlcance { get => row.IncluidoEnAlcance; set { row.IncluidoEnAlcance = value; OnPropertyChanged(); } }
+    public bool EsVigente { get => row.EsVigente; set { row.EsVigente = value; OnPropertyChanged(); OnPropertyChanged(nameof(EstadoLabel)); markDirty?.Invoke(); } }
+    public bool EsPendienteMandante { get => row.EsPendienteMandante; set { row.EsPendienteMandante = value; OnPropertyChanged(); OnPropertyChanged(nameof(EstadoLabel)); markDirty?.Invoke(); } }
+    public bool EsExclusion { get => row.EsExclusion; set { row.EsExclusion = value; OnPropertyChanged(); markDirty?.Invoke(); } }
+    public bool IncluidoEnAlcance { get => row.IncluidoEnAlcance; set { row.IncluidoEnAlcance = value; OnPropertyChanged(); markDirty?.Invoke(); } }
 
     public string ResponsableRevision { get => row.ResponsableRevision; set { row.ResponsableRevision = value; OnPropertyChanged(); } }
     public string Notas { get => row.Notas; set { row.Notas = value; OnPropertyChanged(); } }
@@ -166,7 +171,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
     public int KpiPlanosCount => allRows.Count(r => string.Equals(r.Tipo, AntecedenteTecnicoTipo.Plano, StringComparison.OrdinalIgnoreCase));
     public int KpiEspecCount => allRows.Count(r => string.Equals(r.Tipo, AntecedenteTecnicoTipo.Especificacion, StringComparison.OrdinalIgnoreCase));
     public int KpiAddendasCount => allRows.Count(r => string.Equals(r.Tipo, AntecedenteTecnicoTipo.Addenda, StringComparison.OrdinalIgnoreCase));
-    public int KpiConsultasCount => allRows.Count(r => string.Equals(r.Tipo, AntecedenteTecnicoTipo.Consulta, StringComparison.OrdinalIgnoreCase));
+    public int KpiConsultasCount => host.Documents.CountConsultasAbiertas();
     public bool HasPendingAddendas => KpiAddendasCount > 0;
 
     public string SyncPlanosHelp => "Copia planos vigentes al listado de planos de la oferta PDF.";
@@ -203,7 +208,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         host.Documents.DiscardChanges();
         allRows.Clear();
         foreach (var row in host.Documents.GetRows())
-            allRows.Add(new AntecedenteRowVm(row));
+            allRows.Add(new AntecedenteRowVm(row, OnRowEdited));
 
         fechaCorte = host.Documents.GetFechaCorte();
         sinFechaCorte = fechaCorte == null;
@@ -235,7 +240,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         if (host.Session.IsReadOnly)
             return;
         var row = host.Documents.AddNew(tipo);
-        var vm = new AntecedenteRowVm(row);
+        var vm = new AntecedenteRowVm(row, OnRowEdited);
         allRows.Add(vm);
         ApplyFilter();
         SelectedRow = vm;
@@ -303,9 +308,14 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
     {
         if (host.Session.IsReadOnly)
             return;
+        bool fromDraft = HasPendingChanges;
         int count = host.Documents.SyncPlanosToOffer();
+        if (count > 0)
+            host.Session.MarkDirty("project_info");
         StatusMessage = count > 0
-            ? $"Se sincronizaron {count} planos vigentes a la oferta."
+            ? fromDraft
+                ? $"Se sincronizaron {count} planos vigentes del borrador actual a la oferta."
+                : $"Se sincronizaron {count} planos vigentes a la oferta."
             : "No había planos vigentes para sincronizar.";
         shell.RefreshChrome();
     }
@@ -315,6 +325,8 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         if (host.Session.IsReadOnly)
             return;
         int count = host.Documents.AppendExclusionsToOffer(replace);
+        if (count > 0)
+            host.Session.MarkDirty("project_info");
         StatusMessage = count > 0
             ? $"Se incorporaron {count} exclusiones al texto de oferta."
             : "No había exclusiones marcadas para incorporar.";
@@ -354,5 +366,11 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         ((RelayCommand)AttachFileCommand).RaiseCanExecuteChanged();
     }
 
-    public void OnGridEdited() => MarkDirtyLocal();
+    public void OnGridEdited() => OnRowEdited();
+
+    private void OnRowEdited()
+    {
+        MarkDirtyLocal();
+        OnPropertyChanged(nameof(KpiConsultasCount));
+    }
 }

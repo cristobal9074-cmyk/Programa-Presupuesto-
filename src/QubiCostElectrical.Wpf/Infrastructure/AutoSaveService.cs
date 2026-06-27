@@ -1,19 +1,23 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
-using PresupuestoElectrico;
+using System.Runtime.CompilerServices;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure.Diagnostics;
 
 namespace QubiCostElectrical.Wpf.Infrastructure;
 
-public sealed class AutoSaveService : IDisposable
+public sealed class AutoSaveService : INotifyPropertyChanged, IDisposable
 {
     private readonly WpfAppHost host;
     private readonly IAppLogger? logger;
     private Timer? timer;
     private bool isSaving;
     private bool disposed;
+    private string statusText = "";
+    private DateTime? lastAutoSaveAt;
 
-    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
 
     public AutoSaveService()
     {
@@ -21,10 +25,48 @@ public sealed class AutoSaveService : IDisposable
         logger = WpfAppHost.Logger;
     }
 
+    public string StatusText
+    {
+        get => statusText;
+        private set
+        {
+            if (statusText == value) return;
+            statusText = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public DateTime? LastAutoSaveAt
+    {
+        get => lastAutoSaveAt;
+        private set
+        {
+            if (lastAutoSaveAt == value) return;
+            lastAutoSaveAt = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(LastAutoSaveAgo));
+            UpdateStatus();
+        }
+    }
+
+    public string LastAutoSaveAgo
+    {
+        get
+        {
+            if (!lastAutoSaveAt.HasValue) return "";
+            var ago = DateTime.UtcNow - lastAutoSaveAt.Value;
+            if (ago.TotalSeconds < 5) return "ahora";
+            if (ago.TotalSeconds < 60) return $"hace {(int)ago.TotalSeconds}s";
+            if (ago.TotalMinutes < 60) return $"hace {(int)ago.TotalMinutes}min";
+            return $"hace {(int)ago.TotalHours}h";
+        }
+    }
+
     public void Start()
     {
         if (disposed) return;
         Stop();
+        StatusText = "Auto-guardado activo";
         timer = new Timer(async _ => await OnTimerAsync(), null, Interval, Interval);
     }
 
@@ -33,6 +75,8 @@ public sealed class AutoSaveService : IDisposable
         timer?.Change(Timeout.Infinite, Timeout.Infinite);
         timer?.Dispose();
         timer = null;
+        StatusText = "";
+        lastAutoSaveAt = null;
     }
 
     public void Dispose()
@@ -41,6 +85,23 @@ public sealed class AutoSaveService : IDisposable
         disposed = true;
         Stop();
     }
+
+    public void MarkSaved()
+    {
+        LastAutoSaveAt = DateTime.UtcNow;
+    }
+
+    private void UpdateStatus()
+    {
+        if (host.Session.IsDirty)
+            StatusText = lastAutoSaveAt.HasValue ? $"Auto {LastAutoSaveAgo}" : "Sin guardar";
+        else
+            StatusText = lastAutoSaveAt.HasValue ? $"Guardado {LastAutoSaveAgo}" : "";
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void OnPropertyChanged([CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
     public static string GetAutoSavePath(string projectPath)
     {
@@ -84,10 +145,12 @@ public sealed class AutoSaveService : IDisposable
 
             if (result.IsSuccess)
             {
+                LastAutoSaveAt = DateTime.UtcNow;
                 Debug.WriteLine($"[AutoSave] Autoguardado completado: {autoSavePath}");
             }
             else
             {
+                StatusText = "Error al auto-guardar";
                 logger?.Warning("AutoSave", $"No se pudo autoguardar: {result.ErrorMessage}");
             }
         }

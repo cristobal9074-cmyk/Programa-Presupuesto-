@@ -1,0 +1,184 @@
+using System;
+using System.Threading.Tasks;
+using System.Windows.Controls;
+using QubiCostElectrical;
+using QubiCostElectrical.Wpf.Features.Currency;
+using QubiCostElectrical.Wpf.Features.Dashboard;
+using QubiCostElectrical.Wpf.Features.Documents;
+using CubicacionFeature = QubiCostElectrical.Wpf.Features.Cubicacion;
+using ApuFeature = QubiCostElectrical.Wpf.Features.Apu;
+using QuotesFeature = QubiCostElectrical.Wpf.Features.Quotes;
+using PurchasesFeature = QubiCostElectrical.Wpf.Features.Purchases;
+using TemplatesFeature = QubiCostElectrical.Wpf.Features.Templates;
+using QubiCostElectrical.Wpf.Features.Itemizado;
+using QubiCostElectrical.Wpf.Features.Prices;
+using QubiCostElectrical.Wpf.Features.Project;
+using QubiCostElectrical.Wpf.Infrastructure;
+using QubiCostElectrical.Wpf.Navigation;
+using QubiCostElectrical.Wpf.Views.Placeholder;
+using DeliveryFeature = QubiCostElectrical.Wpf.Features.Delivery;
+using ExportFeature = QubiCostElectrical.Wpf.Features.Export;
+using ReviewFeature = QubiCostElectrical.Wpf.Features.Review;
+using VersionsFeature = QubiCostElectrical.Wpf.Features.Versions;
+using QubiCostElectrical.Wpf.Features.Preferences;
+using QubiCostElectrical.Wpf.Features.ChangeOrders;
+
+namespace QubiCostElectrical.Wpf.Shell;
+
+partial class ShellViewModel
+{
+    public bool RequestNavigate(ShellRoute route, bool force = false)
+        => RequestNavigate(route, null, force);
+
+    public bool RequestNavigate(ShellRoute route, WorkspaceNavigationContext? context, bool force = false)
+    {
+        if (!force && currentPageVm is IPageWithPendingChanges pending && pending.HasPendingChanges)
+        {
+            if (!WpfDialogService.Confirm("Cambios sin guardar",
+                    "Hay cambios sin guardar en esta pantalla. ¿Desea descartarlos y continuar?", isWarning: true))
+                return false;
+            pending.TryDiscardChanges();
+        }
+
+        if (context is TakeoffNavigationContext takeoff)
+            host.Session.PendingTakeoffNavigation = takeoff;
+
+        if (route == currentRoute && currentView != null)
+        {
+            ApplyNavigationContext(context, currentView);
+            return true;
+        }
+
+        CurrentRoute = route;
+        var (view, vm) = CreateView(route, this, host);
+        CurrentView = view;
+        currentPageVm = vm;
+        RefreshContext();
+        ApplyNavigationContext(context, view);
+        return true;
+    }
+
+    private static void ApplyNavigationContext(WorkspaceNavigationContext? context, UserControl view)
+    {
+        switch (context)
+        {
+            case ApuFeature.ApuNavContext apuCtx when view is ApuFeature.ApuView apuView:
+                apuView.ApplyNavContext(apuCtx);
+                break;
+            case PriceBankNavigationContext pbCtx when view is PriceBankView pbView:
+                pbView.ApplyNavContext(pbCtx);
+                break;
+            case TakeoffNavigationContext takeoffCtx when view is CubicacionFeature.CubicacionView takeoffView:
+                if (takeoffView.DataContext is CubicacionFeature.CubicacionViewModel vm)
+                {
+                    var target = vm.Partidas.FirstOrDefault(p =>
+                        string.Equals(p.Id, takeoffCtx.ItemId, StringComparison.OrdinalIgnoreCase));
+                    if (target != null)
+                        vm.SelectPartida(target);
+                }
+                break;
+        }
+    }
+
+    private static (UserControl View, object? ViewModel) CreateView(ShellRoute route, IShellNavigationHost shell, WpfAppHost appHost)
+    {
+        switch (route)
+        {
+            case ShellRoute.Dashboard:
+            {
+                var vm = new DashboardViewModel(shell, appHost);
+                return (new DashboardView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Project:
+            {
+                var vm = new ProjectViewModel(shell, appHost);
+                return (new ProjectView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Documents:
+            {
+                var vm = new DocumentsViewModel(shell, appHost);
+                return (new DocumentsView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Itemized:
+            {
+                var vm = new ItemizadoViewModel(shell, appHost);
+                return (new ItemizadoView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Takeoff:
+            {
+                var vm = new CubicacionFeature.CubicacionViewModel(shell, appHost);
+                return (new CubicacionFeature.CubicacionView(vm), vm);
+            }
+            case ShellRoute.Apu:
+            {
+                var vm = new ApuFeature.ApuWorkspaceVm(shell, appHost);
+                return (new ApuFeature.ApuView(vm), vm);
+            }
+            case ShellRoute.Templates:
+            {
+                var vm = new TemplatesFeature.PlantillasVm(shell, appHost);
+                return (new TemplatesFeature.PlantillasView(vm), vm);
+            }
+            case ShellRoute.Prices:
+            {
+                var vm = new PriceBankViewModel(appHost);
+                return (new PriceBankView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Quotes:
+            {
+                var vm = new QuotesFeature.QuotesViewModel(shell, appHost);
+                return (new QuotesFeature.QuotesView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Purchases:
+            {
+                var vm = new PurchasesFeature.PurchaseListViewModel(shell, appHost);
+                return (new PurchasesFeature.PurchaseListView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Review:
+            {
+                var vm = new ReviewFeature.ReviewViewModel(shell, appHost);
+                return (new ReviewFeature.ReviewView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Versions:
+            {
+                var vm = new VersionsFeature.VersionsViewModel(shell, appHost);
+                return (new VersionsFeature.VersionsView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Delivery:
+            {
+                var vm = new DeliveryFeature.DeliveryViewModel(appHost);
+                return (new DeliveryFeature.DeliveryView(vm), vm);
+            }
+            case ShellRoute.Export:
+            {
+                var vm = new ExportFeature.ExportViewModel(appHost);
+                return (new ExportFeature.ExportView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Currency:
+            {
+                var vm = new CurrencyViewModel(appHost);
+                return (new CurrencyView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Preferences:
+            {
+                var vm = new PreferencesViewModel(appHost);
+                return (new PreferencesView { DataContext = vm }, vm);
+            }
+            case ShellRoute.ChangeOrders:
+            {
+                var vm = new ChangeOrdersViewModel(appHost);
+                return (new ChangeOrdersView { DataContext = vm }, vm);
+            }
+            default:
+                return (CreatePlaceholder(route), null);
+        }
+    }
+
+    private static UserControl CreatePlaceholder(ShellRoute route) => new DashboardPlaceholderView();
+
+    private Task NavigateAsync(ShellRoute route)
+    {
+        Navigate(route);
+        return Task.CompletedTask;
+    }
+}

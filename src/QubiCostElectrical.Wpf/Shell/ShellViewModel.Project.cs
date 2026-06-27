@@ -1,0 +1,363 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using QubiCostElectrical;
+using QubiCostElectrical.Wpf.Infrastructure;
+using QubiCostElectrical.Wpf.Navigation;
+using QubiCostElectrical.Wpf.Features.Project;
+
+namespace QubiCostElectrical.Wpf.Shell;
+
+partial class ShellViewModel
+{
+    public async Task NewProjectAsync()
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        try
+        {
+            IsProjectPickerOpen = false;
+
+            if (host.ProjectWorkspace.HasOpenProject)
+            {
+                if (!await CloseProjectAsync())
+                    return;
+            }
+            else if (currentPageVm is IPageWithPendingChanges pending && pending.HasPendingChanges)
+            {
+                if (!ShowPendingChangesOnNewDialog())
+                    return;
+                pending.TryDiscardChanges();
+            }
+
+            var dialog = new NewProjectDialog();
+            dialog.Owner = Application.Current?.MainWindow;
+            if (dialog.ShowDialog() != true)
+                return;
+
+            var fullPath = dialog.FullPath;
+
+            if (File.Exists(fullPath))
+            {
+                if (!WpfDialogService.Confirm("Archivo existente",
+                        $"Ya existe un archivo en:\n{fullPath}\n\n¿Desea reemplazarlo?", isWarning: true))
+                    return;
+            }
+
+            try
+            {
+                var dir = Path.GetDirectoryName(fullPath);
+                if (!string.IsNullOrWhiteSpace(dir))
+                    Directory.CreateDirectory(dir);
+
+                var session = host.Session;
+                var userName = session.ProjectInfo.UsuarioNombre;
+                var userRole = session.ProjectInfo.UsuarioRol;
+
+                host.UndoService.Clear();
+                host.Services.BudgetCalculation.ResetIncrementalCache();
+                session.NewProject(userName, userRole);
+                session.ProjectInfo.Nombre = dialog.ProjectName;
+                session.ProjectInfo.Cliente = dialog.Client;
+                session.ProjectInfo.Ubicacion = dialog.Location;
+                session.ProjectInfo.MonedaPresupuesto = dialog.Currency;
+
+                await host.ProjectWorkspace.SaveAsAsync(fullPath);
+                host.ProjectEdit.Discard();
+                host.Documents.DiscardChanges();
+                projectLock.ReleaseLock();
+                projectLock.TryAcquireLock(host.Session.CurrentProjectPath);
+                autoSave.Start();
+
+                recentProjects.AddProject(host.Session.CurrentProjectPath);
+                RefreshRecentProjects();
+                RefreshChrome();
+                RefreshCurrentPage();
+                RequestNavigate(ShellRoute.Dashboard, force: true);
+            }
+            catch (Exception ex)
+            {
+                WpfDialogService.Error("Nuevo proyecto", ex.Message);
+            }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task<bool> CloseProjectAsync()
+    {
+        if (!host.ProjectWorkspace.HasOpenProject)
+            return true;
+
+        bool hasDirtyState = host.Session.IsDirty ||
+            (currentPageVm is IPageWithPendingChanges p && p.HasPendingChanges);
+
+        if (hasDirtyState)
+        {
+            var choice = ShowCloseProjectDialog();
+            switch (choice)
+            {
+                case ThreeWayResult.Save:
+                    if (!TryApplyCurrentPageChanges())
+                        return false;
+                    try
+                    {
+                        await host.ProjectWorkspace.SaveAsync();
+                        AutoSaveService.DeleteAutoSave(host.Session.CurrentProjectPath);
+                    }
+                    catch (Exception ex)
+                    {
+                        WpfDialogService.Error("Guardar proyecto", $"No se pudo guardar:\n{ex.Message}\n\nEl cierre fue cancelado.");
+                        return false;
+                    }
+                    break;
+
+                case ThreeWayResult.Discard:
+                    if (currentPageVm is IPageWithPendingChanges pending)
+                        pending.TryDiscardChanges();
+                    break;
+
+                case ThreeWayResult.Cancel:
+                    return false;
+            }
+        }
+
+        autoSave.Stop();
+        projectLock.ReleaseLock();
+        host.Session.SetReadOnly(false);
+
+        host.UndoService.Clear();
+        host.Session.NewProject(Environment.UserName);
+        host.ProjectEdit.Discard();
+        host.Documents.DiscardChanges();
+        IsReadOnly = false;
+
+        PostCloseNavigate();
+        RefreshChrome();
+        OnPropertyChanged(nameof(HasOpenProject));
+        return true;
+    }
+
+    public async Task OpenProjectAsync()
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        try
+        {
+            IsProjectPickerOpen = false;
+
+            if (host.ProjectWorkspace.HasOpenProject)
+            {
+                if (!await CloseProjectAsync())
+                    return;
+            }
+            else if (currentPageVm is IPageWithPendingChanges pending && pending.HasPendingChanges)
+            {
+                if (!ShowPendingChangesOnOpenDialog())
+                    return;
+                pending.TryDiscardChanges();
+            }
+
+            var path = WpfDialogService.PromptOpenFile();
+            if (path == null)
+                return;
+
+            await OpenProjectFromPathAsync(path);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task OpenRecentProjectAsync(string path)
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        try
+        {
+            IsProjectPickerOpen = false;
+
+            if (!File.Exists(path))
+            {
+                recentProjects.RemoveProject(path);
+                RefreshRecentProjects();
+                ShowMissingFileWarning(path);
+                return;
+            }
+
+            if (host.ProjectWorkspace.HasOpenProject)
+            {
+                if (!await CloseProjectAsync())
+                    return;
+            }
+            else if (currentPageVm is IPageWithPendingChanges pending && pending.HasPendingChanges)
+            {
+                if (!ShowPendingChangesOnOpenDialog())
+                    return;
+                pending.TryDiscardChanges();
+            }
+
+            await OpenProjectFromPathAsync(path);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public void RemoveRecentProject(string path)
+    {
+        recentProjects.RemoveProject(path);
+        RefreshRecentProjects();
+    }
+
+    private async Task OpenProjectFromPathAsync(string path)
+    {
+        var inspection = projectLock.InspectLock(path);
+        bool acquired = false;
+        if (inspection.IsWritableCandidate)
+            acquired = projectLock.TryAcquireLock(path);
+
+        if (!acquired && inspection.State is not ProjectLockState.NotLocked)
+        {
+            if (!WpfDialogService.Confirm("Proyecto bloqueado",
+                    $"El archivo ya tiene un lock ({inspection.Message}).{Environment.NewLine}¿Desea abrirlo igualmente en modo solo lectura?",
+                    isWarning: true))
+                return;
+        }
+
+        IsReadOnly = !acquired;
+        host.Session.SetReadOnly(IsReadOnly, IsReadOnly ? inspection.Message : "");
+
+        try
+        {
+            await host.ProjectWorkspace.OpenAsync(path);
+            host.Services.BudgetCalculation.ResetIncrementalCache();
+            TryApplyCachedUfValue();
+            host.UndoService.Clear();
+            host.ProjectEdit.Discard();
+            host.Documents.DiscardChanges();
+            autoSave.Start();
+
+            recentProjects.AddProject(host.Session.CurrentProjectPath);
+            RefreshRecentProjects();
+            RefreshChrome();
+            RefreshCurrentPage();
+            RequestNavigate(ShellRoute.Dashboard, force: true);
+            OnPropertyChanged(nameof(HasOpenProject));
+        }
+        catch (Exception ex)
+        {
+            WpfDialogService.Error("Abrir proyecto", ex.Message);
+        }
+    }
+
+    public async Task SaveProjectAsync()
+    {
+        if (!host.ProjectWorkspace.HasOpenProject)
+        {
+            WpfDialogService.Info("Guardar", "No hay proyecto abierto.");
+            return;
+        }
+        if (IsReadOnly)
+        {
+            WpfDialogService.Warning("Guardar", "El proyecto está en modo solo lectura. Abra una copia escribible para guardar cambios.");
+            return;
+        }
+
+        try
+        {
+            if (!TryApplyCurrentPageChanges())
+                return;
+
+            await host.ProjectWorkspace.SaveAsync();
+            AutoSaveService.DeleteAutoSave(host.Session.CurrentProjectPath);
+            RefreshChrome();
+            WpfDialogService.Info("Guardar", "Proyecto guardado correctamente.");
+        }
+        catch (Exception ex)
+        {
+            WpfDialogService.Error("Guardar proyecto", ex.Message);
+        }
+    }
+
+    public async Task SaveProjectAsAsync()
+    {
+        if (!host.ProjectWorkspace.HasOpenProject)
+        {
+            await OpenProjectAsync();
+            if (!host.ProjectWorkspace.HasOpenProject)
+                return;
+        }
+        if (IsReadOnly)
+        {
+            WpfDialogService.Warning("Guardar como", "El proyecto está en modo solo lectura. Abra una copia escribible para usar Guardar como.");
+            return;
+        }
+
+        string defaultName = ProjectTextValidator.MakeSafeFileName(host.Session.ProjectInfo.Nombre) + ProjectFileTypes.CurrentExtension;
+        var path = WpfDialogService.PromptSaveFile(defaultName);
+        if (path == null)
+            return;
+
+        var targetLock = projectLock.InspectLock(path);
+        if (targetLock.State is ProjectLockState.LocalMachineAlive or ProjectLockState.RemoteRecent or ProjectLockState.Corrupt)
+        {
+            WpfDialogService.Warning("Guardar como", $"El destino ya está bloqueado o no es seguro ({targetLock.Message}).");
+            return;
+        }
+
+        try
+        {
+            if (!TryApplyCurrentPageChanges())
+                return;
+
+            await host.ProjectWorkspace.SaveAsAsync(path);
+            projectLock.ReleaseLock();
+            if (projectLock.TryAcquireLock(host.Session.CurrentProjectPath))
+                host.Session.SetReadOnly(false);
+            autoSave.Start();
+            recentProjects.AddProject(host.Session.CurrentProjectPath);
+            RefreshRecentProjects();
+            RefreshChrome();
+            RefreshCurrentPage();
+            WpfDialogService.Info("Guardar como", $"Copia guardada en:{Environment.NewLine}{host.Session.CurrentProjectPath}");
+        }
+        catch (Exception ex)
+        {
+            WpfDialogService.Error("Guardar como", ex.Message);
+        }
+    }
+
+    private void OnSaved()
+    {
+        host.UndoService.OnSaved();
+        AutoSaveService.DeleteAutoSave(host.Session.CurrentProjectPath);
+        Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
+    }
+
+    private void TryApplyCachedUfValue()
+    {
+        if (host.Session.ValorUfClp > 0m) return;
+        var currency = host.Session.ProjectCurrency;
+        if (string.Equals(currency, "UF", StringComparison.OrdinalIgnoreCase)) return;
+
+        var cached = EconomicIndicatorCache.TryRead();
+        if (cached == null || EconomicIndicatorCache.IsStale(cached.FetchedAt)) return;
+
+        host.Session.ValorUfClp = cached.UfClp;
+        host.Session.MarkDirty();
+    }
+
+    private void RefreshRecentProjects()
+    {
+        recentProjectItems.Clear();
+        foreach (var item in recentProjects.GetProjects())
+            recentProjectItems.Add(item);
+    }
+}

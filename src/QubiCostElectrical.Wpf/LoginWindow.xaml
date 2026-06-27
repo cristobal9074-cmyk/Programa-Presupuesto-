@@ -13,12 +13,12 @@
         KeyDown="OnWindowKeyDown">
   <Window.Resources>
     <Style x:Key="LoginField" TargetType="TextBox">
-      <Setter Property="Background" Value="#F9FAFC" />
-      <Setter Property="BorderBrush" Value="#DFE5EE" />
+      <Setter Property="Background" Value="{DynamicResource Brush.Surface2}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Padding" Value="14,0" />
-      <Setter Property="Foreground" Value="#162235" />
-      <Setter Property="CaretBrush" Value="#3B82F6" />
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
+      <Setter Property="CaretBrush" Value="{DynamicResource Brush.Blue2}" />
       <Setter Property="FontSize" Value="13" />
       <Setter Property="Template">
         <Setter.Value>
@@ -32,11 +32,11 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="border" Property="BorderBrush" Value="#BDC8D6" />
+                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush.Slate3}" />
               </Trigger>
               <Trigger Property="IsFocused" Value="True">
-                <Setter TargetName="border" Property="BorderBrush" Value="#3B82F6" />
-                <Setter TargetName="border" Property="Background" Value="#EDF4FF" />
+                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush.Blue2}" />
+                <Setter TargetName="border" Property="Background" Value="{DynamicResource Brush.BlueFaint}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -45,11 +45,11 @@
     </Style>
 
     <Style x:Key="LoginPasswordField" TargetType="PasswordBox">
-      <Setter Property="Background" Value="#F9FAFC" />
-      <Setter Property="BorderBrush" Value="#DFE5EE" />
+      <Setter Property="Background" Value="{DynamicResource Brush.Surface2}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Padding" Value="14,0" />
-      <Setter Property="Foreground" Value="#162235" />
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
       <Setter Property="FontSize" Value="13" />
       <Setter Property="Template">
         <Setter.Value>
@@ -63,11 +63,11 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="border" Property="BorderBrush" Value="#BDC8D6" />
+                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush.Slate3}" />
               </Trigger>
               <Trigger Property="IsFocused" Value="True">
-                <Setter TargetName="border" Property="BorderBrush" Value="#3B82F6" />
-                <Setter TargetName="border" Property="Background" Value="#EDF4FF" />
+                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush.Blue2}" />
+                <Setter TargetName="border" Property="Background" Value="{DynamicResource Brush.BlueFaint}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -76,7 +76,7 @@
     </Style>
 
     <Style x:Key="LoginButtonStyle" TargetType="Button">
-      <Setter Property="Background" Value="#2563EB" />
+      <Setter Property="Background" Value="{DynamicResource Brush.Blue}" />
       <Setter Property="Foreground" Value="White" />
       <Setter Property="FontSize" Value="14" />
       <Setter Property="FontWeight" Value="Bold" />
@@ -88,16 +88,16 @@
                     Background="{TemplateBinding Background}"
                     CornerRadius="9">
               <Border.Effect>
-                <DropShadowEffect BlurRadius="16" ShadowDepth="6" Direction="270" Color="#2563EB" Opacity="0.22" />
+                <DropShadowEffect BlurRadius="16" ShadowDepth="6" Direction="270" Color="{DynamicResource Color.Blue}" Opacity="0.22" />
               </Border.Effect>
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#3B82F6" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Blue2}" />
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#1D4ED8" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.BlueDark}" />
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Bd" Property="Opacity" Value="0.5" />
@@ -109,19 +109,19 @@
     </Style>
   </Window.Resources>
 
-  <Grid Background="#F3F5F8">
+  <Grid Background="{DynamicResource Brush.Canvas}">
 
     <!-- Card -->
     <Border Width="420"
             Background="White"
-            BorderBrush="#DFE5EE"
+            BorderBrush="{DynamicResource Brush.Line}"
             BorderThickness="1"
             CornerRadius="20"
             Padding="40,48,40,40"
             HorizontalAlignment="Center"
             VerticalAlignment="Center">
       <Border.Effect>
-        <DropShadowEffect BlurRadius="36" ShadowDepth="12" Direction="270" Color="#162235" Opacity="0.10" />
+        <DropShadowEffect BlurRadius="36" ShadowDepth="12" Direction="270" Color="{DynamicResource Color.Ink}" Opacity="0.10" />
       </Border.Effect>
       <StackPanel>
         <!-- Brand row -->
@@ -130,23 +130,23 @@
                  Source="pack://application:,,,/Assets/isolate_the_isometric_cube_logo_mark_from_data_image_image_6._remove_the_white.png"
                  Margin="0,0,12,0" />
           <StackPanel VerticalAlignment="Center">
-            <TextBlock Text="QUBI COST" FontSize="18" FontWeight="ExtraBold" Foreground="#162235" />
-            <TextBlock Text="ELECTRICAL" FontSize="10" FontWeight="Bold" Foreground="#8A9BB0" />
+            <TextBlock Text="QUBI COST" FontSize="18" FontWeight="ExtraBold" Foreground="{DynamicResource Brush.Ink}" />
+            <TextBlock Text="ELECTRICAL" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.HeaderNav}" />
           </StackPanel>
         </StackPanel>
 
         <!-- Title -->
         <TextBlock Text="Iniciar sesión"
-                   FontSize="22" FontWeight="Bold" Foreground="#162235"
+                   FontSize="22" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}"
                    Margin="0,28,0,6" />
         <TextBlock Text="Accede a tu cuenta para gestionar presupuestos, cubicaciones y ofertas eléctricas."
-                   FontSize="13" Foreground="#66758A"
+                   FontSize="13" Foreground="{DynamicResource Brush.Muted}"
                    TextWrapping="Wrap" LineHeight="20"
                    Margin="0,0,0,28" />
 
         <!-- First user wizard -->
-        <Border Background="#F0F6FF"
-                BorderBrush="#BFDBFE"
+        <Border Background="{DynamicResource Brush.BlueHover}"
+                BorderBrush="{DynamicResource Brush.BrandStroke3}"
                 BorderThickness="1"
                 CornerRadius="9"
                 Padding="14,10"
@@ -154,30 +154,30 @@
                 x:Name="FirstUserBanner">
           <StackPanel>
             <TextBlock Text="Configuración inicial"
-                       FontSize="10" FontWeight="Bold" Foreground="#1D4ED8"
+                       FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.BlueDark}"
                        Margin="0,0,0,4" />
             <TextBlock Text="Crea la cuenta de administrador para comenzar."
-                       FontSize="11" Foreground="#4B7BBF" TextWrapping="Wrap" />
+                       FontSize="11" Foreground="{DynamicResource Brush.Blue2}" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
 
         <!-- Display name (first user only) -->
         <StackPanel Margin="0,0,0,16" x:Name="DisplayNamePanel">
-          <TextBlock Text="Nombre completo" FontSize="11" FontWeight="SemiBold" Foreground="#31465E" Margin="0,0,0,6" />
+          <TextBlock Text="Nombre completo" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink2}" Margin="0,0,0,6" />
           <TextBox Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}"
                    Style="{StaticResource LoginField}" Height="44" />
         </StackPanel>
 
         <!-- Email -->
         <StackPanel Margin="0,0,0,16">
-          <TextBlock Text="Correo electrónico" FontSize="11" FontWeight="SemiBold" Foreground="#31465E" Margin="0,0,0,6" />
+          <TextBlock Text="Correo electrónico" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink2}" Margin="0,0,0,6" />
           <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"
                    Style="{StaticResource LoginField}" Height="44" />
         </StackPanel>
 
         <!-- PIN -->
         <StackPanel Margin="0,0,0,16">
-          <TextBlock Text="PIN de acceso" FontSize="11" FontWeight="SemiBold" Foreground="#31465E" Margin="0,0,0,6" />
+          <TextBlock Text="PIN de acceso" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink2}" Margin="0,0,0,6" />
           <PasswordBox x:Name="PinBox"
                        Style="{StaticResource LoginPasswordField}"
                        Height="44"
@@ -189,19 +189,19 @@
         <CheckBox IsChecked="{Binding RememberMe}"
                   x:Name="RememberMeCheck"
                   Margin="0,0,0,24">
-          <TextBlock Text="Recordar sesión en este equipo" FontSize="12" Foreground="#66758A" />
+          <TextBlock Text="Recordar sesión en este equipo" FontSize="12" Foreground="{DynamicResource Brush.Muted}" />
         </CheckBox>
 
         <!-- Error -->
-        <Border Background="#FEF2F2"
-                BorderBrush="#FECACA"
+        <Border Background="{DynamicResource Brush.DangerBg}"
+                BorderBrush="{DynamicResource Brush.DangerBorder}"
                 BorderThickness="1"
                 CornerRadius="9"
                 Padding="12,10"
                 Margin="0,0,0,16"
                 x:Name="ErrorBanner">
           <TextBlock Text="{Binding ErrorMessage}"
-                     FontSize="11" Foreground="#DC2626" TextWrapping="Wrap" />
+                     FontSize="11" Foreground="{DynamicResource Brush.Danger}" TextWrapping="Wrap" />
         </Border>
 
         <!-- Submit -->
@@ -216,9 +216,9 @@
         </Button>
 
         <!-- Footer -->
-        <TextBlock TextAlignment="Center" FontSize="11" Foreground="#8A9BB0" Margin="0,18,0,0">
+        <TextBlock TextAlignment="Center" FontSize="11" Foreground="{DynamicResource Brush.HeaderNav}" Margin="0,18,0,0">
           <Run Text="¿Olvidaste tu PIN?" />
-          <Run Text="Contacta a tu administrador." Foreground="#3B82F6" />
+          <Run Text="Contacta a tu administrador." Foreground="{DynamicResource Brush.Blue2}" />
         </TextBlock>
       </StackPanel>
     </Border>
@@ -226,7 +226,7 @@
     <!-- Version -->
     <TextBlock Text="v3.140.1"
                FontSize="10"
-               Foreground="#8A9BB0"
+               Foreground="{DynamicResource Brush.HeaderNav}"
                HorizontalAlignment="Right"
                VerticalAlignment="Bottom"
                Margin="0,0,22,18"

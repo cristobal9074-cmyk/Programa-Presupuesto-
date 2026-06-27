@@ -38,13 +38,13 @@
         <DataTemplate>
           <StackPanel Margin="2">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{Binding Codigo}" FontSize="10" Foreground="#66758A" Margin="0,0,6,0" VerticalAlignment="Center"/>
+              <TextBlock Text="{Binding Codigo}" FontSize="10" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,6,0" VerticalAlignment="Center"/>
               <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{Binding TipoConjunto}" FontSize="10" Foreground="#66758A"/>
-              <TextBlock Text=" · " FontSize="10" Foreground="#66758A"/>
-              <TextBlock Text="{Binding Recursos.Count, StringFormat={}{0} recursos}" FontSize="10" Foreground="#66758A"/>
+              <TextBlock Text="{Binding TipoConjunto}" FontSize="10" Foreground="{DynamicResource Brush.Muted}"/>
+              <TextBlock Text=" · " FontSize="10" Foreground="{DynamicResource Brush.Muted}"/>
+              <TextBlock Text="{Binding Recursos.Count, StringFormat={}{0} recursos}" FontSize="10" Foreground="{DynamicResource Brush.Muted}"/>
             </StackPanel>
           </StackPanel>
         </DataTemplate>
@@ -88,7 +88,7 @@
     <!-- Advertencia -->
     <TextBlock Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3"
                x:Name="WarnText"
-               Text="" FontSize="11" Foreground="#B45309"
+               Text="" FontSize="11" Foreground="{DynamicResource Brush.Amber}"
                Margin="0,0,0,8" TextWrapping="Wrap" Visibility="Collapsed"/>
 
     <!-- Botones -->

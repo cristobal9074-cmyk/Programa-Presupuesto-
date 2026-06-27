@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Windows.Input;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Shell;
@@ -16,7 +16,7 @@ namespace QubiCostElectrical.Wpf.Features.Templates;
 // ─── Formato de intercambio de biblioteca APU ─────────────────────────────────
 internal sealed class ApuTemplateLibraryFile
 {
-    public string Format { get; set; } = "PresupuestoElectrico.ApuTemplateLibrary";
+    public string Format { get; set; } = "QubiCostElectrical.ApuTemplateLibrary";
     public int Version { get; set; } = 1;
     public DateTime ExportedAt { get; set; } = AppClock.Now;
     public List<ApuTemplateRow> Templates { get; set; } = new();

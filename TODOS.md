@@ -28,11 +28,11 @@ Items diferidos del plan. Cada uno tiene contexto suficiente para retomarlo en f
 **Cómo aplicar:** Nueva página `VersionCompareWorkspacePage`. Leer dos snapshots, calcular delta por partida.
 **Depende de:** Ninguno (infraestructura lista).
 
-### QuestPDF Community License — revisar antes de distribución comercial
-**Qué:** Revisar que el PDF exportado cumple con los requisitos de atribución de la licencia Community de QuestPDF antes de cobrar por el software.
-**Por qué:** La licencia Community requiere mención visible de QuestPDF en el output generado (footer o similar).
-**Cómo aplicar:** Leer https://www.questpdf.com/license/ y verificar si el footer del PDF exportado incluye la atribución necesaria.
-**Depende de:** T5 (rediseño PDF).
+### QuestPDF — licencia cerrada para distribución comercial
+**Estado:** Resuelto en código y documentación (2026-06).
+**Qué:** `QuestPdfBootstrap.EnsureLicense()` declara `LicenseType.Community` por defecto; `QUESTPDF_LICENSE` permite Professional/Enterprise.
+**Elegibilidad:** Community válida si ingresos anuales < USD 1M. No requiere watermark en PDFs; sí requiere no eliminar avisos de QuestPDF al redistribuir el binario.
+**Referencia:** `docs/RELEASE_PROCESS.md`, `THIRD_PARTY_NOTICES.txt`
 
 ---
 

@@ -1,6 +1,6 @@
 using System.IO;
 using System.Windows;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 using Microsoft.Win32;
 
 namespace QubiCostElectrical.Wpf.Features.Project;

@@ -1,42 +1,16 @@
-using System.ComponentModel;
 using System.IO;
-using System.Runtime.CompilerServices;
 using System.Windows.Media.Imaging;
-using PresupuestoElectrico;
+using CommunityToolkit.Mvvm.ComponentModel;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Infrastructure.Diagnostics;
 
 namespace QubiCostElectrical.Wpf.Features.Preferences;
 
-public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
+public sealed partial class PreferencesViewModel : ViewModelBase
 {
-    // _saved = el objeto que se cargó/guardó desde disco; _draft = copia editable en memoria.
     private UserPreferences _saved;
     private UserPreferences _draft = new();
-
-    // ── General ───────────────────────────────────────────────────────────
-    private string _defaultProjectFolder = "";
-
-    // ── Membrete (Bloque 3) ───────────────────────────────────────────────
-    private string _companyName = "";
-    private string _rut = "";
-    private string _address = "";
-    private string _phone = "";
-    private string _email = "";
-    private string _website = "";
-    private string _logoPath = "";
-
-    // ── Firmante (Bloque 3) ───────────────────────────────────────────────
-    private string _professionalName = "";
-    private string _professionalRut = "";
-    private string _professionalRole = "";
-    private string _professionalRegistroSec = "";
-    private string _professionalSignatureImagePath = "";
-
-    // ── Estado ────────────────────────────────────────────────────────────
-    private bool _hasPendingChanges;
-    private string? _validationError;
-    private string _saveStatus = "";
+    private BitmapImage? _logoImageSource;
 
     public PreferencesViewModel(WpfAppHost host)
     {
@@ -55,68 +29,66 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
             });
     }
 
-    // ── General ───────────────────────────────────────────────────────────
+    [ObservableProperty] private string _defaultProjectFolder = "";
+    [ObservableProperty] private string _companyName = "";
+    [ObservableProperty] private string _rut = "";
+    [ObservableProperty] private string _address = "";
+    [ObservableProperty] private string _phone = "";
+    [ObservableProperty] private string _email = "";
+    [ObservableProperty] private string _website = "";
+    [ObservableProperty] private string _professionalName = "";
+    [ObservableProperty] private string _professionalRut = "";
+    [ObservableProperty] private string _professionalRole = "";
+    [ObservableProperty] private string _professionalRegistroSec = "";
+    [ObservableProperty] private string _professionalSignatureImagePath = "";
 
-    public string DefaultProjectFolder
+    [ObservableProperty]
+    private string _logoPath = "";
+
+    partial void OnLogoPathChanged(string value)
     {
-        get => _defaultProjectFolder;
-        set { if (Set(ref _defaultProjectFolder, value)) SetDirty(); }
-    }
-
-    // ── Membrete (Bloque 3, campos presentes para persistencia) ────────────
-
-    public string CompanyName      { get => _companyName;      set { if (Set(ref _companyName, value)) SetDirty(); } }
-    public string Rut              { get => _rut;              set { if (Set(ref _rut, value)) SetDirty(); } }
-    public string Address          { get => _address;          set { if (Set(ref _address, value)) SetDirty(); } }
-    public string Phone            { get => _phone;            set { if (Set(ref _phone, value)) SetDirty(); } }
-    public string Email            { get => _email;            set { if (Set(ref _email, value)) SetDirty(); } }
-    public string Website          { get => _website;          set { if (Set(ref _website, value)) SetDirty(); } }
-    public string LogoPath
-    {
-        get => _logoPath;
-        set
-        {
-            if (!Set(ref _logoPath, value)) return;
-            SetDirty();
-            Set(ref _logoImageSource, LoadImageSafe(value), nameof(LogoImageSource));
-        }
+        HasPendingChanges = true;
+        _logoImageSource = LoadImageSafe(value);
+        OnPropertyChanged(nameof(LogoImageSource));
     }
 
     public BitmapImage? LogoImageSource => _logoImageSource;
-    private BitmapImage? _logoImageSource;
 
-    public string ProfessionalName               { get => _professionalName;               set { if (Set(ref _professionalName, value)) SetDirty(); } }
-    public string ProfessionalRut                { get => _professionalRut;                set { if (Set(ref _professionalRut, value)) SetDirty(); } }
-    public string ProfessionalRole               { get => _professionalRole;               set { if (Set(ref _professionalRole, value)) SetDirty(); } }
-    public string ProfessionalRegistroSec        { get => _professionalRegistroSec;        set { if (Set(ref _professionalRegistroSec, value)) SetDirty(); } }
-    public string ProfessionalSignatureImagePath { get => _professionalSignatureImagePath; set { if (Set(ref _professionalSignatureImagePath, value)) SetDirty(); } }
+    [ObservableProperty] private bool _hasPendingChanges;
+    [ObservableProperty] private string? _validationError;
+    [ObservableProperty] private string _saveStatus = "";
 
-    // ── Validación de imagen ─────────────────────────────────────────────
+    [ObservableProperty]
+    private bool _isDarkMode;
+
+    partial void OnIsDarkModeChanged(bool value)
+    {
+        DesignSystem.ThemeManager.SetDarkMode(value);
+        HasPendingChanges = true;
+    }
+
+    partial void OnDefaultProjectFolderChanged(string value) => HasPendingChanges = true;
+    partial void OnCompanyNameChanged(string value) => HasPendingChanges = true;
+    partial void OnRutChanged(string value) => HasPendingChanges = true;
+    partial void OnAddressChanged(string value) => HasPendingChanges = true;
+    partial void OnPhoneChanged(string value) => HasPendingChanges = true;
+    partial void OnEmailChanged(string value) => HasPendingChanges = true;
+    partial void OnWebsiteChanged(string value) => HasPendingChanges = true;
+    partial void OnProfessionalNameChanged(string value) => HasPendingChanges = true;
+    partial void OnProfessionalRutChanged(string value) => HasPendingChanges = true;
+    partial void OnProfessionalRoleChanged(string value) => HasPendingChanges = true;
+    partial void OnProfessionalRegistroSecChanged(string value) => HasPendingChanges = true;
+    partial void OnProfessionalSignatureImagePathChanged(string value) => HasPendingChanges = true;
+
+    public UpdatesViewModel Updates { get; }
+
+    public string AppVersion => ProductVersionInfo.ProductVersionLabel;
+    public string LogsFolderPath => new LogConfiguration().LogsFolderPath();
+    public string RecoveryFolderPath => AutoSaveService.GetAutoSaveRecoveryDir();
 
     public string? ValidateLogoPath(string? path) => LetterheadApplicator.ValidateImagePath(path);
     public string? ValidateSignaturePath(string? path) => LetterheadApplicator.ValidateImagePath(path);
 
-    // ── Estado ────────────────────────────────────────────────────────────
-
-    public bool HasPendingChanges  { get => _hasPendingChanges; private set => Set(ref _hasPendingChanges, value); }
-    public string? ValidationError { get => _validationError;   private set => Set(ref _validationError, value); }
-    public string SaveStatus       { get => _saveStatus;        private set => Set(ref _saveStatus, value); }
-
-    // ── Actualizaciones ──────────────────────────────────────────────────
-
-    public UpdatesViewModel Updates { get; }
-
-    // ── Diagnóstico (read-only) ───────────────────────────────────────────
-
-    public string AppVersion => ProductVersionInfo.ProductVersionLabel;
-
-    public string LogsFolderPath => new LogConfiguration().LogsFolderPath();
-
-    public string RecoveryFolderPath => AutoSaveService.GetAutoSaveRecoveryDir();
-
-    // ── Acciones ─────────────────────────────────────────────────────────
-
-    /// <summary>Aplica el borrador: valida y persiste. La pantalla permanece abierta.</summary>
     public bool ApplyChanges()
     {
         ValidationError = Validate();
@@ -128,7 +100,6 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
         return true;
     }
 
-    /// <summary>Alias de ApplyChanges para compatibilidad con tests existentes.</summary>
     public void TrySave()
     {
         ValidationError = Validate();
@@ -139,7 +110,6 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
         SaveStatus = "Preferencias guardadas correctamente.";
     }
 
-    /// <summary>Descarta el borrador y recarga desde disco.</summary>
     public void Discard()
     {
         _saved = UserPreferencesStore.Load();
@@ -150,14 +120,8 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
         SaveStatus = "";
     }
 
-    /// <summary>Descarta el borrador. Alias de Discard para la UI.</summary>
     public void Cancel() => Discard();
 
-    /// <summary>
-    /// Restablece el borrador a valores predeterminados.
-    /// Requiere confirmación mediante <paramref name="confirmFn"/>.
-    /// No guarda en disco hasta que el usuario llame a ApplyChanges o TrySave.
-    /// </summary>
     public bool RestoreDefaults(Func<bool> confirmFn)
     {
         if (!confirmFn()) return false;
@@ -181,8 +145,6 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
         opener.OpenFolder(path);
     }
 
-    // ── Validación ────────────────────────────────────────────────────────
-
     private string? Validate()
     {
         if (!string.IsNullOrWhiteSpace(Email) && !Email.Contains('@'))
@@ -195,8 +157,6 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
         if (sigError != null) return $"Firma: {sigError}";
         return null;
     }
-
-    // ── Helpers internos ──────────────────────────────────────────────────
 
     private void CommitDraftToSaved()
     {
@@ -213,6 +173,7 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
         _saved.ProfessionalRole                = ProfessionalRole;
         _saved.ProfessionalRegistroSec         = ProfessionalRegistroSec;
         _saved.ProfessionalSignatureImagePath  = ProfessionalSignatureImagePath;
+        _saved.DarkMode                        = IsDarkMode;
     }
 
     private void LoadFromDraft()
@@ -231,6 +192,7 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
         _professionalRole                 = _draft.ProfessionalRole;
         _professionalRegistroSec          = _draft.ProfessionalRegistroSec;
         _professionalSignatureImagePath   = _draft.ProfessionalSignatureImagePath;
+        _isDarkMode                        = _draft.DarkMode;
         OnPropertyChanged("");
     }
 
@@ -244,11 +206,11 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
         LetterheadEmail            = src.LetterheadEmail,
         LetterheadWebsite          = src.LetterheadWebsite,
         LetterheadLogoPath         = src.LetterheadLogoPath,
-        ProfessionalName                = src.ProfessionalName,
-        ProfessionalRut                 = src.ProfessionalRut,
-        ProfessionalRole                = src.ProfessionalRole,
-        ProfessionalRegistroSec         = src.ProfessionalRegistroSec,
-        ProfessionalSignatureImagePath  = src.ProfessionalSignatureImagePath,
+        ProfessionalName           = src.ProfessionalName,
+        ProfessionalRut            = src.ProfessionalRut,
+        ProfessionalRole           = src.ProfessionalRole,
+        ProfessionalRegistroSec    = src.ProfessionalRegistroSec,
+        ProfessionalSignatureImagePath = src.ProfessionalSignatureImagePath,
         MaterialsPageSize          = src.MaterialsPageSize,
         FontSize                   = src.FontSize,
         ThemeName                  = src.ThemeName,
@@ -265,7 +227,6 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
         {
             if (!Directory.Exists(preferredPath))
                 Directory.CreateDirectory(preferredPath);
-
             return preferredPath;
         }
         catch (UnauthorizedAccessException ex)
@@ -286,8 +247,6 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
         return fallback;
     }
 
-    private void SetDirty() => HasPendingChanges = true;
-
     internal static BitmapImage? LoadImageSafe(string? path)
     {
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return null;
@@ -306,19 +265,4 @@ public sealed class PreferencesViewModel : INotifyPropertyChanged, IDisposable
         }
         catch { return null; }
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
-        field = value;
-        OnPropertyChanged(name);
-        return true;
-    }
-
-    private void OnPropertyChanged(string? name) =>
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-
-    public void Dispose() { }
 }

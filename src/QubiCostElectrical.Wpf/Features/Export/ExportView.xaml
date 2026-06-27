@@ -209,7 +209,7 @@
             <TextBlock Text="Estado operativo" Style="{StaticResource Text.SectionLabel}" />
             <TextBlock Text="{Binding ExportReadinessText}" FontWeight="SemiBold" Margin="0,6,0,0" />
             <TextBlock Text="{Binding ConfidencePct, StringFormat=Confianza de revision: {0:N0}%}" Margin="0,4,0,0" Foreground="{DynamicResource Brush.Muted}" />
-            <TextBlock Text="{Binding Blockers, StringFormat=Bloqueantes: {0}}" Margin="0,4,0,0" Foreground="#B91C1C" />
+            <TextBlock Text="{Binding Blockers, StringFormat=Bloqueantes: {0}}" Margin="0,4,0,0" Foreground="{DynamicResource Brush.DangerDark}" />
             <TextBlock Text="{Binding Warnings, StringFormat=Advertencias: {0}}" Margin="0,4,0,0" Foreground="{DynamicResource Brush.Amber}" />
           </StackPanel>
         </Border>

@@ -1,4 +1,4 @@
-using PresupuestoElectrico;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Navigation;
 using QubiCostElectrical.Wpf.Shell;
 

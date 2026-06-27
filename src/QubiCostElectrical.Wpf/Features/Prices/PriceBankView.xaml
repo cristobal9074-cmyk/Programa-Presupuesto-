@@ -284,7 +284,7 @@
               <ItemsControl ItemsSource="{Binding ImportLog}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Border Background="#F8FAFC" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1"
+                    <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1"
                             CornerRadius="{StaticResource Radius.Sm}" Padding="8" Margin="0,0,0,6">
                       <TextBlock Text="{Binding}" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Ink2}" />
                     </Border>

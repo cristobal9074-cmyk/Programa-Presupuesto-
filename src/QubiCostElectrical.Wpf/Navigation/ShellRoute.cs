@@ -25,7 +25,7 @@ public sealed record ShellRouteInfo(
     ShellRoute Route,
     string Group,
     string Title,
-    string BreadcrumbProject = "Edificio Nueva Apoquindo");
+    string BreadcrumbProject = "");
 
 public static class ShellRouteCatalog
 {

@@ -1,15 +1,15 @@
+using System.Collections.Generic;
 using System.Linq;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 
 namespace QubiCostElectrical.Wpf.Features.Itemizado;
 
 public static class ItemizadoPasteDialog
 {
-    public static bool ShowPreview(PegarItemizadoResult result, ItemizadoImportPlan? plan, out bool confirmed)
+    public static ItemizadoImportResult ShowPreview(PegarItemizadoResult result, ItemizadoImportPlan? plan)
     {
-        confirmed = false;
         if (plan == null)
-            return false;
+            return new ItemizadoImportResult(false, new List<ItemizadoRow>());
 
         int partidas = result.Rows.Count(r => !r.EsTitulo);
         int titulos = result.Rows.Count(r => r.EsTitulo);
@@ -23,12 +23,12 @@ public static class ItemizadoPasteDialog
 
         string? warning = string.IsNullOrWhiteSpace(result.Warning) ? null : $"Advertencia: {result.Warning}";
 
+        var rows = result.Rows.Take(200).Select(r => new ItemizadoImportRowVm(r)).ToList();
         return ItemizadoImportDialog.ShowWindow(
             "Vista previa de pegado",
             summary,
             note,
             warning,
-            result.Rows.Take(200).ToList(),
-            out confirmed);
+            rows);
     }
 }

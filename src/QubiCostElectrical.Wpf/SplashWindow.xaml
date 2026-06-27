@@ -10,15 +10,15 @@
         Background="Transparent"
         ShowInTaskbar="True"
         ResizeMode="NoResize">
-  <Border Background="#0C1929"
+  <Border Background="{DynamicResource Brush.Navy}"
           CornerRadius="16"
-          BorderBrush="#1E3A5F"
+          BorderBrush="{DynamicResource Brush.Navy2}"
           BorderThickness="1">
     <Border.Effect>
       <DropShadowEffect BlurRadius="24"
                         ShadowDepth="4"
                         Direction="270"
-                        Color="#80000000"
+                        Color="{DynamicResource Color.Shadow}"
                         Opacity="0.5" />
     </Border.Effect>
     <Grid Margin="0">
@@ -42,32 +42,32 @@
                   HorizontalAlignment="Center" />
         <TextBlock Text="ELECTRICAL"
                   FontSize="10"
-                  Foreground="#6B8DB0"
+                  Foreground="{DynamicResource Brush.HeaderMuted}"
                   HorizontalAlignment="Center"
                   Margin="0,4,0,0" />
-        <TextBlock Text="Presupuesto Eléctrico PRO"
+        <TextBlock Text="Software de presupuestos eléctricos"
                   FontSize="11"
-                  Foreground="#4A7A9B"
+                  Foreground="{DynamicResource Brush.HeaderLabel}"
                   HorizontalAlignment="Center"
                   Margin="0,8,0,0" />
       </StackPanel>
 
       <StackPanel Grid.Row="1" Margin="40,0,40,32">
         <Border Height="3"
-                Background="#1E3A5F"
+                Background="{DynamicResource Brush.Navy2}"
                 CornerRadius="2"
                 Margin="0,0,0,8">
           <Border x:Name="ProgressBar"
                   Width="0"
                   Height="3"
-                  Background="#4B8DF7"
+                  Background="{DynamicResource Brush.Blue3}"
                   CornerRadius="2"
                   HorizontalAlignment="Left" />
         </Border>
         <TextBlock x:Name="StatusText"
                    Text="Cargando espacio de trabajo..."
                    FontSize="10"
-                   Foreground="#6B8DB0"
+                   Foreground="{DynamicResource Brush.HeaderMuted}"
                    HorizontalAlignment="Center" />
       </StackPanel>
     </Grid>

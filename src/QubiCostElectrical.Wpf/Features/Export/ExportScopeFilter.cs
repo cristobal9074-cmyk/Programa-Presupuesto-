@@ -1,6 +1,6 @@
-ï»¿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 
 namespace QubiCostElectrical.Wpf.Features.Export;
 
@@ -252,9 +252,9 @@ public static class ExportScopeFilter
     private static string BuildPartidaLabel(ItemizadoRow row)
     {
         var code = string.IsNullOrWhiteSpace(row.Item) ? row.Id : row.Item;
-        var description = string.IsNullOrWhiteSpace(row.Descripcion) ? "Sin descripciÃ³n" : row.Descripcion.Trim();
-        var suffix = row.EsTitulo ? " (tÃ­tulo)" : "";
-        return $"{code} Â· {description}{suffix}";
+        var description = string.IsNullOrWhiteSpace(row.Descripcion) ? "Sin descripción" : row.Descripcion.Trim();
+        var suffix = row.EsTitulo ? " (título)" : "";
+        return $"{code} · {description}{suffix}";
     }
 
     private static string Normalize(string value) => (value ?? string.Empty).Trim().ToUpperInvariant();

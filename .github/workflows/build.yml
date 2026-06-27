@@ -80,8 +80,10 @@ jobs:
         shell: pwsh
         run: |
           $props = Get-Content -LiteralPath Directory.Build.props -Raw
-          $match = [regex]::Match($props, '<VersionPrefix>([^<]+)</VersionPrefix>')
-          $ver = if ($match.Success) { $match.Groups[1].Value } else { throw "VersionPrefix no encontrado" }
+          $prefix = [regex]::Match($props, '<VersionPrefix>([^<]+)</VersionPrefix>').Groups[1].Value
+          $suffix = [regex]::Match($props, '<VersionSuffix>([^<]*)</VersionSuffix>').Groups[1].Value
+          if (-not $prefix) { throw "VersionPrefix no encontrado" }
+          $ver = if ($suffix) { "$prefix-$suffix" } else { $prefix }
           echo "value=$ver" >> $env:GITHUB_OUTPUT
           Write-Host "Versión: $ver"
 
@@ -97,6 +99,22 @@ jobs:
           -p:DebugType=none
           -p:IncludeNativeLibrariesForSelfExtract=true
           --output publish/win-x64
+
+      - name: Firmar ejecutable (Authenticode)
+        shell: pwsh
+        env:
+          CODE_SIGNING_CERT_BASE64: ${{ secrets.CODE_SIGNING_CERT_BASE64 }}
+          CODE_SIGNING_CERT_PASSWORD: ${{ secrets.CODE_SIGNING_CERT_PASSWORD }}
+        run: |
+          if (-not $env:CODE_SIGNING_CERT_BASE64) {
+            Write-Host "Firma omitida: configure secretos CODE_SIGNING_CERT_BASE64 y CODE_SIGNING_CERT_PASSWORD"
+            exit 0
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CODE_SIGNING_CERT_BASE64))
+          $env:CODE_SIGNING_CERT_PFX = $pfx
+          .\deploy\Sign-Authenticode.ps1 -Paths "publish\win-x64\QubiCostElectrical.exe"
+          if ($LASTEXITCODE -eq 1) { throw "Firma del ejecutable falló" }
 
       - name: Crear directorio artifacts
         shell: pwsh
@@ -126,6 +144,29 @@ jobs:
             /DAppVersion=$ver `
             installer\QubiCostElectrical.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC falló con código $LASTEXITCODE" }
+
+      - name: Firmar instalador (Authenticode)
+        shell: pwsh
+        env:
+          CODE_SIGNING_CERT_BASE64: ${{ secrets.CODE_SIGNING_CERT_BASE64 }}
+          CODE_SIGNING_CERT_PASSWORD: ${{ secrets.CODE_SIGNING_CERT_PASSWORD }}
+        run: |
+          if (-not $env:CODE_SIGNING_CERT_BASE64) {
+            Write-Host "Firma omitida: configure secretos CODE_SIGNING_CERT_BASE64 y CODE_SIGNING_CERT_PASSWORD"
+            exit 0
+          }
+          $ver = "${{ steps.version.outputs.value }}"
+          $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CODE_SIGNING_CERT_BASE64))
+          $env:CODE_SIGNING_CERT_PFX = $pfx
+          $setup = Get-ChildItem artifacts -Filter "QubiCostElectrical-Setup-$ver.exe" -ErrorAction SilentlyContinue
+          if (-not $setup) { $setup = Get-ChildItem artifacts -Filter "QubiCostElectrical-Setup-*.exe" | Select-Object -First 1 }
+          if ($setup) {
+            .\deploy\Sign-Authenticode.ps1 -Paths $setup.FullName
+            if ($LASTEXITCODE -eq 1) { throw "Firma del instalador falló" }
+          } else {
+            Write-Warning "Instalador no encontrado para firmar"
+          }
 
       - name: ZIP fuente limpio
         shell: pwsh

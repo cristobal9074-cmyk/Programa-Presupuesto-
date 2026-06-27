@@ -4,7 +4,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text.Json;
 using System.Windows.Input;
-using PresupuestoElectrico;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
@@ -21,6 +21,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     private readonly IApuTemplateStore? templateStore;
     private readonly WpfAppHost host;
 
+    private readonly List<ApuPartidaVm> allPartidas = new();
     private ApuPartidaVm? selectedPartida;
     private ApuRecursoVm? selectedRecurso;
     private ApuRow? currentApu;
@@ -192,6 +193,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
         }
 
         var prevSelectedId = selectedPartida?.ItemId;
+        allPartidas.Clear();
         Partidas.Clear();
 
         var apuById = session.Apus
@@ -202,7 +204,9 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
         foreach (var row in session.Itemizado)
         {
             apuById.TryGetValue(row.Id ?? "", out var apu);
-            Partidas.Add(new ApuPartidaVm(row, apu));
+            var vm = new ApuPartidaVm(row, apu);
+            allPartidas.Add(vm);
+            Partidas.Add(vm);
         }
 
         ApplyFilter();
@@ -226,8 +230,15 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
 
     private void ApplyFilter()
     {
-        // Filter is visual only — ObservableCollection + CollectionView handled in XAML
-        // Expose for potential future use
+        Partidas.Clear();
+        var query = partidaFilter?.Trim().ToUpperInvariant() ?? "";
+        foreach (var p in allPartidas)
+        {
+            if (string.IsNullOrWhiteSpace(query) ||
+                p.DisplayLabel.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                p.Estado.Contains(query, StringComparison.OrdinalIgnoreCase))
+                Partidas.Add(p);
+        }
     }
 
     // ─── Carga del APU de la partida seleccionada ────────────────────────────

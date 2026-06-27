@@ -1,80 +1,47 @@
-using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
-using PresupuestoElectrico;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace QubiCostElectrical.Wpf.Features.ChangeOrders;
 
-/// <summary>
-/// ViewModel del diálogo editor de una orden de cambio.
-/// Contiene toda la validación y normalización de datos.
-/// El code-behind del diálogo solo asigna DataContext y gestiona DialogResult.
-/// </summary>
-public sealed class ChangeOrderEditorViewModel : INotifyPropertyChanged
+public sealed partial class ChangeOrderEditorViewModel : ObservableObject
 {
+    [ObservableProperty]
     private string _numero = "";
+
+    [ObservableProperty]
     private string _titulo = "";
+
+    [ObservableProperty]
     private string _creadoPor = "";
+
+    [ObservableProperty]
     private string _deltaVentaText = "";
+
+    [ObservableProperty]
     private string _deltaCostoText = "";
+
+    [ObservableProperty]
     private string _costoBaseText = "";
+
+    [ObservableProperty]
     private string _nota = "";
+
+    [ObservableProperty]
     private string? _validationError;
 
-    public string Numero
-    {
-        get => _numero;
-        set { if (Set(ref _numero, value)) ClearError(); }
-    }
+    partial void OnNumeroChanged(string value) => ClearError();
+    partial void OnTituloChanged(string value) => ClearError();
+    partial void OnCreadoPorChanged(string value) => ClearError();
+    partial void OnDeltaVentaTextChanged(string value) => ClearError();
+    partial void OnDeltaCostoTextChanged(string value) => ClearError();
+    partial void OnCostoBaseTextChanged(string value) => ClearError();
+    partial void OnNotaChanged(string value) => ClearError();
 
-    public string Titulo
-    {
-        get => _titulo;
-        set { if (Set(ref _titulo, value)) ClearError(); }
-    }
-
-    public string CreadoPor
-    {
-        get => _creadoPor;
-        set { if (Set(ref _creadoPor, value)) ClearError(); }
-    }
-
-    public string DeltaVentaText
-    {
-        get => _deltaVentaText;
-        set { if (Set(ref _deltaVentaText, value)) ClearError(); }
-    }
-
-    public string DeltaCostoText
-    {
-        get => _deltaCostoText;
-        set { if (Set(ref _deltaCostoText, value)) ClearError(); }
-    }
-
-    public string CostoBaseText
-    {
-        get => _costoBaseText;
-        set { if (Set(ref _costoBaseText, value)) ClearError(); }
-    }
-
-    public string Nota
-    {
-        get => _nota;
-        set { if (Set(ref _nota, value)) ClearError(); }
-    }
-
-    public string? ValidationError
-    {
-        get => _validationError;
-        private set => Set(ref _validationError, value);
-    }
-
-    /// <summary>Carga los valores de la orden en las propiedades editables.</summary>
     public void LoadFrom(ChangeOrderRow oc)
     {
-        Numero        = oc.Numero;
-        Titulo        = oc.Titulo;
-        CreadoPor     = oc.CreadoPor;
+        Numero         = oc.Numero;
+        Titulo         = oc.Titulo;
+        CreadoPor      = oc.CreadoPor;
         DeltaVentaText = oc.DeltaVentaUf.ToString("N3", CultureInfo.InvariantCulture);
         DeltaCostoText = oc.DeltaCostoUf.ToString("N3", CultureInfo.InvariantCulture);
         CostoBaseText  = oc.CostoBaseUf.ToString("N3", CultureInfo.InvariantCulture);
@@ -82,12 +49,6 @@ public sealed class ChangeOrderEditorViewModel : INotifyPropertyChanged
         ValidationError = null;
     }
 
-    /// <summary>
-    /// Valida los campos del ViewModel.
-    /// Si válido: escribe los valores en <paramref name="target"/> y devuelve true.
-    /// Si inválido: establece <see cref="ValidationError"/> y devuelve false.
-    /// No modifica <paramref name="target"/> si la validación falla.
-    /// </summary>
     public bool TrySave(ChangeOrderRow target)
     {
         var numero = _numero.Trim();
@@ -138,14 +99,4 @@ public sealed class ChangeOrderEditorViewModel : INotifyPropertyChanged
     }
 
     private void ClearError() => ValidationError = null;
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
-        field = value;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-        return true;
-    }
 }

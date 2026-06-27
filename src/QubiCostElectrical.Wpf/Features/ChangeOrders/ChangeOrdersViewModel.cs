@@ -1,20 +1,15 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
-using PresupuestoElectrico;
+using CommunityToolkit.Mvvm.ComponentModel;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Features.ChangeOrders;
 
-public sealed class ChangeOrdersViewModel : INotifyPropertyChanged, IDisposable, IRefreshablePage
+public sealed partial class ChangeOrdersViewModel : ObservableObject, IDisposable, IRefreshablePage
 {
     private readonly WpfAppHost _host;
-    private ChangeOrderRowVm? _selected;
-    private string _filterEstado = "";
-    private string _searchText = "";
 
-    // ── Delegates sobreescribibles en tests ────────────────────────────────
     internal Func<ChangeOrderRow, bool, bool> ShowEditor = (oc, isNew) =>
         ChangeOrderEditorDialog.Show(oc, isNew);
 
@@ -26,34 +21,25 @@ public sealed class ChangeOrdersViewModel : INotifyPropertyChanged, IDisposable,
 
     public ObservableCollection<ChangeOrderRowVm> Items { get; } = new();
 
-    public ChangeOrderRowVm? Selected
-    {
-        get => _selected;
-        set
-        {
-            if (!Set(ref _selected, value)) return;
-            OnPropertyChanged(nameof(CanEdit));
-            OnPropertyChanged(nameof(CanDelete));
-            OnPropertyChanged(nameof(CanEnviarRevision));
-            OnPropertyChanged(nameof(CanAprobar));
-            OnPropertyChanged(nameof(CanRechazar));
-            OnPropertyChanged(nameof(CanReabrir));
-        }
-    }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEdit))]
+    [NotifyPropertyChangedFor(nameof(CanDelete))]
+    [NotifyPropertyChangedFor(nameof(CanEnviarRevision))]
+    [NotifyPropertyChangedFor(nameof(CanAprobar))]
+    [NotifyPropertyChangedFor(nameof(CanRechazar))]
+    [NotifyPropertyChangedFor(nameof(CanReabrir))]
+    private ChangeOrderRowVm? _selected;
 
-    public string FilterEstado
-    {
-        get => _filterEstado;
-        set { if (Set(ref _filterEstado, value)) ApplyFilter(); }
-    }
+    [ObservableProperty]
+    private string _filterEstado = "";
 
-    public string SearchText
-    {
-        get => _searchText;
-        set { if (Set(ref _searchText, value)) ApplyFilter(); }
-    }
+    partial void OnFilterEstadoChanged(string value) => ApplyFilter();
 
-    // ── Capacidades de acción ──────────────────────────────────────────────
+    [ObservableProperty]
+    private string _searchText = "";
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
+
     public bool CanEdit           => Selected != null && !ChangeOrderStateMachine.IsLocked(Selected.Estado) && !_host.Session.IsReadOnly;
     public bool CanDelete         => Selected != null && !ChangeOrderStateMachine.IsLocked(Selected.Estado) && !_host.Session.IsReadOnly;
     public bool CanEnviarRevision => Selected != null && ChangeOrderStateMachine.IsTransitionAllowed(Selected.Estado, "En revisión") && !_host.Session.IsReadOnly;
@@ -61,7 +47,6 @@ public sealed class ChangeOrdersViewModel : INotifyPropertyChanged, IDisposable,
     public bool CanRechazar       => Selected != null && ChangeOrderStateMachine.IsTransitionAllowed(Selected.Estado, "Rechazado") && !_host.Session.IsReadOnly;
     public bool CanReabrir        => Selected != null && ChangeOrderStateMachine.IsTransitionAllowed(Selected.Estado, "Borrador") && Selected.Estado == "Rechazado" && !_host.Session.IsReadOnly;
 
-    // ── Resumen ────────────────────────────────────────────────────────────
     public int     TotalOrdenes    => _host.Session.OrdenesCambio.Count;
     public int     TotalBorrador   => Count("Borrador");
     public int     TotalEnRevision => Count("En revisión");
@@ -75,7 +60,6 @@ public sealed class ChangeOrdersViewModel : INotifyPropertyChanged, IDisposable,
                                           .Sum(x => x.DeltaVentaUf);
 
     private bool HasProject => !string.IsNullOrEmpty(_host.Session.CurrentProjectPath);
-
     public ChangeOrdersViewModel(WpfAppHost host)
     {
         _host = host;
@@ -274,19 +258,6 @@ public sealed class ChangeOrdersViewModel : INotifyPropertyChanged, IDisposable,
     private int Count(string estado) =>
         _host.Session.OrdenesCambio.Count(x => x.Estado == estado);
 
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
-        field = value;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? name = null) =>
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
     public void Dispose() { }
 }

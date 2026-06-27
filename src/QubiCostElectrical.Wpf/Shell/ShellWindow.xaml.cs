@@ -305,15 +305,6 @@ public partial class ShellWindow : Window
             _viewModel.IsUserMenuOpen = false;
     }
 
-    private void OnThemeToggleClick(object sender, RoutedEventArgs e)
-    {
-        var isDark = !DesignSystem.ThemeManager.IsDarkMode;
-        DesignSystem.ThemeManager.SetDarkMode(isDark);
-        ThemeToggleButton.Content = isDark
-            ? new TextBlock { Text = "☀️", FontSize = 12 }
-            : new TextBlock { Text = "🌙", FontSize = 12 };
-    }
-
     private void AnimatePageTransition()
     {
         PageContent.Opacity = 0;
