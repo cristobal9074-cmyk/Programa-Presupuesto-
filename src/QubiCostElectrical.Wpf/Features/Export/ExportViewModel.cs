@@ -87,12 +87,14 @@ public sealed class ExportPackageItemVm
     public string Description { get; }
 }
 
-public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
+public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
 {
+    private const string ScopeAreaLabel = "\u00c1rea";
+
     private readonly WpfAppHost host;
     private readonly ObservableCollection<ExportActionVm> actions = new();
     private readonly ObservableCollection<ExportPackageItemVm> packageItems = new();
-    private readonly ObservableCollection<string> scopeModes = new() { "Completo", "Partida", "Área" };
+    private readonly ObservableCollection<string> scopeModes = new() { "Completo", "Partida", ScopeAreaLabel };
     private readonly ObservableCollection<ExportPartidaOptionVm> partidaOptions = new();
     private readonly ObservableCollection<string> areaOptions = new();
     private readonly RelayCommand refreshCommand;
@@ -106,9 +108,10 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     private readonly RelayCommand exportPackageCommand;
     private readonly RelayCommand previewOfferCommand;
     private readonly DeliveryPreviewService previewService;
+    private readonly PdfPreviewViewModel pdfPreview = new();
 
     private string summaryText = "Sin proyecto abierto.";
-    private string statusMessage = "El paquete de entrega aparece aquí cuando hay un proyecto cargado.";
+    private string statusMessage = "El paquete de exportaciÃ³n aparece aquÃ­ cuando hay un proyecto cargado.";
     private string projectTitle = "Proyecto sin nombre";
     private string clientName = "Cliente sin nombre";
     private string stateText = "Borrador";
@@ -116,8 +119,8 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     private string exportReadinessText = "Bloqueado";
     private string corporateThemeText = "Tema corporativo: Corporativo";
     private string reportTemplateText = "Plantilla de informe: Oferta profesional";
-    private string deliveryPackageText = "PDF de oferta, Excel interno, carta DOCX, memorias de cubicación y respaldo JSON.";
-    private string exportScopeSummaryText = "Exportación completa del proyecto.";
+    private string deliveryPackageText = "PDF de oferta, Excel interno, carta DOCX, memorias de cubicaciÃ³n y respaldo JSON.";
+    private string exportScopeSummaryText = "ExportaciÃ³n completa del proyecto.";
     private string previewStatusText = "Vista previa de oferta lista para revisar antes de exportar.";
     private string previewFileText = "Sin vista previa generada.";
     private string selectedScopeMode = "Completo";
@@ -142,10 +145,17 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
         exportPackageCommand = new RelayCommand(async () => await ExportPackageAsync(), CanExport);
         previewOfferCommand = new RelayCommand(async () => await PreviewOfferAsync(), CanPreview);
         previewService = new DeliveryPreviewService(host);
+        InitializeOfferWizard();
 
         host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
         Refresh();
     }
+
+    partial void InitializeOfferWizard();
+    partial void RefreshOfferWizard();
+    partial void HookLivePreview();
+
+    public PdfPreviewViewModel PdfPreview => pdfPreview;
 
     public ObservableCollection<ExportActionVm> Actions => actions;
     public ObservableCollection<ExportPackageItemVm> PackageItems => packageItems;
@@ -270,7 +280,7 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     }
 
     public bool IsPartidaScope => string.Equals(SelectedScopeMode, "Partida", StringComparison.OrdinalIgnoreCase);
-    public bool IsAreaScope => string.Equals(SelectedScopeMode, "Área", StringComparison.OrdinalIgnoreCase);
+    public bool IsAreaScope => string.Equals(SelectedScopeMode, ScopeAreaLabel, StringComparison.OrdinalIgnoreCase);
 
     public decimal TotalUf
     {
@@ -312,8 +322,8 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
         var snapshot = host.Session.CreateSnapshot();
         var dashboard = host.Dashboard.BuildPageState(snapshot, host.Session.IsDirty, host.Session.StateVersion);
         var prefs = UserPreferencesStore.Load();
-        var partidaOptionsSnapshot = ExportScopeFilter.BuildPartidaOptions(snapshot);
-        var areaOptionsSnapshot = ExportScopeFilter.BuildAreaOptions(snapshot);
+        var partidaOptionsSnapshot = host.Export.BuildPartidaOptions().Select(o => new ExportPartidaOptionVm(o)).ToList();
+        var areaOptionsSnapshot = host.Export.BuildAreaOptions();
 
         ProjectTitle = host.Session.ProjectInfo.Nombre;
         ClientName = host.Session.ProjectInfo.Cliente;
@@ -323,35 +333,36 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
         ConfidencePct = dashboard.Alerts.ConfidencePct;
         Blockers = dashboard.Alerts.BlockingCount;
         Warnings = dashboard.Alerts.WarningCount;
-        ExportReadinessText = dashboard.Alerts.ReadyToExport ? "Listo para entregar" : "Revisar antes de exportar";
-        DeliveryPackageText = "PDF de oferta, Excel interno, carta DOCX, memorias de cubicación y respaldo JSON.";
-        ResetPreviewState();
+        ExportReadinessText = dashboard.Alerts.ReadyToExport ? "Listo para exportar" : "Revisar antes de exportar";
+        DeliveryPackageText = "PDF de oferta, Excel interno, carta DOCX, memorias de cubicaciÃ³n y respaldo JSON.";
+        if (!host.ProjectWorkspace.HasOpenProject)
+            ResetPreviewState();
         SummaryText = host.ProjectWorkspace.HasOpenProject
-            ? $"{dashboard.Cost.TotalVentaUf:N3} UF · {dashboard.Alerts.TotalIssues:N0} alertas · {dashboard.Alerts.WarningCount:N0} advertencias"
+            ? $"{dashboard.Cost.TotalVentaUf:N3} UF Â· {dashboard.Alerts.TotalIssues:N0} alertas Â· {dashboard.Alerts.WarningCount:N0} advertencias"
             : "Sin proyecto abierto.";
         LoadScopeOptions(partidaOptionsSnapshot, areaOptionsSnapshot);
         StatusMessage = host.ProjectWorkspace.HasOpenProject
-            ? $"Usa las acciones de entrega para generar documentos finales sin salir del shell. {ExportScopeSummaryText}"
+            ? $"Usa las acciones de exportaciÃ³n para generar documentos finales sin salir del shell. {ExportScopeSummaryText}"
             : "Abre un proyecto para habilitar exportaciones.";
 
         actions.Clear();
         actions.Add(new ExportActionVm("Oferta comercial", "Genera el PDF de oferta con portada, totales y condiciones.", "Exportar PDF", ExportOfferPdfCommand, true));
         actions.Add(new ExportActionVm("Excel interno", "Exporta el libro de control y trazabilidad para uso interno.", "Exportar Excel", ExportExcelCommand));
-        actions.Add(new ExportActionVm("Carta de presentación", "Crea la carta DOCX para acompañar la oferta.", "Exportar DOCX", ExportLetterCommand));
-        actions.Add(new ExportActionVm("Memoria cubicación", "Exporta la memoria técnica de cubicación en Excel.", "Excel memoria", ExportMemoriaExcelCommand));
-        actions.Add(new ExportActionVm("Memoria PDF", "Exporta la memoria técnica de cubicación en PDF.", "PDF memoria", ExportMemoriaPdfCommand));
+        actions.Add(new ExportActionVm("Carta de presentaciÃ³n", "Crea la carta DOCX para acompaÃ±ar la oferta.", "Exportar DOCX", ExportLetterCommand));
+        actions.Add(new ExportActionVm("Memoria cubicaciÃ³n", "Exporta la memoria tÃ©cnica de cubicaciÃ³n en Excel.", "Excel memoria", ExportMemoriaExcelCommand));
+        actions.Add(new ExportActionVm("Memoria PDF", "Exporta la memoria tÃ©cnica de cubicaciÃ³n en PDF.", "PDF memoria", ExportMemoriaPdfCommand));
         actions.Add(new ExportActionVm("Reporte tecnico C.SEC", "Detalle tecnico de tableros, circuitos, parametros y materiales.", "Excel C.SEC", ExportScTechnicalReportCommand));
         actions.Add(new ExportActionVm("Paquete JSON", "Guarda el snapshot actual como archivo JSON de respaldo.", "Exportar JSON", ExportJsonCommand));
-        actions.Add(new ExportActionVm("Paquete final", "Agrupa la oferta y respaldos en un ZIP de entrega.", "Crear ZIP", ExportPackageCommand));
+        actions.Add(new ExportActionVm("Paquete final", "Agrupa la oferta y respaldos en un ZIP de exportaciÃ³n.", "Crear ZIP", ExportPackageCommand));
 
         packageItems.Clear();
         packageItems.Add(new ExportPackageItemVm("PDF de oferta", "Documento principal para el cliente, con portada, totales y condiciones."));
-        packageItems.Add(new ExportPackageItemVm("Excel interno", "Libro de control con trazabilidad completa y hojas técnicas."));
-        packageItems.Add(new ExportPackageItemVm("Carta DOCX", "Carta de presentación para envío formal."));
-        packageItems.Add(new ExportPackageItemVm("Memoria de cubicación", "Detalle técnico para respaldo interno o revisión."));
+        packageItems.Add(new ExportPackageItemVm("Excel interno", "Libro de control con trazabilidad completa y hojas tÃ©cnicas."));
+        packageItems.Add(new ExportPackageItemVm("Carta DOCX", "Carta de presentaciÃ³n para envÃ­o formal."));
+        packageItems.Add(new ExportPackageItemVm("Memoria de cubicaciÃ³n", "Detalle tÃ©cnico para respaldo interno o revisiÃ³n."));
         packageItems.Add(new ExportPackageItemVm("Reporte tecnico C.SEC", "Memoria tecnica de tableros, circuitos y parametros de servicios comunes."));
         packageItems.Add(new ExportPackageItemVm("Respaldo JSON", "Snapshot exportable del estado actual del proyecto."));
-        packageItems.Add(new ExportPackageItemVm("ZIP final", "Paquete consolidado de entrega listo para compartir."));
+        packageItems.Add(new ExportPackageItemVm("ZIP final", "Paquete consolidado de exportaciÃ³n listo para compartir."));
 
         _corporateTheme = new ExportCorporateThemeSettings
         {
@@ -381,12 +392,13 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
         };
         CorporateThemeText = string.IsNullOrWhiteSpace(prefs.CorporateTheme.CompanyName)
             ? $"Tema corporativo: {prefs.CorporateTheme.Name}"
-            : $"Tema corporativo: {prefs.CorporateTheme.Name} · {prefs.CorporateTheme.CompanyName}";
+            : $"Tema corporativo: {prefs.CorporateTheme.Name} Â· {prefs.CorporateTheme.CompanyName}";
         ReportTemplateText = string.IsNullOrWhiteSpace(prefs.ReportTemplate.TemplateName)
             ? "Plantilla de informe: Oferta profesional"
             : $"Plantilla de informe: {prefs.ReportTemplate.TemplateName}";
 
         UpdateScopeSummary();
+        RefreshOfferWizard();
         RaiseCanExecuteChanged();
     }
 
@@ -418,9 +430,9 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
         {
             "Partida" when SelectedPartida != null => $"Alcance parcial: partida {SelectedPartida.Label}.",
             "Partida" => "Alcance parcial: seleccionar una partida.",
-            "Área" when !string.IsNullOrWhiteSpace(SelectedArea) => $"Alcance parcial: área {SelectedArea}.",
-            "Área" => "Alcance parcial: seleccionar un área.",
-            _ => "Exportación completa del proyecto."
+            ScopeAreaLabel when !string.IsNullOrWhiteSpace(SelectedArea) => $"Alcance parcial: \u00e1rea {SelectedArea}.",
+            ScopeAreaLabel => "Alcance parcial: seleccionar un \u00e1rea.",
+            _ => "ExportaciÃ³n completa del proyecto."
         };
     }
 
@@ -447,25 +459,20 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     private ExportProjectContext BuildContext()
     {
         var snapshot = host.Session.CreateSnapshot();
-        var scopedData = ExportScopeFilter.ApplyScope(snapshot, ResolveScopeMode(), SelectedPartida?.Id, SelectedArea);
-        var dashboard = host.Dashboard.BuildPageState(scopedData, host.Session.IsDirty, host.Session.StateVersion);
-        var prefs = UserPreferencesStore.Load();
-        var offerSnapshot = scopedData.Proyecto.OfertaPdf != null
-            ? CloneOfferSettings(scopedData.Proyecto.OfertaPdf)
+        var offerSnapshot = snapshot.Proyecto.OfertaPdf != null
+            ? CloneOfferSettings(snapshot.Proyecto.OfertaPdf)
             : new OfferPdfSettings();
+        if (OfferSettings != null)
+            OfferSettings.CopyTo(offerSnapshot);
+        var prefs = UserPreferencesStore.Load();
         LetterheadApplicator.Apply(prefs, offerSnapshot);
-        scopedData.Proyecto.OfertaPdf = offerSnapshot;
-        return new ExportProjectContext
-        {
-            Data = scopedData,
-            CurrentProjectPath = host.Session.CurrentProjectPath,
-            ExportedBy = host.Session.CurrentUserName,
-            ExportedAt = AppClock.Now,
-            OfferNetAmountUf = dashboard.Cost.TotalVentaNetoUf,
-            ReviewSummary = dashboard.Alerts,
-            CorporateTheme = _corporateTheme,
-            ReportTemplate = _reportTemplate
-        };
+        return host.Export.BuildContext(
+            ResolveScopeMode(),
+            SelectedPartida?.Id,
+            SelectedArea,
+            offerSnapshot,
+            _corporateTheme,
+            _reportTemplate);
     }
 
     private static OfferPdfSettings CloneOfferSettings(OfferPdfSettings src)
@@ -479,7 +486,7 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
         return SelectedScopeMode switch
         {
             "Partida" => ExportScopeMode.Partida,
-            "Área" => ExportScopeMode.Area,
+            ScopeAreaLabel => ExportScopeMode.Area,
             _ => ExportScopeMode.Complete
         };
     }
@@ -494,6 +501,8 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     {
         try
         {
+            if (!await EnsureExportAllowedAsync())
+                return;
             var path = PromptSave("PDF de oferta", $"{SafeFileName(ProjectTitle, "Oferta")}.pdf", "PDF de oferta (*.pdf)|*.pdf");
             if (path == null) return;
             var ctx = BuildContext();
@@ -523,7 +532,7 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
                     : $"Archivo temporal: {Path.GetFileName(result.FilePath)}";
                 PreviewStatusText = result.OpenResult == FileOpenResult.Success
                     ? "Vista previa abierta correctamente."
-                    : "Vista previa generada; el visor externo no respondió como se esperaba.";
+                    : "Vista previa generada; el visor externo no respondiÃ³ como se esperaba.";
             }
             else
             {
@@ -546,6 +555,8 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     {
         try
         {
+            if (!await EnsureExportAllowedAsync())
+                return;
             var path = PromptSave("Excel interno", $"{SafeFileName(ProjectTitle, "Control")}.xlsx", "Excel (*.xlsx)|*.xlsx");
             if (path == null) return;
             var ctx = BuildContext();
@@ -562,7 +573,9 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     {
         try
         {
-            var path = PromptSave("Carta de presentación", $"{SafeFileName(ProjectTitle, "Carta")}.docx", "Word (*.docx)|*.docx");
+            if (!await EnsureExportAllowedAsync())
+                return;
+            var path = PromptSave("Carta de presentaciÃ³n", $"{SafeFileName(ProjectTitle, "Carta")}.docx", "Word (*.docx)|*.docx");
             if (path == null) return;
             var ctx = BuildContext();
             await Task.Run(() => host.Services.WordLetterExporter.Export(ctx, path));
@@ -578,7 +591,9 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     {
         try
         {
-            var path = PromptSave("Memoria cubicación Excel", $"{SafeFileName(ProjectTitle, "Memoria-Cubicacion")}.xlsx", "Excel (*.xlsx)|*.xlsx");
+            if (!await EnsureExportAllowedAsync())
+                return;
+            var path = PromptSave("Memoria cubicaciÃ³n Excel", $"{SafeFileName(ProjectTitle, "Memoria-Cubicacion")}.xlsx", "Excel (*.xlsx)|*.xlsx");
             if (path == null) return;
             var ctx = BuildContext();
             await Task.Run(() => host.Services.CubicacionReportExcelExporter.Export(ctx, path));
@@ -594,7 +609,9 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     {
         try
         {
-            var path = PromptSave("Memoria cubicación PDF", $"{SafeFileName(ProjectTitle, "Memoria-Cubicacion")}.pdf", "PDF (*.pdf)|*.pdf");
+            if (!await EnsureExportAllowedAsync())
+                return;
+            var path = PromptSave("Memoria cubicaciÃ³n PDF", $"{SafeFileName(ProjectTitle, "Memoria-Cubicacion")}.pdf", "PDF (*.pdf)|*.pdf");
             if (path == null) return;
             var ctx = BuildContext();
             await Task.Run(() => host.Services.CubicacionReportPdfExporter.Export(ctx, path));
@@ -610,6 +627,8 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     {
         try
         {
+            if (!await EnsureExportAllowedAsync())
+                return;
             var path = PromptSave("Reporte tecnico C.SEC", $"{SafeFileName(ProjectTitle, "Reporte-CSEC")}.xlsx", "Excel (*.xlsx)|*.xlsx");
             if (path == null) return;
             var ctx = BuildContext();
@@ -626,6 +645,8 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     {
         try
         {
+            if (!await EnsureExportAllowedAsync())
+                return;
             var path = PromptSave("Paquete JSON", $"{SafeFileName(ProjectTitle, "Proyecto")}.json", "JSON (*.json)|*.json");
             if (path == null) return;
 
@@ -643,6 +664,8 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
     {
         try
         {
+            if (!await EnsureExportAllowedAsync())
+                return;
             var path = PromptSave("Paquete final", $"{SafeFileName(ProjectTitle, "Paquete-Final")}.zip", "Paquete final (*.zip)|*.zip");
             if (path == null) return;
 
@@ -672,7 +695,7 @@ public sealed class ExportViewModel : ViewModelBase, IRefreshablePage
                 $"Proyecto: {ProjectTitle}{Environment.NewLine}" +
                 $"Cliente: {ClientName}{Environment.NewLine}" +
                 $"Estado: {StateText}{Environment.NewLine}" +
-                $"Revisión: {VersionText}{Environment.NewLine}" +
+                $"RevisiÃ³n: {VersionText}{Environment.NewLine}" +
                 $"Total UF: {TotalUf:N3}{Environment.NewLine}" +
                 $"Exportado: {AppClock.Now:yyyy-MM-dd HH:mm:ss}",
                 System.Text.Encoding.UTF8);

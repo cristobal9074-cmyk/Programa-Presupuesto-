@@ -1,3 +1,5 @@
+using System.IO;
+using System.Threading.Tasks;
 using QubiCostElectrical;
 using Xunit;
 
@@ -6,7 +8,7 @@ namespace QubiCostElectrical.Tests.Application;
 public sealed class ItemizadoCompatibilityTests
 {
     [Fact]
-    public void Save_and_reload_preserves_itemizado_order_and_fields()
+    public async Task Save_and_reload_preserves_itemizado_order_and_fields()
     {
         var session = new BudgetProjectSession();
         session.NewProject("compat", "Tester");
@@ -19,11 +21,11 @@ public sealed class ItemizadoCompatibilityTests
         {
             var services = new AppServicesBuilder().Build();
             var workspace = new ProjectWorkspaceService(session, services.ProjectRepository, services.Validation);
-            workspace.SaveAsAsync(path).GetAwaiter().GetResult();
+            await workspace.SaveAsAsync(path);
 
             var session2 = new BudgetProjectSession();
             var workspace2 = new ProjectWorkspaceService(session2, services.ProjectRepository, services.Validation);
-            workspace2.OpenAsync(path).GetAwaiter().GetResult();
+            await workspace2.OpenAsync(path);
 
             Assert.Equal(3, session2.Itemizado.Count);
             Assert.Equal("1,0", session2.Itemizado[0].Item);

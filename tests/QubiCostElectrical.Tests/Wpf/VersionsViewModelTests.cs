@@ -65,7 +65,7 @@ public sealed class VersionsViewModelTests
 
     public VersionsViewModelTests()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
     }
 
     // 1. Construcción sin proyecto
@@ -493,6 +493,111 @@ public sealed class VersionsViewModelTests
         Assert.Equal(2m, vm.DeltaUf);
         Assert.Equal(20m, vm.DeltaPct);
         Assert.Equal("Aumentó", vm.Estado);
+    }
+
+    // 23. Modo A vs B — dos versiones guardadas
+    [Fact]
+    public async Task CompareMode_VersionAVsB_ReportsChangedPartidas()
+    {
+        var host = WpfAppHost.Current;
+        var path = Path.Combine(Path.GetTempPath(), $"ver-avsb-{Guid.NewGuid():N}.qce");
+        host.Session.NewProject("ver-avsb-test");
+        host.Session.Versiones.Clear();
+
+        var snapshotV1 = new BudgetVersionData
+        {
+            Proyecto = new ProjectInfoRow { Nombre = "Proyecto A/B" },
+            Itemizado = [new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Canalización" }],
+            Cubicacion = [new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Cantidad = 10m, MatUf = 1m }]
+        };
+        var snapshotV2 = new BudgetVersionData
+        {
+            Proyecto = new ProjectInfoRow { Nombre = "Proyecto A/B" },
+            Itemizado = [new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Canalización" }],
+            Cubicacion = [new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Cantidad = 12m, MatUf = 1m }]
+        };
+
+        var v1 = new BudgetVersionRow
+        {
+            Codigo = "V1",
+            Nombre = "Corte base",
+            Estado = "Preliminar",
+            CreadoPor = "test",
+            FechaCreacion = DateTime.UtcNow.AddHours(-2),
+            FechaModificacion = DateTime.UtcNow.AddHours(-2),
+            MontoVentaUf = 10m,
+            Snapshot = snapshotV1
+        };
+        var v2 = new BudgetVersionRow
+        {
+            Codigo = "V2",
+            Nombre = "Revisión",
+            Estado = "Preliminar",
+            CreadoPor = "test",
+            FechaCreacion = DateTime.UtcNow,
+            FechaModificacion = DateTime.UtcNow,
+            MontoVentaUf = 12m,
+            Snapshot = snapshotV2
+        };
+
+        host.Session.Versiones.Add(v1);
+        host.Session.Versiones.Add(v2);
+        await host.ProjectWorkspace.SaveAsAsync(path);
+
+        var vm = new VersionsViewModel(new FakeShellHost(), host);
+        vm.SelectedVersion = vm.Versions.First(v => v.Codigo == "V1");
+        vm.CompareAgainstCurrent = false;
+        vm.SelectedComparisonVersion = vm.ComparisonVersionOptions.First(v => v.Codigo == "V2");
+
+        Assert.False(vm.CompareAgainstCurrent);
+        Assert.Contains("Versión A", vm.ComparisonModeHint);
+        Assert.Contains("V2", vm.ComparisonModeHint);
+        Assert.Equal("1 modificadas", vm.ComparisonChangedText);
+        Assert.True(vm.ComparisonRows.Count >= 1);
+
+        var changed = vm.ComparisonRows.FirstOrDefault(r => r.ItemId == "P1");
+        Assert.NotNull(changed);
+        Assert.Equal(10m, changed!.BaselineUf);
+        Assert.Equal(12m, changed.CurrentUf);
+        Assert.Equal(2m, changed.DeltaUf);
+    }
+
+    // 24. Modo A vs B — selector oculto cuando compara con actual
+    [Fact]
+    public async Task CompareMode_AgainstCurrent_HidesVersionBSelector()
+    {
+        var host = WpfAppHost.Current;
+        var path = Path.Combine(Path.GetTempPath(), $"ver-current-{Guid.NewGuid():N}.qce");
+        host.Session.NewProject("ver-current-mode");
+        host.Session.Versiones.Clear();
+        host.Session.Versiones.Add(MakeVersion("V1", "Base", 5m));
+        host.Session.Versiones.Add(MakeVersion("V2", "Siguiente", 7m));
+        await host.ProjectWorkspace.SaveAsAsync(path);
+
+        var vm = new VersionsViewModel(new FakeShellHost(), host);
+        vm.CompareAgainstCurrent = true;
+
+        Assert.False(vm.ShowComparisonVersionSelector);
+    }
+
+    // 25. Modo A vs B — opciones excluyen versión A seleccionada
+    [Fact]
+    public async Task CompareMode_VersionBOptions_ExcludeSelectedVersionA()
+    {
+        var host = WpfAppHost.Current;
+        var path = Path.Combine(Path.GetTempPath(), $"ver-options-{Guid.NewGuid():N}.qce");
+        host.Session.NewProject("ver-options");
+        host.Session.Versiones.Clear();
+        host.Session.Versiones.Add(MakeVersion("V1", "Uno"));
+        host.Session.Versiones.Add(MakeVersion("V2", "Dos"));
+        await host.ProjectWorkspace.SaveAsAsync(path);
+
+        var vm = new VersionsViewModel(new FakeShellHost(), host);
+        vm.SelectedVersion = vm.Versions.First(v => v.Codigo == "V1");
+        vm.CompareAgainstCurrent = false;
+
+        Assert.DoesNotContain(vm.ComparisonVersionOptions, v => v.Codigo == "V1");
+        Assert.Contains(vm.ComparisonVersionOptions, v => v.Codigo == "V2");
     }
 
     // 22. Navegación registrada en ShellRouteCatalog

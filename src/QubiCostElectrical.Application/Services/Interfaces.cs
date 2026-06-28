@@ -82,6 +82,7 @@ public interface IProjectRepository
     Task<string> CreateNumberedSQLiteBackupAsync(string databasePath, int slots, string reason, CancellationToken cancellationToken = default);
     string GetLatestUsableSQLiteBackup(string databasePath);
     bool RestoreSQLiteBackup(string backupPath, string databasePath);
+    void ClearSQLitePools();
 }
 
 public interface IVersionComparisonService
@@ -91,6 +92,12 @@ public interface IVersionComparisonService
         ProjectFileData current,
         string baselineLabel = "Versión base",
         string currentLabel = "Estado actual");
+
+    BudgetVersionComparisonSummary Compare(
+        BudgetVersionData baseline,
+        BudgetVersionData current,
+        string baselineLabel,
+        string currentLabel);
 }
 
 public interface IPriceBankRepository

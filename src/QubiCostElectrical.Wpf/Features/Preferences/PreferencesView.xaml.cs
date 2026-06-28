@@ -49,6 +49,24 @@ public partial class PreferencesView : UserControl
         if (DataContext is PreferencesViewModel vm) vm.DefaultProjectFolder = "";
     }
 
+    private void OnBrowsePriceBankDatabaseClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not PreferencesViewModel vm) return;
+        var dlg = new OpenFileDialog
+        {
+            Title = "Seleccionar base de datos del banco de precios",
+            Filter = "SQLite (*.db)|*.db|Todos los archivos|*.*",
+            CheckFileExists = true
+        };
+        if (dlg.ShowDialog() == true)
+            vm.PriceBankDatabasePath = dlg.FileName;
+    }
+
+    private void OnClearPriceBankDatabaseClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is PreferencesViewModel vm) vm.PriceBankDatabasePath = "";
+    }
+
     private void OnOpenLogsFolderClick(object sender, RoutedEventArgs e)
     {
         if (DataContext is not PreferencesViewModel vm) return;

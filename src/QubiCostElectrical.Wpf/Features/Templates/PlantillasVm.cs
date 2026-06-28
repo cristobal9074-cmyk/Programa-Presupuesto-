@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Windows.Input;
 using QubiCostElectrical;
+using QubiCostElectrical.Wpf.Auth;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Shell;
@@ -103,7 +104,7 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         DuplicateTemplateCommand = new RelayCommand<ApuTemplateItemVm>(DuplicateTemplate, t => t != null);
         RenameTemplateCommand = new RelayCommand<ApuTemplateItemVm>(RenameTemplate, t => t != null);
         ImportCommand = new RelayCommand(ImportLibrary, () => templateStore != null);
-        ExportCommand = new RelayCommand(ExportLibrary, () => templateStore != null && Templates.Count > 0);
+        ExportCommand = new RelayCommand(ExportLibrary, () => templateStore != null && Templates.Count > 0 && host.Permissions.CanExportDocuments);
 
         Load();
     }

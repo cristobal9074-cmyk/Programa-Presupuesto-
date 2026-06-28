@@ -217,6 +217,28 @@
             </Grid>
           </StackPanel>
 
+          <StackPanel Margin="0,16,0,0">
+            <TextBlock Text="Archivo del banco de precios" FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,4"/>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="4"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="4"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBox Grid.Column="0" Text="{Binding PriceBankDatabasePath, UpdateSourceTrigger=PropertyChanged}"
+                       Style="{StaticResource Form.TextBox}" Height="36"
+                       ToolTip="Ruta absoluta del SQLite corporativo. Ej.: \\servidor\Presupuestos\banco_precios.db. Vacío = carpeta local del usuario."/>
+              <Button Grid.Column="2" Content="Examinar…" Height="36" Padding="12,0"
+                      Click="OnBrowsePriceBankDatabaseClick"/>
+              <Button Grid.Column="4" Content="Limpiar" Height="36" Padding="10,0"
+                      Click="OnClearPriceBankDatabaseClick"/>
+            </Grid>
+            <TextBlock Text="Requiere reiniciar la aplicación. Use una ruta UNC para compartir el catálogo en red (un editor de escritura a la vez)."
+                       FontSize="8" Foreground="{DynamicResource Brush.Slate2}" Margin="0,6,0,0" TextWrapping="Wrap" />
+          </StackPanel>
+
         </StackPanel>
       </Border>
 

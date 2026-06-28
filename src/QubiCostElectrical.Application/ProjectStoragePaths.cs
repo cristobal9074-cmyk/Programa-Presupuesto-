@@ -27,17 +27,9 @@ public static class ProjectStoragePaths
         return Path.GetExtension(path).Equals(".json", StringComparison.OrdinalIgnoreCase);
     }
 
-    public static string AutoSaveDirectory()
-    {
-        string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Path.Combine(root, "QubiCostElectricalPRO", "Autosave");
-    }
+    public static string AutoSaveDirectory() => ProductPaths.AutoSaveDirectory();
 
-    public static string SQLiteDirectory()
-    {
-        string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Path.Combine(root, "QubiCostElectricalPRO", "Database");
-    }
+    public static string SQLiteDirectory() => ProductPaths.DatabaseDirectory();
 
     public static string GetAutoSavePathForProject(string projectPath, string fallbackProjectName)
     {

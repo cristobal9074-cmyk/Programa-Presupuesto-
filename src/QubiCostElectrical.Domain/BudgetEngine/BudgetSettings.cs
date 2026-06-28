@@ -52,6 +52,7 @@ public sealed class BudgetSettings
             ApuMode = ParseApuMode(project.ApuCostingMode),
             Markup = new MarkupPolicy
             {
+                MarkupMethod = Enum.TryParse<MarkupMethod>(project.MarkupMethod, true, out var mm) ? mm : MarkupMethod.SobreVenta,
                 GastosGeneralesPct = project.GastosGeneralesPct,
                 UtilidadPct = project.UtilidadPct,
                 RiesgoPct = project.RiesgoPct,

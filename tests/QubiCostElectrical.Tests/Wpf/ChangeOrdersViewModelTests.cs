@@ -12,7 +12,7 @@ public sealed class ChangeOrdersViewModelTests
 {
     private static WpfAppHost SetupHost(string projectName = "oc-test")
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         host.Session.NewProject(projectName);
         host.Session.CurrentProjectPath = $"{projectName}.qce";
@@ -43,7 +43,7 @@ public sealed class ChangeOrdersViewModelTests
     [Fact]
     public void InitialState_NoProject_IsEmpty()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         host.Session.NewProject("oc-empty");
         host.Session.CurrentProjectPath = "";
@@ -404,7 +404,7 @@ public sealed class ChangeOrdersViewModelTests
             vm.AddNew();
             await host.ProjectWorkspace.SaveAsAsync(path);
 
-            WpfAppHost.Initialize();
+            WpfTestHost.EnsureInitialized();
             var host2 = WpfAppHost.Current;
             await host2.ProjectWorkspace.OpenAsync(path);
             Assert.Single(host2.Session.OrdenesCambio);
@@ -426,7 +426,7 @@ public sealed class ChangeOrdersViewModelTests
             vm.DeleteSelected();
             await host.ProjectWorkspace.SaveAsAsync(path);
 
-            WpfAppHost.Initialize();
+            WpfTestHost.EnsureInitialized();
             var host2 = WpfAppHost.Current;
             await host2.ProjectWorkspace.OpenAsync(path);
             Assert.Empty(host2.Session.OrdenesCambio);
@@ -448,7 +448,7 @@ public sealed class ChangeOrdersViewModelTests
             vm.EnviarARevision();
             await host.ProjectWorkspace.SaveAsAsync(path);
 
-            WpfAppHost.Initialize();
+            WpfTestHost.EnsureInitialized();
             var host2 = WpfAppHost.Current;
             await host2.ProjectWorkspace.OpenAsync(path);
             Assert.Equal("En revisión", host2.Session.OrdenesCambio[0].Estado);
@@ -562,7 +562,7 @@ public sealed class ChangeOrdersViewModelTests
             vm.AddNew();
             await host.ProjectWorkspace.SaveAsAsync(path);
 
-            WpfAppHost.Initialize();
+            WpfTestHost.EnsureInitialized();
             var host2 = WpfAppHost.Current;
             await host2.ProjectWorkspace.OpenAsync(path);
             Assert.Single(host2.Session.OrdenesCambio);

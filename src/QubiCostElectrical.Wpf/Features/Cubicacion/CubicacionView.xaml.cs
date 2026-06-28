@@ -19,6 +19,7 @@ public partial class CubicacionView : UserControl
     {
         InitializeComponent();
         DataContext = vm;
+        DataGridExcelNavigation.Attach(ResourceGrid);
         Loaded += OnLoaded;
         // Seleccionar primer ítem del popup al abrirse
         vm.PropertyChanged += (_, e) =>
@@ -63,10 +64,9 @@ public partial class CubicacionView : UserControl
                     e.Handled = true;
                     return;
                 case Key.V:
-                    // Solo pegar desde Excel si la grilla tiene el foco (no dentro de un TextBox)
-                    if (Keyboard.FocusedElement is not TextBoxBase)
+                    if (Keyboard.FocusedElement is not TextBoxBase || ReferenceEquals(Keyboard.FocusedElement, ResourceGrid))
                     {
-                        OnPasteClick(sender, e);
+                        OnPasteKeyDown(sender, e);
                         e.Handled = true;
                     }
                     return;
@@ -189,6 +189,10 @@ public partial class CubicacionView : UserControl
 
     private void OnGridPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        DataGridExcelNavigation.HandlePreviewKeyDown(ResourceGrid, e);
+        if (e.Handled)
+            return;
+
         bool editing = IsGridEditing();
         var modifiers = e.KeyboardDevice.Modifiers;
 
@@ -282,17 +286,29 @@ public partial class CubicacionView : UserControl
     }
 
     // ── Pegado desde Excel ────────────────────────────────────────────────
-    private void OnPasteClick(object sender, RoutedEventArgs e)
+    private void OnPasteClick(object sender, RoutedEventArgs e, bool showPreview = false)
     {
         if (!Clipboard.ContainsText()) return;
         var text = Clipboard.GetText();
-        var result = CubicacionClipboardService.ParseExcelText(text);
-        if (result.Rows.Count == 0) return;
 
-        var dialog = new ExcelPastePreviewDialog(result) { Owner = Window.GetWindow(this) };
-        if (dialog.ShowDialog() == true)
-            Vm.ApplyClipboardRows(dialog.RowsToImport);
+        if (!showPreview && Vm.TryPasteAnchored(ResourceGrid, text))
+            return;
+
+        Vm.PasteClipboardDirect(text, showPreview);
     }
+
+    private void OnPasteToolbarClick(object sender, RoutedEventArgs e)
+        => OnPasteClick(sender, e, showPreview: true);
+
+    private void OnPasteKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.FocusedElement is TextBoxBase tb && !ReferenceEquals(tb, ResourceGrid))
+            return;
+        OnPasteClick(sender, e, showPreview: false);
+    }
+
+    private void OnCreateMaterialClick(object sender, RoutedEventArgs e)
+        => Vm.BeginQuickAddMaterial();
 
     // ── Autocompletado (clic con ratón) ───────────────────────────────────
     private void OnAutocompleteMaterialSelected(object sender, MouseButtonEventArgs e)

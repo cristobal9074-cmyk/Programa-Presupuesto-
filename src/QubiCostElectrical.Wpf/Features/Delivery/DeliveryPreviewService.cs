@@ -38,7 +38,7 @@ public sealed class DeliveryPreviewService
         fileOpener = host.FileOpener;
     }
 
-    public async Task<DeliveryExportResult> GeneratePreviewAsync(ExportProjectContext ctx)
+    public async Task<DeliveryExportResult> GeneratePreviewAsync(ExportProjectContext ctx, bool openExternally = true)
     {
         CleanupOldPreviews();
 
@@ -50,7 +50,7 @@ public sealed class DeliveryPreviewService
 
         if (File.Exists(previewPath))
         {
-            var openResult = fileOpener.OpenFile(previewPath);
+            var openResult = openExternally ? fileOpener.OpenFile(previewPath) : FileOpenResult.Success;
             return new DeliveryExportResult("OfferPdf", true, previewPath, openResult: openResult);
         }
 

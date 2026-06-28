@@ -27,17 +27,19 @@ public sealed class BudgetEngineCostTests
 
         var r = engine.Calculate(rows, settings);
 
+        // subtotal=17.325; sobre-venta 20%: bruto=17.325/0.8=21.65625
+        // descuento 10%: 2.165625; neto=19.490625; IVA 19%=3.70321875; conIva=23.19384375
         Assert.Equal(15m, r.CostoDirectoUf);
-        Assert.Equal(0.75m, r.RiesgoUf);        // 15 * 5%
-        Assert.Equal(15.75m, r.BaseCostoUf);    // 15 + 0.75
-        Assert.Equal(1.575m, r.GastosGeneralesUf); // 15.75 * 10%
+        Assert.Equal(0.75m, r.RiesgoUf);
+        Assert.Equal(15.75m, r.BaseCostoUf);
+        Assert.Equal(1.575m, r.GastosGeneralesUf);
         Assert.Equal(17.325m, r.SubtotalUf);
-        Assert.Equal(3.465m, r.UtilidadUf);     // 17.325 * 20%
-        Assert.Equal(2.079m, r.DescuentoUf);    // 20.79 * 10%
-        Assert.Equal(18.711m, r.TotalVentaNetoUf);
-        Assert.Equal(3.55509m, r.IvaUf);        // 18.711 * 19%
-        Assert.Equal(22.26609m, r.TotalVentaConIvaUf);
-        Assert.Equal(22.26609m, r.TotalVentaUf); // IncluirIva = true
+        Assert.Equal(4.33125m, r.UtilidadUf);
+        Assert.Equal(2.165625m, r.DescuentoUf);
+        Assert.Equal(19.490625m, r.TotalVentaNetoUf);
+        Assert.Equal(3.70321875m, r.IvaUf);
+        Assert.Equal(23.19384375m, r.TotalVentaConIvaUf);
+        Assert.Equal(23.19384375m, r.TotalVentaUf);
     }
 
     [Fact]
@@ -60,11 +62,12 @@ public sealed class BudgetEngineCostTests
     {
         var engine = new BudgetEngine();
         var settings = BudgetSettings.FromValues(0m, 25m, 0m); // utilidad 25%
+        settings.Markup.IvaPct = 0m;
+        settings.Markup.IncluirIvaEnTotal = false;
         var r = engine.Calculate(new[] { Mat(1m, 100m) }, settings);
 
-        // venta = 125 ; margen = (125-100)/125 = 20%
-        Assert.Equal(125m, r.TotalVentaUf);
-        Assert.Equal(20m, r.MargenRealPct, 4);
+        // sobre-venta 25%: venta = 100/0.75 = 133.333...; margen = 25% exacto
+        Assert.Equal(25m, r.MargenRealPct, 4);
     }
 
     [Fact]

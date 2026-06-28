@@ -81,7 +81,7 @@ public sealed class CubicacionTotalTests
     {
         // Costo directo: 100 UF
         // GG 10%: 10 UF → subtotal 110 UF
-        // Utilidad 20%: 22 UF → total 132 UF
+        // Utilidad 20% sobre-venta: bruto = 110/0.8 = 137.5 UF
         var rows = new List<CubicacionRow>
         {
             new() { ItemId = "P001", Tipo = "MAT", Codigo = "MAT", Descripcion = "Materiales", Unidad = "GL", Cantidad = 1m, MatUf = 100m, MoUf = 0m }
@@ -96,8 +96,8 @@ public sealed class CubicacionTotalTests
         Assert.Equal(100m, result.CostoDirectoUf);
         Assert.Equal(10m, result.GastosGeneralesUf);
         Assert.Equal(110m, result.SubtotalUf);
-        Assert.Equal(22m, result.UtilidadUf);
-        Assert.Equal(132m, result.TotalVentaUf);
+        Assert.Equal(27.5m, result.UtilidadUf);
+        Assert.Equal(137.5m, result.TotalVentaUf);
     }
 
     [Fact]

@@ -74,8 +74,8 @@ internal static class SqliteProjectInfoStore
         UpsertCollection(connection, transaction, "real_costs",                 "id",      row.RealCosts,                x => x.Id,     now);
         UpsertCollection(connection, transaction, "partida_workflow",           "item_id", row.PartidaWorkflow,          x => x.ItemId, now);
         UpsertCollection(connection, transaction, "partida_timeline",           "id",      row.PartidaTimeline,          x => x.Id,     now);
+        UpsertCollection(connection, transaction, "project_audit_log",          "id",      row.AuditLog,                 x => x.Id,     now);
         UpsertCollection(connection, transaction, "proactive_alert_rules",      "id",      row.ProactiveAlertRules,      x => x.Id,     now);
-        UpsertCollection(connection, transaction, "estados_pago",               "id",      row.EstadosPago,              x => x.Id,     now);
         UpsertCollection(connection, transaction, "antecedentes_tecnicos",      "id",      row.AntecedentesTecnicos,     x => x.Id,     now);
     }
 
@@ -133,8 +133,10 @@ internal static class SqliteProjectInfoStore
         row.RealCosts                = SqliteStoreHelpers.ReadJsonRows<RealCostRow>(connection, "SELECT json FROM real_costs;");
         row.PartidaWorkflow          = SqliteStoreHelpers.ReadJsonRows<PartidaWorkflowRow>(connection, "SELECT json FROM partida_workflow;");
         row.PartidaTimeline          = SqliteStoreHelpers.ReadJsonRows<PartidaChangeTimelineRow>(connection, "SELECT json FROM partida_timeline;");
+        row.AuditLog                 = SqliteStoreHelpers.ReadJsonRows<ProjectAuditEntryRow>(connection, "SELECT json FROM project_audit_log;");
+        if (row.AuditLog.Count > 1)
+            row.AuditLog = row.AuditLog.OrderBy(x => x.OccurredAt).ToList();
         row.ProactiveAlertRules      = SqliteStoreHelpers.ReadJsonRows<ProactiveAlertRuleRow>(connection, "SELECT json FROM proactive_alert_rules;");
-        row.EstadosPago              = SqliteStoreHelpers.ReadJsonRows<EstadoPagoRow>(connection, "SELECT json FROM estados_pago;");
         row.AntecedentesTecnicos     = SqliteStoreHelpers.ReadJsonRows<AntecedenteTecnicoRow>(connection, "SELECT json FROM antecedentes_tecnicos;");
     }
 }

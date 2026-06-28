@@ -146,7 +146,7 @@
           </TextBox.Style>
         </TextBox>
       </Border>
-      <ComboBox x:Name="EstadoFilterBox" Margin="8,0,0,0" Width="140" FontSize="11"
+      <ComboBox x:Name="EstadoFilterBox" Margin="8,0,0,0" Width="160" Style="{StaticResource Form.ComboBox}"
                 AutomationProperties.Name="Filtrar por estado"
                 SelectionChanged="OnFilterEstadoChanged">
         <ComboBoxItem Content="Todos los estados" Tag=""/>
@@ -169,6 +169,7 @@
                 HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                 RowHeight="36" FontSize="11"
                 SelectionMode="Single" SelectionUnit="FullRow"
+                Style="{StaticResource DataGrid.Workspace}"
                 BorderThickness="0" VirtualizingPanel.IsVirtualizing="True"
                 MouseDoubleClick="OnRowDoubleClick"
                 AutomationProperties.Name="Lista de órdenes de cambio">

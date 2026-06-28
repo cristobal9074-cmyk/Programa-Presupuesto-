@@ -38,21 +38,23 @@ public class BudgetTotalsCalculatorTests
         Assert.Equal(0m, result.UfM2);
     }
 
-    // Test 2: markup por defecto (GG=14%, Utilidad=18%, sin riesgo, sin descuento, sin IVA en total)
+    // Test 2: markup por defecto (GG=14%, Utilidad=18% sobre-venta, sin riesgo, sin descuento)
     [Fact]
     public void Build_DefaultMarkup_CascadeCorrect()
     {
         var direct = Direct(mat: 100m);
         var result = BudgetTotalsCalculator.Build(direct, DefaultSettings());
 
+        // subtotal = 114; sobre-venta: bruto = 114 / (1 - 0.18) = 114 / 0.82
+        decimal expectedBruto = 114m / 0.82m;
         Assert.Equal(100m, result.CostoDirectoUf);
         Assert.Equal(0m, result.RiesgoUf);
         Assert.Equal(100m, result.BaseCostoUf);
         Assert.Equal(14m, result.GastosGeneralesUf);
         Assert.Equal(114m, result.SubtotalUf);
-        Assert.Equal(114m * 0.18m, result.UtilidadUf);
+        Assert.Equal(expectedBruto - 114m, result.UtilidadUf);
         Assert.Equal(0m, result.DescuentoUf);
-        Assert.Equal(114m + 114m * 0.18m, result.TotalVentaNetoUf);
+        Assert.Equal(expectedBruto, result.TotalVentaNetoUf);
     }
 
     // Test 3: riesgo se aplica antes de GG (baseCosto = directo + riesgo)
@@ -130,7 +132,7 @@ public class BudgetTotalsCalculatorTests
         var direct = Direct(mat: 200m);
         var settings = new BudgetSettings
         {
-            Markup = new MarkupPolicy { GastosGeneralesPct = 0m, UtilidadPct = 0m },
+            Markup = new MarkupPolicy { GastosGeneralesPct = 0m, UtilidadPct = 0m, IvaPct = 0m, IncluirIvaEnTotal = false },
             MetrosCuadrados = 100m,
         };
 
@@ -167,20 +169,20 @@ public class BudgetTotalsCalculatorTests
         Assert.Equal(100m, result.TotalVentaNetoUf);
     }
 
-    // Test 10: MargenRealPct = (venta - costoDirecto) / venta * 100
+    // Test 10: con sobre-venta, MargenRealPct coincide exactamente con UtilidadPct
     [Fact]
-    public void Build_MargenRealPct_CorrectFormula()
+    public void Build_MargenRealPct_SobreVentaMatchesUtilidadPct()
     {
         var direct = Direct(mat: 100m);
         var settings = new BudgetSettings
         {
-            Markup = new MarkupPolicy { GastosGeneralesPct = 0m, UtilidadPct = 25m },
+            Markup = new MarkupPolicy { GastosGeneralesPct = 0m, UtilidadPct = 25m, MarkupMethod = MarkupMethod.SobreVenta, IvaPct = 0m, IncluirIvaEnTotal = false },
             MetrosCuadrados = 0m,
         };
 
         var result = BudgetTotalsCalculator.Build(direct, settings);
 
-        // venta = 125, directo = 100 → margen = 25/125 * 100 = 20%
-        Assert.Equal(20m, result.MargenRealPct);
+        // sobre-venta: venta = 100/0.75; margen = (venta-100)/venta*100 = 25%
+        Assert.Equal(25m, result.MargenRealPct, precision: 4);
     }
 }

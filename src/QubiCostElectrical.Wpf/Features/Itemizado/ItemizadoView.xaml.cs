@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using QubiCostElectrical.Wpf.Features.Dashboard;
+using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Features.Itemizado;
 
@@ -10,6 +10,7 @@ public partial class ItemizadoView : UserControl
     public ItemizadoView()
     {
         InitializeComponent();
+        DataGridExcelNavigation.Attach(ItemGrid);
         Loaded += (_, _) =>
         {
             if (DataContext is ItemizadoViewModel vm)
@@ -37,6 +38,10 @@ public partial class ItemizadoView : UserControl
         if (Vm == null)
             return;
 
+        DataGridExcelNavigation.HandlePreviewKeyDown(ItemGrid, e);
+        if (e.Handled)
+            return;
+
         if (e.Key == Key.Delete)
         {
             Vm.HandleDeleteKey();
@@ -46,7 +51,7 @@ public partial class ItemizadoView : UserControl
 
         if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control)
         {
-            await Vm.HandlePasteKeyAsync();
+            await Vm.HandlePasteKeyAsync(ItemGrid, showPreview: false);
             e.Handled = true;
         }
     }

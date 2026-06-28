@@ -14,7 +14,7 @@ public sealed class DeliveryFrozenContextTests
 {
     public DeliveryFrozenContextTests()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
     }
 
     [Fact]

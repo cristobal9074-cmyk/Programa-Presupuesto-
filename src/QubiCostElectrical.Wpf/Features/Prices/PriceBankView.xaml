@@ -23,10 +23,9 @@
 
         <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,10">
           <StackPanel DockPanel.Dock="Left">
-            <TextBlock Text="Banco de precios" Style="{StaticResource Text.ViewTitle}" />
             <TextBlock Text="Catálogo central editable con búsqueda, filtros, importación y aplicación controlada."
                        Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}"
-                       TextWrapping="Wrap" Margin="0,4,0,0" />
+                       TextWrapping="Wrap" />
           </StackPanel>
 
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
@@ -49,9 +48,9 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBox Grid.Column="0" Style="{StaticResource Form.SearchBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
-            <ComboBox Grid.Column="1" ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory}" Margin="0,0,8,0" />
-            <ComboBox Grid.Column="2" ItemsSource="{Binding ProviderOptions}" SelectedItem="{Binding SelectedProvider}" Margin="0,0,8,0" />
-            <ComboBox Grid.Column="3" ItemsSource="{Binding CurrencyOptions}" SelectedItem="{Binding SelectedCurrency}" Margin="0,0,8,0" />
+            <ComboBox Grid.Column="1" Style="{StaticResource Form.ComboBox}" ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory}" Margin="0,0,8,0" />
+            <ComboBox Grid.Column="2" Style="{StaticResource Form.ComboBox}" ItemsSource="{Binding ProviderOptions}" SelectedItem="{Binding SelectedProvider}" Margin="0,0,8,0" />
+            <ComboBox Grid.Column="3" Style="{StaticResource Form.ComboBox}" ItemsSource="{Binding CurrencyOptions}" SelectedItem="{Binding SelectedCurrency}" Margin="0,0,8,0" />
             <Button Grid.Column="4" Style="{StaticResource Button.Ghost}" Content="Limpiar filtros" Command="{Binding ClearFiltersCommand}" />
           </Grid>
         </Border>
@@ -148,23 +147,7 @@
     <Border Grid.Column="2" Background="{DynamicResource Brush.Surface}"
             BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1"
             CornerRadius="{StaticResource Radius.Lg}" Padding="14">
-      <TabControl BorderThickness="0" Background="Transparent">
-        <TabControl.Resources>
-          <Style TargetType="TabItem">
-            <Setter Property="Padding" Value="12,6" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Style.Triggers>
-              <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-              </Trigger>
-            </Style.Triggers>
-          </Style>
-        </TabControl.Resources>
-
+      <TabControl Style="{StaticResource Form.TabControl}">
         <TabItem Header="Detalle">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,8,0,0">

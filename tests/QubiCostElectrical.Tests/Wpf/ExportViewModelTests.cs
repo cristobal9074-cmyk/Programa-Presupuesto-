@@ -11,12 +11,7 @@ namespace QubiCostElectrical.Tests.Wpf;
 [Collection(WpfHostCollectionDefinition.Name)]
 public sealed class ExportViewModelTests
 {
-    public ExportViewModelTests()
-    {
-        WpfAppHost.Initialize();
-    }
-
-    // 1. Construcción — no lanza excepción
+    // 1. Construcci?n ? no lanza excepci?n
     [Fact]
     public void Constructor_DoesNotThrow()
     {
@@ -24,7 +19,7 @@ public sealed class ExportViewModelTests
         Assert.Null(ex);
     }
 
-    // 2. Todos los comandos de exportación no son nulos
+    // 2. Todos los comandos de exportaci?n no son nulos
     [Fact]
     public void Constructor_ExportCommands_NotNull()
     {
@@ -45,10 +40,10 @@ public sealed class ExportViewModelTests
     [Fact]
     public void CanExport_WithoutProject_IsFalse()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var vm = new ExportViewModel(WpfAppHost.Current);
 
-        // Sin proyecto abierto los comandos de exportación están deshabilitados
+        // Sin proyecto abierto los comandos de exportaci?n est?n deshabilitados
         Assert.False(vm.ExportOfferPdfCommand.CanExecute(null));
         Assert.False(vm.ExportExcelCommand.CanExecute(null));
         Assert.False(vm.ExportLetterCommand.CanExecute(null));
@@ -60,11 +55,11 @@ public sealed class ExportViewModelTests
         Assert.False(vm.PreviewOfferCommand.CanExecute(null));
     }
 
-    // 4. CanExport: el guard usa HasOpenProject — verifica que el WorkspaceService lo reporta correctamente
+    // 4. CanExport: el guard usa HasOpenProject ? verifica que el WorkspaceService lo reporta correctamente
     [Fact]
     public void CanExport_GuardUsesHasOpenProject()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
 
         // Sin proyecto: HasOpenProject = false
@@ -101,14 +96,14 @@ public sealed class ExportViewModelTests
         Assert.Equal(3, vm.ScopeModes.Count);
         Assert.Contains("Completo", vm.ScopeModes);
         Assert.Contains("Partida", vm.ScopeModes);
-        Assert.Contains("Área", vm.ScopeModes);
+        Assert.Contains("\u00c1rea", vm.ScopeModes);
     }
 
-    // 8. Sin proyecto abierto — SummaryText indica sin proyecto
+    // 8. Sin proyecto abierto ? SummaryText indica sin proyecto
     [Fact]
     public void SummaryText_WithoutProject_IndicatesNoProject()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var vm = new ExportViewModel(WpfAppHost.Current);
 
         Assert.Contains("Sin proyecto", vm.SummaryText, StringComparison.OrdinalIgnoreCase);
@@ -118,7 +113,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void SummaryText_WithoutProject_IsDefaultMessage()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var vm = new ExportViewModel(WpfAppHost.Current);
 
         // Sin proyecto: "Sin proyecto abierto."
@@ -128,7 +123,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void PreviewStatusText_WithoutProject_ExplainsPreviewIsBlocked()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var vm = new ExportViewModel(WpfAppHost.Current);
 
         Assert.Contains("Abre un proyecto", vm.PreviewStatusText, StringComparison.OrdinalIgnoreCase);
@@ -139,7 +134,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void ProjectTitle_WithProject_ReflectsProjectName()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         host.Session.NewProject("export-title-test");
         host.Session.ProjectInfo.Nombre = "Edificio Torres del Mar";
@@ -154,7 +149,7 @@ public sealed class ExportViewModelTests
     [Fact]
     public void ClientName_WithProject_ReflectsClientName()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         host.Session.NewProject("export-client-test");
         host.Session.ProjectInfo.Cliente = "Inmobiliaria Ejemplo";
@@ -200,18 +195,18 @@ public sealed class ExportViewModelTests
         Assert.False(vm.IsAreaScope);
     }
 
-    // 16. Cambiar scope a Área actualiza IsAreaScope
+    // 16. Cambiar scope a ?rea actualiza IsAreaScope
     [Fact]
     public void SelectedScopeMode_SetArea_UpdatesIsAreaScope()
     {
         var vm = new ExportViewModel(WpfAppHost.Current);
-        vm.SelectedScopeMode = "Área";
+        vm.SelectedScopeMode = "\u00c1rea";
 
         Assert.True(vm.IsAreaScope);
         Assert.False(vm.IsPartidaScope);
     }
 
-    // 17. ExportScopeSummaryText Completo — texto por defecto
+    // 17. ExportScopeSummaryText Completo ? texto por defecto
     [Fact]
     public void ExportScopeSummaryText_Completo_ContainsCompleto()
     {
@@ -221,11 +216,11 @@ public sealed class ExportViewModelTests
         Assert.Contains("completa", vm.ExportScopeSummaryText, StringComparison.OrdinalIgnoreCase);
     }
 
-    // 18. ExportScopeSummaryText Partida sin selección — pide seleccionar
+    // 18. ExportScopeSummaryText Partida sin selecci?n ? pide seleccionar
     [Fact]
     public void ExportScopeSummaryText_Partida_NoSelection_AsksToSelect()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var vm = new ExportViewModel(WpfAppHost.Current);
         vm.SelectedScopeMode = "Partida";
         vm.SelectedPartida = null;
@@ -233,33 +228,33 @@ public sealed class ExportViewModelTests
         Assert.Contains("partida", vm.ExportScopeSummaryText, StringComparison.OrdinalIgnoreCase);
     }
 
-    // 19. ExportScopeSummaryText Área sin selección — pide seleccionar
+    // 19. ExportScopeSummaryText ?rea sin selecci?n ? pide seleccionar
     [Fact]
     public void ExportScopeSummaryText_Area_NoSelection_AsksToSelect()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var vm = new ExportViewModel(WpfAppHost.Current);
-        vm.SelectedScopeMode = "Área";
+        vm.SelectedScopeMode = "\u00c1rea";
         vm.SelectedArea = "";
 
-        Assert.Contains("área", vm.ExportScopeSummaryText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("\u00e1rea", vm.ExportScopeSummaryText, StringComparison.OrdinalIgnoreCase);
     }
 
-    // 20. ExportActionVm — propiedades expuestas correctamente
+    // 20. ExportActionVm ? propiedades expuestas correctamente
     [Fact]
     public void ExportActionVm_ExposesProperties()
     {
         var cmd = new RelayCommand(() => { });
-        var action = new ExportActionVm("Mi acción", "Descripción larga", "Exportar PDF", cmd, true);
+        var action = new ExportActionVm("Mi acci?n", "Descripci?n larga", "Exportar PDF", cmd, true);
 
-        Assert.Equal("Mi acción", action.Title);
-        Assert.Equal("Descripción larga", action.Description);
+        Assert.Equal("Mi acci?n", action.Title);
+        Assert.Equal("Descripci?n larga", action.Description);
         Assert.Equal("Exportar PDF", action.ButtonText);
         Assert.True(action.Primary);
         Assert.Equal("PDF", action.IconText);
     }
 
-    // 21. ExportActionVm — ícono derivado del texto del botón
+    // 21. ExportActionVm ? ?cono derivado del texto del bot?n
     [Fact]
     public void ExportActionVm_IconText_DerivedFromButtonText()
     {
@@ -276,7 +271,7 @@ public sealed class ExportViewModelTests
         Assert.Equal("ZIP", zip.IconText);
     }
 
-    // 22. ExportPackageItemVm — propiedades expuestas correctamente
+    // 22. ExportPackageItemVm ? propiedades expuestas correctamente
     [Fact]
     public void ExportPackageItemVm_ExposesProperties()
     {
@@ -286,7 +281,7 @@ public sealed class ExportViewModelTests
         Assert.Equal("Documento principal", item.Description);
     }
 
-    // 23. Refresh es idempotente — no lanza excepción
+    // 23. Refresh es idempotente ? no lanza excepci?n
     [Fact]
     public void Refresh_CalledTwice_DoesNotThrow()
     {
@@ -309,18 +304,18 @@ public sealed class ExportViewModelTests
     [Fact]
     public void StateText_Default_IsBorrador()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var vm = new ExportViewModel(WpfAppHost.Current);
 
         Assert.Equal("Borrador", vm.StateText);
     }
 
-    // 26. Export registrado en ShellRouteCatalog con grupo Entrega
+    // 26. Export registrado en ShellRouteCatalog con grupo Oferta
     [Fact]
     public void Export_RegisteredInShellRouteCatalog()
     {
-        var info = ShellRouteCatalog.Get(ShellRoute.Export);
-        Assert.Equal("Entrega", info.Group);
+        var info = ShellRouteCatalog.Get(ShellRoute.OfferDocuments);
+        Assert.Equal("Oferta", info.Group);
         Assert.Contains("exportación", info.Title, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -346,5 +341,87 @@ public sealed class ExportViewModelTests
         Assert.NotNull(vm.ReportTemplateText);
         Assert.NotEmpty(vm.CorporateThemeText);
         Assert.NotEmpty(vm.ReportTemplateText);
+    }
+
+    [Fact]
+    public void DeliverPackage_IsDisabled_WhenBlockersPresent()
+    {
+        var host = WpfAppHost.Current;
+        host.Session.NewProject("export-blockers-test");
+        host.Session.CurrentProjectPath = "export-blockers-test.qce";
+        host.Session.ProjectInfo.Nombre = "Proyecto con bloqueos";
+        host.Session.ProjectInfo.Cliente = "Cliente A";
+        host.Session.Itemizado.Add(new ItemizadoRow { Id = "T1", Item = "1", Descripcion = "T?tulo 1", EsTitulo = true });
+        host.Session.Itemizado.Add(new ItemizadoRow { Id = "P1", Item = "1.1", ParentId = "T1", Descripcion = "Partida 1", Unidad = "GL" });
+        host.Session.Cubicacion.Add(new CubicacionRow { ItemId = "P1", Codigo = "MAT01", Descripcion = "Material 1", Cantidad = 10m, MatUf = 1m, Unidad = "UN" });
+
+        var vm = new ExportViewModel(host);
+        vm.Refresh();
+
+        Assert.True(vm.Blockers > 0);
+        Assert.False(vm.DeliverPackageCommand.CanExecute(null));
+        Assert.Equal("Revisar antes de exportar", vm.ExportReadinessText);
+    }
+
+    [Fact]
+    public void DeliverPackage_IsDisabled_WhenNoDocumentsSelected()
+    {
+        var host = WpfAppHost.Current;
+        host.Session.NewProject("export-no-docs-test");
+        host.Session.CurrentProjectPath = "export-no-docs-test.qce";
+        host.Session.Itemizado.Add(new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Partida 1" });
+        host.Session.Cubicacion.Add(new CubicacionRow { ItemId = "P1", Codigo = "MAT01", Cantidad = 10m, MatUf = 1m });
+
+        var vm = new ExportViewModel(host);
+        foreach (var doc in vm.DocumentSelector.Documents)
+            doc.IsSelected = false;
+        vm.Refresh();
+
+        Assert.False(vm.DeliverPackageCommand.CanExecute(null));
+        Assert.Equal("Selecciona al menos un documento para incluir en el paquete.", vm.DeliverySummaryText);
+    }
+
+    [Fact]
+    public void IsBusy_StartsFalse()
+    {
+        var vm = new ExportViewModel(WpfAppHost.Current);
+        Assert.False(vm.IsBusy);
+    }
+
+    [Fact]
+    public void OfferSettings_LoadFromSession_Roundtrips()
+    {
+        var host = WpfAppHost.Current;
+        host.Session.NewProject("export-settings-test");
+        host.Session.OfferPdfSettings.CompanyName = "Mi Empresa SpA";
+        host.Session.OfferPdfSettings.ValidityDays = 45;
+
+        var vm = new ExportViewModel(host);
+        vm.Refresh();
+
+        Assert.Equal("Mi Empresa SpA", vm.OfferSettings.CompanyName);
+        Assert.Equal(45, vm.OfferSettings.ValidityDays);
+    }
+
+    [Fact]
+    public void ExportPriceFreezePolicy_WhenFrozen_DoesNotRequireConfirmation()
+    {
+        var host = WpfAppHost.Current;
+        host.Session.NewProject("export-freeze-test");
+        host.Session.ProjectInfo.PreciosCongelados = true;
+
+        var policy = new ExportPriceFreezePolicy();
+        Assert.False(policy.RequiresConfirmation(host.Session.ProjectInfo));
+    }
+
+    [Fact]
+    public void ExportPriceFreezePolicy_WhenNotFrozen_RequiresConfirmation()
+    {
+        var host = WpfAppHost.Current;
+        host.Session.NewProject("export-unfrozen-test");
+        host.Session.ProjectInfo.PreciosCongelados = false;
+
+        var policy = new ExportPriceFreezePolicy();
+        Assert.True(policy.RequiresConfirmation(host.Session.ProjectInfo));
     }
 }

@@ -9,7 +9,7 @@ namespace QubiCostElectrical;
 
 /// <summary>
 /// Banco de precios central, persistente y compartido entre todos los proyectos.
-/// Vive fuera de cada .qce en %LOCALAPPDATA%\QubiCostElectricalPRO\banco_precios.db,
+/// Vive fuera de cada .qce en %LOCALAPPDATA%\QubiCostElectrical\banco_precios.db,
 /// igual que el CRM. La clave es el código de material normalizado.
 /// </summary>
 public sealed class PriceBankStore : IPriceBankStore
@@ -66,8 +66,9 @@ public sealed class PriceBankStore : IPriceBankStore
             cmd.Parameters.AddWithValue("$q", ftsQuery);
             return ReadAll(cmd);
         }
-        catch
+        catch (SqliteException ex)
         {
+            AppLog.Warning("BancoPrecios", $"FTS5 search failed for '{q}'; falling back to LIKE scan", ex);
             using var cmd = cn.CreateCommand();
             cmd.CommandText = "SELECT codigo, descripcion, unidad, categoria, mat_uf, mo_uf, moneda, proveedor, marca, fecha_precio, origen_precio, proyecto_origen, actualizado_en FROM price_bank WHERE codigo LIKE $q OR UPPER(descripcion) LIKE $q OR UPPER(categoria) LIKE $q ORDER BY codigo;";
             cmd.Parameters.AddWithValue("$q", "%" + q.ToUpperInvariant() + "%");
@@ -168,6 +169,24 @@ public sealed class PriceBankStore : IPriceBankStore
         using var cmd = cn.CreateCommand();
         cmd.CommandText = "SELECT COUNT(*) FROM price_bank;";
         return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Checks whether the FTS5 virtual table exists in the database.</summary>
+    public bool HasFtsIndex()
+    {
+        using var cn = Open();
+        using var cmd = cn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='price_bank_fts';";
+        return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+    }
+
+    /// <summary>Rebuilds the FTS5 index from the content table. Use after bulk operations or suspected corruption.</summary>
+    public void RebuildFtsIndex()
+    {
+        using var cn = Open();
+        using var cmd = cn.CreateCommand();
+        cmd.CommandText = "INSERT INTO price_bank_fts(price_bank_fts) VALUES('rebuild');";
+        cmd.ExecuteNonQuery();
     }
 
     public int SeedIfEmpty(IEnumerable<PriceBankEntry> entries)
@@ -301,7 +320,7 @@ public sealed class PriceBankStore : IPriceBankStore
 
     private static string CreateTempFallbackDatabasePath(Exception ex)
     {
-        var fallbackDir = Path.Combine(Path.GetTempPath(), "QubiCostElectricalPRO", "PriceBank");
+        var fallbackDir = Path.Combine(Path.GetTempPath(), ProductIdentity.AppDataFolderName, "PriceBank");
         Directory.CreateDirectory(fallbackDir);
         AppLog.Warning("BancoPrecios", $"No se pudo usar la base de precios principal; se usará '{fallbackDir}'.", ex);
         return Path.Combine(fallbackDir, "banco_precios.db");
@@ -309,9 +328,7 @@ public sealed class PriceBankStore : IPriceBankStore
 
     private static string GetDefaultDatabasePath()
     {
-        string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (string.IsNullOrWhiteSpace(root)) root = AppContext.BaseDirectory;
-        return Path.Combine(root, "QubiCostElectricalPRO", "banco_precios.db");
+        return ProductPaths.PriceBankDatabaseFile();
     }
 
     private static void EnsureSchema(SqliteConnection cn)

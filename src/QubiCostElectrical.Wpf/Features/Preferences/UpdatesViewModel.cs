@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Windows.Input;
 using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure;
@@ -21,6 +22,7 @@ public sealed class UpdatesViewModel : ViewModelBase
     private string? errorMessage;
     private DateTime? lastCheckedAt;
     private CancellationTokenSource? downloadCts;
+    private int checkInProgress;
 
     /// <param name="service">Servicio de actualizaciones (real o fake para tests).</param>
     /// <param name="confirmInstallFn">
@@ -133,38 +135,50 @@ public sealed class UpdatesViewModel : ViewModelBase
 
     private async Task CheckForUpdatesAsync()
     {
-        if (!CanCheck) return;
-        State = UpdateState.Checking;
-        StatusMessage = "Verificando actualizaciones…";
-        ErrorMessage = null;
+        if (!CanCheck)
+            return;
+
+        if (Interlocked.Exchange(ref checkInProgress, 1) == 1)
+            return;
+
         try
         {
-            var version = await service.CheckForUpdatesAsync();
-            LastCheckedAt = DateTime.Now;
-            if (version is null)
+            State = UpdateState.Checking;
+            StatusMessage = "Verificando actualizaciones…";
+            ErrorMessage = null;
+            try
             {
-                State = UpdateState.UpToDate;
-                AvailableVersion = null;
-                StatusMessage = $"Qubi Cost Electrical está actualizado.\nVersión instalada: {CurrentVersion}";
+                var version = await service.CheckForUpdatesAsync();
+                LastCheckedAt = DateTime.Now;
+                if (version is null)
+                {
+                    State = UpdateState.UpToDate;
+                    AvailableVersion = null;
+                    StatusMessage = $"Qubi Cost Electrical está actualizado.\nVersión instalada: {CurrentVersion}";
+                }
+                else
+                {
+                    State = UpdateState.UpdateAvailable;
+                    AvailableVersion = version;
+                    StatusMessage = $"Hay una nueva versión disponible: {version}";
+                }
             }
-            else
+            catch (OperationCanceledException)
             {
-                State = UpdateState.UpdateAvailable;
-                AvailableVersion = version;
-                StatusMessage = $"Hay una nueva versión disponible: {version}";
+                State = UpdateState.Idle;
+                StatusMessage = "Verificación cancelada.";
+            }
+            catch (Exception ex)
+            {
+                State = UpdateState.Error;
+                ErrorMessage = "No fue posible comprobar las actualizaciones. Revisa tu conexión e inténtalo nuevamente.";
+                StatusMessage = "";
+                WpfAppHost.Logger?.Error("Updates", $"CheckForUpdates: {ex.GetType().Name}: {ex.Message}", ex);
             }
         }
-        catch (OperationCanceledException)
+        finally
         {
-            State = UpdateState.Idle;
-            StatusMessage = "Verificación cancelada.";
-        }
-        catch (Exception ex)
-        {
-            State = UpdateState.Error;
-            ErrorMessage = "No fue posible comprobar las actualizaciones. Revisa tu conexión e inténtalo nuevamente.";
-            StatusMessage = "";
-            WpfAppHost.Logger?.Error("Updates", $"CheckForUpdates: {ex.GetType().Name}: {ex.Message}", ex);
+            Interlocked.Exchange(ref checkInProgress, 0);
         }
     }
 

@@ -212,4 +212,24 @@ public sealed class CubicacionSCBudgetServiceTests
 
         Assert.All(cubicacion, r => Assert.Equal("C.SC", r.Area));
     }
+
+    [Fact]
+    public void Apply_MatchesMaterialByCodigo_WhenKeyIsCode()
+    {
+        var existingId = Guid.NewGuid().ToString("N");
+        var totals = Totals(("TUB-001", 10m, "ML"));
+        var itemizado = new List<ItemizadoRow>
+        {
+            new() { Id = existingId, Item = "C.SC", Descripcion = "CUBICACION SERVICIOS COMUNES (C.SC)", Unidad = "GL", Cantidad = 1 }
+        };
+        var cubicacion = new List<CubicacionRow>();
+        var mats = new[] { Mat("TUBERIA PVC 20mm", "TUB-001", "ML", matUf: 2.5m, moUf: 0.3m) };
+
+        CubicacionSCBudgetService.Apply(totals, new List<CuadroCargaSCRow>(), DefaultConfig(), itemizado, cubicacion, mats);
+
+        var row = cubicacion.Single();
+        Assert.Equal("TUB-001", row.Codigo);
+        Assert.Equal(2.5m, row.MatUf);
+        Assert.Equal(0.3m, row.MoUf);
+    }
 }

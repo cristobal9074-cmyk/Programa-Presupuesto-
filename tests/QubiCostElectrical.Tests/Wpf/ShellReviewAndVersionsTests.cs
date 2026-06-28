@@ -11,7 +11,7 @@ using Xunit;
 namespace QubiCostElectrical.Tests.Wpf;
 
 [CollectionDefinition(Name)]
-public sealed class WpfHostCollectionDefinition
+public sealed class WpfHostCollectionDefinition : ICollectionFixture<WpfHostFixture>
 {
     public const string Name = "WpfHost";
 }
@@ -55,7 +55,7 @@ public sealed class ShellReviewAndVersionsTests
 
     public ShellReviewAndVersionsTests()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
     }
 
     [Fact]
@@ -194,9 +194,9 @@ public sealed class ShellReviewAndVersionsTests
             MatUf = 1m
         });
 
-        var info = ShellRouteCatalog.Get(ShellRoute.Export);
-        Assert.Equal("Entrega", info.Group);
-        Assert.Equal("Entrega y exportación", info.Title);
+        var info = ShellRouteCatalog.Get(ShellRoute.OfferDocuments);
+        Assert.Equal("Oferta", info.Group);
+        Assert.Equal("Oferta y exportación", info.Title);
 
         var vm = new ExportViewModel(WpfAppHost.Current);
 

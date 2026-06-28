@@ -47,7 +47,7 @@
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Style.Triggers>
       <Trigger Property="IsSelected" Value="True">
-        <Setter Property="Background" Value="#EDF4FF" />
+        <Setter Property="Background" Value="{DynamicResource Brush.BlueSelected}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}" />
       </Trigger>
     </Style.Triggers>
@@ -56,7 +56,7 @@
   <Style x:Key="DataGridRow.Prototype" TargetType="DataGridRow">
     <Style.Triggers>
       <Trigger Property="IsMouseOver" Value="True">
-        <Setter Property="Background" Value="#F9FBFF" />
+        <Setter Property="Background" Value="{DynamicResource Brush.BlueHover}" />
       </Trigger>
     </Style.Triggers>
   </Style>
@@ -65,6 +65,32 @@
     <Setter Property="ColumnHeaderStyle" Value="{StaticResource DataGridColumnHeader.Prototype}" />
     <Setter Property="CellStyle" Value="{StaticResource DataGridCell.Prototype}" />
     <Setter Property="RowStyle" Value="{StaticResource DataGridRow.Prototype}" />
+  </Style>
+
+  <Style x:Key="DataGrid.CellTextBlock" TargetType="TextBlock">
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Path=Tag, RelativeSource={RelativeSource Self}}" Value="error">
+        <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="DataGrid.CellErrorTextBlock" TargetType="TextBlock">
+    <Style.Triggers>
+      <Trigger Property="Tag" Value="error">
+        <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
+        <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Path=DataContext}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="DataGrid.CellErrorTextBox" TargetType="TextBox">
+    <Style.Triggers>
+      <Trigger Property="Tag" Value="error">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Red}" />
+        <Setter Property="BorderThickness" Value="1.5" />
+      </Trigger>
+    </Style.Triggers>
   </Style>
 
 </ResourceDictionary>

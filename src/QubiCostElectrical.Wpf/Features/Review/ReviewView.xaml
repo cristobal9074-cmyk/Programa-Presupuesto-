@@ -21,16 +21,16 @@
         </Grid.RowDefinitions>
 
         <StackPanel>
-          <TextBlock Text="Revisión final" Style="{StaticResource Text.ViewTitle}" />
           <TextBlock Text="Cierre guiado antes de exportar. Usa alertas reales del dominio, no texto de prueba."
                      Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}"
-                     TextWrapping="Wrap" Margin="0,4,0,0" />
+                     TextWrapping="Wrap" />
         </StackPanel>
 
         <Border Grid.Row="1" Style="{StaticResource Card.Section}" Padding="10" Margin="0,12,0,10">
           <StackPanel>
             <TextBox Style="{StaticResource Form.SearchBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
             <ComboBox Margin="0,8,0,0"
+                      Style="{StaticResource Form.ComboBox}"
                       ItemsSource="{Binding SeverityOptions}"
                       SelectedItem="{Binding SelectedSeverity}" />
           </StackPanel>

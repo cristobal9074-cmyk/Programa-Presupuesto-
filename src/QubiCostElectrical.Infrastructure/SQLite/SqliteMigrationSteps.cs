@@ -440,4 +440,18 @@ internal static class SqliteMigrationSteps
             CREATE INDEX IF NOT EXISTS idx_partida_apu_apu ON partida_apu_vinculos(apu_id);
             """);
     }
+
+    internal static void Migration021_ProjectAuditLog(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        SqliteMigratorHelpers.Execute(connection, transaction, """
+            CREATE TABLE IF NOT EXISTS project_audit_log (
+                id          TEXT NOT NULL PRIMARY KEY,
+                occurred_at TEXT NOT NULL DEFAULT '',
+                sort_order  INTEGER NOT NULL DEFAULT 0,
+                json        TEXT NOT NULL,
+                updated_at  TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_project_audit_occurred ON project_audit_log(occurred_at);
+            """);
+    }
 }

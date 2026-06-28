@@ -100,11 +100,7 @@ public static class SQLiteProjectStore
             SqliteRevisionStore.SaveOrdenesCambio(connection, transaction, ordenes, now);
             SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "ordenes_cambio", "id", ordenes.Select(x => x.Id));
 
-#pragma warning disable CS0618
-            var calculadora = data.Calculadora ?? new List<CalcCellRow>();
-            SqliteCalcStore.Save(connection, transaction, calculadora, now);
-            SqliteCalcStore.DeleteMissing(connection, transaction, calculadora);
-#pragma warning restore CS0618
+
 
             transaction.Commit();
         }
@@ -229,14 +225,7 @@ public static class SQLiteProjectStore
                 SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "conjuntos_electricos", "id", rows.Select(x => x.Id));
             }
 
-            if (scopes.Contains("calculadora"))
-            {
-#pragma warning disable CS0618
-                var rows = data.Calculadora ?? new List<CalcCellRow>();
-                SqliteCalcStore.Save(connection, transaction, rows, now);
-                SqliteCalcStore.DeleteMissing(connection, transaction, rows);
-#pragma warning restore CS0618
-            }
+
 
             if (scopes.Contains("versiones"))
             {
@@ -308,7 +297,6 @@ public static class SQLiteProjectStore
             CubicacionZonaCantidades = SqliteStoreHelpers.ReadJsonRows<CubicacionZonaCantidadRow>(connection, "SELECT json FROM cubicacion_zona_cantidades ORDER BY sort_order, id;"),
             CubicacionValorizaciones = SqliteStoreHelpers.ReadJsonRows<CubicacionValorizacionRow>(connection, "SELECT json FROM cubicacion_valorizaciones ORDER BY recurso_id, id;"),
             PartidaApuVinculos     = SqliteStoreHelpers.ReadJsonRows<PartidaApuVinculoRow>(connection, "SELECT json FROM partida_apu_vinculos ORDER BY item_id;"),
-            Calculadora            = SqliteCalcStore.Load(connection),
             Versiones              = SqliteStoreHelpers.ReadJsonRows<BudgetVersionRow>(connection, "SELECT json FROM versiones ORDER BY sort_order, id;"),
             Apus                   = SqliteStoreHelpers.ReadJsonRows<ApuRow>(connection, "SELECT json FROM apu ORDER BY sort_order, id;"),
             OrdenesCambio          = SqliteStoreHelpers.ReadJsonRows<ChangeOrderRow>(connection, "SELECT json FROM ordenes_cambio ORDER BY sort_order, numero;"),

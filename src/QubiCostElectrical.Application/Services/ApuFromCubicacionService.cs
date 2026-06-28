@@ -24,13 +24,15 @@ public static class ApuFromCubicacionService
         return "OK";
     }
 
-    public static decimal CalculateSaleUnitUf(ApuRow apu, decimal gastosGeneralesPct, decimal utilidadPct)
+    public static decimal CalculateSaleUnitUf(ApuRow apu, decimal gastosGeneralesPct, decimal utilidadPct,
+        MarkupMethod method = MarkupMethod.SobreVenta)
     {
         ArgumentNullException.ThrowIfNull(apu);
         decimal directo  = apu.CostoDirectoUf;
-        decimal gg       = directo * gastosGeneralesPct / 100m;
-        decimal utilidad = (directo + gg) * utilidadPct / 100m;
-        return directo + gg + utilidad;
+        decimal subtotal = directo + directo * gastosGeneralesPct / 100m;
+        if (method == MarkupMethod.SobreVenta && utilidadPct < 100m)
+            return subtotal / (1m - utilidadPct / 100m);
+        return subtotal + subtotal * utilidadPct / 100m;
     }
 
     public static ApuRow BuildFromCubicacion(

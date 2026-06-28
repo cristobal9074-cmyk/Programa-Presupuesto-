@@ -1,4 +1,4 @@
-namespace QubiCostElectrical;
+ï»¿namespace QubiCostElectrical;
 
 public sealed class BudgetVersionData
 {
@@ -15,7 +15,6 @@ public sealed class BudgetVersionData
     public Dictionary<string, string[]> QtyHeadersByItem { get; set; } = new();
     public List<ZonaProyecto> Zonas { get; set; } = new();
     public List<MeasurementLineRow> Mediciones { get; set; } = new();
-    public List<CalcCellRow> Calculadora { get; set; } = new();
     public List<ApuRow> Apus { get; set; } = new();
     public List<ChangeOrderRow> OrdenesCambio { get; set; } = new();
     public List<CuadroCargaSCRow> CubicacionSC { get; set; } = new();
@@ -40,7 +39,6 @@ public sealed class BudgetVersionData
             QtyHeadersByItem = source.QtyHeadersByItem,
             Zonas = source.Zonas,
             Mediciones = source.Mediciones,
-            Calculadora = source.Calculadora,
             Apus = source.Apus,
             OrdenesCambio = source.OrdenesCambio,
             CubicacionSC = source.CubicacionSC,
@@ -53,7 +51,7 @@ public sealed class BudgetVersionRow
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Codigo { get; set; } = "V1";
-    public string Nombre { get; set; } = "Versión preliminar";
+    public string Nombre { get; set; } = "Versiï¿½n preliminar";
     public string Estado { get; set; } = "Preliminar";
     public string Nota { get; set; } = "";
     public string CreadoPor { get; set; } = "";
@@ -86,7 +84,6 @@ public sealed class ProjectFileData
     public Dictionary<string, string[]> QtyHeadersByItem { get; set; } = new();
     public List<ZonaProyecto> Zonas { get; set; } = new();
     public List<MeasurementLineRow> Mediciones { get; set; } = new();
-    public List<CalcCellRow> Calculadora { get; set; } = new();
     public List<BudgetVersionRow> Versiones { get; set; } = new();
     public List<ApuRow> Apus { get; set; } = new();
     public List<ChangeOrderRow> OrdenesCambio { get; set; } = new();

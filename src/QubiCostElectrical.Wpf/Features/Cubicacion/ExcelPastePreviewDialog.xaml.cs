@@ -42,9 +42,9 @@ public partial class ExcelPastePreviewDialog : Window
         var vms = result.Rows.Select(r => new PastePreviewRowVm
         {
             StatusIcon = r.IsRejected ? "✗" : (string.IsNullOrWhiteSpace(r.Codigo) ? "⚠" : "✓"),
-            StatusColor = r.IsRejected ? new SolidColorBrush(Color.FromRgb(194, 65, 65))
-                : (string.IsNullOrWhiteSpace(r.Codigo) ? new SolidColorBrush(Color.FromRgb(180, 83, 9))
-                : new SolidColorBrush(Color.FromRgb(21, 128, 61))),
+            StatusColor = r.IsRejected ? FindBrush("Brush.Red")
+                : (string.IsNullOrWhiteSpace(r.Codigo) ? FindBrush("Brush.Amber")
+                : FindBrush("Brush.Green")),
             Codigo = r.Codigo,
             Descripcion = r.Descripcion,
             Unidad = r.Unidad,
@@ -74,4 +74,7 @@ public partial class ExcelPastePreviewDialog : Window
     {
         DialogResult = false;
     }
+
+    private static Brush FindBrush(string key)
+        => Application.Current.TryFindResource(key) as Brush ?? Brushes.Transparent;
 }

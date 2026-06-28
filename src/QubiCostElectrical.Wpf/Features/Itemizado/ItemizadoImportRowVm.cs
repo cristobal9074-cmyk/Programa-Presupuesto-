@@ -10,10 +10,10 @@ public sealed partial class ItemizadoImportRowVm : ObservableObject
     public ItemizadoImportRowVm(ItemizadoRow source)
     {
         _source = source;
-        item = source.Item ?? "";
-        descripcion = source.Descripcion ?? "";
-        unidad = source.Unidad ?? "";
-        cantidad = source.Cantidad;
+        Item = source.Item ?? "";
+        Descripcion = source.Descripcion ?? "";
+        Unidad = source.Unidad ?? "";
+        Cantidad = source.Cantidad;
         EsTitulo = source.EsTitulo;
         Revalidate();
     }
@@ -33,10 +33,10 @@ public sealed partial class ItemizadoImportRowVm : ObservableObject
     [ObservableProperty]
     private decimal cantidad;
 
-    partial void OnItemChanged(string value) { if (item != value) Revalidate(); }
-    partial void OnDescripcionChanged(string value) { if (descripcion != value) Revalidate(); }
-    partial void OnUnidadChanged(string value) { if (unidad != value) Revalidate(); }
-    partial void OnCantidadChanged(decimal value) { if (cantidad != value) Revalidate(); }
+    partial void OnItemChanged(string value) => Revalidate();
+    partial void OnDescripcionChanged(string value) => Revalidate();
+    partial void OnUnidadChanged(string value) => Revalidate();
+    partial void OnCantidadChanged(decimal value) => Revalidate();
 
     public bool IsRejected { get; private set; }
     public string RejectionReason { get; private set; } = "";
@@ -56,17 +56,17 @@ public sealed partial class ItemizadoImportRowVm : ObservableObject
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(descripcion))
+        if (string.IsNullOrWhiteSpace(Descripcion))
         {
             IsRejected = true;
             RejectionReason = "Descripción requerida";
         }
-        else if (string.IsNullOrWhiteSpace(item))
+        else if (string.IsNullOrWhiteSpace(Item))
         {
             IsRejected = false;
             RejectionReason = "Sin código — se importará igual";
         }
-        else if (cantidad <= 0)
+        else if (Cantidad <= 0)
         {
             IsRejected = false;
             RejectionReason = "Cantidad debe ser > 0";
@@ -83,16 +83,27 @@ public sealed partial class ItemizadoImportRowVm : ObservableObject
         OnPropertyChanged(nameof(RejectionReason));
     }
 
-    public void FixEmptyCode() { if (string.IsNullOrWhiteSpace(item)) item = "(sin código)"; Revalidate(); }
-    public void FixQuantity() { if (cantidad <= 0) cantidad = 1; Revalidate(); }
+    public void FixEmptyCode()
+    {
+        if (string.IsNullOrWhiteSpace(Item))
+            Item = "(sin código)";
+        Revalidate();
+    }
+
+    public void FixQuantity()
+    {
+        if (Cantidad <= 0)
+            Cantidad = 1;
+        Revalidate();
+    }
 
     public ItemizadoRow ToRow() => new()
     {
         Id = _source.Id,
-        Item = item,
-        Descripcion = descripcion,
-        Unidad = unidad,
-        Cantidad = cantidad,
+        Item = Item,
+        Descripcion = Descripcion,
+        Unidad = Unidad,
+        Cantidad = Cantidad,
         EsTitulo = EsTitulo,
         ParentId = _source.ParentId,
         NivelJerarquico = _source.NivelJerarquico,

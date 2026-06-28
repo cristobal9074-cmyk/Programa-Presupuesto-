@@ -77,7 +77,7 @@ public sealed class PlantillasVmTests : IDisposable
 
     public PlantillasVmTests()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         templateDbPath = Path.Combine(Path.GetTempPath(), $"apu-templates-{Guid.NewGuid():N}.db");
         templateDbScope = ApuTemplateStore.UseDatabasePathForTests(templateDbPath);
     }

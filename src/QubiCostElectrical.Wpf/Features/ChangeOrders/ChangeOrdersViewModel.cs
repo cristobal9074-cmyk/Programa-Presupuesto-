@@ -185,7 +185,7 @@ public sealed partial class ChangeOrdersViewModel : ObservableObject, IDisposabl
 
     private void Reload()
     {
-        var prevId = _selected?.Id;
+        var prevId = Selected?.Id;
         Items.Clear();
 
         if (!HasProject)
@@ -210,12 +210,12 @@ public sealed partial class ChangeOrdersViewModel : ObservableObject, IDisposabl
 
     private IEnumerable<ChangeOrderRow> FilterItems(IEnumerable<ChangeOrderRow> source)
     {
-        if (!string.IsNullOrWhiteSpace(_filterEstado))
-            source = source.Where(r => r.Estado == _filterEstado);
+        if (!string.IsNullOrWhiteSpace(FilterEstado))
+            source = source.Where(r => r.Estado == FilterEstado);
 
-        if (!string.IsNullOrWhiteSpace(_searchText))
+        if (!string.IsNullOrWhiteSpace(SearchText))
         {
-            var q = _searchText.Trim().ToUpperInvariant();
+            var q = SearchText.Trim().ToUpperInvariant();
             source = source.Where(r =>
                 r.Numero.ToUpperInvariant().Contains(q) ||
                 r.Titulo.ToUpperInvariant().Contains(q) ||

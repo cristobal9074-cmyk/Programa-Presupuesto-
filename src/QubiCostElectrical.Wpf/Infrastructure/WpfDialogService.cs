@@ -1,10 +1,19 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using QubiCostElectrical;
+using QubiCostElectrical.Wpf.Controls;
 
 namespace QubiCostElectrical.Wpf.Infrastructure;
 
 public enum ThreeWayResult { Save, Discard, Cancel }
+
+public enum ProjectLockResolution
+{
+    Cancel,
+    ReadOnly,
+    TakeOver
+}
 
 public static class WpfDialogService
 {
@@ -43,19 +52,69 @@ public static class WpfDialogService
 
   public static bool Confirm(string title, string message, bool isWarning = false)
   {
-    var icon = isWarning ? MessageBoxImage.Warning : MessageBoxImage.Question;
-    var result = MessageBox.Show(message, title, MessageBoxButton.YesNo, icon);
-    return result == MessageBoxResult.Yes;
+    var result = AppMessageDialog.Show(
+        title,
+        message,
+        primaryText: "Sí",
+        secondaryText: "No",
+        isWarning: isWarning);
+    return result == AppMessageDialogResult.Primary;
   }
 
-  public static void Warning(string title, string message) =>
-      MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+  public static ProjectLockResolution ResolveProjectLock(ProjectLockInspection inspection)
+  {
+    string holder = inspection.HolderSummary;
+    string body = inspection.State switch
+    {
+      ProjectLockState.RemoteRecent =>
+          $"{holder}{Environment.NewLine}{Environment.NewLine}" +
+          "Solo una persona puede editar el proyecto a la vez. Puede abrirlo en solo lectura para consultar sin bloquear al editor activo.",
+      ProjectLockState.LocalMachineAlive =>
+          $"{holder}{Environment.NewLine}{Environment.NewLine}" +
+          "Otro proceso de Qubi Cost en este equipo tiene el control de edición.",
+      ProjectLockState.HeartbeatExpired =>
+          $"{holder}{Environment.NewLine}{Environment.NewLine}" +
+          "El bloqueo anterior dejó de responder. Puede tomar el control de edición o abrir en solo lectura.",
+      _ =>
+          $"{holder}{Environment.NewLine}{Environment.NewLine}" +
+          "No se pudo adquirir el bloqueo de edición exclusivo."
+    };
 
-  public static void Info(string title, string message) =>
-      MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Information);
+    var result = AppMessageDialog.Show(
+        "Proyecto en uso",
+        body,
+        primaryText: inspection.CanTakeOver ? "Tomar control" : "Abrir solo lectura",
+        secondaryText: inspection.CanTakeOver ? "Abrir solo lectura" : null,
+        cancelText: "Cancelar",
+        isWarning: true);
+
+    return result switch
+    {
+      AppMessageDialogResult.Primary when inspection.CanTakeOver => ProjectLockResolution.TakeOver,
+      AppMessageDialogResult.Primary => ProjectLockResolution.ReadOnly,
+      AppMessageDialogResult.Secondary => ProjectLockResolution.ReadOnly,
+      _ => ProjectLockResolution.Cancel
+    };
+  }
+
+  public static void Warning(string title, string message)
+  {
+      ShellNotificationService.Instance.ShowWarning(title, message);
+  }
+
+  public static void Info(string title, string message)
+  {
+      ShellNotificationService.Instance.ShowInfo(title, message);
+  }
 
   public static void Error(string title, string message) =>
-      MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Error);
+      ErrorModal(title, message);
+
+  public static void ErrorModal(string title, string message) =>
+      AppMessageDialog.Show(title, message, primaryText: "Aceptar", isError: true);
+
+  public static void InfoModal(string title, string message) =>
+      AppMessageDialog.Show(title, message, primaryText: "Aceptar");
 
   public static string? PromptSaveFile(string defaultName)
   {
@@ -71,78 +130,20 @@ public static class WpfDialogService
 
   public static ThreeWayResult ConfirmSaveDiscardCancel(string title, string message)
   {
-    var win = new Window
+    var result = AppMessageDialog.Show(
+        title,
+        message,
+        primaryText: "Guardar",
+        secondaryText: "Descartar",
+        cancelText: "Cancelar",
+        isWarning: true);
+
+    return result switch
     {
-      Title = title,
-      Width = 460,
-      SizeToContent = SizeToContent.Height,
-      WindowStartupLocation = WindowStartupLocation.CenterOwner,
-      ResizeMode = ResizeMode.NoResize,
-      ShowInTaskbar = false,
-      Background = Brushes.White,
-      FontFamily = new FontFamily("Segoe UI")
+      AppMessageDialogResult.Primary => ThreeWayResult.Save,
+      AppMessageDialogResult.Secondary => ThreeWayResult.Discard,
+      _ => ThreeWayResult.Cancel
     };
-    if (Application.Current?.MainWindow != null)
-      win.Owner = Application.Current.MainWindow;
-
-    var icon = new Border
-    {
-      Width = 32,
-      Height = 32,
-      CornerRadius = new CornerRadius(16),
-      Background = new SolidColorBrush(Color.FromRgb(254, 242, 242)),
-      Child = new TextBlock
-      {
-        Text = "!",
-        FontSize = 18,
-        FontWeight = FontWeights.Bold,
-        Foreground = new SolidColorBrush(Color.FromRgb(220, 38, 38)),
-        HorizontalAlignment = HorizontalAlignment.Center,
-        VerticalAlignment = VerticalAlignment.Center
-      }
-    };
-
-    var messageBlock = new TextBlock
-    {
-      Text = message,
-      TextWrapping = TextWrapping.Wrap,
-      FontSize = 11,
-      Foreground = new SolidColorBrush(Color.FromRgb(31, 41, 55))
-    };
-
-    var saveButton = new Button { Content = "Guardar", Width = 96, Height = 30, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
-    var discardButton = new Button { Content = "Descartar", Width = 96, Height = 30, Margin = new Thickness(0, 0, 8, 0) };
-    var cancelButton = new Button { Content = "Cancelar", Width = 96, Height = 30, IsCancel = true };
-
-    ThreeWayResult result = ThreeWayResult.Cancel;
-    saveButton.Click += (_, _) => { result = ThreeWayResult.Save; win.DialogResult = true; };
-    discardButton.Click += (_, _) => { result = ThreeWayResult.Discard; win.DialogResult = true; };
-    cancelButton.Click += (_, _) => { result = ThreeWayResult.Cancel; win.DialogResult = false; };
-
-    var buttons = new StackPanel
-    {
-      Orientation = Orientation.Horizontal,
-      HorizontalAlignment = HorizontalAlignment.Right,
-      Margin = new Thickness(0, 18, 0, 0)
-    };
-    buttons.Children.Add(saveButton);
-    buttons.Children.Add(discardButton);
-    buttons.Children.Add(cancelButton);
-
-    var textColumn = new StackPanel();
-    textColumn.Children.Add(messageBlock);
-    textColumn.Children.Add(buttons);
-
-    var row = new DockPanel { Margin = new Thickness(22, 20, 22, 18), LastChildFill = true };
-    DockPanel.SetDock(icon, Dock.Left);
-    icon.Margin = new Thickness(0, 0, 14, 0);
-    row.Children.Add(icon);
-    row.Children.Add(textColumn);
-
-    win.Content = row;
-    win.Loaded += (_, _) => saveButton.Focus();
-    win.ShowDialog();
-    return result;
   }
 
   public static string? PromptOpenFile()
@@ -194,5 +195,24 @@ public static class WpfDialogService
       OverwritePrompt = true
     };
     return dialog.ShowDialog() == true ? dialog.FileName : null;
+  }
+
+  public static ExportPriceFreezeDecision PromptExportWithoutFrozenPrices()
+  {
+    var result = AppMessageDialog.Show(
+        "Precios no congelados",
+        "Los precios del proyecto no están congelados. La exportación puede reflejar valores que cambien después.\n\n" +
+        "Puede congelar los precios ahora para fijar UF, tipo de cambio y valores de materiales, o continuar bajo su responsabilidad.",
+        primaryText: "Congelar y continuar",
+        secondaryText: "Continuar con riesgo",
+        cancelText: "Cancelar",
+        isWarning: true);
+
+    return result switch
+    {
+      AppMessageDialogResult.Primary => ExportPriceFreezeDecision.FreezeAndProceed,
+      AppMessageDialogResult.Secondary => ExportPriceFreezeDecision.ProceedWithRisk,
+      _ => ExportPriceFreezeDecision.Cancel
+    };
   }
 }

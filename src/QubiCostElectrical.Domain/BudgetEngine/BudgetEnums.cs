@@ -1,5 +1,16 @@
 namespace QubiCostElectrical;
 
+/// <summary>
+/// Método de cálculo de utilidad.
+/// SobreCosto: utilidad = base × pct (markup sobre costo).
+/// SobreVenta: precio_venta = base / (1 − pct/100) — estándar en contratos eléctricos chilenos.
+/// </summary>
+public enum MarkupMethod
+{
+    SobreCosto = 1,
+    SobreVenta = 2
+}
+
 public enum BudgetApuMode
 {
     CubicacionManda = 1,

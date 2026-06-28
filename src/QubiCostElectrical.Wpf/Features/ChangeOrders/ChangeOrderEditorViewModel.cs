@@ -51,8 +51,8 @@ public sealed partial class ChangeOrderEditorViewModel : ObservableObject
 
     public bool TrySave(ChangeOrderRow target)
     {
-        var numero = _numero.Trim();
-        var titulo = _titulo.Trim();
+        var numero = Numero.Trim();
+        var titulo = Titulo.Trim();
 
         if (string.IsNullOrWhiteSpace(numero))
         {
@@ -64,17 +64,17 @@ public sealed partial class ChangeOrderEditorViewModel : ObservableObject
             ValidationError = "El título es obligatorio.";
             return false;
         }
-        if (!ParseDecimal(_deltaVentaText, out var deltaVenta))
+        if (!ParseDecimal(DeltaVentaText, out var deltaVenta))
         {
             ValidationError = "Delta venta: ingrese un número válido (ej: 12.500).";
             return false;
         }
-        if (!ParseDecimal(_deltaCostoText, out var deltaCosto))
+        if (!ParseDecimal(DeltaCostoText, out var deltaCosto))
         {
             ValidationError = "Delta costo: ingrese un número válido.";
             return false;
         }
-        if (!ParseDecimal(_costoBaseText, out var costoBase) || costoBase < 0)
+        if (!ParseDecimal(CostoBaseText, out var costoBase) || costoBase < 0)
         {
             ValidationError = "Costo base: ingrese un número válido no negativo.";
             return false;
@@ -82,11 +82,11 @@ public sealed partial class ChangeOrderEditorViewModel : ObservableObject
 
         target.Numero       = numero;
         target.Titulo       = titulo;
-        target.CreadoPor    = _creadoPor.Trim();
+        target.CreadoPor    = CreadoPor.Trim();
         target.DeltaVentaUf = deltaVenta;
         target.DeltaCostoUf = deltaCosto;
         target.CostoBaseUf  = costoBase;
-        target.Nota         = _nota.Trim();
+        target.Nota         = Nota.Trim();
 
         ValidationError = null;
         return true;

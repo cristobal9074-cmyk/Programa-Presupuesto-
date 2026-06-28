@@ -236,4 +236,61 @@ public sealed class ImportarItemizadoUseCaseTests
         Assert.Single(result.Rows);
         Assert.False(result.Rows[0].EsTitulo);
     }
+
+    [Fact]
+    public void Execute_ItemAndDescriptionOnlyHeaders_InfersUnitAndQuantityColumns()
+    {
+        var table = new List<List<string>>
+        {
+            new() { "ITEM", "DESCRIPCION", "", "" },
+            new() { "", "", "", "" },
+            new() { "2.8.3", "Suministro e instalación de cable", "ml", "251" }
+        };
+
+        var result = _sut.Execute(table);
+
+        Assert.Empty(result.Error);
+        Assert.Single(result.Rows);
+        Assert.Equal("ml", result.Rows[0].Unidad);
+        Assert.Equal(251m, result.Rows[0].Cantidad);
+    }
+
+    [Fact]
+    public void Execute_SkipsEmptyRowsBeforeFirstDataRow()
+    {
+        var table = new List<List<string>>
+        {
+            new() { "ITEM", "DESCRIPCION", "UNIDAD", "CANTIDAD" },
+            new() { "", "", "", "" },
+            new() { "", "", "", "" },
+            new() { "1.1", "Cableado monofásico", "m", "120" }
+        };
+
+        var result = _sut.Execute(table);
+
+        Assert.Empty(result.Error);
+        Assert.Single(result.Rows);
+        Assert.Equal("Cableado monofásico", result.Rows[0].Descripcion);
+    }
+
+    [Fact]
+    public void Execute_WithExplicitMapping_ReturnsMappedRows()
+    {
+        var table = new List<List<string>>
+        {
+            new() { "Ignorado 1", "Ignorado 2", "Ignorado 3" },
+            new() { "MiCodigo", "MiDesc", "MiCant", "MiUnidad" },
+            new() { "1.1", "Tendido de Bandeja", "20", "m" },
+            new() { "1.2", "Puesta a tierra", "1", "GL" }
+        };
+
+        var result = _sut.Execute(table, 1, 0, 1, 3, 2, 2);
+
+        Assert.Empty(result.Error);
+        Assert.Equal(2, result.Rows.Count);
+        Assert.Equal("1.1", result.Rows[0].Item);
+        Assert.Equal("Tendido de Bandeja", result.Rows[0].Descripcion);
+        Assert.Equal("m", result.Rows[0].Unidad);
+        Assert.Equal(20m, result.Rows[0].Cantidad);
+    }
 }

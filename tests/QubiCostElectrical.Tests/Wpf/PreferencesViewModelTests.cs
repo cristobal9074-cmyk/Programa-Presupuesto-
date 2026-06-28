@@ -367,7 +367,7 @@ public sealed class PreferencesViewModelTests
     [Fact]
     public void PreferencesViewModel_DoesNotModifyProjectInfo()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
         var host = WpfAppHost.Current;
         host.Session.NewProject("prefs-isolation-test");
@@ -394,7 +394,7 @@ public sealed class PreferencesViewModelTests
     [Fact]
     public void QuickSearch_ContainsPreferences()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
         var svm = new ShellViewModel();
         svm.PostCloseNavigate = () => { };

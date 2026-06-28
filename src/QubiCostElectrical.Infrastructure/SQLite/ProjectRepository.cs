@@ -117,4 +117,9 @@ public sealed class ProjectRepository : IProjectRepository
     {
         return SQLiteProjectBackup.RestoreBackup(backupPath, databasePath);
     }
+
+    public void ClearSQLitePools()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+    }
 }

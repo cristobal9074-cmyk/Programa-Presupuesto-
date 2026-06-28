@@ -15,8 +15,9 @@ public sealed class CubicacionCompositionService
         if (!data.CubicacionRecursos.Any() && data.Cubicacion.Any(HasLegacyContent))
             DecomposeAllFromLegacy(data);
         else
-            SyncLegacyFromNormalized(data);
+            DecomposeOrphanLegacyRows(data);
 
+        SyncLegacyFromNormalized(data);
         EnsurePartidaApuLinks(data);
     }
 
@@ -134,9 +135,13 @@ public sealed class CubicacionCompositionService
 
         if (recursos.Count == 0)
         {
-            foreach (var legacy in data.Cubicacion.Where(c => string.Equals(c.ItemId, itemId, StringComparison.OrdinalIgnoreCase)))
-                ApplyMedicionesToLegacyRow(legacy, totalsByZona);
-            return;
+            foreach (var legacy in data.Cubicacion.Where(c =>
+                         string.Equals(c.ItemId, itemId, StringComparison.OrdinalIgnoreCase) && HasLegacyContent(c)))
+                SyncNormalizedFromLegacyRow(data, legacy);
+
+            recursos = data.CubicacionRecursos
+                .Where(r => string.Equals(r.ItemId, itemId, StringComparison.OrdinalIgnoreCase))
+                .ToList();
         }
 
         foreach (var recurso in recursos)
@@ -213,6 +218,17 @@ public sealed class CubicacionCompositionService
         data.PartidaApuVinculos ??= new List<PartidaApuVinculoRow>();
         data.Cubicacion ??= new List<CubicacionRow>();
         data.Zonas ??= new List<ZonaProyecto>();
+    }
+
+    private void DecomposeOrphanLegacyRows(ProjectFileData data)
+    {
+        foreach (var row in data.Cubicacion.Where(HasLegacyContent).ToList())
+        {
+            bool hasRecurso = data.CubicacionRecursos.Any(r =>
+                string.Equals(r.Id, row.Id, StringComparison.OrdinalIgnoreCase));
+            if (!hasRecurso)
+                SyncNormalizedFromLegacyRow(data, row);
+        }
     }
 
     private void DecomposeAllFromLegacy(ProjectFileData data)
@@ -412,27 +428,6 @@ public sealed class CubicacionCompositionService
                 ? (zona.Cantidad == 0m ? "" : zona.Cantidad.ToString("G", CultureInfo.InvariantCulture))
                 : zona.Expresion;
             total += zona.Cantidad;
-        }
-
-        row.QtyExpressions = expressions;
-        row.Cantidad = total;
-    }
-
-    private static void ApplyMedicionesToLegacyRow(CubicacionRow row, IReadOnlyDictionary<int, decimal> totalsByZona)
-    {
-        int maxOffset = totalsByZona.Count == 0 ? -1 : totalsByZona.Keys.Max();
-        var expressions = row.QtyExpressions ?? Array.Empty<string>();
-        if (maxOffset >= 0 && expressions.Length <= maxOffset)
-            Array.Resize(ref expressions, maxOffset + 1);
-
-        decimal total = 0m;
-        foreach (var (offset, value) in totalsByZona)
-        {
-            if (offset < 0 || offset >= CubicacionZoneLimits.LegacyQtyColumnCapacity) continue;
-            if (expressions.Length <= offset)
-                Array.Resize(ref expressions, offset + 1);
-            expressions[offset] = value == 0m ? "" : value.ToString("G", CultureInfo.InvariantCulture);
-            total += value;
         }
 
         row.QtyExpressions = expressions;

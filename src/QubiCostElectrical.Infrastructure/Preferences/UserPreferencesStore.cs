@@ -10,7 +10,7 @@ namespace QubiCostElectrical;
 /// <summary>
 /// Persiste <see cref="UserPreferences"/> en JSON dentro de %LOCALAPPDATA%.
 ///
-/// Ruta:  %LOCALAPPDATA%\QubiCostElectricalPRO\preferences.json
+/// Ruta:  %LOCALAPPDATA%\QubiCostElectrical\preferences.json
 ///
 /// Reglas de diseño:
 /// - Load() nunca lanza excepción: devuelve defaults si el archivo no existe o está corrupto.
@@ -19,7 +19,6 @@ namespace QubiCostElectrical;
 /// </summary>
 public static class UserPreferencesStore
 {
-    private const string AppFolder    = "QubiCostElectricalPRO";
     private const string FileName     = "preferences.json";
     private static string? preferencesFilePathOverride;
 
@@ -38,10 +37,7 @@ public static class UserPreferencesStore
             if (!string.IsNullOrWhiteSpace(preferencesFilePathOverride))
                 return preferencesFilePathOverride;
 
-            string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            if (string.IsNullOrWhiteSpace(root))
-                root = AppContext.BaseDirectory;
-            return Path.Combine(root, AppFolder, FileName);
+            return ProductPaths.PreferencesFile();
         }
     }
 

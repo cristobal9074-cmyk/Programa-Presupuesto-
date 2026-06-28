@@ -66,4 +66,7 @@ public partial class NavDropdownGroup : UserControl
         Trigger.IsChecked = false;
         Popup.IsOpen = false;
     }
+
+    public void SetActiveState(bool isActive) =>
+        NavigationVisuals.SetIsActive(Trigger, isActive);
 }

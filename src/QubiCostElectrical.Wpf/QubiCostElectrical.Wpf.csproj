@@ -53,6 +53,7 @@
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.*" />
+    <PackageReference Include="PDFtoImage" Version="5.1.1" />
     <PackageReference Include="Velopack" Version="0.*" />
   </ItemGroup>
 
@@ -66,6 +67,15 @@
 
     <ProjectReference Include="..\QubiCostElectrical.Infrastructure\QubiCostElectrical.Infrastructure.csproj" />
 
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Legacy retirado: placeholders Fase 1 y DeliveryView duplicado de Export -->
+    <Compile Remove="Views\Placeholder\**\*.cs" />
+    <Page Remove="Views\Placeholder\**\*.xaml" />
+    <Compile Remove="Features\Delivery\DeliveryView.xaml.cs" />
+    <Compile Remove="Features\Delivery\DeliveryViewModel.cs" />
+    <Page Remove="Features\Delivery\DeliveryView.xaml" />
   </ItemGroup>
 
 

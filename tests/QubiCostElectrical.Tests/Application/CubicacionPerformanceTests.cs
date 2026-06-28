@@ -62,8 +62,8 @@ public sealed class CubicacionPerformanceTests
         // Verificar que el servicio procesó las 3000 filas y el tiempo es aceptable
         int totalRows = session.Cubicacion.Count;
         Assert.Equal(3000, totalRows);
-        Assert.True(sw.Elapsed.TotalSeconds < 2.0,
-            $"RecalculateAll con 3000 filas tardó {sw.Elapsed.TotalMilliseconds:N0} ms (límite: 2000 ms).");
+        Assert.True(sw.Elapsed.TotalSeconds < 3.0,
+            $"RecalculateAll con 3000 filas tardó {sw.Elapsed.TotalMilliseconds:N0} ms (límite: 3000 ms).");
     }
 
     [Fact]

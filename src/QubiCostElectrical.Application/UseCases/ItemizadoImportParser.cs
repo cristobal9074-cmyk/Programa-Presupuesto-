@@ -94,6 +94,66 @@ public static class ItemizadoImportParser
         return sb.ToString();
     }
 
+    public static int FindDataStartRow(List<List<string>> table, int headerRow, int cItem, int cDesc)
+    {
+        for (int i = headerRow + 1; i < table.Count; i++)
+        {
+            var row = table[i];
+            string item = GetCell(row, cItem).Trim();
+            string desc = GetCell(row, cDesc).Trim();
+            if (string.IsNullOrWhiteSpace(item) && string.IsNullOrWhiteSpace(desc))
+                continue;
+
+            string descKey = HeaderKey(desc);
+            if (descKey is "DESCRIPCION" or "DETALLE" or "NOMBRE" or "PARTIDADESCRIPCION")
+                continue;
+
+            return i;
+        }
+
+        return headerRow + 1;
+    }
+
+    public static (int UnidadCol, int CantCol) InferOptionalColumns(
+        List<List<string>> table,
+        int dataStartRow,
+        int cItem,
+        int cDesc,
+        int cUnidad,
+        int cCant)
+    {
+        if (cUnidad < 0)
+        {
+            int candidate = cDesc + 1;
+            if (candidate != cItem && ColumnHasData(table, dataStartRow, candidate))
+                cUnidad = candidate;
+        }
+
+        if (cCant < 0)
+        {
+            int candidate = cUnidad >= 0 ? cUnidad + 1 : cDesc + 2;
+            if (candidate != cItem && candidate != cDesc && ColumnHasData(table, dataStartRow, candidate))
+                cCant = candidate;
+        }
+
+        return (cUnidad, cCant);
+    }
+
+    private static bool ColumnHasData(List<List<string>> table, int dataStartRow, int column)
+    {
+        if (column < 0)
+            return false;
+
+        int limit = Math.Min(table.Count, dataStartRow + 20);
+        for (int i = dataStartRow; i < limit; i++)
+        {
+            if (!string.IsNullOrWhiteSpace(GetCell(table[i], column)))
+                return true;
+        }
+
+        return false;
+    }
+
     // ─── Acceso seguro a celdas ───────────────────────────────────────────
 
     public static string GetCell(List<string> row, int column)

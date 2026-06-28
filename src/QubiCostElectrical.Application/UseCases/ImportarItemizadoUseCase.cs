@@ -37,9 +37,34 @@ public sealed class ImportarItemizadoUseCase
         if (cDesc < 0)
             return Fail("No encontré columna DESCRIPCIÓN en el Excel.");
 
-        var rows = BuildRows(table, headerRow + 1, cItem, cDesc, cUnidad, cCant);
+        int dataStartRow = ItemizadoImportParser.FindDataStartRow(table, headerRow, cItem, cDesc);
+        (cUnidad, cCant) = ItemizadoImportParser.InferOptionalColumns(table, dataStartRow, cItem, cDesc, cUnidad, cCant);
+
+        var rows = BuildRows(table, dataStartRow, cItem, cDesc, cUnidad, cCant);
         if (rows.Count == 0)
             return Fail("El Excel tiene encabezados pero no contiene filas de datos.");
+
+        return new ImportarItemizadoResult(rows, "");
+    }
+
+    public ImportarItemizadoResult Execute(
+        List<List<string>> table,
+        int headerRow,
+        int cItem,
+        int cDesc,
+        int cUnidad,
+        int cCant,
+        int dataStartRow)
+    {
+        if (table == null || table.Count == 0)
+            return Fail("El Excel no tiene datos.");
+
+        if (cDesc < 0)
+            return Fail("La columna de Descripción es requerida para la importación.");
+
+        var rows = BuildRows(table, dataStartRow, cItem, cDesc, cUnidad, cCant);
+        if (rows.Count == 0)
+            return Fail("El Excel no contiene filas de datos válidas con el mapeo seleccionado.");
 
         return new ImportarItemizadoResult(rows, "");
     }

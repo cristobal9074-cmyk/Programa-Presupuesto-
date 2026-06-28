@@ -10,7 +10,7 @@ public sealed class CurrencyViewModelTests
 {
     public CurrencyViewModelTests()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         host.Session.NewProject("currency-test");
         host.Session.CurrentProjectPath = "currency-test.qce";

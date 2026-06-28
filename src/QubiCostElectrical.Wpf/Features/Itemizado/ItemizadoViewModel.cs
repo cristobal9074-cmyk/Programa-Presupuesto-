@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using QubiCostElectrical;
@@ -191,6 +192,9 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     {
         if (host.Session.IsReadOnly)
             return;
+
+        SelectedRow?.ValidateEditableCells();
+
         if (!hasPendingUndoForEdit)
         {
             host.UndoService.PushUndoPoint(host.Session, "Editar itemizado");
@@ -220,7 +224,7 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
         DeleteSelected();
     }
 
-    public async Task HandlePasteKeyAsync()
+    public async Task HandlePasteKeyAsync(DataGrid? grid = null, bool showPreview = false)
     {
         if (!Clipboard.ContainsText())
             return;
@@ -229,17 +233,91 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
         if (string.IsNullOrWhiteSpace(text))
             return;
 
-        if (SelectedRow != null && !text.Contains('\n') && !text.Contains('\t'))
-        {
+        if (grid != null && TryPasteAnchored(grid, text))
             return;
+
+        if (SelectedRow != null && !text.Contains('\n') && !text.Contains('\t'))
+            return;
+
+        await PasteFromClipboardAsync(text, showPreview);
+    }
+
+    internal bool TryPasteAnchored(DataGrid grid, string text)
+    {
+        if (!grid.CurrentCell.IsValid || grid.CurrentCell.Item is not ItemizadoRowVm row)
+            return false;
+
+        var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        if (lines.Length == 0)
+            return false;
+
+        string header = grid.CurrentCell.Column?.Header?.ToString() ?? "";
+        int startColumn = header switch
+        {
+            "Ítem" => 0,
+            "Descripción" => 1,
+            "Ud." => 2,
+            "Cantidad" => 3,
+            _ => -1
+        };
+        if (startColumn < 0)
+            return false;
+
+        int startRow = grid.Items.IndexOf(row);
+        if (startRow < 0)
+            return false;
+
+        if (lines.Length == 1 && !lines[0].Contains('\t'))
+        {
+            ApplyPastedValue(row, startColumn, lines[0].Trim());
+            OnCellEdited(header);
+            host.Session.MarkDirty("itemizado");
+            return true;
         }
 
-        await PasteFromClipboardAsync(text);
+        for (int i = 0; i < lines.Length; i++)
+        {
+            var cells = lines[i].Split('\t');
+            int targetIndex = startRow + i;
+            if (targetIndex >= grid.Items.Count)
+                break;
+            if (grid.Items[targetIndex] is not ItemizadoRowVm targetRow || targetRow.EsTitulo)
+                continue;
+
+            for (int c = 0; c < cells.Length; c++)
+            {
+                int columnIndex = startColumn + c;
+                if (columnIndex > 3)
+                    break;
+                ApplyPastedValue(targetRow, columnIndex, cells[c].Trim());
+            }
+            targetRow.ValidateEditableCells();
+        }
+
+        host.Session.MarkDirty("itemizado");
+        RefreshPresentation(includeCosts: true);
+        return true;
+    }
+
+    private static void ApplyPastedValue(ItemizadoRowVm row, int columnIndex, string value)
+    {
+        switch (columnIndex)
+        {
+            case 0: row.Item = value; break;
+            case 1: row.Descripcion = value; break;
+            case 2: row.Unidad = value; break;
+            case 3:
+                if (decimal.TryParse(value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out var qty))
+                    row.Cantidad = qty;
+                break;
+        }
     }
 
     private void OnSessionChanged(object? sender, ProjectSessionChangedEventArgs e)
     {
         OnPropertyChanged(nameof(IsReadOnly));
+        if (e.Scope is "role_access" or "lock_access")
+            RaiseCommandStates();
         if (e.Kind == ProjectSessionChangeKind.Cubicacion)
             RefreshPresentation(includeCosts: true);
         else if (e.Kind is ProjectSessionChangeKind.Itemizado or ProjectSessionChangeKind.ProjectInfo)
@@ -319,7 +397,10 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
         foreach (var presentation in state.Rows)
         {
             if (rowsById.TryGetValue(presentation.Id, out var vm))
+            {
                 vm.ApplyPresentation(presentation);
+                vm.ValidateEditableCells();
+            }
         }
 
         if (includeCosts)
@@ -423,14 +504,11 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
             if (plan == null)
                 return;
 
-            IReadOnlyList<ItemizadoRow> rowsToImport = plan.Rows;
-            if (ItemizadoImportPreviewPolicy.ShouldShowImportPreview(plan))
-            {
-                var importResult = ItemizadoImportDialog.ShowPreview(plan);
-                if (!importResult.Confirmed)
-                    return;
-                rowsToImport = importResult.Rows;
-            }
+            var importResult = ItemizadoImportDialog.ShowPreview(plan);
+            if (!importResult.Confirmed)
+                return;
+
+            IReadOnlyList<ItemizadoRow> rowsToImport = importResult.Rows;
 
             if (plan.RequiresReplaceConfirmation &&
                 !WpfDialogService.Confirm(plan.ActionLabel,
@@ -452,7 +530,7 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
 
     private async Task PasteFromClipboardAsync() => await PasteFromClipboardAsync(Clipboard.GetText());
 
-    private async Task PasteFromClipboardAsync(string text)
+    private async Task PasteFromClipboardAsync(string text, bool showPreview = true)
     {
         if (host.Session.IsReadOnly)
             return;
@@ -466,7 +544,7 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
             }
 
             IReadOnlyList<ItemizadoRow> pasteRows = plan?.Rows ?? new List<ItemizadoRow>();
-            if (ItemizadoImportPreviewPolicy.ShouldShowPastePreview(result))
+            if (showPreview && ItemizadoImportPreviewPolicy.ShouldShowPastePreview(result))
             {
                 var importResult = ItemizadoPasteDialog.ShowPreview(result, plan);
                 if (!importResult.Confirmed)

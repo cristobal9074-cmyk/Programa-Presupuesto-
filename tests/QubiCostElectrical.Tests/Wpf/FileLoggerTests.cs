@@ -14,7 +14,7 @@ public sealed class FileLoggerTests
 {
     public FileLoggerTests()
     {
-        QubiCostElectrical.Wpf.Infrastructure.WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
     }
 
     [Fact]

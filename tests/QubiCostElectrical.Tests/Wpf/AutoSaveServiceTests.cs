@@ -10,7 +10,7 @@ public sealed class AutoSaveServiceTests
 {
     public AutoSaveServiceTests()
     {
-        QubiCostElectrical.Wpf.Infrastructure.WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
     }
 
     [Fact]

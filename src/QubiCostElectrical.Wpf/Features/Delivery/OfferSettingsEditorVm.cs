@@ -115,4 +115,39 @@ public sealed partial class OfferSettingsEditorVm : ObservableObject
         settings.SignatureEmail = SignatureEmail;
         settings.SignatureImagePath = SignatureImagePath;
     }
+
+    public void CopyTo(OfferPdfSettings settings)
+    {
+        settings.CompanyName = CompanyName;
+        settings.CompanyRut = CompanyRut;
+        settings.CompanyAddress = CompanyAddress;
+        settings.CompanyPhone = CompanyPhone;
+        settings.CompanyEmail = CompanyEmail;
+        settings.CompanyWebsite = CompanyWebsite;
+        settings.LogoPath = LogoPath;
+        settings.OfferNumber = OfferNumber;
+        settings.RevisionTag = RevisionTag;
+        settings.OfferTitle = OfferTitle;
+        settings.OfferDate = OfferDate;
+        settings.RecipientName = RecipientName;
+        settings.RecipientCompany = RecipientCompany;
+        settings.Reference = Reference;
+        settings.ProjectDuration = ProjectDuration;
+        settings.ValidityDays = ValidityDays;
+        settings.IncludeIvaNote = IncludeIvaNote;
+        settings.ScopeText = ScopeText;
+        settings.ExclusionsText = ExclusionsText;
+        settings.CommercialConditionsText = CommercialConditionsText;
+        settings.ObservationsText = ObservationsText;
+        settings.IncludePresentationLetter = IncludePresentationLetter;
+        settings.PresentationLetterTitle = PresentationLetterTitle;
+        settings.PresentationLetterText = PresentationLetterText;
+        settings.SignatureName = SignatureName;
+        settings.SignatureRut = SignatureRut;
+        settings.SignatureRole = SignatureRole;
+        settings.SignatureRegistroSec = SignatureRegistroSec;
+        settings.SignaturePhone = SignaturePhone;
+        settings.SignatureEmail = SignatureEmail;
+        settings.SignatureImagePath = SignatureImagePath;
+    }
 }

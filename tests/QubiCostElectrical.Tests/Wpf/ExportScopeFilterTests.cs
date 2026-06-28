@@ -1,10 +1,9 @@
-using QubiCostElectrical.Wpf.Features.Export;
 using QubiCostElectrical;
 using Xunit;
 
 namespace QubiCostElectrical.Tests.Wpf;
 
-public sealed class ExportScopeFilterTests
+public sealed class ExportScopeServiceTests
 {
     [Fact]
     public void ApplyScope_PartidaKeepsHierarchyAndUsedMaterials()
@@ -45,7 +44,7 @@ public sealed class ExportScopeFilterTests
             }
         };
 
-        var scoped = ExportScopeFilter.ApplyScope(data, ExportScopeMode.Partida, "P1", null);
+        var scoped = ExportScopeService.ApplyScope(data, ExportScopeMode.Partida, "P1", null);
 
         Assert.Equal(["T1", "P1"], scoped.Itemizado.Select(x => x.Id).ToArray());
         Assert.Single(scoped.Cubicacion);
@@ -79,7 +78,7 @@ public sealed class ExportScopeFilterTests
             ]
         };
 
-        var scoped = ExportScopeFilter.ApplyScope(data, ExportScopeMode.Area, null, "Sur");
+        var scoped = ExportScopeService.ApplyScope(data, ExportScopeMode.Area, null, "Sur");
 
         Assert.Equal(["T1", "P2"], scoped.Itemizado.Select(x => x.Id).ToArray());
         Assert.Single(scoped.Cubicacion);
@@ -101,7 +100,7 @@ public sealed class ExportScopeFilterTests
             ]
         };
 
-        var areas = ExportScopeFilter.BuildAreaOptions(data);
+        var areas = ExportScopeService.BuildAreaOptions(data);
 
         Assert.Equal(["Norte", "Sur"], areas);
     }

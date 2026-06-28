@@ -45,7 +45,7 @@ public sealed class PurchaseListViewModelTests
 
     public PurchaseListViewModelTests()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
     }
 
     [Fact]

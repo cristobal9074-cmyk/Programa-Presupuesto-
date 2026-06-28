@@ -311,7 +311,8 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
 
         var gg = session.ProjectInfo.GastosGeneralesPct;
         var util = session.ProjectInfo.UtilidadPct;
-        VentaUnit = ApuFromCubicacionService.CalculateSaleUnitUf(apu, gg, util);
+        var markupMethod = Enum.TryParse<MarkupMethod>(session.ProjectInfo.MarkupMethod, true, out var mm) ? mm : MarkupMethod.SobreVenta;
+        VentaUnit = ApuFromCubicacionService.CalculateSaleUnitUf(apu, gg, util, markupMethod);
         TotalPartida = apu.TotalPartidaUf;
 
         selectedPartida?.Refresh(apu);

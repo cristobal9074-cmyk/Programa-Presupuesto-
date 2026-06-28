@@ -1,0 +1,17 @@
+﻿Smoke automatizado - 2026-06-28 06:48:37
+Duracion: 1263s
+ConfiguraciÃ³n: Release
+
+- OK  Identidad del producto
+- OK  Restore
+- OK  Build Release
+- OK  Tests funcionales
+- OK  Tests de rendimiento
+- OK  Gate Fase 1
+- OK  Gate Fase 2
+- OK  Gate Fase 3
+- OK  Navegacion unificada
+- OK  Persistencia qce
+- OK  Export golden Excel
+
+Pendiente validacion humana: ver docs/SMOKE_TEST.md secciones Instalacion, Funcionalidad GUI y Aprobacion.

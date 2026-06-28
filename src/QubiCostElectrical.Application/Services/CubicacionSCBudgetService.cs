@@ -80,12 +80,16 @@ public static class CubicacionSCBudgetService
 
         cubicacion.RemoveAll(c => c.ItemId == partida.Id);
 
-        var catalogoDict = materiales.ToDictionary(m => m.Descripcion, m => m, StringComparer.OrdinalIgnoreCase);
+        var catalogoByDescripcion = materiales.ToDictionary(m => m.Descripcion, m => m, StringComparer.OrdinalIgnoreCase);
+        var catalogoByCodigo = materiales
+            .Where(m => !string.IsNullOrWhiteSpace(m.Codigo))
+            .GroupBy(m => m.Codigo, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         int conPrecio = 0, codigoSeq = 1;
 
         foreach (var kv in totals.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
         {
-            catalogoDict.TryGetValue(kv.Key, out var mat);
+            var mat = ResolveMaterial(kv.Key, catalogoByDescripcion, catalogoByCodigo);
             cubicacion.Add(new CubicacionRow
             {
                 ItemId  = partida.Id,
@@ -108,6 +112,18 @@ public static class CubicacionSCBudgetService
             SinPrecio: totals.Count - conPrecio,
             PartidaDescripcion: PartidaDesc,
             HayFlexiblesSinConfig: sinConfig);
+    }
+
+    private static MaterialRow? ResolveMaterial(
+        string key,
+        IReadOnlyDictionary<string, MaterialRow> byDescripcion,
+        IReadOnlyDictionary<string, MaterialRow> byCodigo)
+    {
+        if (byDescripcion.TryGetValue(key, out var mat))
+            return mat;
+        if (byCodigo.TryGetValue(key, out mat))
+            return mat;
+        return null;
     }
 
     /// <summary>

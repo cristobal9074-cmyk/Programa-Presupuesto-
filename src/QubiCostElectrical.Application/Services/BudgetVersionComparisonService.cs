@@ -107,6 +107,40 @@ public sealed class BudgetVersionComparisonService : IVersionComparisonService
         };
     }
 
+    public BudgetVersionComparisonSummary Compare(
+        BudgetVersionData baseline,
+        BudgetVersionData current,
+        string baselineLabel,
+        string currentLabel)
+    {
+        return Compare(baseline, ToProjectFileData(current), baselineLabel, currentLabel);
+    }
+
+    private static ProjectFileData ToProjectFileData(BudgetVersionData version)
+    {
+        version ??= new BudgetVersionData();
+        return new ProjectFileData
+        {
+            Proyecto = version.Proyecto,
+            Itemizado = version.Itemizado,
+            Materiales = version.Materiales,
+            Cubicacion = version.Cubicacion,
+            Plantillas = version.Plantillas,
+            ConjuntosElectricos = version.ConjuntosElectricos,
+            CubicacionRecursos = version.CubicacionRecursos,
+            CubicacionZonaCantidades = version.CubicacionZonaCantidades,
+            CubicacionValorizaciones = version.CubicacionValorizaciones,
+            PartidaApuVinculos = version.PartidaApuVinculos,
+            QtyHeadersByItem = version.QtyHeadersByItem,
+            Zonas = version.Zonas,
+            Mediciones = version.Mediciones,
+            Apus = version.Apus,
+            OrdenesCambio = version.OrdenesCambio,
+            CubicacionSC = version.CubicacionSC,
+            CubicacionScConfig = version.CubicacionScConfig
+        };
+    }
+
     private static Dictionary<string, ComparisonRow> BuildRows(
         IReadOnlyList<ItemizadoRow> itemizado,
         IReadOnlyList<CubicacionRow> cubicacion)

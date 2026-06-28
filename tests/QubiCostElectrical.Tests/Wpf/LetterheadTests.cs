@@ -348,7 +348,7 @@ public sealed class LetterheadTests
     [Fact]
     public void SaveLetterhead_DoesNotMarkProjectDirty()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
         var host = WpfAppHost.Current;
         host.Session.NewProject("membrete-isolation-test");
@@ -365,7 +365,7 @@ public sealed class LetterheadTests
     [Fact]
     public void OfferPdfSettings_NotOverwrittenByLetterheadSave()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var path = TempPath();
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
@@ -664,7 +664,7 @@ public sealed class LetterheadTests
     [Fact]
     public void SetLogoPath_ChangeLogo_DoesNotModifyProject()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
         var host = WpfAppHost.Current;
         host.Session.NewProject("logo-isolation");

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
+using QubiCostElectrical.Wpf.Auth;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Infrastructure.Diagnostics;
 
@@ -8,12 +9,14 @@ namespace QubiCostElectrical.Wpf.Features.Preferences;
 
 public sealed partial class PreferencesViewModel : ViewModelBase
 {
+    private readonly WpfAppHost host;
     private UserPreferences _saved;
     private UserPreferences _draft = new();
     private BitmapImage? _logoImageSource;
 
     public PreferencesViewModel(WpfAppHost host)
     {
+        this.host = host;
         _saved = UserPreferencesStore.Load();
         _draft = Clone(_saved);
         LoadFromDraft();
@@ -30,6 +33,7 @@ public sealed partial class PreferencesViewModel : ViewModelBase
     }
 
     [ObservableProperty] private string _defaultProjectFolder = "";
+    [ObservableProperty] private string _priceBankDatabasePath = "";
     [ObservableProperty] private string _companyName = "";
     [ObservableProperty] private string _rut = "";
     [ObservableProperty] private string _address = "";
@@ -68,6 +72,7 @@ public sealed partial class PreferencesViewModel : ViewModelBase
     }
 
     partial void OnDefaultProjectFolderChanged(string value) => HasPendingChanges = true;
+    partial void OnPriceBankDatabasePathChanged(string value) => HasPendingChanges = true;
     partial void OnCompanyNameChanged(string value) => HasPendingChanges = true;
     partial void OnRutChanged(string value) => HasPendingChanges = true;
     partial void OnAddressChanged(string value) => HasPendingChanges = true;
@@ -82,6 +87,8 @@ public sealed partial class PreferencesViewModel : ViewModelBase
 
     public UpdatesViewModel Updates { get; }
 
+    public bool IsSettingsReadOnly => !host.Permissions.CanManageAppSettings;
+
     public string AppVersion => ProductVersionInfo.ProductVersionLabel;
     public string LogsFolderPath => new LogConfiguration().LogsFolderPath();
     public string RecoveryFolderPath => AutoSaveService.GetAutoSaveRecoveryDir();
@@ -91,6 +98,12 @@ public sealed partial class PreferencesViewModel : ViewModelBase
 
     public bool ApplyChanges()
     {
+        if (IsSettingsReadOnly)
+        {
+            ValidationError = "Solo administradores pueden cambiar la configuración global de la aplicación.";
+            SaveStatus = "";
+            return false;
+        }
         ValidationError = Validate();
         if (ValidationError != null) { SaveStatus = ""; return false; }
         CommitDraftToSaved();
@@ -102,6 +115,11 @@ public sealed partial class PreferencesViewModel : ViewModelBase
 
     public void TrySave()
     {
+        if (IsSettingsReadOnly)
+        {
+            ValidationError = "Solo administradores pueden cambiar la configuración global de la aplicación.";
+            return;
+        }
         ValidationError = Validate();
         if (ValidationError != null) return;
         CommitDraftToSaved();
@@ -151,6 +169,18 @@ public sealed partial class PreferencesViewModel : ViewModelBase
             return "El correo no tiene un formato válido.";
         if (!string.IsNullOrWhiteSpace(DefaultProjectFolder) && !Directory.Exists(DefaultProjectFolder))
             return $"La carpeta de proyectos no existe: {DefaultProjectFolder}";
+        if (!string.IsNullOrWhiteSpace(PriceBankDatabasePath))
+        {
+            var path = PriceBankDatabasePath.Trim();
+            if (!ProductPaths.IsAbsolutePriceBankPath(path))
+                return "La ruta del banco de precios debe ser absoluta (ej. C:\\Datos\\banco.db o \\\\servidor\\share\\banco.db).";
+            if (!ProductPaths.IsUncPath(path))
+            {
+                var folder = Path.GetDirectoryName(path);
+                if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+                    return $"La carpeta del banco de precios no existe: {folder}";
+            }
+        }
         var logoError = LetterheadApplicator.ValidateImagePath(LogoPath);
         if (logoError != null) return $"Logo: {logoError}";
         var sigError = LetterheadApplicator.ValidateImagePath(ProfessionalSignatureImagePath);
@@ -161,6 +191,7 @@ public sealed partial class PreferencesViewModel : ViewModelBase
     private void CommitDraftToSaved()
     {
         _saved.DefaultProjectFolder            = DefaultProjectFolder;
+        _saved.PriceBankDatabasePath           = PriceBankDatabasePath;
         _saved.LetterheadCompanyName           = CompanyName;
         _saved.LetterheadRut                   = Rut;
         _saved.LetterheadAddress               = Address;
@@ -178,27 +209,30 @@ public sealed partial class PreferencesViewModel : ViewModelBase
 
     private void LoadFromDraft()
     {
-        _defaultProjectFolder             = _draft.DefaultProjectFolder;
-        _companyName                      = _draft.LetterheadCompanyName;
-        _rut                              = _draft.LetterheadRut;
-        _address                          = _draft.LetterheadAddress;
-        _phone                            = _draft.LetterheadPhone;
-        _email                            = _draft.LetterheadEmail;
-        _website                          = _draft.LetterheadWebsite;
-        _logoPath                         = _draft.LetterheadLogoPath;
-        _logoImageSource                  = LoadImageSafe(_draft.LetterheadLogoPath);
-        _professionalName                 = _draft.ProfessionalName;
-        _professionalRut                  = _draft.ProfessionalRut;
-        _professionalRole                 = _draft.ProfessionalRole;
-        _professionalRegistroSec          = _draft.ProfessionalRegistroSec;
-        _professionalSignatureImagePath   = _draft.ProfessionalSignatureImagePath;
-        _isDarkMode                        = _draft.DarkMode;
-        OnPropertyChanged("");
+        DefaultProjectFolder = _draft.DefaultProjectFolder;
+        PriceBankDatabasePath = _draft.PriceBankDatabasePath;
+        CompanyName = _draft.LetterheadCompanyName;
+        Rut = _draft.LetterheadRut;
+        Address = _draft.LetterheadAddress;
+        Phone = _draft.LetterheadPhone;
+        Email = _draft.LetterheadEmail;
+        Website = _draft.LetterheadWebsite;
+        LogoPath = _draft.LetterheadLogoPath;
+        _logoImageSource = LoadImageSafe(_draft.LetterheadLogoPath);
+        OnPropertyChanged(nameof(LogoImageSource));
+        ProfessionalName = _draft.ProfessionalName;
+        ProfessionalRut = _draft.ProfessionalRut;
+        ProfessionalRole = _draft.ProfessionalRole;
+        ProfessionalRegistroSec = _draft.ProfessionalRegistroSec;
+        ProfessionalSignatureImagePath = _draft.ProfessionalSignatureImagePath;
+        IsDarkMode = _draft.DarkMode;
+        HasPendingChanges = false;
     }
 
     private static UserPreferences Clone(UserPreferences src) => new()
     {
         DefaultProjectFolder       = src.DefaultProjectFolder,
+        PriceBankDatabasePath      = src.PriceBankDatabasePath,
         LetterheadCompanyName      = src.LetterheadCompanyName,
         LetterheadRut              = src.LetterheadRut,
         LetterheadAddress          = src.LetterheadAddress,

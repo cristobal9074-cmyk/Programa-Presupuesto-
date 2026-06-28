@@ -8,12 +8,13 @@ namespace QubiCostElectrical;
 /// </summary>
 public sealed class MarkupPolicy
 {
+    public MarkupMethod MarkupMethod { get; set; } = MarkupMethod.SobreVenta;
     public decimal GastosGeneralesPct { get; set; } = 14m;
     public decimal UtilidadPct { get; set; } = 18m;
     public decimal RiesgoPct { get; set; } = 0m;
     public decimal DescuentoPct { get; set; } = 0m;
     public decimal IvaPct { get; set; } = 19m;
-    public bool IncluirIvaEnTotal { get; set; } = false;
+    public bool IncluirIvaEnTotal { get; set; } = true;
 
     public decimal SafeGastosGeneralesPct => ClampPct(GastosGeneralesPct);
     public decimal SafeUtilidadPct => ClampPct(UtilidadPct);

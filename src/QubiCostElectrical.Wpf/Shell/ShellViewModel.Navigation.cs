@@ -6,6 +6,7 @@ using QubiCostElectrical.Wpf.Features.Currency;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Features.Documents;
 using CubicacionFeature = QubiCostElectrical.Wpf.Features.Cubicacion;
+using CubicacionScFeature = QubiCostElectrical.Wpf.Features.CubicacionSc;
 using ApuFeature = QubiCostElectrical.Wpf.Features.Apu;
 using QuotesFeature = QubiCostElectrical.Wpf.Features.Quotes;
 using PurchasesFeature = QubiCostElectrical.Wpf.Features.Purchases;
@@ -15,8 +16,6 @@ using QubiCostElectrical.Wpf.Features.Prices;
 using QubiCostElectrical.Wpf.Features.Project;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
-using QubiCostElectrical.Wpf.Views.Placeholder;
-using DeliveryFeature = QubiCostElectrical.Wpf.Features.Delivery;
 using ExportFeature = QubiCostElectrical.Wpf.Features.Export;
 using ReviewFeature = QubiCostElectrical.Wpf.Features.Review;
 using VersionsFeature = QubiCostElectrical.Wpf.Features.Versions;
@@ -109,6 +108,11 @@ partial class ShellViewModel
                 var vm = new CubicacionFeature.CubicacionViewModel(shell, appHost);
                 return (new CubicacionFeature.CubicacionView(vm), vm);
             }
+            case ShellRoute.CubicacionSc:
+            {
+                var vm = new CubicacionScFeature.CubicacionScViewModel(shell, appHost);
+                return (new CubicacionScFeature.CubicacionScView(vm), vm);
+            }
             case ShellRoute.Apu:
             {
                 var vm = new ApuFeature.ApuWorkspaceVm(shell, appHost);
@@ -144,12 +148,7 @@ partial class ShellViewModel
                 var vm = new VersionsFeature.VersionsViewModel(shell, appHost);
                 return (new VersionsFeature.VersionsView { DataContext = vm }, vm);
             }
-            case ShellRoute.Delivery:
-            {
-                var vm = new DeliveryFeature.DeliveryViewModel(appHost);
-                return (new DeliveryFeature.DeliveryView(vm), vm);
-            }
-            case ShellRoute.Export:
+            case ShellRoute.OfferDocuments:
             {
                 var vm = new ExportFeature.ExportViewModel(appHost);
                 return (new ExportFeature.ExportView { DataContext = vm }, vm);
@@ -170,11 +169,9 @@ partial class ShellViewModel
                 return (new ChangeOrdersView { DataContext = vm }, vm);
             }
             default:
-                return (CreatePlaceholder(route), null);
+                throw new InvalidOperationException($"La ruta {route} no tiene vista registrada.");
         }
     }
-
-    private static UserControl CreatePlaceholder(ShellRoute route) => new DashboardPlaceholderView();
 
     private Task NavigateAsync(ShellRoute route)
     {

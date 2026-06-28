@@ -36,9 +36,6 @@ public sealed class NullToVisibilityConverter : IValueConverter
         => DependencyProperty.UnsetValue;
 }
 
-/// <summary>
-/// Convierte un DataGridRow en su índice de fila (1-based).
-/// </summary>
 public sealed class RowIndexConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -54,6 +51,15 @@ public sealed class RowIndexConverter : IValueConverter
         }
         return "";
     }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => DependencyProperty.UnsetValue;
+}
+
+public sealed class StringNotEmptyToBoolConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is string s && !string.IsNullOrWhiteSpace(s);
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => DependencyProperty.UnsetValue;

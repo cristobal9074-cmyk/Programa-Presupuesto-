@@ -94,8 +94,7 @@
     </Style>
   </UserControl.Resources>
 
-  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <Grid>
+  <Grid>
       <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="292" />
@@ -115,10 +114,22 @@
 
             <StackPanel>
               <Border Width="64" Height="64" CornerRadius="16" Background="{DynamicResource Brush.PrimaryButton}" Margin="0,0,0,18">
-                <Grid>
-                  <Rectangle Width="30" Height="30" RadiusX="6" RadiusY="6" Stroke="{DynamicResource Brush.BlueIconBg2}" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  <Rectangle Width="12" Height="12" Fill="{DynamicResource Brush.White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Grid>
+                <Viewbox Width="36" Height="36">
+                  <Canvas Width="28" Height="28">
+                    <Polygon Points="14,1 27,7.5 27,20.5 14,27 1,20.5 1,7.5"
+                             Fill="{DynamicResource Brush.BrandDark}"
+                             Stroke="{DynamicResource Brush.Blue3}"
+                             StrokeThickness="1.3" />
+                    <Polygon Points="14,1 27,7.5 14,14 1,7.5"
+                             Fill="{DynamicResource Brush.BrandMid}"
+                             Stroke="{DynamicResource Brush.BrandStroke}"
+                             StrokeThickness="1" />
+                    <Path Data="M16 5 L11 14 L14 14 L12 23 L19 12 L16 12 Z"
+                          Fill="White"
+                          Stroke="{DynamicResource Brush.BrandStroke3}"
+                          StrokeThickness="0.5" />
+                  </Canvas>
+                </Viewbox>
               </Border>
               <TextBlock Text="QUBI" Style="{StaticResource Text.HeaderBrand}" FontSize="22" />
               <TextBlock Text="COST ELECTRICAL" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.BlueFaint}" Margin="0,2,0,0" />
@@ -437,7 +448,11 @@
         </ScrollViewer>
       </Grid>
 
-      <StackPanel Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+      <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,16" LastChildFill="False">
           <StackPanel DockPanel.Dock="Left">
             <TextBlock Text="Resumen del presupuesto" Style="{StaticResource Text.ViewTitle}" Margin="0,0,0,4" />
@@ -452,6 +467,8 @@
           </StackPanel>
         </DockPanel>
 
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
         <ItemsControl ItemsSource="{Binding KpiCards}" Margin="0,0,0,14">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
@@ -681,6 +698,7 @@
           </StackPanel>
         </Border>
       </StackPanel>
+      </ScrollViewer>
+      </Grid>
     </Grid>
-  </ScrollViewer>
 </UserControl>

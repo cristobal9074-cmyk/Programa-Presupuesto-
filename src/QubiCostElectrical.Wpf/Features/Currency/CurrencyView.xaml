@@ -71,9 +71,9 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
               <TextBlock Text="Moneda del proyecto" FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,4"/>
-              <ComboBox ItemsSource="{Binding MonedasDisponibles}"
-                        SelectedItem="{Binding MonedaSeleccionada}"
-                        Height="36" FontSize="11"/>
+              <ComboBox Style="{StaticResource Form.ComboBox}"
+                        ItemsSource="{Binding MonedasDisponibles}"
+                        SelectedItem="{Binding MonedaSeleccionada}" />
             </StackPanel>
             <TextBlock Grid.Column="1" Margin="16,20,0,0" FontSize="9" Foreground="{DynamicResource Brush.Ink4}" TextWrapping="Wrap"
                        Text="UF mantiene base histórica. CLP requiere tasa UF. USD requiere tasa UF y dólar observado."/>

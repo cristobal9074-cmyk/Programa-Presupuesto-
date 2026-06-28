@@ -47,7 +47,7 @@ public sealed class ShellNavigationTests
 
     public ShellNavigationTests()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
     }
 
     [Fact]

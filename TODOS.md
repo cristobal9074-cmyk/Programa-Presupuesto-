@@ -1,57 +1,44 @@
-# TODOS — Presupuesto Eléctrico PRO
+# TODOS — Qubi Cost Electrical
 
-Items diferidos del plan. Cada uno tiene contexto suficiente para retomarlo en frío.
+Plan operativo CEO (90 días → **1.0.0 GA**). Objetivo: producto vendible sin vergüenza a instaladoras 3–8 estimadores en Chile.
 
----
+**Posicionamiento:** presupuesto y oferta eléctrica. No obra/estados de pago (post-GA).
 
-## P1 — Alta prioridad (hacer junto con el seed)
-
-### FTS5 en PriceBankStore.Search()
-**Qué:** Reemplazar el LIKE triple (`codigo LIKE $q OR UPPER(descripcion) LIKE $q OR UPPER(categoria) LIKE $q`) por una tabla virtual FTS5 en `banco_precios.db`.
-**Por qué:** Con 1000+ materiales, el LIKE actual es O(n) full scan en 3 columnas. El índice `idx_price_bank_desc` no ayuda porque `UPPER()` lo bypasea.
-**Cómo aplicar:** Agregar tabla FTS5 en la migración de schema (v2 en `PRAGMA user_version`). Poblar con trigger o en `UpsertCore`. Modificar `Search()` para usar `price_bank_fts MATCH $q`.
-**Depende de:** T2 (seed). Sin datos reales no se nota el problema.
-
-### Tests de infraestructura para PriceBankStore y seeder
-**Qué:** Tests de integración que golpeen SQLite real (no fake) para `PriceBankStore.Search()`, `GetByCodigo()`, `UpsertMany()` y `SeedIfEmpty()`.
-**Por qué:** Los tests de Application usan `FakePriceBankRepository` — no detectan bugs de SQL o migración de schema.
-**Cómo aplicar:** Crear `tests/Infrastructure/PriceBankStoreIntegrationTests.cs` con SQLite en-memoria (`:memory:`).
-**Depende de:** T2 (seed implementado primero).
+**Versión actual:** `1.0.0`  
+**Siguiente hito:** Semana 12 — GA comercial (tag, instalador firmado)
 
 ---
 
-## P2 — Media prioridad
+## Puerta Fase 1 ✅ · Fase 2 ✅
 
-### Comparativo visual entre versiones del presupuesto
-**Qué:** UI para comparar dos versiones guardadas del mismo proyecto (columnas con deltas).
-**Por qué:** La infraestructura de versiones ya existe (proyectos tienen historial en SQLite). La UI es la pieza que falta.
-**Cómo aplicar:** Nueva página `VersionCompareWorkspacePage`. Leer dos snapshots, calcular delta por partida.
-**Depende de:** Ninguno (infraestructura lista).
+Ver `docs/PRE_WEEK5_GATE.md`, `docs/PHASE2_WEEKS_5_8_REPORT.md`.
 
-### QuestPDF — licencia cerrada para distribución comercial
-**Estado:** Resuelto en código y documentación (2026-06).
-**Qué:** `QuestPdfBootstrap.EnsureLicense()` declara `LicenseType.Community` por defecto; `QUESTPDF_LICENSE` permite Professional/Enterprise.
-**Elegibilidad:** Community válida si ingresos anuales < USD 1M. No requiere watermark en PDFs; sí requiere no eliminar avisos de QuestPDF al redistribuir el binario.
-**Referencia:** `docs/RELEASE_PROCESS.md`, `THIRD_PARTY_NOTICES.txt`
+- [x] Smoke automatizado (`docs/SMOKE_TEST.md` + `scripts/Run-SmokeAutomated.ps1`)
+- [ ] Smoke humano GUI (instalador, flujo visual, DPI)
 
 ---
 
-## P3 — Baja prioridad / deuda técnica
+## Fase 3 — Diferenciación (semanas 9–12) ⏳ EN CURSO
 
-### Refactorizar CubicacionWorkspacePage.QoL.cs
-**Qué:** El archivo `QoL.cs` tiene 980 líneas y es un grab-bag sin cohesión. Dividir en archivos por responsabilidad.
-**Por qué:** Difícil navegar y revisar. No causa bugs, pero hace lento cualquier cambio en Cubicación.
-**Cómo aplicar:** Extraer en partials por tema: `*.Keyboard.cs`, `*.ClipboardOps.cs`, `*.ValidationHelpers.cs`.
-**Depende de:** Ninguno. Hacer en sesión dedicada con tests de regresión visual.
+### S9 — Export impecable ✅
+- [x] Encoding QuestPDF (adelantado)
+- [x] Golden-file Excel (`ExcelExportGoldenFileTests`)
 
-### Política de reconciliación .pepro JSON vs .pepro.db cuando divergen
-**Qué:** El proyecto vive en dos archivos (`.pepro` = JSON resumen, `.pepro.db` = SQLite datos). Si uno está corrupto o desactualizado, no hay política definida de cuál gana.
-**Por qué:** Hoy es casi imposible que diverjan (siempre se escriben juntos), pero una corrupción de disco parcial crearía un estado inconsistente sin forma de recuperar.
-**Cómo aplicar:** Definir y documentar: "el `.pepro.db` es la fuente de verdad; el `.pepro` JSON es solo metadatos". Agregar check de consistencia al abrir proyecto.
-**Depende de:** Ninguno.
+### S10 — Cubicación SC ⏸️ OMITIDA
+- [x] Match por código (adelantado)
+- [ ] Smoke manual flujo SC — **pospuesto**
 
-### Congelamiento de precios obligatorio antes de exportar
-**Qué:** Hoy el usuario puede exportar un presupuesto sin haber fijado los precios (son "flotantes"). Agregar una validación que advierta o bloquee el export si no hay freeze de precios.
-**Por qué:** Un presupuesto exportado con precios que pueden cambiar mañana es un riesgo comercial real para el contratista.
-**Cómo aplicar:** En `ExportOrchestrator.ExportProjectWithDialog()`, verificar si hay un precio freeze activo. Si no, mostrar diálogo de confirmación.
-**Depende de:** Ninguno.
+### S11 — Banco corporativo ✅
+- [x] Ruta UNC Preferencias + `ProductPaths` helpers
+- [x] Tests `CorporatePriceBankTests` + `ProductPathsTests`
+- [x] `docs/PRICE_BANK_SHARED_FOLDER.md`
+
+### S12 — GA comercial
+- [x] Versión `1.0.0`, BC3 documentado
+- [ ] Tag `v1.0.0`, instalador firmado, smoke completo
+
+---
+
+## Completados (histórico)
+
+Fases 1–2 ✅ · S9 + S11 ✅ (2026-06) · FTS5 PriceBankStore ✅ · QuestPDF licencia ✅

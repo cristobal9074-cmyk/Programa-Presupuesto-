@@ -18,8 +18,18 @@ internal static class BudgetTotalsCalculator
         decimal baseCosto = direct.TotalUf + riesgo;
         decimal gg = baseCosto * policy.SafeGastosGeneralesPct / 100m;
         decimal subtotal = baseCosto + gg;
-        decimal utilidad = subtotal * policy.SafeUtilidadPct / 100m;
-        decimal bruto = subtotal + utilidad;
+        decimal bruto;
+        decimal utilidad;
+        if (policy.MarkupMethod == MarkupMethod.SobreVenta && policy.SafeUtilidadPct < 100m)
+        {
+            bruto = subtotal / (1m - policy.SafeUtilidadPct / 100m);
+            utilidad = bruto - subtotal;
+        }
+        else
+        {
+            utilidad = subtotal * policy.SafeUtilidadPct / 100m;
+            bruto = subtotal + utilidad;
+        }
         decimal descuento = bruto * policy.SafeDescuentoPct / 100m;
         decimal neto = Math.Max(0m, bruto - descuento);
         decimal iva = neto * policy.SafeIvaPct / 100m;

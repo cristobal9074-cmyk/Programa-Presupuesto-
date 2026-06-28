@@ -28,6 +28,71 @@
         <TextBlock Text="{Binding StatusLabel}" FontSize="11" FontWeight="SemiBold" />
       </Border>
     </DataTemplate>
+
+    <Style x:Key="ItemCellTextBlock" TargetType="TextBlock">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding ItemCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+          <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
+          <Setter Property="ToolTip" Value="{Binding ItemCellError}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="ItemCellTextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding ItemCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+          <Setter Property="BorderBrush" Value="{DynamicResource Brush.Red}" />
+          <Setter Property="ToolTip" Value="{Binding ItemCellError}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="DescripcionCellTextBlock" TargetType="TextBlock">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding DescripcionCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+          <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
+          <Setter Property="ToolTip" Value="{Binding DescripcionCellError}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="DescripcionCellTextBox" TargetType="TextBox">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding DescripcionCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+          <Setter Property="BorderBrush" Value="{DynamicResource Brush.Red}" />
+          <Setter Property="ToolTip" Value="{Binding DescripcionCellError}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="UnidadCellTextBlock" TargetType="TextBlock">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding UnidadCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+          <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
+          <Setter Property="ToolTip" Value="{Binding UnidadCellError}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="UnidadCellTextBox" TargetType="TextBox">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding UnidadCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+          <Setter Property="BorderBrush" Value="{DynamicResource Brush.Red}" />
+          <Setter Property="ToolTip" Value="{Binding UnidadCellError}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="CantidadCellTextBlock" TargetType="TextBlock">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding CantidadCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+          <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
+          <Setter Property="ToolTip" Value="{Binding CantidadCellError}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="CantidadCellTextBox" TargetType="TextBox">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding CantidadCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+          <Setter Property="BorderBrush" Value="{DynamicResource Brush.Red}" />
+          <Setter Property="ToolTip" Value="{Binding CantidadCellError}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
   </UserControl.Resources>
 
   <Grid>
@@ -51,8 +116,7 @@
 
       <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
         <StackPanel DockPanel.Dock="Left">
-          <TextBlock Text="Itemizado" Style="{StaticResource Text.ViewTitle}" />
-          <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,0">
             <TextBlock Text="{Binding HeaderSubtitle}" Style="{StaticResource Text.Body}" Margin="0,0,12,0" />
             <Border Background="{DynamicResource Brush.Line2}" CornerRadius="8" Padding="8,3" Margin="0,0,8,0">
               <TextBlock Text="{Binding SaveStateLabel}" Style="{StaticResource Text.Caption}" />
@@ -146,10 +210,38 @@
             <DataGrid.Columns>
               <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="36" />
               <DataGridTextColumn Header="#" Binding="{Binding RowNumber}" Width="40" IsReadOnly="True" />
-              <DataGridTextColumn Header="Ítem" Binding="{Binding Item, UpdateSourceTrigger=PropertyChanged}" Width="100" />
-              <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="220" />
-              <DataGridTextColumn Header="Ud." Binding="{Binding Unidad, UpdateSourceTrigger=PropertyChanged}" Width="70" />
-              <DataGridTextColumn Header="Cantidad" Binding="{Binding CantidadText, UpdateSourceTrigger=PropertyChanged}" Width="90" />
+              <DataGridTextColumn Header="Ítem" Binding="{Binding Item, UpdateSourceTrigger=PropertyChanged}" Width="100">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource ItemCellTextBlock}" />
+                </DataGridTextColumn.ElementStyle>
+                <DataGridTextColumn.EditingElementStyle>
+                  <Style TargetType="TextBox" BasedOn="{StaticResource ItemCellTextBox}" />
+                </DataGridTextColumn.EditingElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="220">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource DescripcionCellTextBlock}" />
+                </DataGridTextColumn.ElementStyle>
+                <DataGridTextColumn.EditingElementStyle>
+                  <Style TargetType="TextBox" BasedOn="{StaticResource DescripcionCellTextBox}" />
+                </DataGridTextColumn.EditingElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Ud." Binding="{Binding Unidad, UpdateSourceTrigger=PropertyChanged}" Width="70">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource UnidadCellTextBlock}" />
+                </DataGridTextColumn.ElementStyle>
+                <DataGridTextColumn.EditingElementStyle>
+                  <Style TargetType="TextBox" BasedOn="{StaticResource UnidadCellTextBox}" />
+                </DataGridTextColumn.EditingElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Cantidad" Binding="{Binding CantidadText, UpdateSourceTrigger=PropertyChanged}" Width="90">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource CantidadCellTextBlock}" />
+                </DataGridTextColumn.ElementStyle>
+                <DataGridTextColumn.EditingElementStyle>
+                  <Style TargetType="TextBox" BasedOn="{StaticResource CantidadCellTextBox}" />
+                </DataGridTextColumn.EditingElementStyle>
+              </DataGridTextColumn>
               <DataGridTemplateColumn Header="Estado" Width="110" IsReadOnly="True">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
@@ -160,7 +252,7 @@
               <DataGridTemplateColumn Header="Cubicación" Width="110" IsReadOnly="True">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
-                    <ProgressBar Value="{Binding CompletionPct}" Maximum="100" Height="6" Margin="0,14,0,14" />
+                    <ProgressBar Value="{Binding CompletionPct}" Maximum="100" Style="{StaticResource Form.ProgressBar}" Margin="0,10,0,10" />
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>

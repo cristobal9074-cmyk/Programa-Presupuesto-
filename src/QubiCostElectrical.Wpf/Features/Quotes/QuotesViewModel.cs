@@ -111,7 +111,7 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
         refreshCommand = new RelayCommand(Refresh);
         clearFiltersCommand = new RelayCommand(ClearFilters);
         importQuoteCommand = new RelayCommand(ImportQuote);
-        applyPriceCommand = new RelayCommand<QuoteComparisonRowVm>(ApplyPrice, r => r != null);
+        applyPriceCommand = new RelayCommand<QuoteComparisonRowVm>(ApplyPrice, r => r != null && !host.Session.IsReadOnly);
 
         providerSummaryView = CollectionViewSource.GetDefaultView(providerSummaries);
         providerSummaryView.Filter = FilterProvider;

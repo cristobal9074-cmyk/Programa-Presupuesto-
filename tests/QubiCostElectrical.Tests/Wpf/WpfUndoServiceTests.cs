@@ -14,7 +14,7 @@ public sealed class WpfUndoServiceTests
 
     private static WpfAppHost SetupHost(string name = "undo-test")
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         host.Session.NewProject(name);
         host.Session.CurrentProjectPath = $"{name}.qce";

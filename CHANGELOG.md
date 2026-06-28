@@ -2,6 +2,32 @@
 
 Las versiones siguen el formato `MAJOR.MINOR.PATCH` y corresponden a `Directory.Build.props` + `VersionSuffix`.
 
+## 1.0.0
+
+### General Availability — presupuesto y oferta eléctrica
+- Gate de exportación sin precios congelados (congelar / continuar con riesgo / cancelar) + auditoría
+- **Fase 2 (semanas 5–8):** stepper «Línea de producción» en shell (Datos → Exportar + C.SC)
+- Design system en flujo core: `Form.ComboBox`, `Form.TabControl`, `Form.ProgressBar`, `DataGrid.Workspace`
+- Comparación versiones **A vs B** en módulo Versiones (UI + tests VM + puerta `WpfPhase2GateTests`)
+- Golden-file Excel interno (`ExcelExportGoldenFileTests`) — 11 hojas, totales alineados al motor
+- Banco corporativo: `ProductPaths` UNC + tests carpeta compartida (`CorporatePriceBankTests`)
+- Cubicación SC: match de materiales por código además de descripción
+- UI: `AppMessageDialog`, sin títulos duplicados, Delivery legacy retirado
+- PDF oferta: corrección de encoding UTF-8 en `QuestPdfProjectExporter`
+- Tests: Itemizado/Cubicacion VM, PriceBankStore, Export freeze, Shell workflow, Versiones A/B
+- BC3 explícitamente fuera de alcance (`docs/BC3_SCOPE.md`)
+- Informe cierre Fase 2: `docs/PHASE2_WEEKS_5_8_REPORT.md`
+
+## 1.0.0-rc.4
+
+### Arquitectura y producto
+- Identidad unificada: `ProductIdentity`, `ProductPaths`, datos en `%LOCALAPPDATA%\QubiCostElectrical`
+- `docs/PRODUCT.md` como fuente operativa; `CLAUDE.md` sincronizado
+- Presenters: `CubicacionPresenter`, `ExportPresenter`; `ExportScopeService` en Application
+- Cubicación: mediciones conectadas a `CubicacionCompositionService` en edición
+- UI: `ItemizadoImportPreviewDialog` XAML + design system; eliminados placeholders y mapping dialog huérfano
+- Design system: `Dialogs.xaml` para ventanas modales
+
 ## 1.0.0-rc.3
 
 ### Confianza y distribución

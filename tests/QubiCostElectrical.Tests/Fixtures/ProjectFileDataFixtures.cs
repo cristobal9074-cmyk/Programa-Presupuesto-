@@ -35,7 +35,6 @@ internal static class ProjectFileDataFixtures
                 IvaPct = 19m,
                 IncluirIvaEnTotal = true,
                 MetrosCuadrados = 2500m,
-                RetencionPctDefault = 5m,
                 PriceExpiryWarningDays = 90,
                 PriceExpiryCriticalDays = 120,
                 Variables = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
@@ -43,10 +42,7 @@ internal static class ProjectFileDataFixtures
                     ["factor_altura"] = 1.15m,
                     ["factor_dificultad"] = 1.05m
                 },
-                EstadosPago = new List<EstadoPagoRow>
-                {
-                    new() { Id = "EP1", Glosa = "Avance 30%" }
-                },
+
                 HistorialEstados = new List<BudgetStatusHistoryRow>
                 {
                     new() { Id = "H1", EstadoAnterior = "Borrador", EstadoNuevo = "Revisado" }
@@ -162,10 +158,7 @@ internal static class ProjectFileDataFixtures
             {
                 new() { Id = "M1", ItemId = "P1", Comentario = "Medición piso 1", Unidades = 100m }
             },
-            Calculadora = new List<CalcCellRow>
-            {
-                new() { Row = 1, Col = 1, Value = "200" }
-            },
+
             CubicacionSC = new List<CuadroCargaSCRow>
             {
                 new() { Id = "SC1", Nombre = "TDA SC", CircuitosProyectados = 40 }
@@ -226,7 +219,6 @@ internal static class ProjectFileDataFixtures
         data.OrdenesCambio[0].DeltaVentaUf = 22m;
         data.Zonas.Add(new ZonaProyecto { Id = "Z2", Nombre = "Piso 2", Orden = 2, Activa = true });
         data.Mediciones[0].Unidades = 120m;
-        data.Calculadora[0].Value = "250";
         data.CubicacionSC[0].CircuitosProyectados = 52;
         data.QtyHeadersByItem["P1"] = new[] { "Piso 1", "Piso 2", "Piso 3" };
         data.ActiveVersionId = "V1";

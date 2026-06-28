@@ -111,9 +111,8 @@ public sealed class ApuFromCubicacionServiceTests
         var apu = new ApuRow();
         apu.Recursos.Add(new ApuRecursoRow { PrecioUf = 100m, Rendimiento = 1m, Tipo = ApuTipoRecurso.MAT });
         decimal directo = apu.CostoDirectoUf;
-        decimal gg = directo * 10m / 100m;
-        decimal util = (directo + gg) * 20m / 100m;
-        decimal expected = directo + gg + util;
+        decimal subtotal = directo + directo * 10m / 100m;  // 110
+        decimal expected = subtotal / (1m - 20m / 100m);   // 137.5 (SobreVenta)
 
         decimal result = ApuFromCubicacionService.CalculateSaleUnitUf(apu, 10m, 20m);
         Assert.Equal(expected, result);

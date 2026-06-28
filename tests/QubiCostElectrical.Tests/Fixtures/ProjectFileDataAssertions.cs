@@ -37,7 +37,6 @@ internal static class ProjectFileDataAssertions
         Assert.Equal(pExp.IvaPct, pAct.IvaPct);
         Assert.Equal(pExp.IncluirIvaEnTotal, pAct.IncluirIvaEnTotal);
         Assert.Equal(pExp.MetrosCuadrados, pAct.MetrosCuadrados);
-        Assert.Equal(pExp.RetencionPctDefault, pAct.RetencionPctDefault);
         Assert.Equal(pExp.PriceExpiryWarningDays, pAct.PriceExpiryWarningDays);
         Assert.Equal(pExp.PriceExpiryCriticalDays, pAct.PriceExpiryCriticalDays);
 
@@ -45,12 +44,7 @@ internal static class ProjectFileDataAssertions
         foreach (var kv in pExp.Variables)
             Assert.Equal(kv.Value, pAct.Variables[kv.Key]);
 
-        Assert.Equal(pExp.EstadosPago.Count, pAct.EstadosPago.Count);
-        if (pExp.EstadosPago.Count > 0)
-        {
-            Assert.Equal(pExp.EstadosPago[0].Id, pAct.EstadosPago[0].Id);
-            Assert.Equal(pExp.EstadosPago[0].Glosa, pAct.EstadosPago[0].Glosa);
-        }
+
 
         Assert.Equal(pExp.HistorialEstados.Count, pAct.HistorialEstados.Count);
         if (pExp.HistorialEstados.Count > 0)
@@ -164,9 +158,7 @@ internal static class ProjectFileDataAssertions
         if (expected.Mediciones.Count > 0)
             Assert.Equal(expected.Mediciones[0].Unidades, actual.Mediciones[0].Unidades);
 
-        Assert.Equal(expected.Calculadora.Count, actual.Calculadora.Count);
-        if (expected.Calculadora.Count > 0)
-            Assert.Equal(expected.Calculadora[0].Value, actual.Calculadora[0].Value);
+
 
         Assert.Equal(expected.CubicacionSC.Count, actual.CubicacionSC.Count);
         if (expected.CubicacionSC.Count > 0)

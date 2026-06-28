@@ -12,7 +12,6 @@ public static class EconomicIndicatorCache
 {
     public const int StaleHours = 24;
 
-    private const string AppFolder = "QubiCostElectricalPRO";
     private const string FileName  = "indicators_cache.json";
     private static string? cachePathOverride;
 
@@ -26,9 +25,7 @@ public static class EconomicIndicatorCache
     {
         get
         {
-            string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            if (string.IsNullOrWhiteSpace(root)) root = AppContext.BaseDirectory;
-            return cachePathOverride ?? Path.Combine(root, AppFolder, FileName);
+            return cachePathOverride ?? ProductPaths.EconomicIndicatorsCacheFile();
         }
     }
 

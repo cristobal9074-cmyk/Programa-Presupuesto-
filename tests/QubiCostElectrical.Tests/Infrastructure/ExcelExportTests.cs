@@ -155,7 +155,8 @@ public sealed class ExcelExportTests : IDisposable
         var ws = wb.Worksheet("09_OFERTA_CLIENTE");
 
         decimal netAmount = ReadDecimal(ws.Cell(8, 2));
-        Assert.Equal(expected.TotalVentaUf, netAmount, 4);
+        // La oferta siempre muestra neto (sin IVA); el IVA se indica en línea separada.
+        Assert.Equal(expected.TotalVentaNetoUf, netAmount, 4);
     }
 
     private static decimal ReadDecimal(IXLCell cell)

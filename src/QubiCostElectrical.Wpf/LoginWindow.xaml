@@ -1,6 +1,7 @@
 <Window x:Class="QubiCostElectrical.Wpf.LoginWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:product="clr-namespace:QubiCostElectrical;assembly=QubiCostElectrical.Domain"
         Title="Iniciar sesión — QUBI COST Electrical"
         Width="420"
         Height="560"
@@ -220,11 +221,18 @@
           <Run Text="¿Olvidaste tu PIN?" />
           <Run Text="Contacta a tu administrador." Foreground="{DynamicResource Brush.Blue2}" />
         </TextBlock>
+        <TextBlock Text="Roles y bloqueo de edición en carpeta compartida. Solo un estimador edita a la vez; los demás abren en solo lectura. La actividad queda registrada en el proyecto."
+                   TextAlignment="Center"
+                   FontSize="10"
+                   Foreground="{DynamicResource Brush.HeaderLabel}"
+                   TextWrapping="Wrap"
+                   Margin="0,12,0,0"
+                   Opacity="0.85" />
       </StackPanel>
     </Border>
 
     <!-- Version -->
-    <TextBlock Text="v3.140.1"
+    <TextBlock Text="{x:Static product:ProductVersionInfo.ProductVersionLabel}"
                FontSize="10"
                Foreground="{DynamicResource Brush.HeaderNav}"
                HorizontalAlignment="Right"

@@ -40,7 +40,7 @@ public sealed class ProjectLifecycleTests : IDisposable
 
     public ProjectLifecycleTests()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         tempPrefs = Path.Combine(Path.GetTempPath(), $"lifecycle_prefs_{Guid.NewGuid():N}.json");
         prefsScope = UserPreferencesStore.UsePreferencesFilePathForTests(tempPrefs);
     }
@@ -50,7 +50,7 @@ public sealed class ProjectLifecycleTests : IDisposable
     [Fact]
     public async Task Close_WhenNoProjectOpen_ReturnsTrue()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var svm = MakeVm();
         var result = await svm.CloseProjectAsync();
         Assert.True(result);
@@ -59,7 +59,7 @@ public sealed class ProjectLifecycleTests : IDisposable
     [Fact]
     public async Task Close_WithNoChanges_ReturnsTrueWithoutDialog()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         var path = await SetupOpenProject(host);
         try
@@ -81,7 +81,7 @@ public sealed class ProjectLifecycleTests : IDisposable
     [Fact]
     public async Task Close_WithDirtyState_Discard_ReturnsTrue()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         var path = await SetupOpenProject(host);
         try
@@ -102,7 +102,7 @@ public sealed class ProjectLifecycleTests : IDisposable
     [Fact]
     public async Task Close_WithDirtyState_Cancel_ReturnsFalse()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         var path = await SetupOpenProject(host);
         try
@@ -123,7 +123,7 @@ public sealed class ProjectLifecycleTests : IDisposable
     [Fact]
     public async Task Close_Cancel_ProjectRemainsOpen()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         var path = await SetupOpenProject(host);
         try
@@ -151,7 +151,7 @@ public sealed class ProjectLifecycleTests : IDisposable
     [Fact]
     public async Task ProjectViewModel_ApplyChanges_PersistsOnWorkspaceSave()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         var path = await SetupOpenProject(host);
         try
@@ -180,7 +180,7 @@ public sealed class ProjectLifecycleTests : IDisposable
     [Fact]
     public async Task Close_Save_PersistsProjectViewChanges()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         var path = await SetupOpenProject(host);
         try
@@ -203,7 +203,7 @@ public sealed class ProjectLifecycleTests : IDisposable
     [Fact]
     public async Task Close_Discard_DoesNotPersistProjectViewChanges()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         var path = await SetupOpenProject(host);
         try

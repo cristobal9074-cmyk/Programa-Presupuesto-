@@ -24,8 +24,7 @@
 
         <DockPanel Grid.Row="0" Margin="0,0,0,12">
           <StackPanel DockPanel.Dock="Left">
-            <TextBlock Text="Versiones de presupuesto" Style="{StaticResource Text.ViewTitle}" />
-            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" Margin="0,4,0,0" />
+            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" />
           </StackPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
             <Button Style="{StaticResource Button.Primary}" Content="Nueva" Command="{Binding NewCommand}" Margin="0,0,8,0" />
@@ -146,6 +145,7 @@
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
               <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
@@ -162,7 +162,44 @@
               </StackPanel>
             </DockPanel>
 
-            <Border Grid.Row="1" Background="{DynamicResource Brush.BlueSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="10" Margin="0,0,0,8">
+            <Grid Grid.Row="1" Margin="0,0,0,8">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <CheckBox Grid.Row="0"
+                        Content="Comparar versión seleccionada con el estado actual del proyecto"
+                        IsChecked="{Binding CompareAgainstCurrent, Mode=TwoWay}"
+                        Margin="0,0,0,6" />
+              <TextBlock Grid.Row="1"
+                         Text="{Binding ComparisonModeHint}"
+                         FontSize="9"
+                         Foreground="{DynamicResource Brush.Muted}"
+                         TextWrapping="Wrap"
+                         Margin="0,0,0,8" />
+            </Grid>
+
+            <Grid Grid.Row="2" Margin="0,0,0,8"
+                  Visibility="{Binding ShowComparisonVersionSelector, Converter={StaticResource BoolToVisibility}}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="Versión B"
+                         FontSize="10"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource Brush.Ink2}"
+                         VerticalAlignment="Center"
+                         Margin="0,0,10,0" />
+              <ComboBox Grid.Column="1"
+                        Style="{StaticResource Form.ComboBox}"
+                        ItemsSource="{Binding ComparisonVersionOptions}"
+                        SelectedItem="{Binding SelectedComparisonVersion, Mode=TwoWay}"
+                        DisplayMemberPath="Nombre"
+                        MinWidth="220" />
+            </Grid>
+
+            <Border Grid.Row="3" Background="{DynamicResource Brush.BlueSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="10" Margin="0,0,0,8">
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
@@ -196,7 +233,7 @@
               </Grid>
             </Border>
 
-            <Border Grid.Row="2" Style="{StaticResource Card.Section}" Padding="0">
+            <Border Grid.Row="4" Style="{StaticResource Card.Section}" Padding="0">
               <DataGrid ItemsSource="{Binding FilteredComparisonRows}"
                         SelectedItem="{Binding SelectedComparisonRow, Mode=TwoWay}"
                         AutoGenerateColumns="False"

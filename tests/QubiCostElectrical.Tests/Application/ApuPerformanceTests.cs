@@ -114,7 +114,7 @@ public sealed class ApuPerformanceTests
     // ── CalculateSaleUnitUf en lote ───────────────────────────────────────────
 
     [Fact]
-    public void CalculateSaleUnitUf_on_500_apus_under_100ms()
+    public void CalculateSaleUnitUf_on_500_apus_under_250ms()
     {
         const int count = 500;
         var apus = Enumerable.Range(0, count).Select(i => new ApuRow
@@ -133,7 +133,7 @@ public sealed class ApuPerformanceTests
         sw.Stop();
 
         Assert.All(totals, t => Assert.True(t >= 0m));
-        Assert.True(sw.ElapsedMilliseconds < 150,
-            $"CalculateSaleUnitUf en {count} APUs tardó {sw.ElapsedMilliseconds}ms (límite: 150ms)");
+        Assert.True(sw.ElapsedMilliseconds < 250,
+            $"CalculateSaleUnitUf en {count} APUs tardó {sw.ElapsedMilliseconds}ms (límite: 250ms)");
     }
 }

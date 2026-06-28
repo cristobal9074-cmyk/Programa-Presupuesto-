@@ -143,9 +143,7 @@ public sealed class ApuTemplateStore : IApuTemplateStore
         if (!string.IsNullOrWhiteSpace(databasePathOverride))
             return databasePathOverride;
 
-        string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (string.IsNullOrWhiteSpace(root)) root = AppContext.BaseDirectory;
-        return Path.Combine(root, "QubiCostElectricalPRO", "banco_precios.db");
+        return ProductPaths.PriceBankDatabaseFile();
     }
 
     private sealed class DatabasePathScope(string? previous) : IDisposable

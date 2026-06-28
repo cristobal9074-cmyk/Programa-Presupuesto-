@@ -36,6 +36,11 @@ public sealed class ProjectWorkspaceService : IProjectWorkspaceService
         if (string.IsNullOrWhiteSpace(path))
             throw new ArgumentException("Ruta de proyecto requerida.", nameof(path));
 
+        if (path.StartsWith(@"\\", StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "Los proyectos en rutas de red (UNC/NAS) no son compatibles con el motor de base de datos. " +
+                "Copia el archivo .qce a una carpeta local antes de abrirlo.");
+
         var format = formatDetector.Detect(path);
         if (format == ProjectFileFormat.Unknown)
             throw new InvalidDataException("El archivo no contiene un proyecto compatible de Qubi Cost Electrical.");
@@ -125,9 +130,10 @@ public sealed class ProjectWorkspaceService : IProjectWorkspaceService
 
     private async Task<ProjectFileData> LoadJsonWithBackupFallbackAsync(string path, CancellationToken cancellationToken)
     {
+        ProjectFileData sourceData;
         try
         {
-            return await repository.LoadProjectFileAsync(path, ProjectJsonSerializer.Options, cancellationToken).ConfigureAwait(false);
+            sourceData = await repository.LoadProjectFileAsync(path, ProjectJsonSerializer.Options, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -136,8 +142,55 @@ public sealed class ProjectWorkspaceService : IProjectWorkspaceService
                 throw;
 
             AppLog.Warning("ProjectWorkspace", $"Archivo principal falló; usando respaldo '{Path.GetFileName(backup)}'.", ex);
-            return await repository.LoadProjectFileAsync(backup, ProjectJsonSerializer.Options, cancellationToken).ConfigureAwait(false);
+            sourceData = await repository.LoadProjectFileAsync(backup, ProjectJsonSerializer.Options, cancellationToken).ConfigureAwait(false);
         }
+
+        // Buscar base de datos sidecar
+        string sidecarPath = path + ProjectFileTypes.SqliteSuffix; // ej. Hospital.pepro.db
+        if (!File.Exists(sidecarPath))
+        {
+            // Intentar con la extensión cambiada a .db (ej. Hospital.db) por compatibilidad
+            string alternativePath = Path.ChangeExtension(path, ".db");
+            if (File.Exists(alternativePath) && !PathsEqual(alternativePath, path))
+            {
+                sidecarPath = alternativePath;
+            }
+        }
+
+        if (File.Exists(sidecarPath))
+        {
+            try
+            {
+                var sqliteData = await repository.LoadSQLiteSnapshotAsync(sidecarPath, cancellationToken).ConfigureAwait(false);
+
+                // Mezclar colecciones del SQLite en sourceData
+                sourceData.Itemizado = sqliteData.Itemizado;
+                sourceData.Materiales = sqliteData.Materiales;
+                sourceData.Cubicacion = sqliteData.Cubicacion;
+                sourceData.Plantillas = sqliteData.Plantillas;
+                sourceData.ConjuntosElectricos = sqliteData.ConjuntosElectricos;
+                sourceData.CubicacionRecursos = sqliteData.CubicacionRecursos;
+                sourceData.CubicacionZonaCantidades = sqliteData.CubicacionZonaCantidades;
+                sourceData.CubicacionValorizaciones = sqliteData.CubicacionValorizaciones;
+                sourceData.PartidaApuVinculos = sqliteData.PartidaApuVinculos;
+                sourceData.Versiones = sqliteData.Versiones;
+                sourceData.Apus = sqliteData.Apus;
+                sourceData.OrdenesCambio = sqliteData.OrdenesCambio;
+                sourceData.QtyHeadersByItem = sqliteData.QtyHeadersByItem;
+                sourceData.Zonas = sqliteData.Zonas;
+                sourceData.Mediciones = sqliteData.Mediciones;
+                sourceData.CubicacionSC = sqliteData.CubicacionSC;
+                sourceData.CubicacionScConfig = sqliteData.CubicacionScConfig;
+
+                AppLog.Info("ProjectWorkspace", $"Reconciliación exitosa: se integraron los datos del sidecar SQLite '{Path.GetFileName(sidecarPath)}' al proyecto legacy.");
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warning("ProjectWorkspace", $"Se detectó base de datos sidecar '{sidecarPath}' pero falló su carga. Se continuará solo con los datos del JSON.", ex);
+            }
+        }
+
+        return sourceData;
     }
 
     private async Task MigrateToCurrentFormatAsync(string sourcePath, ProjectFileData sourceData, CancellationToken cancellationToken)
@@ -169,6 +222,60 @@ public sealed class ProjectWorkspaceService : IProjectWorkspaceService
         await repository.SaveSQLiteSnapshotAsync(targetPath, sourceData, cancellationToken).ConfigureAwait(false);
         var migrated = await repository.LoadSQLiteSnapshotAsync(targetPath, cancellationToken).ConfigureAwait(false);
         ValidateMigration(sourceData, migrated, sourcePath, targetPath);
+
+        // Si la migración es exitosa y se guardó en un archivo diferente (o en el mismo renombrado),
+        // eliminamos los archivos desincronizados del formato legacy:
+        // 1. El JSON legacy original (sourcePath)
+        // 2. El sidecar legacy original (sourcePath + ".db")
+        
+        // Liberar todos los pools de conexiones de SQLite para desbloquear los archivos físicos en disco
+        repository.ClearSQLitePools();
+
+        if (!PathsEqual(sourcePath, targetPath))
+        {
+            try
+            {
+                if (File.Exists(sourcePath))
+                    File.Delete(sourcePath);
+                
+                string sidecarPath = sourcePath + ProjectFileTypes.SqliteSuffix;
+                if (File.Exists(sidecarPath))
+                    File.Delete(sidecarPath);
+                else
+                {
+                    string alternativePath = Path.ChangeExtension(sourcePath, ".db");
+                    if (File.Exists(alternativePath) && !PathsEqual(alternativePath, sourcePath))
+                        File.Delete(alternativePath);
+                }
+                
+                AppLog.Info("ProjectWorkspace", $"Archivos legacy eliminados tras migración exitosa: '{sourcePath}' y su base de datos sidecar.");
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warning("ProjectWorkspace", $"No se pudieron limpiar todos los archivos legacy tras migración.", ex);
+            }
+        }
+        else
+        {
+            // Si tienen la misma ruta física, el archivo ya es el SQLite.
+            // Aún así, buscamos y eliminamos el sidecar legacy redundante (.db) si existiese separado.
+            try
+            {
+                string sidecarPath = sourcePath + ProjectFileTypes.SqliteSuffix;
+                if (File.Exists(sidecarPath))
+                    File.Delete(sidecarPath);
+                else
+                {
+                    string alternativePath = Path.ChangeExtension(sourcePath, ".db");
+                    if (File.Exists(alternativePath) && !PathsEqual(alternativePath, sourcePath))
+                        File.Delete(alternativePath);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warning("ProjectWorkspace", $"No se pudo limpiar el archivo sidecar redundante posterior a migración en caliente.", ex);
+            }
+        }
 
         Session.ApplySnapshot(migrated, targetPath, markDirty: false);
         Session.MarkSaved();

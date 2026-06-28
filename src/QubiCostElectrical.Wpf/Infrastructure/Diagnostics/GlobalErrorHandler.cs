@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using QubiCostElectrical;
+using QubiCostElectrical.Wpf.Controls;
+using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Infrastructure.Diagnostics;
 
@@ -88,32 +90,40 @@ public static class GlobalErrorHandler
         if (ex != null && !string.IsNullOrEmpty(ex.Message))
             msg += $"\n\nDetalle: {OperationFailureMessages.ToUserMessage(ex)}";
 
-        var buttons = new List<string> { "Aceptar" };
-        var actions = new List<ErrorAction> { ErrorAction.Close };
-
         if (allowRetry)
         {
-            if (!string.IsNullOrEmpty(errorId))
+            var result = AppMessageDialog.Show(
+                title,
+                msg,
+                primaryText: "Reintentar",
+                secondaryText: "Guardar como...",
+                cancelText: "Cerrar",
+                isError: true);
+
+            return result switch
             {
-                buttons.Insert(0, "Abrir carpeta de logs");
-                actions.Insert(0, ErrorAction.OpenLogs);
-            }
-            buttons.Insert(0, "Guardar como...");
-            actions.Insert(0, ErrorAction.SaveAs);
-            buttons.Insert(0, "Reintentar");
-            actions.Insert(0, ErrorAction.Retry);
-        }
-        else
-        {
-            if (!string.IsNullOrEmpty(errorId))
-            {
-                buttons.Insert(0, "Abrir carpeta de logs");
-                actions.Insert(0, ErrorAction.OpenLogs);
-            }
+                AppMessageDialogResult.Primary => ErrorAction.Retry,
+                AppMessageDialogResult.Secondary => ErrorAction.SaveAs,
+                _ => ErrorAction.Close
+            };
         }
 
-        var result = MessageBox.Show(msg, title, MessageBoxButton.OK, MessageBoxImage.Error);
-        return actions[0];
+        if (!string.IsNullOrEmpty(errorId))
+        {
+            var result = AppMessageDialog.Show(
+                title,
+                msg,
+                primaryText: "Aceptar",
+                secondaryText: "Abrir carpeta de logs",
+                isError: true);
+
+            return result == AppMessageDialogResult.Secondary
+                ? ErrorAction.OpenLogs
+                : ErrorAction.Close;
+        }
+
+        WpfDialogService.ErrorModal(title, msg);
+        return ErrorAction.Close;
     }
 
     private static bool IsRecoverable(Exception ex)

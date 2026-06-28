@@ -4,7 +4,7 @@ using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Features.Itemizado;
 
-public sealed class ItemizadoRowVm : ViewModelBase
+public sealed class ItemizadoRowVm : ViewModelBase, IGridCellValidationSource
 {
     private readonly ItemizadoRow model;
     private int rowNumber;
@@ -116,6 +116,43 @@ public sealed class ItemizadoRowVm : ViewModelBase
     {
         get => statusKind;
         set => SetProperty(ref statusKind, value);
+    }
+
+    public string? ItemCellError { get; private set; }
+    public string? DescripcionCellError { get; private set; }
+    public string? UnidadCellError { get; private set; }
+    public string? CantidadCellError { get; private set; }
+
+    public string? GetCellError(string columnKey) => columnKey switch
+    {
+        "Item" or "Ítem" => ItemCellError,
+        "Descripcion" or "Descripción" => DescripcionCellError,
+        "Unidad" or "Ud." => UnidadCellError,
+        "Cantidad" => CantidadCellError,
+        _ => null
+    };
+
+    public void ValidateEditableCells()
+    {
+        if (model.EsTitulo)
+        {
+            ItemCellError = null;
+            DescripcionCellError = null;
+            UnidadCellError = null;
+            CantidadCellError = null;
+        }
+        else
+        {
+            ItemCellError = null;
+            DescripcionCellError = string.IsNullOrWhiteSpace(Descripcion) ? "La descripción es obligatoria." : null;
+            UnidadCellError = string.IsNullOrWhiteSpace(Unidad) ? "Indique la unidad." : null;
+            CantidadCellError = Cantidad <= 0m ? "La cantidad debe ser mayor que cero." : null;
+        }
+
+        OnPropertyChanged(nameof(ItemCellError));
+        OnPropertyChanged(nameof(DescripcionCellError));
+        OnPropertyChanged(nameof(UnidadCellError));
+        OnPropertyChanged(nameof(CantidadCellError));
     }
 
     public void ApplyPresentation(ItemizadoRowPresentation presentation)

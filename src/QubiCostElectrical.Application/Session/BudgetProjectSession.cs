@@ -43,17 +43,17 @@ public sealed class ProjectSessionChangedEventArgs : EventArgs
 /// <summary>
 /// Estado vivo del proyecto abierto.
 ///
-/// Antes este estado vivía directamente en MainForm como decenas de campos
-/// privados. Mantenerlo aquí permite que MainForm actúe como shell de UI y que
-/// Cubicación, Itemizado, Materiales, APU, Exportación y Dashboard puedan
-/// consumir una única sesión sin duplicar datos ni depender de estado global de
+/// Antes este estado vivï¿½a directamente en MainForm como decenas de campos
+/// privados. Mantenerlo aquÃ­ permite que MainForm actï¿½e como shell de UI y que
+/// CubicaciÃ³n, Itemizado, Materiales, APU, ExportaciÃ³n y Dashboard puedan
+/// consumir una ï¿½nica sesiï¿½n sin duplicar datos ni depender de estado global de
 /// controles WinForms.
 ///
-/// Hist.: además de centralizar datos, esta clase publica eventos de cambio por
-/// dominio. Así los módulos pueden suscribirse a MaterialsChanged,
+/// Hist.: ademï¿½s de centralizar datos, esta clase publica eventos de cambio por
+/// dominio. Asï¿½ los mï¿½dulos pueden suscribirse a MaterialsChanged,
 /// CubicacionChanged, ItemizadoChanged, etc., sin revisar strings ni acoplarse a
 /// MainForm. MainForm mantiene propiedades de compatibilidad, pero el estado real
-/// y sus invalidaciones viven aquí.
+/// y sus invalidaciones viven aquÃ­.
 /// </summary>
 public sealed class BudgetProjectSession
 {
@@ -78,8 +78,25 @@ public sealed class BudgetProjectSession
     }
 
     public string CurrentProjectPath { get; set; } = "";
-    public bool IsReadOnly { get; private set; }
-    public string ReadOnlyReason { get; private set; } = "";
+    public bool IsReadOnly => lockReadOnly || roleReadOnly;
+    public string ReadOnlyReason
+    {
+        get
+        {
+            if (lockReadOnly && roleReadOnly)
+                return $"{roleReadOnlyReason} {lockReadOnlyReason}".Trim();
+            if (roleReadOnly)
+                return roleReadOnlyReason;
+            if (lockReadOnly)
+                return lockReadOnlyReason;
+            return "";
+        }
+    }
+
+    private bool lockReadOnly;
+    private bool roleReadOnly;
+    private string lockReadOnlyReason = "";
+    private string roleReadOnlyReason = "";
     public string CurrentProjectName
     {
         get => ProjectInfo.Nombre;
@@ -95,7 +112,7 @@ public sealed class BudgetProjectSession
     public string CurrentLocation
     {
         get => ProjectInfo.Ubicacion;
-        set => ProjectInfo.Ubicacion = string.IsNullOrWhiteSpace(value) ? "Sin ubicación" : value;
+        set => ProjectInfo.Ubicacion = string.IsNullOrWhiteSpace(value) ? "Sin ubicaciÃ³n" : value;
     }
 
     public string CurrentUserName
@@ -232,8 +249,8 @@ public sealed class BudgetProjectSession
     public string? PendingMaterialSelectionCode { get; set; }
     public string? PendingBuscadorTab { get; set; }
 
-    // Hist.: dirty-tracking granular por módulo. Permite autoguardado inteligente,
-    // invalidación incremental de KPIs y cachés de gráficos sin depender de strings sueltos
+    // Hist.: dirty-tracking granular por mï¿½dulo. Permite autoguardado inteligente,
+    // invalidaciï¿½n incremental de KPIs y cachï¿½s de grï¿½ficos sin depender de strings sueltos
     // repartidos en MainForm.
     private readonly Dictionary<string, int> scopeVersions = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> dirtyScopes = new(StringComparer.OrdinalIgnoreCase);
@@ -296,6 +313,12 @@ public sealed class BudgetProjectSession
     public List<CubicacionZonaCantidadRow> CubicacionZonaCantidades => Data.CubicacionZonaCantidades;
     public List<CubicacionValorizacionRow> CubicacionValorizaciones => Data.CubicacionValorizaciones;
     public List<PartidaApuVinculoRow> PartidaApuVinculos => Data.PartidaApuVinculos;
+    public List<CuadroCargaSCRow> CubicacionSC => Data.CubicacionSC;
+    public CubicacionScConfig CubicacionScConfig
+    {
+        get => Data.CubicacionScConfig ??= CubicacionScConfig.Default();
+        set => Data.CubicacionScConfig = value ?? CubicacionScConfig.Default();
+    }
     public List<AntecedenteTecnicoRow> AntecedentesTecnicos => ProjectInfo.AntecedentesTecnicos;
     public LaborDaySettingsRow LaborDaySettings => ProjectInfo.LaborDaySettings;
     public Dictionary<string, decimal> ProjectVariables => ProjectInfo.Variables;
@@ -375,7 +398,7 @@ public sealed class BudgetProjectSession
             {
                 Nombre = "Proyecto sin nombre",
                 Cliente = "Cliente sin nombre",
-                Ubicacion = "Sin ubicación",
+                Ubicacion = "Sin ubicaciÃ³n",
                 UsuarioNombre = string.IsNullOrWhiteSpace(userName) ? Environment.UserName : userName,
                 UsuarioRol = string.IsNullOrWhiteSpace(userRole) ? "Usuario" : userRole,
                 FechaCreacion = AppClock.Now,
@@ -414,12 +437,25 @@ public sealed class BudgetProjectSession
         PublishChanged(markDirty ? "project_info" : "saved", markDirty ? "Snapshot aplicado con cambios" : "Snapshot aplicado");
     }
 
-    public void SetReadOnly(bool isReadOnly, string? reason = null)
+    public void SetReadOnly(bool isReadOnly, string? reason = null) =>
+        SetLockReadOnly(isReadOnly, reason);
+
+    public void SetLockReadOnly(bool isReadOnly, string? reason = null)
     {
-        IsReadOnly = isReadOnly;
-        ReadOnlyReason = isReadOnly
+        lockReadOnly = isReadOnly;
+        lockReadOnlyReason = isReadOnly
             ? (string.IsNullOrWhiteSpace(reason) ? "Proyecto abierto en modo solo lectura." : reason.Trim())
             : "";
+        PublishChanged("lock_access", isReadOnly ? "Lock de solo lectura activado" : "Lock liberado");
+    }
+
+    public void SetRoleReadOnly(bool isReadOnly, string? reason = null)
+    {
+        roleReadOnly = isReadOnly;
+        roleReadOnlyReason = isReadOnly
+            ? (string.IsNullOrWhiteSpace(reason) ? "Tu rol no permite editar." : reason.Trim())
+            : "";
+        PublishChanged("role_access", isReadOnly ? "RestricciÃ³n por rol activada" : "RestricciÃ³n por rol liberada");
     }
 
     public void EnsureWritable(string operation)
@@ -429,8 +465,8 @@ public sealed class BudgetProjectSession
 
         throw new InvalidOperationException(
             string.IsNullOrWhiteSpace(operation)
-                ? "El proyecto está en modo solo lectura."
-                : $"El proyecto está en modo solo lectura. No se puede {operation}.");
+                ? "El proyecto estï¿½ en modo solo lectura."
+                : $"El proyecto estï¿½ en modo solo lectura. No se puede {operation}.");
     }
 
     public ProjectFileData CreateMutableSnapshot()
@@ -448,6 +484,20 @@ public sealed class BudgetProjectSession
         var snapshot = JsonSerializer.Deserialize<ProjectFileData>(bytes) ?? new ProjectFileData();
         EnsureIntegrity(snapshot);
         return snapshot;
+    }
+
+    public void SyncCubicacionRowComposition(CubicacionRow row)
+    {
+        EnsureWritable("editar cubicaciÃ³n");
+        new CubicacionCompositionService().SyncNormalizedFromLegacyRow(data, row);
+    }
+
+    public void ApplyCubicacionMedicionesForPartida(string itemId)
+    {
+        EnsureWritable("editar mediciones de cubicaciÃ³n");
+        var composition = new CubicacionCompositionService();
+        composition.ApplyMedicionesToPartida(data, itemId, data.Mediciones);
+        composition.SyncLegacyFromNormalized(data);
     }
 
     private string TouchScope(string scope, bool markDirty = true)
@@ -507,7 +557,7 @@ public sealed class BudgetProjectSession
             "calc" or "calculadora" => "calculadora",
             "material" or "materiales" => "materiales",
             "item" or "itemizado" => "itemizado",
-            "cubicacion" or "cubicación" => "cubicacion",
+            "cubicacion" or "cubicaciÃ³n" => "cubicacion",
             "reset" => "reset",
             "saved" => "saved",
             "project" or "proyecto" or "project_info" => "project_info",
@@ -543,7 +593,7 @@ public sealed class BudgetProjectSession
     {
         project.Nombre = string.IsNullOrWhiteSpace(project.Nombre) ? "Proyecto sin nombre" : project.Nombre;
         project.Cliente = string.IsNullOrWhiteSpace(project.Cliente) ? "Cliente sin nombre" : project.Cliente;
-        project.Ubicacion = string.IsNullOrWhiteSpace(project.Ubicacion) ? "Sin ubicación" : project.Ubicacion;
+        project.Ubicacion = string.IsNullOrWhiteSpace(project.Ubicacion) ? "Sin ubicaciÃ³n" : project.Ubicacion;
         project.UsuarioNombre = string.IsNullOrWhiteSpace(project.UsuarioNombre) ? Environment.UserName : project.UsuarioNombre;
         project.UsuarioRol = string.IsNullOrWhiteSpace(project.UsuarioRol) ? "Usuario" : project.UsuarioRol;
         project.MonedaPresupuesto = string.IsNullOrWhiteSpace(project.MonedaPresupuesto) ? "UF" : project.MonedaPresupuesto;
@@ -561,11 +611,10 @@ public sealed class BudgetProjectSession
         project.RealCosts ??= new List<RealCostRow>();
         project.PartidaWorkflow ??= new List<PartidaWorkflowRow>();
         project.PartidaTimeline ??= new List<PartidaChangeTimelineRow>();
+        project.AuditLog ??= new List<ProjectAuditEntryRow>();
         project.ProactiveAlertRules ??= new List<ProactiveAlertRuleRow>();
         project.LaborDaySettings ??= new LaborDaySettingsRow();
         project.TipoProyecto = string.IsNullOrWhiteSpace(project.TipoProyecto) ? "Edificio habitacional" : project.TipoProyecto;
-        project.EstadosPago ??= new List<EstadoPagoRow>();
-        project.RetencionPctDefault = project.RetencionPctDefault < 0 ? 0m : project.RetencionPctDefault;
         project.PriceExpiryWarningDays = project.PriceExpiryWarningDays < 0 ? 150 : project.PriceExpiryWarningDays;
         project.PriceExpiryCriticalDays = project.PriceExpiryCriticalDays < 0 ? 180 : project.PriceExpiryCriticalDays;
     }

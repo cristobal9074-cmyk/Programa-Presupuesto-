@@ -586,7 +586,7 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
             ("Cubicación",$"{Math.Max(0, totalPartidas - review.EmptyPartidas):N0} cubiertas",s3, s2 && !s3, ShellRoute.Takeoff),
             ("APU/Costos",$"{Math.Max(0, totalPartidas - review.MissingApus):N0} APUs",       s4, s3 && !s4, ShellRoute.Apu),
             ("Revisión",  $"{review.BlockingCount} bloqueantes",                              s5, s4 && !s5, ShellRoute.Review),
-            ("Exportar",  review.ReadyToExport ? "Listo" : "Bloqueado",                      s6, s5 && !s6, ShellRoute.Export),
+            ("Exportar",  review.ReadyToExport ? "Listo" : "Bloqueado",                      s6, s5 && !s6, ShellRoute.OfferDocuments),
         };
 
         WorkflowSteps.Clear();

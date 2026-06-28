@@ -115,9 +115,8 @@
 
       <!-- Tabs -->
       <TabControl Grid.Row="2"
-                  SelectedIndex="{Binding ActiveTab}"
-                  Background="Transparent"
-                  BorderThickness="0">
+                  Style="{StaticResource Form.TabControl}"
+                  SelectedIndex="{Binding ActiveTab}">
 
         <!-- ── Tab 1: Plantillas APU ───────────────────────────── -->
         <TabItem Header="Plantillas APU">

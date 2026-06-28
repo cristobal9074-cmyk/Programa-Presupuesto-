@@ -59,11 +59,12 @@ public sealed class ProductIdentityTests
     // ── 5. Versión informativa ────────────────────────────────────────────────
 
     [Fact]
-    public void InformationalVersion_ContainsRc()
+    public void InformationalVersion_IsGaRelease()
     {
         var attr = WpfAssembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
         Assert.NotNull(attr);
-        Assert.Contains("rc", attr.InformationalVersion, StringComparison.OrdinalIgnoreCase);
+        Assert.StartsWith("1.0.0", attr.InformationalVersion, StringComparison.Ordinal);
+        Assert.DoesNotContain("rc", attr.InformationalVersion, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

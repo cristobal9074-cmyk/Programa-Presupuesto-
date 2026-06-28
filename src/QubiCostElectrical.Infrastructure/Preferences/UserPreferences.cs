@@ -54,6 +54,9 @@ public sealed class UserPreferences
     /// <summary>Carpeta predeterminada para abrir y guardar proyectos.</summary>
     public string DefaultProjectFolder { get; set; } = "";
 
+    /// <summary>Ruta personalizada del archivo SQLite del banco de precios. Vacío = ubicación predeterminada.</summary>
+    public string PriceBankDatabasePath { get; set; } = "";
+
     // ── Ventana ───────────────────────────────────────────────────────────
     /// <summary>Estado de la ventana al cerrar: "Maximized" | "Normal"</summary>
     public string WindowState  { get; set; } = "Maximized";

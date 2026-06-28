@@ -15,12 +15,12 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
 {
     private readonly BudgetProjectSession session;
     private readonly ICubicacionService cubSvc;
-    private readonly ICubicacionViewModelService vmSvc;
     private readonly ICubicacionTakeoffQueryService querySvc;
     private readonly IProjectRepository repo;
     private readonly IShellNavigationHost shell;
     private readonly IMaterialSearchService materialSearch;
     private readonly WpfAppHost host;
+    private readonly CubicacionPresenter cubicacionPresenter;
 
     private PartidaListItemVm? selectedPartida;
     private string partidaFilter = "";
@@ -44,9 +44,9 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     {
         this.shell = shell;
         this.host = host;
+        cubicacionPresenter = host.Cubicacion;
         session = host.Session;
         cubSvc = host.Services.Cubicacion;
-        vmSvc = host.Services.CubicacionViewModel;
         querySvc = new CubicacionTakeoffQueryService();
         repo = host.Services.ProjectRepository;
         materialSearch = host.Services.MaterialSearch;
@@ -261,7 +261,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         if (selectedPartida == null || !selectedPartida.EsPartida)
         {
             OnPropertyChanged(nameof(IsEmpty));
-            RefreshTotals();
+            ScheduleRefreshTotals();
             return;
         }
 
@@ -281,7 +281,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         ValidateRows();
         IsLoading = false;
         OnPropertyChanged(nameof(IsEmpty));
-        RefreshTotals();
+        ScheduleRefreshTotals();
         UpdatePartidaCount(selectedPartida);
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
@@ -339,7 +339,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
 
         hasPendingUndoForEdit = false;
         MarkDirty();
-        RefreshTotals();
+        ScheduleRefreshTotals();
         OnPropertyChanged(nameof(IsEmpty));
         UpdatePartidaCount(selectedPartida);
     }
@@ -363,7 +363,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         SelectedRow = cloneVm;
         hasPendingUndoForEdit = false;
         MarkDirty();
-        RefreshTotals();
+        ScheduleRefreshTotals();
         UpdatePartidaCount(selectedPartida);
     }
 
@@ -418,7 +418,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         SelectedRow.Tipo = string.Equals(material.Categoria, "Equipo", StringComparison.OrdinalIgnoreCase) ? "EQ" : "MAT";
         AutocompleteVisible = false;
         RightPanel.LoadRow(SelectedRow);
-        RefreshTotals();
+        ScheduleRefreshTotals();
         ValidateRows();
         MarkDirty();
     }
@@ -460,9 +460,10 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         }
 
         MarkDirty();
-        RefreshTotals();
+        ScheduleRefreshTotals();
         OnPropertyChanged(nameof(IsEmpty));
         UpdatePartidaCount(selectedPartida);
+        ValidateRows();
     }
 
     // ─── Totales ────────────────────────────────────────────────────────────
@@ -476,21 +477,15 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             return;
         }
 
-        var validRows = Rows.Where(r => !string.IsNullOrWhiteSpace(r.Codigo)).ToList();
-        var cubRows = validRows.Select(r => r.Source).ToList();
+        var totals = cubicacionPresenter.CalculatePartidaTotals(
+            selectedPartida.Id,
+            Rows.Where(r => !string.IsNullOrWhiteSpace(r.Codigo)).Select(r => r.Source).ToList());
 
-        var cost = host.Services.BudgetCalculation.CalculateBudget(cubRows,
-            BudgetSettings.FromValues(session.GastosGeneralesPct, session.UtilidadPct, session.MetrosCuadrados));
-
-        TotalMateriales = cost.MaterialesUf;
-        TotalManoObra = cost.ManoObraUf;
-        TotalCostoDirecto = cost.CostoDirectoUf;
-
-        var item = session.Itemizado.FirstOrDefault(x =>
-            string.Equals(x.Id, selectedPartida.Id, StringComparison.OrdinalIgnoreCase));
-        decimal qty = item?.Cantidad ?? 1m;
-        PrecioUnitario = qty != 0 ? cost.CostoDirectoUf / qty : 0m;
-        TotalPartida = cost.CostoDirectoUf;
+        TotalMateriales = totals.Materiales;
+        TotalManoObra = totals.ManoObra;
+        TotalCostoDirecto = totals.CostoDirecto;
+        PrecioUnitario = totals.PrecioUnitario;
+        TotalPartida = totals.TotalPartida;
     }
 
     // ─── Guardado ───────────────────────────────────────────────────────────
@@ -544,25 +539,12 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
 
     public void ValidateRows()
     {
-        var catalogCodigos = session.Materiales
-            .Select(m => m.Codigo)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
         foreach (var row in Rows)
         {
-            var errors = new List<string>();
-
-            if (!string.IsNullOrWhiteSpace(row.Codigo) && !catalogCodigos.Contains(row.Codigo))
-                errors.Add($"Código '{row.Codigo}' no existe en el catálogo.");
-
-            if (row.Cantidad == 0m && !row.HasFormula && !string.IsNullOrWhiteSpace(row.Codigo))
-                errors.Add("Cantidad es cero.");
-
-            if (row.MatUf == 0m && row.MoUf == 0m && !string.IsNullOrWhiteSpace(row.Codigo))
-                errors.Add("Precio unitario es cero.");
-
-            row.HasError = errors.Count > 0;
-            row.ErrorMessage = string.Join("\n", errors);
+            var validation = cubicacionPresenter.ValidateRow(row.Source);
+            row.ApplyCellValidation(validation.CodigoError, null, validation.CantidadError, null, null);
+            row.HasError = validation.HasError;
+            row.ErrorMessage = validation.ErrorMessage;
         }
     }
 
@@ -578,7 +560,8 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             hasPendingUndoForEdit = true;
         }
         row.RefreshDisplayProperties();
-        RefreshTotals();
+        cubicacionPresenter.AfterRowEdited(row.Source);
+        ScheduleRefreshTotals();
         ValidateRows();
         UpdatePartidaCount(selectedPartida);
         MarkDirty();

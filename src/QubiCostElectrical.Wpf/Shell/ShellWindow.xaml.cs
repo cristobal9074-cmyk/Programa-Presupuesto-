@@ -47,6 +47,7 @@ public partial class ShellWindow : Window
         [
             new NavDropdownItem { Label = "Itemizado", Route = ShellRoute.Itemized },
             new NavDropdownItem { Label = "Cubicación", Route = ShellRoute.Takeoff },
+            new NavDropdownItem { Label = "Cubicación SC", Route = ShellRoute.CubicacionSc },
             new NavDropdownItem { Label = "APU", Route = ShellRoute.Apu },
             new NavDropdownItem { Label = "Plantillas", Route = ShellRoute.Templates }
         ];
@@ -60,7 +61,8 @@ public partial class ShellWindow : Window
         [
             new NavDropdownItem { Label = "Revisión final", Route = ShellRoute.Review },
             new NavDropdownItem { Label = "Versiones", Route = ShellRoute.Versions },
-            new NavDropdownItem { Label = "Preparación de oferta", Route = ShellRoute.Delivery }
+            new NavDropdownItem { Label = "Órdenes de cambio", Route = ShellRoute.ChangeOrders },
+            new NavDropdownItem { Label = "Oferta y exportación", Route = ShellRoute.OfferDocuments }
         ];
         _viewModel.Navigate(ShellRoute.Dashboard);
         UpdateNavVisuals();
@@ -68,9 +70,12 @@ public partial class ShellWindow : Window
 
     private void UpdateNavVisuals()
     {
-        NavigationVisuals.SetIsActive(DashboardButton, _viewModel.CurrentRoute == ShellRoute.Dashboard);
-        NavigationVisuals.SetIsActive(DeliveryButton, _viewModel.CurrentRoute == ShellRoute.Delivery);
-        NavigationVisuals.SetIsActive(ExportButton, _viewModel.CurrentRoute == ShellRoute.Export);
+        var route = _viewModel.CurrentRoute;
+        NavigationVisuals.SetIsActive(DashboardButton, route == ShellRoute.Dashboard);
+        NavProjectGroup.SetActiveState(ShellRouteNavigation.IsProjectRoute(route));
+        NavBudgetGroup.SetActiveState(ShellRouteNavigation.IsBudgetRoute(route));
+        NavPricesGroup.SetActiveState(ShellRouteNavigation.IsPricesRoute(route));
+        NavCloseGroup.SetActiveState(ShellRouteNavigation.IsCloseRoute(route));
     }
 
     // ─── Window controls ──────────────────────────────────────────────────
@@ -89,9 +94,8 @@ public partial class ShellWindow : Window
     // ─── Navigation ───────────────────────────────────────────────────────
 
     private void OnDashboardClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Dashboard);
-    private void OnDeliveryClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Delivery);
-    private void OnExportClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Export);
     private void OnReviewClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Review);
+    private void OnAlertsClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Review);
     private void OnSaveClick(object sender, RoutedEventArgs e) => _ = _viewModel.SaveProjectAsync();
     private void OnSaveAsClick(object sender, RoutedEventArgs e) => _ = _viewModel.SaveProjectAsAsync();
     private void OnUndoClick(object sender, RoutedEventArgs e) => _viewModel.Undo();

@@ -1,4 +1,4 @@
-namespace QubiCostElectrical;
+ï»¿namespace QubiCostElectrical;
 
 public sealed class TasaCambioHistorialRow
 {
@@ -27,7 +27,7 @@ public sealed class ProjectInfoRow
 {
     public string Nombre { get; set; } = "Proyecto sin nombre";
     public string Cliente { get; set; } = "Cliente sin nombre";
-    public string Ubicacion { get; set; } = "Sin ubicación";
+    public string Ubicacion { get; set; } = "Sin ubicaciÃ³n";
     public string TipoProyecto { get; set; } = "Edificio habitacional";
     public string UsuarioNombre { get; set; } = "";
     public string UsuarioRol { get; set; } = "Usuario";
@@ -41,6 +41,7 @@ public sealed class ProjectInfoRow
     public bool AutoActualizarIndicadores { get; set; } = true;
     public string EstadoPresupuesto { get; set; } = "Borrador";
     public List<BudgetStatusHistoryRow> HistorialEstados { get; set; } = new();
+    public string MarkupMethod { get; set; } = "SobreVenta";
     public decimal GastosGeneralesPct { get; set; } = 14m;
     public decimal UtilidadPct { get; set; } = 18m;
     public decimal HerramientasPct { get; set; } = 0m;
@@ -49,7 +50,7 @@ public sealed class ProjectInfoRow
     public decimal RiesgoPct { get; set; } = 0m;
     public decimal DescuentoPct { get; set; } = 0m;
     public decimal IvaPct { get; set; } = 19m;
-    public bool IncluirIvaEnTotal { get; set; } = false;
+    public bool IncluirIvaEnTotal { get; set; } = true;
     public decimal MetrosCuadrados { get; set; }
     public Dictionary<string, decimal> Variables { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public OfferPdfSettings OfertaPdf { get; set; } = new();
@@ -59,10 +60,8 @@ public sealed class ProjectInfoRow
     public List<RealCostRow> RealCosts { get; set; } = new();
     public List<PartidaWorkflowRow> PartidaWorkflow { get; set; } = new();
     public List<PartidaChangeTimelineRow> PartidaTimeline { get; set; } = new();
+    public List<ProjectAuditEntryRow> AuditLog { get; set; } = new();
     public List<ProactiveAlertRuleRow> ProactiveAlertRules { get; set; } = new();
-    [System.Obsolete("Datos legacy. Estados de pago fue retirado del producto estable.")]
-    public List<EstadoPagoRow> EstadosPago { get; set; } = new();
-    public decimal RetencionPctDefault { get; set; } = 5m;
     public LaborDaySettingsRow LaborDaySettings { get; set; } = new();
     public int PriceExpiryWarningDays { get; set; } = 150;
     public int PriceExpiryCriticalDays { get; set; } = 180;
@@ -70,7 +69,7 @@ public sealed class ProjectInfoRow
     /// <summary>Umbral de alza de precio de material que dispara alerta en el proyecto.</summary>
     public decimal PriceIncreaseAlertThresholdPct { get; set; } = 8m;
 
-    /// <summary>Si es true, el banco y el catálogo no actualizan precios del proyecto sin confirmación explícita.</summary>
+    /// <summary>Si es true, el banco y el catï¿½logo no actualizan precios del proyecto sin confirmaciï¿½n explï¿½cita.</summary>
     public bool PreciosCongelados { get; set; }
 
     public DateTime? FechaCongelamientoPrecios { get; set; }
@@ -79,7 +78,7 @@ public sealed class ProjectInfoRow
     public decimal TipoCambioUsdClpCongelado { get; set; }
     public DateTime FechaTipoCambioCongelado { get; set; } = DateTime.MinValue;
 
-    /// <summary>Fecha de corte de antecedentes técnicos considerados para cubicar y ofertar.</summary>
+    /// <summary>Fecha de corte de antecedentes tï¿½cnicos considerados para cubicar y ofertar.</summary>
     public DateTime? FechaCorteAntecedentes { get; set; }
 
     public List<AntecedenteTecnicoRow> AntecedentesTecnicos { get; set; } = new();

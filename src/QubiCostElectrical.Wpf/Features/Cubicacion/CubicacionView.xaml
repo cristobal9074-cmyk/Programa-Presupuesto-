@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:QubiCostElectrical.Wpf.Features.Cubicacion"
              xmlns:domain="clr-namespace:QubiCostElectrical;assembly=QubiCostElectrical.Domain"
+             xmlns:ctrl="clr-namespace:QubiCostElectrical.Wpf.Controls"
              KeyDown="OnKeyDown">
 
   <UserControl.Resources>
@@ -184,23 +185,23 @@
       </Border>
 
       <!-- Estado vacío -->
-      <Border Grid.Row="2" Margin="16"
-              Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-          <TextBlock Text="📋" FontSize="40" HorizontalAlignment="Center" Margin="0,0,0,12" />
-          <TextBlock Text="Esta partida no tiene recursos todavía"
-                     Style="{StaticResource Text.ViewTitle}" HorizontalAlignment="Center" />
-          <TextBlock Text="Agregue materiales manualmente, busque en el catálogo o pegue desde Excel."
-                     Style="{StaticResource Text.Body}" TextWrapping="Wrap" TextAlignment="Center"
-                     MaxWidth="420" Margin="0,6,0,20" />
+      <ctrl:EmptyStateControl Grid.Row="2" Margin="16"
+                              IconText="CB"
+                              Title="Esta partida no tiene recursos todavía"
+                              Description="Agregue materiales manualmente, busque en el catálogo o pegue desde Excel."
+                              Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+        <ctrl:EmptyStateControl.Actions>
           <WrapPanel HorizontalAlignment="Center">
             <Button Style="{StaticResource Button.Primary}" Content="+ Agregar recurso"
                     Command="{Binding AddRowCommand}" Margin="4" />
             <Button Style="{StaticResource Button.Secondary}" Content="Pegar desde Excel"
-                    Click="OnPasteClick" Margin="4" />
+                    Click="OnPasteToolbarClick" Margin="4" ToolTip="Ctrl+V pega directo en la grilla" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Nuevo material"
+                    Click="OnCreateMaterialClick" Margin="4"
+                    IsEnabled="{Binding CanCreateMaterial}" />
           </WrapPanel>
-        </StackPanel>
-      </Border>
+        </ctrl:EmptyStateControl.Actions>
+      </ctrl:EmptyStateControl>
 
       <!-- DataGrid de recursos -->
       <DataGrid Grid.Row="2" x:Name="ResourceGrid"
@@ -259,17 +260,78 @@
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
           <!-- Código -->
-          <DataGridTextColumn Header="CÓDIGO" Binding="{Binding Codigo, UpdateSourceTrigger=LostFocus}"
-                              Width="110" />
+          <DataGridTextColumn Header="CÓDIGO" Binding="{Binding Codigo, UpdateSourceTrigger=LostFocus}" Width="110">
+            <DataGridTextColumn.ElementStyle>
+              <Style TargetType="TextBlock">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding CodigoCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
+                    <Setter Property="ToolTip" Value="{Binding CodigoCellError}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </DataGridTextColumn.ElementStyle>
+            <DataGridTextColumn.EditingElementStyle>
+              <Style TargetType="TextBox">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding CodigoCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Red}" />
+                    <Setter Property="ToolTip" Value="{Binding CodigoCellError}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </DataGridTextColumn.EditingElementStyle>
+          </DataGridTextColumn>
           <!-- Descripción -->
           <DataGridTextColumn Header="DESCRIPCIÓN" Binding="{Binding Descripcion, UpdateSourceTrigger=LostFocus}"
-                              Width="*" />
+                              Width="*">
+            <DataGridTextColumn.ElementStyle>
+              <Style TargetType="TextBlock">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding DescripcionCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
+                    <Setter Property="ToolTip" Value="{Binding DescripcionCellError}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </DataGridTextColumn.ElementStyle>
+            <DataGridTextColumn.EditingElementStyle>
+              <Style TargetType="TextBox" BasedOn="{StaticResource DataGrid.CellErrorTextBox}">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding DescripcionCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+                    <Setter Property="Tag" Value="error" />
+                    <Setter Property="ToolTip" Value="{Binding DescripcionCellError}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </DataGridTextColumn.EditingElementStyle>
+          </DataGridTextColumn>
           <!-- Unidad -->
           <DataGridTextColumn Header="UD" Binding="{Binding Unidad, UpdateSourceTrigger=LostFocus}"
-                              Width="52" />
+                              Width="52">
+            <DataGridTextColumn.ElementStyle>
+              <Style TargetType="TextBlock">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding UnidadCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
+                    <Setter Property="ToolTip" Value="{Binding UnidadCellError}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </DataGridTextColumn.ElementStyle>
+            <DataGridTextColumn.EditingElementStyle>
+              <Style TargetType="TextBox" BasedOn="{StaticResource DataGrid.CellErrorTextBox}">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding UnidadCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+                    <Setter Property="Tag" Value="error" />
+                    <Setter Property="ToolTip" Value="{Binding UnidadCellError}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </DataGridTextColumn.EditingElementStyle>
+          </DataGridTextColumn>
           <!-- Cantidad -->
-          <DataGridTextColumn Header="CANTIDAD" Binding="{Binding CantidadDisplay}"
-                              Width="80">
+          <DataGridTextColumn Header="CANTIDAD" Binding="{Binding CantidadDisplay}" Width="80">
             <DataGridTextColumn.ElementStyle>
               <Style TargetType="TextBlock">
                 <Setter Property="HorizontalAlignment" Value="Right" />
@@ -279,6 +341,10 @@
                   <DataTrigger Binding="{Binding HasFormula}" Value="True">
                     <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
                     <Setter Property="FontStyle" Value="Italic" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding CantidadCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
+                    <Setter Property="ToolTip" Value="{Binding CantidadCellError}" />
                   </DataTrigger>
                 </Style.Triggers>
               </Style>
@@ -426,26 +492,8 @@
 
         <!-- TabControl contextual -->
         <TabControl Grid.Row="1"
-                    Visibility="{Binding SelectedRow, Converter={StaticResource NullToVisibility}, ConverterParameter=Inverse}"
-                    BorderThickness="0" Background="Transparent"
-                    Padding="0">
-
-          <TabControl.Resources>
-            <Style TargetType="TabItem">
-              <Setter Property="FontSize" Value="11" />
-              <Setter Property="Padding" Value="10,5" />
-              <Setter Property="Background" Value="Transparent" />
-              <Setter Property="BorderThickness" Value="0" />
-              <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}" />
-              <Style.Triggers>
-                <Trigger Property="IsSelected" Value="True">
-                  <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
-                  <Setter Property="FontWeight" Value="SemiBold" />
-                </Trigger>
-              </Style.Triggers>
-            </Style>
-          </TabControl.Resources>
-
+                    Style="{StaticResource Form.TabControl}"
+                    Visibility="{Binding SelectedRow, Converter={StaticResource NullToVisibility}, ConverterParameter=Inverse}">
           <!-- ── Pestaña: Mediciones ─────────────────────────────────── -->
           <TabItem Header="Mediciones">
             <Grid>
@@ -469,15 +517,9 @@
 
               <!-- DataGrid de líneas -->
               <DataGrid Grid.Row="1"
+                        Style="{StaticResource DataGrid.Workspace}"
                         ItemsSource="{Binding RightPanel.Mediciones.Lines}"
                         SelectedItem="{Binding RightPanel.Mediciones.SelectedLine, Mode=TwoWay}"
-                        AutoGenerateColumns="False"
-                        CanUserAddRows="False"
-                        CanUserDeleteRows="False"
-                        CanUserReorderColumns="False"
-                        CanUserResizeRows="False"
-                        HeadersVisibility="Column"
-                        GridLinesVisibility="Horizontal"
                         RowHeight="28"
                         FontSize="11"
                         BorderThickness="0"
@@ -576,7 +618,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="80" />
                   </Grid.ColumnDefinitions>
-                  <ComboBox Grid.Column="0" Margin="0,0,6,0" FontSize="12"
+                  <ComboBox Grid.Column="0" Margin="0,0,6,0" Style="{StaticResource Form.ComboBox}"
                             SelectedValue="{Binding RightPanel.RedondeoModo}"
                             SelectedValuePath="Content">
                     <ComboBoxItem>Ninguno</ComboBoxItem>
@@ -710,7 +752,8 @@
            Placement="Mouse">
       <Border Background="{DynamicResource Brush.Surface}"
               BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1"
-              CornerRadius="6" MaxHeight="280" MinWidth="360">
+              CornerRadius="6" MaxHeight="320" MinWidth="360">
+        <StackPanel>
         <ListBox x:Name="AutocompleteList"
                  ItemsSource="{Binding AutocompleteResults}"
                  BorderThickness="0" Background="Transparent"
@@ -738,6 +781,12 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+        <Border BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,1,0,0" Padding="6,4">
+          <Button Style="{StaticResource Button.Ghost}" HorizontalAlignment="Stretch"
+                  Content="Crear material nuevo…" Click="OnCreateMaterialClick"
+                  IsEnabled="{Binding CanCreateMaterial}" />
+        </Border>
+        </StackPanel>
       </Border>
     </Popup>
   </Grid>

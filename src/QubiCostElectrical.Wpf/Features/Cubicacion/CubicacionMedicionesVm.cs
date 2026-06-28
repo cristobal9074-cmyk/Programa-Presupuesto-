@@ -108,6 +108,9 @@ public sealed class CubicacionMedicionesVm : ViewModelBase
         OnPropertyChanged(nameof(TotalDisplay));
 
         if (currentRow != null && Lines.Count > 0)
+        {
             currentRow.Cantidad = Total;
+            session.ApplyCubicacionMedicionesForPartida(currentRow.Source.ItemId);
+        }
     }
 }

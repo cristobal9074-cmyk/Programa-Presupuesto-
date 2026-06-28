@@ -1,16 +1,36 @@
+using System.ComponentModel;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using QubiCostElectrical;
 using Microsoft.Win32;
 
 namespace QubiCostElectrical.Wpf.Features.Project;
 
-public sealed partial class NewProjectDialog : Window
+public sealed partial class NewProjectDialog : Window, INotifyPropertyChanged
 {
     private bool _fileNameUserEdited;
     private bool _projectNameUserEdited;
     private bool _updatingFileName;
     private bool _updatingProjectName;
+    private string? _validationError;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string? ValidationError
+    {
+        get => _validationError;
+        private set
+        {
+            if (_validationError == value)
+                return;
+            _validationError = value;
+            ValidationErrorBlock.Visibility = string.IsNullOrWhiteSpace(value)
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+            OnPropertyChanged();
+        }
+    }
 
     public string ProjectName => NameBox.Text.Trim();
     public string Client => ClientBox.Text.Trim();
@@ -32,6 +52,7 @@ public sealed partial class NewProjectDialog : Window
     public NewProjectDialog()
     {
         InitializeComponent();
+        DataContext = this;
         var docs = System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyDocuments);
         FolderBox.Text = Path.Combine(docs, "Presupuestos Electricos");
         Directory.CreateDirectory(FolderBox.Text);
@@ -39,8 +60,12 @@ public sealed partial class NewProjectDialog : Window
         FileNameBox.Text = safe + ProjectFileTypes.CurrentExtension;
         NameBox.TextChanged += OnProjectNameChanged;
         FileNameBox.TextChanged += OnFileNameUserEdited;
+        NameBox.TextChanged += (_, _) => ClearValidationError();
+        FolderBox.TextChanged += (_, _) => ClearValidationError();
         Loaded += (_, _) => { NameBox.Focus(); NameBox.SelectAll(); };
     }
+
+    private void ClearValidationError() => ValidationError = null;
 
     private void OnProjectNameChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
     {
@@ -102,13 +127,13 @@ public sealed partial class NewProjectDialog : Window
     {
         if (string.IsNullOrWhiteSpace(NameBox.Text))
         {
-            MessageBox.Show("Debe ingresar un nombre para el proyecto.", "Validación", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ValidationError = "Debe ingresar un nombre para el proyecto.";
             NameBox.Focus();
             return;
         }
         if (string.IsNullOrWhiteSpace(FolderBox.Text) || !Directory.Exists(FolderBox.Text))
         {
-            MessageBox.Show("Debe seleccionar una carpeta destino válida.", "Validación", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ValidationError = "Debe seleccionar una carpeta destino válida.";
             BrowseFolderBtn.Focus();
             return;
         }
@@ -117,6 +142,7 @@ public sealed partial class NewProjectDialog : Window
             FileNameBox.Text = ProjectTextValidator.MakeSafeFileName(NameBox.Text) + ProjectFileTypes.CurrentExtension;
         }
 
+        ValidationError = null;
         DialogResult = true;
     }
 
@@ -135,4 +161,7 @@ public sealed partial class NewProjectDialog : Window
 
         return Path.ChangeExtension(file, ProjectFileTypes.CurrentExtension) ?? file + ProjectFileTypes.CurrentExtension;
     }
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }

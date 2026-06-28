@@ -20,6 +20,7 @@ public sealed class UpdatesViewModelTests
         public bool ThrowOnDownload { get; set; }
         public bool CancelOnDownload { get; set; }
         public List<int> ReportedProgress { get; } = new();
+        public TaskCompletionSource? HoldCheckCompletion { get; set; }
         public int CheckCalls { get; private set; }
         public bool ApplyCalled { get; private set; }
         public TaskCompletionSource<bool> DownloadCompleted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -27,7 +28,10 @@ public sealed class UpdatesViewModelTests
         public async Task<string?> CheckForUpdatesAsync(CancellationToken ct = default)
         {
             CheckCalls++;
-            await Task.Yield();
+            if (HoldCheckCompletion != null)
+                await HoldCheckCompletion.Task;
+            else
+                await Task.Yield();
             if (ThrowOnCheck) throw new HttpRequestException("Simulated network error.");
             ct.ThrowIfCancellationRequested();
             return AvailableVersion;
@@ -175,10 +179,12 @@ public sealed class UpdatesViewModelTests
     [Fact]
     public async Task CheckCommand_WhileChecking_DoesNotRunConcurrently()
     {
-        var svc = new FakeUpdateService();
+        var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var svc = new FakeUpdateService { HoldCheckCompletion = hold };
         var vm = Make(svc);
         var t1 = RunCheckAsync(vm);
         var t2 = RunCheckAsync(vm);
+        hold.SetResult();
         await Task.WhenAll(t1, t2);
 
         Assert.Equal(1, svc.CheckCalls);

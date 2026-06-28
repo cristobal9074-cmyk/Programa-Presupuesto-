@@ -199,7 +199,6 @@ public sealed class SQLiteProjectStoreTests : IDisposable
         Assert.Equal(0m, project.UtilidadPct);
         Assert.Equal(0m, project.IvaPct);
         Assert.True(project.IncluirIvaEnTotal);
-        Assert.Equal(0m, project.RetencionPctDefault);
         Assert.Equal(3.5m, project.HerramientasPct);
         Assert.Equal(2.5m, project.MermasPct);
         Assert.Equal("APU", project.ApuCostingMode);
@@ -209,8 +208,7 @@ public sealed class SQLiteProjectStoreTests : IDisposable
         Assert.Equal(90, project.PriceExpiryWarningDays);
         Assert.Equal(120, project.PriceExpiryCriticalDays);
         Assert.Equal(42m, project.Variables["FactorEspecial"]);
-        Assert.Single(project.EstadosPago);
-        Assert.Equal("EP-001", project.EstadosPago[0].Id);
+
         Assert.InRange(project.LastSQLiteSavedAt, before, after);
     }
 
@@ -228,7 +226,6 @@ public sealed class SQLiteProjectStoreTests : IDisposable
         modified.Proyecto.GastosGeneralesPct = 0m;
         modified.Proyecto.UtilidadPct = 7.25m;
         modified.Proyecto.IvaPct = 0m;
-        modified.Proyecto.RetencionPctDefault = 0m;
         modified.Proyecto.TipoProyecto = "Industrial";
         modified.Proyecto.LastSQLiteSavedAt = DateTime.MinValue;
 
@@ -240,7 +237,6 @@ public sealed class SQLiteProjectStoreTests : IDisposable
         Assert.Equal(0m, loaded.Proyecto?.GastosGeneralesPct);
         Assert.Equal(7.25m, loaded.Proyecto?.UtilidadPct);
         Assert.Equal(0m, loaded.Proyecto?.IvaPct);
-        Assert.Equal(0m, loaded.Proyecto?.RetencionPctDefault);
         Assert.Equal("Industrial", loaded.Proyecto?.TipoProyecto);
         Assert.True(loaded.Proyecto!.LastSQLiteSavedAt >= firstSavedAt);
         Assert.NotEqual(DateTime.MinValue, loaded.Proyecto.LastSQLiteSavedAt);
@@ -513,17 +509,12 @@ public sealed class SQLiteProjectStoreTests : IDisposable
     }
 
     [Fact]
-    public void SaveSnapshot_LegacyData_RoundTrip_PreservesCalculadoraVersionesOrdenesCambio()
+    public void SaveSnapshot_LegacyData_RoundTrip_PreservesVersionesOrdenesCambio()
     {
         var original = BuildLegacyProjectData();
         SQLiteProjectStore.SaveSnapshot(_dbPath, original);
 
         var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
-
-        Assert.Single(loaded.Calculadora);
-        Assert.Equal(2, loaded.Calculadora[0].Row);
-        Assert.Equal(3, loaded.Calculadora[0].Col);
-        Assert.Equal("=A1+B1", loaded.Calculadora[0].Value);
 
         Assert.Single(loaded.Versiones);
         Assert.Equal("V-LEG-01", loaded.Versiones[0].Codigo);
@@ -538,7 +529,7 @@ public sealed class SQLiteProjectStoreTests : IDisposable
     }
 
     [Fact]
-    public void SaveSnapshot_LegacyData_MigrateToNewDatabase_PreservesCalculadora()
+    public void SaveSnapshot_LegacyData_MigrateToNewDatabase()
     {
         var original = BuildLegacyProjectData();
         string sourceDb = Path.Combine(Path.GetTempPath(), $"pe_legacy_src_{Guid.NewGuid():N}.db");
@@ -553,8 +544,6 @@ public sealed class SQLiteProjectStoreTests : IDisposable
 
             var migrated = SQLiteProjectStore.LoadSnapshot(targetDb);
             Assert.Equal("Proyecto migrado", migrated.Proyecto?.Nombre);
-            Assert.Single(migrated.Calculadora);
-            Assert.Equal("=A1+B1", migrated.Calculadora[0].Value);
             Assert.Single(migrated.Versiones);
             Assert.Equal(2, migrated.OrdenesCambio.Count);
         }
@@ -568,25 +557,7 @@ public sealed class SQLiteProjectStoreTests : IDisposable
         }
     }
 
-    [Fact]
-    public void SaveIncremental_CalculadoraScope_UpdatesLegacyCells()
-    {
-        var original = BuildTestData();
-        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
 
-        original.Calculadora =
-        [
-            new CalcCellRow { Row = 0, Col = 0, Value = "100" },
-            new CalcCellRow { Row = 1, Col = 2, Value = "200" }
-        ];
-
-        SQLiteProjectStore.SaveIncremental(_dbPath, original, new[] { "calculadora" });
-        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
-
-        Assert.Equal(2, loaded.Calculadora.Count);
-        Assert.Contains(loaded.Calculadora, c => c.Row == 0 && c.Col == 0 && c.Value == "100");
-        Assert.Contains(loaded.Calculadora, c => c.Row == 1 && c.Col == 2 && c.Value == "200");
-    }
 
     [Fact]
     public void SaveSnapshot_ThenLoad_PreservesConjuntosAntecedentesAndApuCondiciones()
@@ -705,10 +676,7 @@ public sealed class SQLiteProjectStoreTests : IDisposable
     private static ProjectFileData BuildLegacyProjectData()
     {
         var data = BuildTestData();
-        data.Calculadora =
-        [
-            new CalcCellRow { Row = 2, Col = 3, Value = "=A1+B1" }
-        ];
+
         data.Versiones =
         [
             new BudgetVersionRow
@@ -795,13 +763,12 @@ public sealed class SQLiteProjectStoreTests : IDisposable
             IncluirIvaEnTotal = true,
             MetrosCuadrados = 1234.56m,
             LastSQLiteSavedAt = new DateTime(2026, 5, 1, 12, 0, 0),
-            RetencionPctDefault = 0m,
             PriceExpiryWarningDays = 90,
             PriceExpiryCriticalDays = 120
         };
 
         data.Proyecto.Variables["FactorEspecial"] = 42m;
-        data.Proyecto.EstadosPago.Add(new EstadoPagoRow { Id = "EP-001", Numero = 1 });
+
         return data;
     }
 }

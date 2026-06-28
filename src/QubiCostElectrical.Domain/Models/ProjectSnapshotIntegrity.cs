@@ -17,7 +17,6 @@ public static class ProjectSnapshotIntegrity
         value.QtyHeadersByItem ??= new Dictionary<string, string[]>();
         value.Zonas ??= new List<ZonaProyecto>();
         value.Mediciones ??= new List<MeasurementLineRow>();
-        value.Calculadora ??= new List<CalcCellRow>();
         value.Versiones ??= new List<BudgetVersionRow>();
         value.Apus ??= new List<ApuRow>();
         value.OrdenesCambio ??= new List<ChangeOrderRow>();
@@ -37,12 +36,12 @@ public static class ProjectSnapshotIntegrity
         project.Variables ??= new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         project.OfertaPdf ??= new OfferPdfSettings();
         project.HistorialEstados ??= new List<BudgetStatusHistoryRow>();
-        project.EstadosPago ??= new List<EstadoPagoRow>();
         project.CubicacionCellComments ??= new List<CubicacionCellCommentRow>();
         project.TechnicalValidationRules ??= new List<TechnicalValidationRuleRow>();
         project.RealCosts ??= new List<RealCostRow>();
         project.PartidaWorkflow ??= new List<PartidaWorkflowRow>();
         project.PartidaTimeline ??= new List<PartidaChangeTimelineRow>();
+        project.AuditLog ??= new List<ProjectAuditEntryRow>();
         project.ProactiveAlertRules ??= new List<ProactiveAlertRuleRow>();
     }
 

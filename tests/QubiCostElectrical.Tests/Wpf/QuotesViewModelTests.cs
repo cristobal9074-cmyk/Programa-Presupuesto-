@@ -43,7 +43,7 @@ public sealed class QuotesViewModelTests
 
     public QuotesViewModelTests()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
     }
 
     // 1. Construcción — ViewModel se construye sin excepciones

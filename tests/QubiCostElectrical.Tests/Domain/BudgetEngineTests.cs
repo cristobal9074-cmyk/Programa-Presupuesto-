@@ -22,12 +22,13 @@ public sealed class BudgetEngineTests
 
         var result = engine.Calculate(rows, settings);
 
+        // subtotal = 16.5; sobre-venta 20%: bruto = 16.5/0.8 = 20.625
         Assert.Equal(15m, result.CostoDirectoUf);
         Assert.Equal(1.5m, result.GastosGeneralesUf);
         Assert.Equal(16.5m, result.SubtotalUf);
-        Assert.Equal(3.3m, result.UtilidadUf);
-        Assert.Equal(19.8m, result.TotalVentaUf);
-        Assert.Equal(0.66m, result.UfM2);
+        Assert.Equal(4.125m, result.UtilidadUf);
+        Assert.Equal(20.625m, result.TotalVentaUf);
+        Assert.Equal(0.6875m, result.UfM2);
     }
 
     [Fact]

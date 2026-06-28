@@ -27,8 +27,7 @@ public sealed class BudgetProjectSessionTests
                 HerramientasPct = 0m,
                 MermasPct = 0m,
                 RiesgoPct = 0m,
-                DescuentoPct = 0m,
-                RetencionPctDefault = 0m
+                DescuentoPct = 0m
             }
         };
 
@@ -41,7 +40,6 @@ public sealed class BudgetProjectSessionTests
         Assert.Equal(0m, session.ProjectInfo.MermasPct);
         Assert.Equal(0m, session.ProjectInfo.RiesgoPct);
         Assert.Equal(0m, session.ProjectInfo.DescuentoPct);
-        Assert.Equal(0m, session.ProjectInfo.RetencionPctDefault);
     }
 
     [Fact]
@@ -62,8 +60,7 @@ public sealed class BudgetProjectSessionTests
                 HerramientasPct = 2.1m,
                 MermasPct = 3.7m,
                 RiesgoPct = 1.9m,
-                DescuentoPct = 5.0m,
-                RetencionPctDefault = 8.5m
+                DescuentoPct = 5.0m
             }
         };
 
@@ -76,11 +73,10 @@ public sealed class BudgetProjectSessionTests
         Assert.Equal(3.7m, session.ProjectInfo.MermasPct);
         Assert.Equal(1.9m, session.ProjectInfo.RiesgoPct);
         Assert.Equal(5.0m, session.ProjectInfo.DescuentoPct);
-        Assert.Equal(8.5m, session.ProjectInfo.RetencionPctDefault);
     }
 
     [Fact]
-    public void ApplySnapshot_PreservesTipoProyectoAndEstadosPago()
+    public void ApplySnapshot_PreservesTipoProyecto()
     {
         var session = new BudgetProjectSession();
         session.NewProject("test", "Tester");
@@ -92,12 +88,6 @@ public sealed class BudgetProjectSessionTests
                 Nombre = "Proyecto completo",
                 Cliente = "Test",
                 TipoProyecto = "Edificio comercial",
-                EstadosPago = new List<EstadoPagoRow>
-                {
-                    new EstadoPagoRow { Id = "E1", Glosa = "Avance 1", RetencionPct = 5m },
-                    new EstadoPagoRow { Id = "E2", Glosa = "Avance 2", RetencionPct = 5m }
-                },
-                RetencionPctDefault = 7.5m,
                 LastSQLiteSavedAt = new DateTime(2026, 6, 15, 10, 0, 0, DateTimeKind.Local)
             }
         };
@@ -105,9 +95,6 @@ public sealed class BudgetProjectSessionTests
         session.ApplySnapshot(data, markDirty: false);
 
         Assert.Equal("Edificio comercial", session.ProjectInfo.TipoProyecto);
-        Assert.Equal(2, session.ProjectInfo.EstadosPago.Count);
-        Assert.Equal("Avance 1", session.ProjectInfo.EstadosPago[0].Glosa);
-        Assert.Equal(7.5m, session.ProjectInfo.RetencionPctDefault);
         Assert.Equal(new DateTime(2026, 6, 15, 10, 0, 0, DateTimeKind.Local), session.ProjectInfo.LastSQLiteSavedAt);
     }
 
@@ -145,13 +132,11 @@ public sealed class BudgetProjectSessionTests
         Assert.Single(session.OrdenesCambio);
         Assert.Single(session.ZonasProyecto);
         Assert.Single(session.Mediciones);
-        Assert.Single(session.Data.Calculadora);
         Assert.Single(session.Data.CubicacionSC);
         Assert.NotNull(session.Data.CubicacionScConfig);
         Assert.Equal("V1", session.ActiveVersionId);
         Assert.Single(session.QtyHeadersByItem);
         Assert.Equal(2, session.ProjectInfo.Variables.Count);
-        Assert.Single(session.ProjectInfo.EstadosPago);
         Assert.Single(session.ProjectInfo.HistorialEstados);
         Assert.Single(session.ProjectInfo.CubicacionCellComments);
         Assert.Single(session.ProjectInfo.TechnicalValidationRules);
@@ -281,7 +266,6 @@ public sealed class BudgetProjectSessionTests
         Assert.Equal(18m, session.ProjectInfo.UtilidadPct);
         Assert.Equal(19m, session.ProjectInfo.IvaPct);
         Assert.Equal("Edificio habitacional", session.ProjectInfo.TipoProyecto);
-        Assert.Equal(5m, session.ProjectInfo.RetencionPctDefault);
         Assert.False(session.IsDirty);
         Assert.Empty(session.Itemizado);
         Assert.Empty(session.Materiales);

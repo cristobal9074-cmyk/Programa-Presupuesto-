@@ -70,7 +70,9 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
     private readonly RelayCommand goToItemCommand;
 
     private VersionRowVm? selectedVersion;
+    private VersionRowVm? selectedComparisonVersion;
     private VersionComparisonRowVm? selectedComparisonRow;
+    private bool compareAgainstCurrent = true;
     private bool showEmptyState = true;
     private string summaryText = "0 versiones";
     private string activeVersionText = "Sin versión activa";
@@ -83,6 +85,7 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
     private string comparisonRemovedText = "0 eliminadas";
     private decimal comparisonDeltaUf;
     private decimal comparisonDeltaPct;
+    private string comparisonModeHint = "Versión A = seleccionada · Versión B = estado actual";
 
     public VersionsViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
@@ -131,11 +134,42 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
             if (!SetProperty(ref selectedVersion, value))
                 return;
 
+            UpdateComparisonVersionOptions();
             RefreshComparison();
             activateCommand.RaiseCanExecuteChanged();
             renameCommand.RaiseCanExecuteChanged();
             deleteCommand.RaiseCanExecuteChanged();
             goToItemCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public bool CompareAgainstCurrent
+    {
+        get => compareAgainstCurrent;
+        set
+        {
+            if (!SetProperty(ref compareAgainstCurrent, value))
+                return;
+
+            OnPropertyChanged(nameof(ShowComparisonVersionSelector));
+            UpdateComparisonVersionOptions();
+            RefreshComparison();
+        }
+    }
+
+    public bool ShowComparisonVersionSelector => !CompareAgainstCurrent;
+
+    public ObservableCollection<VersionRowVm> ComparisonVersionOptions { get; } = new();
+
+    public VersionRowVm? SelectedComparisonVersion
+    {
+        get => selectedComparisonVersion;
+        set
+        {
+            if (!SetProperty(ref selectedComparisonVersion, value))
+                return;
+
+            RefreshComparison();
         }
     }
 
@@ -221,6 +255,12 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
     public string ComparisonDeltaPctText => ComparisonDeltaPct == 0m ? "—"
         : $"{(ComparisonDeltaPct > 0m ? "+" : string.Empty)}{ComparisonDeltaPct:N2}%";
 
+    public string ComparisonModeHint
+    {
+        get => comparisonModeHint;
+        private set => SetProperty(ref comparisonModeHint, value);
+    }
+
     public ICommand RefreshCommand => refreshCommand;
     public ICommand NewCommand => newCommand;
     public ICommand ActivateCommand => activateCommand;
@@ -249,6 +289,7 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
             ComparisonRemovedText = "0 eliminadas";
             ComparisonDeltaUf = 0m;
             ComparisonDeltaPct = 0m;
+            ComparisonModeHint = "Abre un proyecto para comparar versiones.";
             OnPropertyChanged(nameof(ComparisonDeltaText));
             OnPropertyChanged(nameof(ComparisonDeltaPctText));
             newCommand.RaiseCanExecuteChanged();
@@ -288,6 +329,7 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
 
         ShowEmptyState = versions.Count == 0;
         UpdateSummary();
+        UpdateComparisonVersionOptions();
         RefreshComparison();
         newCommand.RaiseCanExecuteChanged();
         activateCommand.RaiseCanExecuteChanged();
@@ -311,6 +353,19 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
             : "Usa una versión para comparar, congelar o restaurar estados del proyecto.";
     }
 
+    private void UpdateComparisonVersionOptions()
+    {
+        var previousId = SelectedComparisonVersion?.Source.Id;
+        ComparisonVersionOptions.Clear();
+
+        foreach (var version in versions.Where(v => v.Source.Id != SelectedVersion?.Source.Id))
+            ComparisonVersionOptions.Add(version);
+
+        SelectedComparisonVersion = ComparisonVersionOptions.FirstOrDefault(v =>
+                string.Equals(v.Source.Id, previousId, StringComparison.OrdinalIgnoreCase))
+            ?? ComparisonVersionOptions.FirstOrDefault();
+    }
+
     private void RefreshComparison()
     {
         comparisonRows.Clear();
@@ -326,17 +381,50 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
             ComparisonRemovedText = "0 eliminadas";
             ComparisonDeltaUf = 0m;
             ComparisonDeltaPct = 0m;
+            ComparisonModeHint = "Selecciona una versión para comparar.";
             OnPropertyChanged(nameof(ComparisonDeltaText));
             OnPropertyChanged(nameof(ComparisonDeltaPctText));
             SelectedComparisonRow = null;
             return;
         }
 
-        var summary = versionComparison.Compare(
-            selected.Snapshot,
-            host.Session.CreateSnapshot(),
-            $"{selected.Codigo} · {selected.Nombre}",
-            "Estado actual");
+        string baselineLabel = $"{selected.Codigo} · {selected.Nombre}";
+        BudgetVersionComparisonSummary summary;
+
+        if (CompareAgainstCurrent)
+        {
+            summary = versionComparison.Compare(
+                selected.Snapshot,
+                host.Session.CreateSnapshot(),
+                baselineLabel,
+                "Estado actual");
+        }
+        else
+        {
+            var comparison = SelectedComparisonVersion?.Source;
+            if (comparison == null)
+            {
+                ComparisonSummaryText = "Sin comparación";
+                ComparisonStatusText = "Selecciona una segunda versión para comparar.";
+                ComparisonTotalsText = "—";
+                ComparisonAddedText = "0 nuevas";
+                ComparisonChangedText = "0 modificadas";
+                ComparisonRemovedText = "0 eliminadas";
+                ComparisonDeltaUf = 0m;
+                ComparisonDeltaPct = 0m;
+                ComparisonModeHint = "Selecciona la versión B para comparar A vs B.";
+                OnPropertyChanged(nameof(ComparisonDeltaText));
+                OnPropertyChanged(nameof(ComparisonDeltaPctText));
+                SelectedComparisonRow = null;
+                return;
+            }
+
+            summary = versionComparison.Compare(
+                selected.Snapshot,
+                comparison.Snapshot,
+                baselineLabel,
+                $"{comparison.Codigo} · {comparison.Nombre}");
+        }
 
         foreach (var row in summary.Rows)
             comparisonRows.Add(new VersionComparisonRowVm(row));
@@ -353,6 +441,9 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
         ComparisonRemovedText = $"{summary.RemovedCount:N0} eliminadas";
         ComparisonDeltaUf = summary.DeltaUf;
         ComparisonDeltaPct = summary.DeltaPct;
+        ComparisonModeHint = CompareAgainstCurrent
+            ? $"Versión A = {summary.BaselineLabel} · Versión B = estado actual"
+            : $"Versión A = {summary.BaselineLabel} · Versión B = {summary.CurrentLabel}";
         OnPropertyChanged(nameof(ComparisonDeltaText));
         OnPropertyChanged(nameof(ComparisonDeltaPctText));
     }

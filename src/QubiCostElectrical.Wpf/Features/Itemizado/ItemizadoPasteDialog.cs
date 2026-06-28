@@ -23,8 +23,8 @@ public static class ItemizadoPasteDialog
 
         string? warning = string.IsNullOrWhiteSpace(result.Warning) ? null : $"Advertencia: {result.Warning}";
 
-        var rows = result.Rows.Take(200).Select(r => new ItemizadoImportRowVm(r)).ToList();
-        return ItemizadoImportDialog.ShowWindow(
+        var rows = result.Rows.Select(r => new ItemizadoImportRowVm(r)).ToList();
+        return ItemizadoImportDialog.Show(
             "Vista previa de pegado",
             summary,
             note,

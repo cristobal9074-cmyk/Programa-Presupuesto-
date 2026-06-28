@@ -1,9 +1,0 @@
-<UserControl x:Class="QubiCostElectrical.Wpf.Views.Placeholder.PlaceholderViewBase"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <StackPanel>
-    <TextBlock x:Name="TitleText" Style="{StaticResource Text.ViewTitle}" Margin="0,0,0,4" />
-    <TextBlock x:Name="DescriptionText" Style="{StaticResource Text.Body}" TextWrapping="Wrap" MaxWidth="620" Margin="0,0,0,16" />
-    <ContentPresenter x:Name="BodyHost" />
-  </StackPanel>
-</UserControl>

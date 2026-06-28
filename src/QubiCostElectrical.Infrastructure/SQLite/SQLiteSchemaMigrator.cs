@@ -34,6 +34,7 @@ public static class SQLiteSchemaMigrator
         new(18, "Registro central de antecedentes técnicos del presupuesto",                           SqliteMigrationSteps.Migration018_AntecedentesTecnicos),
         new(19, "Conjuntos eléctricos reutilizables con APU integrado",                                SqliteMigrationSteps.Migration019_ConjuntosElectricos),
         new(20, "Capas de cubicación: recurso, zona y valorización",                                   SqliteMigrationSteps.Migration020_CubicacionComposicion),
+        new(21, "Registro de auditoría colaborativa del proyecto",                                       SqliteMigrationSteps.Migration021_ProjectAuditLog),
     };
 
     public static void MigrateToLatest(SqliteConnection connection)

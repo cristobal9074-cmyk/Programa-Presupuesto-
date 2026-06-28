@@ -10,7 +10,7 @@
 - **Ejecutable:** `QubiCostElectrical.exe`
 - **Formato de proyecto:** `.qce` (SQLite)
 - **UI:** WPF (`src/QubiCostElectrical.Wpf`) — WinForms retirado
-- **Versión vigente:** ver `Directory.Build.props` (`1.0.0-rc.3` al escribir esto)
+- **Versión vigente:** ver `Directory.Build.props` y `docs/PRODUCT.md` (`1.0.0`)
 
 ## Comandos
 
@@ -37,7 +37,7 @@ dotnet run --project src/QubiCostElectrical.Wpf/QubiCostElectrical.Wpf.csproj
 
 ## Módulos implementados (WPF)
 
-Shell, login, dashboard, proyecto, itemizado, cubicación, APU, banco de precios, cotizaciones, revisión, documentos, entrega/exportación (PDF/XLSX/DOCX), preferencias, historial, órdenes de cambio.
+Shell, dashboard, proyecto, itemizado, cubicación, cubicación SC, APU, banco de precios, cotizaciones, lista de compra, revisión, versiones, oferta y documentos (wizard), documentos, preferencias, órdenes de cambio.
 
 ## Distribución
 
@@ -50,6 +50,43 @@ Shell, login, dashboard, proyecto, itemizado, cubicación, APU, banco de precios
 
 - **QuestPDF:** Community si ingresos anuales &lt; USD 1M; configurar `QuestPDF.Settings.License` en `QuestPdfBootstrap`. Para licencia comercial, variable `QUESTPDF_LICENSE=Professional`.
 - Detalle operativo en `docs/RELEASE_PROCESS.md` sección Licencias.
+
+## Roles y permisos
+
+| Rol | Editar presupuesto | Exportar | Banco de precios | Preferencias globales |
+|-----|-------------------|----------|------------------|----------------------|
+| Administrador | Sí | Sí | Sí | Sí |
+| Estimador | Sí | Sí | Sí | No |
+| Visor | No (solo lectura) | No | No | No |
+
+Política en `UserRolePermissions` (Domain). La sesión aplica restricciones vía `RoleSessionSync` al iniciar.
+
+## Arquitectura de permisos
+
+- `IPermissionService` / `UserRolePermissionService` en Application — única puerta de permisos.
+- WPF expone la instancia en `WpfAppHost.Permissions`; `SessionManager` delega para compatibilidad.
+- ViewModels consultan `host.Permissions`, no `UserRolePermissions` directamente.
+
+## Navegación principal
+
+- **Oferta y exportación** (`ShellRoute.OfferDocuments`): flujo único Revisión → Configurar → Vista previa → Exportar (menú Cierre; sin entrada duplicada en barra principal).
+- **Cubicación SC** (`ShellRoute.CubicacionSc`): tableros y circuitos de servicios comunes en presupuesto.
+
+## Documentación histórica
+
+- Informes de fases WPF archivados en `docs/archive/WPF_PHASE*`.
+- Fuente operativa: este archivo, `docs/PRE_WEEK5_GATE.md` y `docs/WPF_COMPATIBILITY_REPORT.md` (si existe).
+
+## Alcance multiusuario
+
+- **Colaboración por archivo en carpeta compartida (SMB/UNC):** un editor exclusivo por `.qce`; los demás abren en solo lectura.
+- `ProjectCollaborationLockService` mantiene bloqueo OS (`FileShare.None`) + metadatos de usuario (nombre, correo, equipo) en `{proyecto}.qce.lock`.
+- Heartbeat cada 30 s; bloqueo expirado (5 min sin respuesta) puede tomarse con confirmación explícita.
+- **No** hay edición simultánea de dos usuarios en el mismo proyecto; **no** hay servidor central ni merge automático.
+- Auditoría persistente en `project_audit_log` (esquema SQLite v21): aperturas, guardados, ediciones por módulo y cambios de partida.
+- Pestaña **Actividad y auditoría** en Proyecto muestra el historial del archivo.
+- Al guardar se actualiza `ProjectInfo.UsuarioNombre` / `UsuarioRol` (último responsable de persistencia).
+- Vendible como **equipo con carpeta de red** (1 editor + N consultores), no como Google Docs ni ERP multiusuario en tiempo real.
 
 ## Reglas
 

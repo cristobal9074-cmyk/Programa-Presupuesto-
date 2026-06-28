@@ -52,6 +52,11 @@ public sealed class ItemizadoPresenter
         _services.Itemizado.SyncEditableRows(_session.Itemizado, cells);
     }
 
+    public IReadOnlyList<IReadOnlyList<string>> ReadExcelTable(string filePath)
+    {
+        return _services.ItemizadoSpreadsheet.ReadFirstWorksheet(filePath);
+    }
+
     public (ItemizadoImportPlan? Plan, string? Error) TryBuildImportPlan(string filePath, string actionLabel = "Importar itemizado")
     {
         var table = _services.ItemizadoSpreadsheet.ReadFirstWorksheet(filePath);
@@ -64,6 +69,31 @@ public sealed class ItemizadoPresenter
     {
         var mutable = table.Select(row => row.ToList()).ToList();
         var result = _services.ImportItemizado.Execute(mutable);
+        if (!string.IsNullOrWhiteSpace(result.Error))
+            return (null, result.Error);
+
+        return (BuildImportPlan(result.Rows, actionLabel), null);
+    }
+
+    public (ItemizadoImportPlan? Plan, string? Error) TryBuildImportPlanWithMapping(
+        IReadOnlyList<IReadOnlyList<string>> table,
+        int headerRow,
+        int cItem,
+        int cDesc,
+        int cUnidad,
+        int cCant,
+        int dataStartRow,
+        string actionLabel = "Importar itemizado")
+    {
+        var mutable = table.Select(row => row.ToList()).ToList();
+        var result = _services.ImportItemizado.Execute(
+            mutable,
+            headerRow,
+            cItem,
+            cDesc,
+            cUnidad,
+            cCant,
+            dataStartRow);
         if (!string.IsNullOrWhiteSpace(result.Error))
             return (null, result.Error);
 

@@ -14,7 +14,7 @@ public sealed class ProjectPickerTests : IDisposable
 
     public ProjectPickerTests()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         tempPrefs = Path.Combine(Path.GetTempPath(), $"picker_prefs_{Guid.NewGuid():N}.json");
         prefsScope = UserPreferencesStore.UsePreferencesFilePathForTests(tempPrefs);
     }
@@ -247,7 +247,7 @@ public sealed class ProjectPickerTests : IDisposable
     [Fact]
     public async Task CloseProject_Discard_ReturnsTrueAndProjectClosed()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         var path = Path.Combine(Path.GetTempPath(), $"picker_close_{Guid.NewGuid():N}.qce");
         try
@@ -275,7 +275,7 @@ public sealed class ProjectPickerTests : IDisposable
     [Fact]
     public async Task CloseProject_Cancel_KeepsProjectOpen()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         var path = Path.Combine(Path.GetTempPath(), $"picker_cancel_{Guid.NewGuid():N}.qce");
         try

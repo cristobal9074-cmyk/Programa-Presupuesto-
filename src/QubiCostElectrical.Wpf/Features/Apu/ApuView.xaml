@@ -338,6 +338,7 @@
         <Grid Grid.Row="5">
           <!-- Tabla de recursos -->
           <DataGrid x:Name="ResourceGrid"
+                    Style="{StaticResource DataGrid.Workspace}"
                     ItemsSource="{Binding Recursos}"
                     AutoGenerateColumns="False"
                     CanUserAddRows="False" CanUserDeleteRows="False"

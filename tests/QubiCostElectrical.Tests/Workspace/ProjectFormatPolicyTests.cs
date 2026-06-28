@@ -101,7 +101,7 @@ public sealed class ProjectFormatPolicyTests
             await File.WriteAllTextAsync(legacyPath, originalJson);
             await workspace.OpenAsync(legacyPath);
 
-            Assert.True(File.Exists(legacyPath));
+            Assert.False(File.Exists(legacyPath));
             Assert.True(File.Exists(migratedPath));
             Assert.Equal(migratedPath, session.CurrentProjectPath);
             Assert.Equal("Proyecto legado", session.ProjectInfo.Nombre);

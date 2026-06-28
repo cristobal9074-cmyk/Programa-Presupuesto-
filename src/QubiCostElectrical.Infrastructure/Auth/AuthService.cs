@@ -16,10 +16,7 @@ public sealed class AuthService : IAuthService, IDisposable
 
     private static readonly TimeSpan TokenExpiration = TimeSpan.FromDays(30);
 
-    private string SessionTokenPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "QubiCostElectricalPRO",
-        ".session_token");
+    private string SessionTokenPath => Path.Combine(ProductPaths.GetLocalAppDataRoot(), ".session_token");
 
     public AuthService()
     {

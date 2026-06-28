@@ -4,7 +4,7 @@ using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Features.Cubicacion;
 
-public sealed class CubicacionRowVm : ViewModelBase
+public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
 {
     private string tipo;
     private string codigo;
@@ -158,6 +158,36 @@ public sealed class CubicacionRowVm : ViewModelBase
     {
         get => errorMessage;
         set => SetProperty(ref errorMessage, value);
+    }
+
+    public string? CodigoCellError { get; private set; }
+    public string? DescripcionCellError { get; private set; }
+    public string? CantidadCellError { get; private set; }
+    public string? UnidadCellError { get; private set; }
+    public string? AreaCellError { get; private set; }
+
+    public string? GetCellError(string columnKey) => columnKey switch
+    {
+        "CÓDIGO" or "Codigo" => CodigoCellError,
+        "DESCRIPCIÓN" or "Descripcion" => DescripcionCellError,
+        "CANTIDAD" or "Cantidad" => CantidadCellError,
+        "UNIDAD" or "Unidad" => UnidadCellError,
+        "ÁREA" or "Area" => AreaCellError,
+        _ => null
+    };
+
+    public void ApplyCellValidation(string? codigoError, string? descripcionError, string? cantidadError, string? unidadError, string? areaError)
+    {
+        CodigoCellError = codigoError;
+        DescripcionCellError = descripcionError;
+        CantidadCellError = cantidadError;
+        UnidadCellError = unidadError;
+        AreaCellError = areaError;
+        OnPropertyChanged(nameof(CodigoCellError));
+        OnPropertyChanged(nameof(DescripcionCellError));
+        OnPropertyChanged(nameof(CantidadCellError));
+        OnPropertyChanged(nameof(UnidadCellError));
+        OnPropertyChanged(nameof(AreaCellError));
     }
 
     public string CantidadDisplay => FormatDecimal(cantidad);

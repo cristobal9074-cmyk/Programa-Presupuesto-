@@ -477,7 +477,8 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
         var ws = wb.Worksheets.Add("09_OFERTA_CLIENTE");
         Prep(ws); Title(ws, "09 · OFERTA CLIENTE", 8);
         var cost = Cost();
-        decimal netAmountUf = ctx.OfferNetAmountUf > 0m ? ctx.OfferNetAmountUf : cost.TotalVentaUf;
+        // "Monto neto" en la oferta siempre es el neto sin IVA; el IVA se muestra por separado.
+        decimal netAmountUf = ctx.OfferNetAmountUf > 0m ? ctx.OfferNetAmountUf : cost.TotalVentaNetoUf;
         int r = 3;
         Info(ws, r++, "Proyecto", ctx.ProjectTitle);
         Info(ws, r++, "Cliente", ctx.ClientName);

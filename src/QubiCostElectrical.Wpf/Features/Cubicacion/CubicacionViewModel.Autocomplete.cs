@@ -51,8 +51,14 @@ public sealed partial class CubicacionViewModel
 
             if (!ct.IsCancellationRequested)
             {
+                var trimmed = query.Trim();
+                var inCatalog = session.Materiales.Any(m =>
+                    string.Equals(m.Codigo, trimmed, StringComparison.OrdinalIgnoreCase));
                 AutocompleteResults = new ObservableCollection<MaterialRow>(results);
-                AutocompleteVisible = results.Count > 0;
+                bool showCreate = !inCatalog && trimmed.Length >= 2;
+                AutocompleteVisible = results.Count > 0 || showCreate;
+                if (showCreate)
+                    QuickAddCodigoDraft = trimmed;
                 if (results.Count > 0)
                     OnPropertyChanged(nameof(AutocompleteFirstItem));
             }
@@ -68,9 +74,11 @@ public sealed partial class CubicacionViewModel
 
     public async Task NotifyCodigoChangedAsync(CubicacionRowVm row, string query)
     {
+        var trimmed = query.Trim();
         var inCatalog = session.Materiales.Any(m =>
+            string.Equals(m.Codigo, trimmed, StringComparison.OrdinalIgnoreCase));
+        row.HasError = !string.IsNullOrWhiteSpace(row.Codigo) && !session.Materiales.Any(m =>
             string.Equals(m.Codigo, row.Codigo, StringComparison.OrdinalIgnoreCase));
-        row.HasError = !string.IsNullOrWhiteSpace(row.Codigo) && !inCatalog;
         row.ErrorMessage = row.HasError ? $"Código '{row.Codigo}' no existe en el catálogo." : "";
 
         await SearchMaterialsAsync(query);

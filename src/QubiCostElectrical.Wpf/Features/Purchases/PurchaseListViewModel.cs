@@ -8,6 +8,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using Microsoft.Win32;
 using QubiCostElectrical;
+using QubiCostElectrical.Wpf.Auth;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
@@ -239,7 +240,7 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
             : $"{host.Session.ProjectInfo.Nombre} · {host.Session.Cubicacion.Count:N0} recursos";
     }
 
-    private bool CanExportExcel() => HasProject && rows.Count > 0;
+    private bool CanExportExcel() => HasProject && rows.Count > 0 && host.Permissions.CanExportDocuments;
 
     private void ExportExcel()
     {

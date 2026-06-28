@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Input;
 using QubiCostElectrical;
@@ -7,6 +8,26 @@ using QubiCostElectrical.Wpf.Navigation;
 using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.Project;
+
+public sealed class ProjectAuditEntryVm
+{
+    public ProjectAuditEntryVm(ProjectAuditEntryRow row)
+    {
+        OccurredAtLabel = row.OccurredAt == default ? "" : row.OccurredAt.ToString("dd/MM/yyyy HH:mm", CultureInfo.CurrentCulture);
+        UserDisplayName = string.IsNullOrWhiteSpace(row.UserDisplayName) ? row.UserEmail : row.UserDisplayName;
+        MachineName = row.MachineName;
+        Action = row.Action;
+        Detail = string.IsNullOrWhiteSpace(row.Detail)
+            ? string.Join(" · ", new[] { row.Entity, row.Field, row.NewValue }.Where(s => !string.IsNullOrWhiteSpace(s)))
+            : row.Detail;
+    }
+
+    public string OccurredAtLabel { get; }
+    public string UserDisplayName { get; }
+    public string MachineName { get; }
+    public string Action { get; }
+    public string Detail { get; }
+}
 
 public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, IPageWithCommitChanges, IRefreshablePage
 {
@@ -110,6 +131,7 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
     public ICommand SaveCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand OpenProjectCommand { get; }
+    public ObservableCollection<ProjectAuditEntryVm> AuditEntries { get; } = new();
 
     public void Refresh() => Load();
 
@@ -129,6 +151,7 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
         var project = host.Session.ProjectInfo;
         FechaCreacionLabel = project.FechaCreacion == DateTime.MinValue ? "No disponible" : project.FechaCreacion.ToString("dd/MM/yyyy");
         FechaModificacionLabel = project.FechaModificacion == DateTime.MinValue ? "No disponible" : project.FechaModificacion.ToString("dd/MM/yyyy HH:mm");
+        ReloadAuditEntries();
         ValidationSummary = "";
         NotifyAll();
     }
@@ -145,6 +168,13 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
     {
         Save();
         return !HasPendingChanges;
+    }
+
+    private void ReloadAuditEntries()
+    {
+        AuditEntries.Clear();
+        foreach (var entry in host.Audit.GetRecentEntries(300))
+            AuditEntries.Add(new ProjectAuditEntryVm(entry));
     }
 
     private void Save()

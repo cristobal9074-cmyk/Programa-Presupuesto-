@@ -36,7 +36,6 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
 
     private readonly WpfAppHost host;
     private readonly AutoSaveService autoSave;
-    private readonly ProjectLockService projectLock;
     private readonly RecentProjectsService recentProjects;
     private readonly ObservableCollection<RecentProjectInfo> recentProjectItems = new();
     private bool isReadOnly;
@@ -81,11 +80,13 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
         host = WpfAppHost.Current;
         autoSave = new AutoSaveService();
         autoSave.PropertyChanged += (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
-        projectLock = new ProjectLockService();
         recentProjects = new RecentProjectsService();
         host.Session.Changed += (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
         host.Session.Saved += (_, _) => Application.Current?.Dispatcher.InvokeAsync(() => { autoSave.MarkSaved(); OnSaved(); });
         host.UndoService.PropertyChanged += (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshUndoRedo);
+        host.Session.Changed += (_, _) => Application.Current?.Dispatcher.InvokeAsync(SyncReadOnlyFromSession);
+        RoleSessionSync.Apply(host.Session, SessionManager.CurrentRole);
+        SyncReadOnlyFromSession();
         ProductVersion = $"v{ProductVersionInfo.ProductVersion}";
         UserInitials = SessionManager.UserInitials;
         UserDisplayName = SessionManager.UserDisplayName;
@@ -114,9 +115,18 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
         }
     }
 
-    public string ReadOnlyBannerText => string.IsNullOrWhiteSpace(host.Session.ReadOnlyReason)
-        ? "El proyecto está en solo lectura."
-        : host.Session.ReadOnlyReason;
+    public string ReadOnlyBannerText
+    {
+        get
+        {
+            if (!host.Session.IsReadOnly && host.ProjectLock.CurrentLockPath != null)
+                return $"Edición exclusiva · {CollaborationSessionBridge.CurrentUserContext().DisplayName}";
+
+            return string.IsNullOrWhiteSpace(host.Session.ReadOnlyReason)
+                ? "El proyecto está en solo lectura."
+                : host.Session.ReadOnlyReason;
+        }
+    }
 
     public bool IsBusy
     {
@@ -160,12 +170,24 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
     public string AlertCount
     {
         get => alertCount;
-        private set => SetProperty(ref alertCount, value);
+        private set
+        {
+            if (SetProperty(ref alertCount, value))
+                OnPropertyChanged(nameof(HasAlerts));
+        }
     }
+
+    public bool HasAlerts => int.TryParse(alertCount, out var count) && count > 0;
 
     public string UserInitials { get; private set; }
     public string UserDisplayName { get; private set; }
     public string UserEmail { get; private set; }
+    public string UserRoleLabel => SessionManager.RoleDisplayName;
+
+    private void SyncReadOnlyFromSession()
+    {
+        IsReadOnly = host.Session.IsReadOnly;
+    }
 
     public bool IsUserMenuOpen
     {
@@ -183,7 +205,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
         host.Auth.Logout();
         SessionManager.ClearSession();
 
-        Application.Current.Dispatcher.BeginInvoke(() =>
+        _ = Application.Current.Dispatcher.BeginInvoke(() =>
         {
             var login = new LoginWindow(host.Auth);
             login.WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -289,9 +311,10 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
             if (!SetProperty(ref currentRoute, value))
                 return;
             OnPropertyChanged(nameof(IsDashboardActive));
-            OnPropertyChanged(nameof(IsDeliveryActive));
-            OnPropertyChanged(nameof(IsExportActive));
+            OnPropertyChanged(nameof(IsOfferDocumentsActive));
             OnPropertyChanged(nameof(IsLandingScreen));
+            OnPropertyChanged(nameof(ShowWorkflowStepper));
+            RefreshWorkflowSteps();
         }
     }
 
@@ -320,8 +343,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
     }
 
     public bool IsDashboardActive => CurrentRoute == ShellRoute.Dashboard;
-    public bool IsDeliveryActive => CurrentRoute == ShellRoute.Delivery;
-    public bool IsExportActive => CurrentRoute == ShellRoute.Export;
+    public bool IsOfferDocumentsActive => CurrentRoute == ShellRoute.OfferDocuments;
     public bool IsLandingScreen => CurrentRoute == ShellRoute.Dashboard && !HasOpenProject;
 
     public void Navigate(ShellRoute route) => RequestNavigate(route);
@@ -381,6 +403,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
             AlertCount = "0";
             StatusChip = "—";
             VersionChip = "—";
+            RefreshWorkflowSteps();
             return;
         }
 
@@ -405,6 +428,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
             ? ActiveProjectLabel
             : "Sin proyecto";
         PageTitle = info.Title;
+        RefreshWorkflowSteps();
     }
 
     private void RefreshCurrentPage()
@@ -470,6 +494,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
             new QuickSearchItemVm("Proyecto", "Datos generales y documentos", "Alt+P", () => NavigateAsync(ShellRoute.Project)),
             new QuickSearchItemVm("Itemizado", "Importar y editar partidas", "Alt+2", () => NavigateAsync(ShellRoute.Itemized)),
             new QuickSearchItemVm("Cubicación", "Desarrollar materiales y cantidades", "Alt+3", () => NavigateAsync(ShellRoute.Takeoff)),
+            new QuickSearchItemVm("Cubicación SC", "Tableros y circuitos de servicios comunes", "Alt+Shift+3", () => NavigateAsync(ShellRoute.CubicacionSc)),
             new QuickSearchItemVm("APU", "Analizar precios unitarios", "Alt+4", () => NavigateAsync(ShellRoute.Apu)),
             new QuickSearchItemVm("Plantillas", "Aplicar plantillas de cubicación", "Alt+5", () => NavigateAsync(ShellRoute.Templates)),
             new QuickSearchItemVm("Banco de precios", "Buscar y mantener precios", "Alt+6", () => NavigateAsync(ShellRoute.Prices)),
@@ -477,8 +502,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
             new QuickSearchItemVm("Lista de compra", "Consolidar materiales por comprar", "Alt+8", () => NavigateAsync(ShellRoute.Purchases)),
             new QuickSearchItemVm("Revisión", "Validar pendientes y alertas", "Alt+9", () => NavigateAsync(ShellRoute.Review)),
             new QuickSearchItemVm("Versiones", "Administrar versiones del presupuesto", "Alt+0", () => NavigateAsync(ShellRoute.Versions)),
-            new QuickSearchItemVm("Oferta", "Preparar oferta comercial y configuración", "Alt+O", () => NavigateAsync(ShellRoute.Delivery)),
-            new QuickSearchItemVm("Entrega", "Exportar Excel, PDF y paquete final", "Alt+E", () => NavigateAsync(ShellRoute.Export)),
+            new QuickSearchItemVm("Oferta y exportación", "Validar, configurar, previsualizar y exportar", "Alt+O", () => NavigateAsync(ShellRoute.OfferDocuments)),
             new QuickSearchItemVm("Nuevo proyecto", "Crear un nuevo presupuesto", "Ctrl+N", NewProjectAsync),
             new QuickSearchItemVm("Abrir proyecto", "Abrir un presupuesto existente", "Ctrl+O", OpenProjectAsync),
             new QuickSearchItemVm("Guardar proyecto", "Guardar los cambios actuales", "Ctrl+S", SaveProjectAsync),
@@ -603,8 +627,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
 
         if (ContainsAny(q, ["EXCEL", "EXPORT", "PDF", "DOCX", "XLSX"]))
         {
-            results.Add(new QuickSearchItemVm("Exportar proyecto", "Preparar entrega (PDF / DOCX / XLSX)", "",
-                () => { RequestNavigate(ShellRoute.Export); return Task.CompletedTask; }));
+            results.Add(new QuickSearchItemVm("Oferta y exportación", "Validar, configurar y exportar el paquete comercial", "",
+                () => { RequestNavigate(ShellRoute.OfferDocuments); return Task.CompletedTask; }));
         }
 
         if (ContainsAny(q, ["COMPR", "PURCH", "MATERIAL"]))

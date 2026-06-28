@@ -8,11 +8,9 @@ public sealed class SqliteAuthStore : IDisposable
 
     public SqliteAuthStore()
     {
-        var folder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "QubiCostElectricalPRO");
+        var folder = ProductPaths.GetLocalAppDataRoot();
         Directory.CreateDirectory(folder);
-        _connectionString = $"Data Source={Path.Combine(folder, "auth.db")}";
+        _connectionString = $"Data Source={ProductPaths.AuthDatabaseFile()}";
         EnsureSchema();
     }
 

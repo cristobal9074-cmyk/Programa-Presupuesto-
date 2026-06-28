@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using QubiCostElectrical;
+using QubiCostElectrical.Wpf.Auth;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
 using QubiCostElectrical.Wpf.Features.Project;
@@ -67,10 +68,15 @@ partial class ShellViewModel
                 await host.ProjectWorkspace.SaveAsAsync(fullPath);
                 host.ProjectEdit.Discard();
                 host.Documents.DiscardChanges();
-                projectLock.ReleaseLock();
-                projectLock.TryAcquireLock(host.Session.CurrentProjectPath);
+                host.ProjectLock.ReleaseLock();
+                host.Audit.SetUser(CollaborationSessionBridge.CurrentUserContext());
+                host.Audit.Enable();
+                if (host.ProjectLock.TryAcquireLock(host.Session.CurrentProjectPath, CollaborationSessionBridge.CurrentUserContext()))
+                    host.Audit.RecordLifecycle("BloqueoAdquirido", "Nuevo proyecto");
                 autoSave.Start();
 
+                RoleSessionSync.Apply(host.Session, SessionManager.CurrentRole);
+                SyncReadOnlyFromSession();
                 recentProjects.AddProject(host.Session.CurrentProjectPath);
                 RefreshRecentProjects();
                 RefreshChrome();
@@ -127,14 +133,17 @@ partial class ShellViewModel
         }
 
         autoSave.Stop();
-        projectLock.ReleaseLock();
-        host.Session.SetReadOnly(false);
+        host.Audit.RecordLifecycle("Cerrar", host.Session.CurrentProjectPath);
+        host.Audit.Disable();
+        host.ProjectLock.ReleaseLock();
+        host.Session.SetLockReadOnly(false);
 
         host.UndoService.Clear();
         host.Session.NewProject(Environment.UserName);
         host.ProjectEdit.Discard();
         host.Documents.DiscardChanges();
-        IsReadOnly = false;
+        RoleSessionSync.Apply(host.Session, SessionManager.CurrentRole);
+        SyncReadOnlyFromSession();
 
         PostCloseNavigate();
         RefreshChrome();
@@ -218,21 +227,39 @@ partial class ShellViewModel
 
     private async Task OpenProjectFromPathAsync(string path)
     {
-        var inspection = projectLock.InspectLock(path);
+        var user = CollaborationSessionBridge.CurrentUserContext();
+        host.Audit.SetUser(user);
+
+        var inspection = host.ProjectLock.InspectLock(path);
         bool acquired = false;
         if (inspection.IsWritableCandidate)
-            acquired = projectLock.TryAcquireLock(path);
+            acquired = host.ProjectLock.TryAcquireLock(path, user);
 
         if (!acquired && inspection.State is not ProjectLockState.NotLocked)
         {
-            if (!WpfDialogService.Confirm("Proyecto bloqueado",
-                    $"El archivo ya tiene un lock ({inspection.Message}).{Environment.NewLine}¿Desea abrirlo igualmente en modo solo lectura?",
-                    isWarning: true))
-                return;
+            var resolution = WpfDialogService.ResolveProjectLock(inspection);
+            switch (resolution)
+            {
+                case ProjectLockResolution.Cancel:
+                    return;
+                case ProjectLockResolution.TakeOver:
+                    acquired = host.ProjectLock.ForceAcquireExpiredLock(path, user);
+                    if (!acquired)
+                    {
+                        WpfDialogService.Warning("Proyecto bloqueado", "No se pudo tomar el control de edición. Intente de nuevo o abra en solo lectura.");
+                        return;
+                    }
+                    break;
+                case ProjectLockResolution.ReadOnly:
+                    break;
+            }
         }
 
-        IsReadOnly = !acquired;
-        host.Session.SetReadOnly(IsReadOnly, IsReadOnly ? inspection.Message : "");
+        string lockReason = acquired
+            ? ""
+            : inspection.HolderSummary + " · Modo consulta (solo lectura).";
+        host.Session.SetLockReadOnly(!acquired, acquired ? null : lockReason);
+        SyncReadOnlyFromSession();
 
         try
         {
@@ -242,8 +269,19 @@ partial class ShellViewModel
             host.UndoService.Clear();
             host.ProjectEdit.Discard();
             host.Documents.DiscardChanges();
+            if (acquired)
+            {
+                host.Audit.Enable();
+                host.Audit.RecordLifecycle("Abrir", "Edición exclusiva adquirida");
+            }
+            else
+            {
+                host.Audit.Disable();
+            }
             autoSave.Start();
 
+            RoleSessionSync.Apply(host.Session, SessionManager.CurrentRole);
+            SyncReadOnlyFromSession();
             recentProjects.AddProject(host.Session.CurrentProjectPath);
             RefreshRecentProjects();
             RefreshChrome();
@@ -275,6 +313,9 @@ partial class ShellViewModel
             if (!TryApplyCurrentPageChanges())
                 return;
 
+            host.Session.ProjectInfo.UsuarioNombre = SessionManager.UserDisplayName;
+            host.Session.ProjectInfo.UsuarioRol = SessionManager.RoleDisplayName;
+
             await host.ProjectWorkspace.SaveAsync();
             AutoSaveService.DeleteAutoSave(host.Session.CurrentProjectPath);
             RefreshChrome();
@@ -305,10 +346,10 @@ partial class ShellViewModel
         if (path == null)
             return;
 
-        var targetLock = projectLock.InspectLock(path);
+        var targetLock = host.ProjectLock.InspectLock(path);
         if (targetLock.State is ProjectLockState.LocalMachineAlive or ProjectLockState.RemoteRecent or ProjectLockState.Corrupt)
         {
-            WpfDialogService.Warning("Guardar como", $"El destino ya está bloqueado o no es seguro ({targetLock.Message}).");
+            WpfDialogService.Warning("Guardar como", $"El destino ya está bloqueado o no es seguro ({targetLock.HolderSummary}).");
             return;
         }
 
@@ -318,9 +359,14 @@ partial class ShellViewModel
                 return;
 
             await host.ProjectWorkspace.SaveAsAsync(path);
-            projectLock.ReleaseLock();
-            if (projectLock.TryAcquireLock(host.Session.CurrentProjectPath))
-                host.Session.SetReadOnly(false);
+            host.ProjectLock.ReleaseLock();
+            var user = CollaborationSessionBridge.CurrentUserContext();
+            if (host.ProjectLock.TryAcquireLock(host.Session.CurrentProjectPath, user))
+            {
+                host.Session.SetLockReadOnly(false);
+                host.Audit.RecordLifecycle("GuardarComo", host.Session.CurrentProjectPath);
+            }
+            SyncReadOnlyFromSession();
             autoSave.Start();
             recentProjects.AddProject(host.Session.CurrentProjectPath);
             RefreshRecentProjects();

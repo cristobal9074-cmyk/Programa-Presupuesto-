@@ -57,4 +57,28 @@ public sealed class BudgetVersionComparisonServiceTests
         Assert.Equal(2m, changed.DeltaUf);
         Assert.Equal("Aumentó", changed.Estado);
     }
+
+    [Fact]
+    public void Compare_VersionSnapshots_ReportsDifferences()
+    {
+        var baseline = new BudgetVersionData
+        {
+            Itemizado = [new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Canalización" }],
+            Cubicacion = [new CubicacionRow { ItemId = "P1", Descripcion = "PVC 20", Cantidad = 10m, MatUf = 1m }]
+        };
+
+        var current = new BudgetVersionData
+        {
+            Itemizado = [new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Canalización" }],
+            Cubicacion = [new CubicacionRow { ItemId = "P1", Descripcion = "PVC 20", Cantidad = 12m, MatUf = 1m }]
+        };
+
+        var summary = service.Compare(baseline, current, "V1", "V2");
+
+        Assert.Equal("V1", summary.BaselineLabel);
+        Assert.Equal("V2", summary.CurrentLabel);
+        Assert.Equal(10m, summary.BaselineUf);
+        Assert.Equal(12m, summary.CurrentUf);
+        Assert.Equal(1, summary.ChangedCount);
+    }
 }

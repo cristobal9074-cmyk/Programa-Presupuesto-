@@ -39,7 +39,7 @@ public sealed class DashboardViewModelTests
     [Fact]
     public async Task Load_WithOpenProject_PopulatesCostDistributionAndKpiAccents()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
         var host = WpfAppHost.Current;
         host.Session.NewProject("dashboard-visual-test");
         host.Session.ProjectInfo.Nombre = "Proyecto visual";
@@ -63,7 +63,7 @@ public sealed class DashboardViewModelTests
     [Fact]
     public void Load_WithoutProject_ShowsLandingScreenAndBuildsSummaryFromRecentFiles()
     {
-        WpfAppHost.Initialize();
+        WpfTestHost.EnsureInitialized();
 
         var prefsPath = Path.Combine(Path.GetTempPath(), $"dashboard-recent-{Guid.NewGuid():N}.json");
         using var prefsScope = UserPreferencesStore.UsePreferencesFilePathForTests(prefsPath);

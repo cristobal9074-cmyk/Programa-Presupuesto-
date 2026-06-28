@@ -109,7 +109,7 @@ public sealed partial class CubicacionViewModel
         }
 
         SelectedRow.RefreshDisplayProperties();
-        RefreshTotals();
+        ScheduleRefreshTotals();
         MarkDirty();
     }
 

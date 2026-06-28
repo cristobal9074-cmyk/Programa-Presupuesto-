@@ -49,7 +49,7 @@
 
             <TextBox Grid.Column="0" Style="{StaticResource Form.SearchBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
 
-            <ComboBox Grid.Column="1" ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory}" Margin="0,0,8,0" />
+            <ComboBox Grid.Column="1" Style="{StaticResource Form.ComboBox}" ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory}" Margin="0,0,8,0" />
 
             <StackPanel Grid.Column="2" Margin="0,0,8,0">
               <TextBlock Text="Tolerancia compra" Style="{StaticResource Text.Caption}" Margin="0,0,0,4" />
