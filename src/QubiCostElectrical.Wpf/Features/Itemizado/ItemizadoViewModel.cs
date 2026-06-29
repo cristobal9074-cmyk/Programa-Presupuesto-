@@ -580,26 +580,47 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     private void AddPartida()
     {
         if (host.Session.IsReadOnly)
+        {
+            var reason = host.Session.ReadOnlyReason;
+            StatusMessage = string.IsNullOrWhiteSpace(reason)
+                ? "Proyecto en modo solo lectura."
+                : $"Solo lectura: {reason}";
+            WpfDialogService.Warning("Agregar partida", StatusMessage);
             return;
-        host.UndoService.PushUndoPoint(host.Session, "Agregar partida");
-        int index = IsSelectionVisible && SelectedRow != null
-            ? host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id)
-            : -1;
-        var result = presenter.AddBelow(index, "Nueva partida", "GL");
-        pendingSelectionId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
-        Reload(syncOnly: false);
-        StatusMessage = "Partida agregada.";
+        }
+        try
+        {
+            host.UndoService.PushUndoPoint(host.Session, "Agregar partida");
+            int index = IsSelectionVisible && SelectedRow != null
+                ? host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id)
+                : -1;
+            var result = presenter.AddBelow(index, "Nueva partida", "GL");
+            pendingSelectionId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
+            Reload(syncOnly: false);
+            StatusMessage = "Partida agregada.";
+        }
+        catch (Exception ex)
+        {
+            WpfDialogService.Error("Agregar partida", ex.Message);
+        }
     }
 
     private void AddTitle()
     {
         if (host.Session.IsReadOnly)
             return;
-        host.UndoService.PushUndoPoint(host.Session, "Agregar título");
-        var result = presenter.AddTitle();
-        pendingSelectionId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
-        Reload(syncOnly: false);
-        StatusMessage = "Título agregado.";
+        try
+        {
+            host.UndoService.PushUndoPoint(host.Session, "Agregar título");
+            var result = presenter.AddTitle();
+            pendingSelectionId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
+            Reload(syncOnly: false);
+            StatusMessage = "Título agregado.";
+        }
+        catch (Exception ex)
+        {
+            WpfDialogService.Error("Agregar título", ex.Message);
+        }
     }
 
     private void MoveUp()

@@ -69,19 +69,24 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
 
         LoadPartidas();
 
+        // Diferir la selección inicial al siguiente frame de render para que el clic en la
+        // pestaña sea inmediatamente responsivo en lugar de bloquear el hilo UI.
         var nav = session.PendingTakeoffNavigation;
-        if (nav != null)
+        _ = System.Windows.Application.Current?.Dispatcher.InvokeAsync(() =>
         {
-            var target = Partidas.FirstOrDefault(p => string.Equals(p.Id, nav.ItemId, StringComparison.OrdinalIgnoreCase));
-            if (target != null)
-                SelectPartida(target);
+            if (nav != null)
+            {
+                var target = Partidas.FirstOrDefault(p => string.Equals(p.Id, nav.ItemId, StringComparison.OrdinalIgnoreCase));
+                if (target != null)
+                    SelectPartida(target);
+                else
+                    SelectFirstPartida();
+            }
             else
+            {
                 SelectFirstPartida();
-        }
-        else
-        {
-            SelectFirstPartida();
-        }
+            }
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     public ObservableCollection<PartidaListItemVm> Partidas { get; }
@@ -206,13 +211,17 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     public void Refresh()
     {
         LoadPartidas();
-        if (selectedPartida != null)
+        var prev = selectedPartida;
+        _ = System.Windows.Application.Current?.Dispatcher.InvokeAsync(() =>
         {
-            var still = Partidas.FirstOrDefault(p => p.Id == selectedPartida.Id);
-            if (still != null) { selectedPartida = null; SelectedPartida = still; }
+            if (prev != null)
+            {
+                var still = Partidas.FirstOrDefault(p => p.Id == prev.Id);
+                if (still != null) { selectedPartida = null; SelectedPartida = still; }
+                else SelectFirstPartida();
+            }
             else SelectFirstPartida();
-        }
-        else SelectFirstPartida();
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     // IPageWithPendingChanges
