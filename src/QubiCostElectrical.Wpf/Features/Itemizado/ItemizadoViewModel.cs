@@ -68,6 +68,8 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
             hasPendingUndoForEdit = false;
             UpdateSaveState();
         };
+
+        Reload(syncOnly: false);
     }
 
     public ObservableCollection<ItemizadoRowVm> Rows { get; } = new();
@@ -494,7 +496,7 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
 
         try
         {
-            var (plan, error) = presenter.TryBuildImportPlan(path);
+            var (plan, error) = await Task.Run(() => presenter.TryBuildImportPlan(path));
             if (!string.IsNullOrWhiteSpace(error))
             {
                 WpfDialogService.Error("Importar Excel", error);
@@ -536,7 +538,7 @@ public sealed class ItemizadoViewModel : ViewModelBase, IRefreshablePage
             return;
         try
         {
-            var (result, plan) = presenter.TryBuildPastePlan(text);
+            var (result, plan) = await Task.Run(() => presenter.TryBuildPastePlan(text));
             if (result.Rows.Count == 0)
             {
                 StatusMessage = "No se encontraron filas válidas en el portapapeles.";

@@ -103,6 +103,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             OnPropertyChanged(nameof(PartidaUnidad));
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(HasPartida));
+            NotifyCubicacionSummaryChanged();
             LoadCubicacionRows();
         }
     }
@@ -170,6 +171,14 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         private set => SetProperty(ref saveStatusText, value);
     }
 
+    public string PartidaEstadoText => !HasPartida
+        ? "Sin partida seleccionada"
+        : (SelectedPartida?.TieneCubicacion == true ? "Partida cubicada" : "Partida vac\u00eda");
+
+    public string PartidaResumenText => !HasPartida
+        ? "Seleccione una partida para ver el detalle"
+        : $"{Rows.Count:N0} recursos \u00b7 {TotalPartida:N4} UF";
+
     public string PartidaCodigo => selectedPartida?.Codigo ?? "";
     public string PartidaDescripcion => selectedPartida?.Descripcion ?? "";
     public string PartidaUnidad => selectedPartida?.Unidad ?? "";
@@ -216,12 +225,22 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     {
         Partidas.Clear();
         FilteredPartidas.Clear();
+
+        // Precalcular conteos O(n) en vez de O(n*m) para evitar congelamiento en proyectos grandes.
+        var countByItemId = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var r in session.Cubicacion)
+        {
+            if (string.IsNullOrWhiteSpace(r.ItemId)) continue;
+            if (!string.IsNullOrWhiteSpace(r.Codigo) || r.Cantidad != 0m)
+            {
+                countByItemId.TryGetValue(r.ItemId, out int current);
+                countByItemId[r.ItemId] = current + 1;
+            }
+        }
+
         foreach (var item in session.Itemizado)
         {
-            int count = item.EsTitulo ? 0 :
-                session.Cubicacion.Count(r =>
-                    string.Equals(r.ItemId, item.Id, StringComparison.OrdinalIgnoreCase)
-                    && (!string.IsNullOrWhiteSpace(r.Codigo) || r.Cantidad != 0m));
+            int count = item.EsTitulo ? 0 : countByItemId.GetValueOrDefault(item.Id ?? "", 0);
             var vm = new PartidaListItemVm(item, count);
             Partidas.Add(vm);
         }
@@ -257,6 +276,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         Rows.Clear();
         SelectedRow = null;
         FormulaBarText = "";
+        NotifyCubicacionSummaryChanged();
 
         if (selectedPartida == null || !selectedPartida.EsPartida)
         {
@@ -281,6 +301,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         ValidateRows();
         IsLoading = false;
         OnPropertyChanged(nameof(IsEmpty));
+        NotifyCubicacionSummaryChanged();
         ScheduleRefreshTotals();
         UpdatePartidaCount(selectedPartida);
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
@@ -309,6 +330,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         hasPendingUndoForEdit = false;
         MarkDirty();
         OnPropertyChanged(nameof(IsEmpty));
+        NotifyCubicacionSummaryChanged();
         UpdatePartidaCount(selectedPartida);
     }
 
@@ -341,6 +363,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         MarkDirty();
         ScheduleRefreshTotals();
         OnPropertyChanged(nameof(IsEmpty));
+        NotifyCubicacionSummaryChanged();
         UpdatePartidaCount(selectedPartida);
     }
 
@@ -364,6 +387,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         hasPendingUndoForEdit = false;
         MarkDirty();
         ScheduleRefreshTotals();
+        NotifyCubicacionSummaryChanged();
         UpdatePartidaCount(selectedPartida);
     }
 
@@ -421,6 +445,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         ScheduleRefreshTotals();
         ValidateRows();
         MarkDirty();
+        NotifyCubicacionSummaryChanged();
     }
 
     // ─── Pegado Excel ───────────────────────────────────────────────────────
@@ -462,6 +487,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         MarkDirty();
         ScheduleRefreshTotals();
         OnPropertyChanged(nameof(IsEmpty));
+        NotifyCubicacionSummaryChanged();
         UpdatePartidaCount(selectedPartida);
         ValidateRows();
     }
@@ -518,6 +544,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             return;
         HasPendingChanges = true;
         SaveStatusText = "Cambios sin guardar";
+        NotifyCubicacionSummaryChanged();
         session.MarkDirty();
     }
 
@@ -525,6 +552,13 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     {
         HasPendingChanges = false;
         SaveStatusText = "Guardado";
+        NotifyCubicacionSummaryChanged();
+    }
+
+    private void NotifyCubicacionSummaryChanged()
+    {
+        OnPropertyChanged(nameof(PartidaEstadoText));
+        OnPropertyChanged(nameof(PartidaResumenText));
     }
 
     private void UpdatePartidaCount(PartidaListItemVm? partida)
@@ -564,6 +598,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         ScheduleRefreshTotals();
         ValidateRows();
         UpdatePartidaCount(selectedPartida);
+        NotifyCubicacionSummaryChanged();
         MarkDirty();
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
