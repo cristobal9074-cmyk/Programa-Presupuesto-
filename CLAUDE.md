@@ -34,7 +34,7 @@ dotnet run --project src/QubiCostElectrical.Wpf/QubiCostElectrical.Wpf.csproj
 | Componente | Versión |
 |---|---|
 | Producto | 1.0.0 |
-| Base de datos SQLite | 21 |
+| Base de datos SQLite | 22 |
 | Formato de proyecto | 6 |
 | Motor de cálculo | 2 |
 
@@ -60,3 +60,22 @@ dotnet run --project src/QubiCostElectrical.Wpf/QubiCostElectrical.Wpf.csproj
 - No agregar features fuera del alcance pedido
 - Preferir editar archivos existentes antes de crear nuevos
 - Tras builds con cambios: actualizar acceso directo con `scripts/Update-DesktopShortcut.ps1 -Build`
+
+## Skill routing
+
+When the user's request matches an available skill, invoke it via the Skill tool. When in doubt, invoke the skill.
+
+Key routing rules:
+- Product ideas/brainstorming → invoke /office-hours
+- Strategy/scope → invoke /plan-ceo-review
+- Architecture → invoke /plan-eng-review
+- Design system/plan review → invoke /design-consultation or /plan-design-review
+- Full review pipeline → invoke /autoplan
+- Bugs/errors → invoke /investigate
+- QA/testing site behavior → invoke /qa or /qa-only
+- Code review/diff check → invoke /review
+- Visual polish → invoke /design-review
+- Ship/deploy/PR → invoke /ship or /land-and-deploy
+- Save progress → invoke /context-save
+- Resume context → invoke /context-restore
+- Author a backlog-ready spec/issue → invoke /spec
