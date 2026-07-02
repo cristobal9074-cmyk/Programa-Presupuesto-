@@ -59,6 +59,7 @@ partial class ShellViewModel
 
                 host.UndoService.Clear();
                 host.Services.BudgetCalculation.ResetIncrementalCache();
+                ClearPageCache();
                 session.NewProject(userName, userRole);
                 session.ProjectInfo.Nombre = dialog.ProjectName;
                 session.ProjectInfo.Cliente = dialog.Client;
@@ -75,7 +76,7 @@ partial class ShellViewModel
                     host.Audit.RecordLifecycle("BloqueoAdquirido", "Nuevo proyecto");
                 autoSave.Start();
 
-                RoleSessionSync.Apply(host.Session, SessionManager.CurrentRole);
+                RoleSessionSync.Apply(host.Session, host.Permissions.CurrentRole);
                 SyncReadOnlyFromSession();
                 recentProjects.AddProject(host.Session.CurrentProjectPath);
                 RefreshRecentProjects();
@@ -85,7 +86,7 @@ partial class ShellViewModel
             }
             catch (Exception ex)
             {
-                WpfDialogService.Error("Nuevo proyecto", ex.Message);
+                WpfDialogService.Error("Nuevo proyecto", OperationFailureMessages.ToUserMessage(ex));
             }
         }
         finally
@@ -117,7 +118,7 @@ partial class ShellViewModel
                     }
                     catch (Exception ex)
                     {
-                        WpfDialogService.Error("Guardar proyecto", $"No se pudo guardar:\n{ex.Message}\n\nEl cierre fue cancelado.");
+                        WpfDialogService.Error("Guardar proyecto", $"{OperationFailureMessages.ToUserMessage(ex)}\n\nEl cierre fue cancelado.");
                         return false;
                     }
                     break;
@@ -139,10 +140,11 @@ partial class ShellViewModel
         host.Session.SetLockReadOnly(false);
 
         host.UndoService.Clear();
+        ClearPageCache();
         host.Session.NewProject(Environment.UserName);
         host.ProjectEdit.Discard();
         host.Documents.DiscardChanges();
-        RoleSessionSync.Apply(host.Session, SessionManager.CurrentRole);
+        RoleSessionSync.Apply(host.Session, host.Permissions.CurrentRole);
         SyncReadOnlyFromSession();
 
         PostCloseNavigate();
@@ -227,6 +229,7 @@ partial class ShellViewModel
 
     private async Task OpenProjectFromPathAsync(string path)
     {
+        var routeBeforeOpen = CurrentRoute;
         var user = CollaborationSessionBridge.CurrentUserContext();
         host.Audit.SetUser(user);
 
@@ -265,6 +268,7 @@ partial class ShellViewModel
         {
             await host.ProjectWorkspace.OpenAsync(path);
             host.Services.BudgetCalculation.ResetIncrementalCache();
+            ClearPageCache();
             TryApplyCachedUfValue();
             host.UndoService.Clear();
             host.ProjectEdit.Discard();
@@ -280,18 +284,21 @@ partial class ShellViewModel
             }
             autoSave.Start();
 
-            RoleSessionSync.Apply(host.Session, SessionManager.CurrentRole);
+            RoleSessionSync.Apply(host.Session, host.Permissions.CurrentRole);
             SyncReadOnlyFromSession();
             recentProjects.AddProject(host.Session.CurrentProjectPath);
             RefreshRecentProjects();
             RefreshChrome();
             RefreshCurrentPage();
-            RequestNavigate(ShellRoute.Dashboard, force: true);
+            var nextRoute = routeBeforeOpen == ShellRoute.Dashboard && host.Session.Itemizado.Count > 0
+                ? ShellRoute.Itemized
+                : routeBeforeOpen;
+            RequestNavigate(nextRoute, force: true);
             OnPropertyChanged(nameof(HasOpenProject));
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Abrir proyecto", ex.Message);
+            WpfDialogService.Error("Abrir proyecto", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 
@@ -313,8 +320,9 @@ partial class ShellViewModel
             if (!TryApplyCurrentPageChanges())
                 return;
 
-            host.Session.ProjectInfo.UsuarioNombre = SessionManager.UserDisplayName;
-            host.Session.ProjectInfo.UsuarioRol = SessionManager.RoleDisplayName;
+            var user = CollaborationSessionBridge.CurrentUserContext();
+            host.Session.ProjectInfo.UsuarioNombre = string.IsNullOrWhiteSpace(user.DisplayName) ? user.Email : user.DisplayName;
+            host.Session.ProjectInfo.UsuarioRol = host.Permissions.RoleDisplayName;
 
             await host.ProjectWorkspace.SaveAsync();
             AutoSaveService.DeleteAutoSave(host.Session.CurrentProjectPath);
@@ -323,7 +331,7 @@ partial class ShellViewModel
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Guardar proyecto", ex.Message);
+            WpfDialogService.Error("Guardar proyecto", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 
@@ -376,7 +384,7 @@ partial class ShellViewModel
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Guardar como", ex.Message);
+            WpfDialogService.Error("Guardar como", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 

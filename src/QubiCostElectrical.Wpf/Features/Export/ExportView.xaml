@@ -62,9 +62,16 @@
             CornerRadius="{StaticResource Radius.Lg}" Padding="18">
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel>
+        <Border Background="{DynamicResource Brush.BlueSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="14" Margin="0,0,0,14">
+          <StackPanel>
+            <TextBlock Text="Cierre comercial" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,4" />
+            <TextBlock Text="Revisa, prepara y exporta el paquete final del presupuesto con controles claros y vista previa en vivo."
+                       Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
         <DockPanel Margin="0,0,0,12">
           <StackPanel DockPanel.Dock="Left">
-            <TextBlock Text="Flujo guiado: revisión del presupuesto, configuración de la oferta, vista previa y exportación del paquete."
+            <TextBlock Text="Flujo guiado: revisión, configuración, previsualización y exportación comercial."
                        Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" />
           </StackPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -364,7 +371,7 @@
         </Grid>
 
         <StackPanel Visibility="{Binding IsReviewStep, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,12">
-          <TextBlock Text="Estado de revisión antes de emitir la oferta" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,8" />
+          <TextBlock Text="Cierre previo a exportar" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,8" />
           <Border Background="{DynamicResource Brush.BlueSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="12">
             <StackPanel>
               <TextBlock Text="{Binding ExportReadinessText}" FontWeight="SemiBold" />
@@ -376,7 +383,7 @@
         </StackPanel>
 
         <StackPanel Visibility="{Binding IsConfigureStep, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,12">
-          <TextBlock Text="Documentos y configuración de oferta" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,8" />
+          <TextBlock Text="Documentos de entrega y configuración" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,8" />
           <ItemsControl ItemsSource="{Binding DocumentSelector.Documents}" Margin="0,0,0,10">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
@@ -399,7 +406,7 @@
         </StackPanel>
 
         <StackPanel Visibility="{Binding IsPreviewStep, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,12">
-          <TextBlock Text="Vista previa en vivo" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,8" />
+          <TextBlock Text="Previsualización comercial" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,8" />
           <TextBlock Text="Edite condiciones, alcance y notas en el paso Configurar. El PDF del panel derecho se actualiza automáticamente."
                      Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" Margin="0,0,0,8" />
           <TextBlock Text="{Binding PreviewStatusText}" TextWrapping="Wrap" />
@@ -438,7 +445,7 @@
             </Border>
             <Border Grid.Column="3" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
               <StackPanel>
-                <TextBlock Text="Revision" Style="{StaticResource Text.Caption}" />
+                <TextBlock Text="Revisión" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
@@ -485,7 +492,7 @@
           </StackPanel>
         </Border>
 
-        <TextBlock Text="Acciones de exportación" Style="{StaticResource Text.SectionLabel}" Margin="0,4,0,10" />
+        <TextBlock Text="Paquetes de entrega" Style="{StaticResource Text.SectionLabel}" Margin="0,4,0,10" />
         <ItemsControl ItemsSource="{Binding Actions}" HorizontalAlignment="Stretch">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
@@ -549,7 +556,7 @@
                       Visibility="{Binding IsLivePreviewUpdating, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Text="Actualizando…" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Blue}" />
               </Border>
-              <TextBlock Text="Vista previa en vivo" Style="{StaticResource Text.SectionLabel}" />
+              <TextBlock Text="Previsualización PDF" Style="{StaticResource Text.SectionLabel}" />
             </DockPanel>
             <TextBlock Text="{Binding PreviewStatusText}" Style="{StaticResource Text.Caption}"
                        Foreground="{DynamicResource Brush.Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />

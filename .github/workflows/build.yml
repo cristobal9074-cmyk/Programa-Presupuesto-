@@ -37,6 +37,13 @@ jobs:
       - name: Build
         run: dotnet build QubiCostElectrical.Wpf.sln --configuration Release --no-restore
 
+      - name: Cleanup stale testhost
+        shell: pwsh
+        run: |
+          Get-Process | Where-Object { $_.Name -like "testhost*" -or $_.Name -like "vstest*" } | ForEach-Object {
+            try { Stop-Process -Id $_.Id -Force -ErrorAction Stop } catch {}
+          }
+
       - name: Test
         run: dotnet test QubiCostElectrical.Wpf.sln --configuration Release --no-build --logger "trx;LogFileName=results.trx"
 

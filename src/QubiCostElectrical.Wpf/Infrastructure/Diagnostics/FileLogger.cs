@@ -168,7 +168,10 @@ public sealed partial class FileLogger : IAppLogger
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[FileLogger] No se pudo rotar archivos antiguos: {ex.Message}");
+        }
     }
 
     private static string Redact(string text)
@@ -176,7 +179,11 @@ public sealed partial class FileLogger : IAppLogger
         if (string.IsNullOrEmpty(text)) return text;
         foreach (var regex in SensitiveRegexes)
         {
-            try { text = regex.Replace(text, "***"); } catch { }
+            try { text = regex.Replace(text, "***"); }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[FileLogger] Redaccion fallida para patron '{regex}': {ex.Message}");
+            }
         }
         return text;
     }

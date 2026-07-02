@@ -169,4 +169,84 @@ public sealed class ItemizadoViewModelTests
         Assert.True(vm.IsFilterIncompletos);
         Assert.Contains(vm.Rows, r => r.Item == "1.1");
     }
+
+    [Fact]
+    public async Task ProcessPendingShellAction_adds_partida_when_flagged()
+    {
+        var host = WpfAppHost.Current;
+        var path = Path.Combine(Path.GetTempPath(), $"itemizado-pending-{Guid.NewGuid():N}.qce");
+        host.Session.NewProject("itemizado-pending");
+        host.Session.Itemizado.Add(new ItemizadoRow
+        {
+            Id = "1.0",
+            Item = "1,0",
+            Descripcion = "Capítulo",
+            EsTitulo = true
+        });
+        await host.ProjectWorkspace.SaveAsAsync(path);
+
+        host.Session.PendingItemizadoAction = ItemizadoPendingAction.AddPartida;
+        var vm = new ItemizadoViewModel(new FakeShell(), host);
+
+        Assert.True(host.Session.Itemizado.Count >= 2);
+        Assert.Equal(ItemizadoPendingAction.None, host.Session.PendingItemizadoAction);
+        vm.Dispose();
+    }
+
+    [Fact]
+    public async Task AddPartidaCommand_inserts_partida_below_selection()
+    {
+        var host = WpfAppHost.Current;
+        var path = Path.Combine(Path.GetTempPath(), $"itemizado-add-{Guid.NewGuid():N}.qce");
+        host.Session.NewProject("itemizado-add");
+        host.Session.Itemizado.Add(new ItemizadoRow { Id = "1.0", Item = "1,0", Descripcion = "Cap", EsTitulo = true });
+        host.Session.Itemizado.Add(new ItemizadoRow { Id = "1.0.00001", Item = "1,1", Descripcion = "Base", Unidad = "UN", Cantidad = 1m });
+        await host.ProjectWorkspace.SaveAsAsync(path);
+
+        var vm = new ItemizadoViewModel(new FakeShell(), host);
+        vm.SelectedRow = vm.Rows.Last();
+        int before = host.Session.Itemizado.Count;
+
+        vm.AddPartidaCommand.Execute(null);
+
+        Assert.Equal(before + 1, host.Session.Itemizado.Count);
+        Assert.Contains(host.Session.Itemizado, r => r.Descripcion == "Nueva partida");
+        vm.Dispose();
+    }
+
+    [Fact]
+    public async Task CubicarButtonLabel_reflects_multiple_selection()
+    {
+        var host = WpfAppHost.Current;
+        var path = Path.Combine(Path.GetTempPath(), $"itemizado-cubicar-{Guid.NewGuid():N}.qce");
+        host.Session.NewProject("itemizado-cubicar-label");
+        host.Session.Itemizado.Add(new ItemizadoRow { Id = "1.0.00001", Item = "1,1", Descripcion = "A", Unidad = "UN", Cantidad = 1m });
+        host.Session.Itemizado.Add(new ItemizadoRow { Id = "1.0.00002", Item = "1,2", Descripcion = "B", Unidad = "UN", Cantidad = 1m });
+        await host.ProjectWorkspace.SaveAsAsync(path);
+
+        var vm = new ItemizadoViewModel(new FakeShell(), host);
+        foreach (var row in vm.Rows)
+            row.IsSelected = true;
+
+        Assert.Contains("2 marcadas", vm.CubicarButtonLabel);
+        vm.Dispose();
+    }
+
+    [Fact]
+    public async Task FilteredCountLabel_shows_visible_of_total_when_filter_active()
+    {
+        var host = WpfAppHost.Current;
+        var path = Path.Combine(Path.GetTempPath(), $"itemizado-count-{Guid.NewGuid():N}.qce");
+        host.Session.NewProject("itemizado-count");
+        host.Session.Itemizado.Add(new ItemizadoRow { Id = "1.0", Item = "1", Descripcion = "Cap", EsTitulo = true });
+        host.Session.Itemizado.Add(new ItemizadoRow { Id = "1.0.00001", Item = "1,1", Descripcion = "A", Unidad = "UN", Cantidad = 1m, ExcluidoCubicacion = true });
+        host.Session.Itemizado.Add(new ItemizadoRow { Id = "1.0.00002", Item = "1,2", Descripcion = "B", Unidad = "UN", Cantidad = 1m });
+        await host.ProjectWorkspace.SaveAsAsync(path);
+
+        var vm = new ItemizadoViewModel(new FakeShell(), host);
+        vm.FilterMode = ItemizadoFilterMode.SinCubicar;
+
+        Assert.Contains(" de ", vm.FilteredCountLabel);
+        vm.Dispose();
+    }
 }

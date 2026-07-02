@@ -35,6 +35,7 @@ public static class SQLiteSchemaMigrator
         new(19, "Conjuntos eléctricos reutilizables con APU integrado",                                SqliteMigrationSteps.Migration019_ConjuntosElectricos),
         new(20, "Capas de cubicación: recurso, zona y valorización",                                   SqliteMigrationSteps.Migration020_CubicacionComposicion),
         new(21, "Registro de auditoría colaborativa del proyecto",                                       SqliteMigrationSteps.Migration021_ProjectAuditLog),
+        new(22, "Comentarios de celda de cubicación: referencia estable a CubicacionRow.Id",             SqliteMigrationSteps.Migration022_CubicacionCellCommentsRowId),
     };
 
     public static void MigrateToLatest(SqliteConnection connection)

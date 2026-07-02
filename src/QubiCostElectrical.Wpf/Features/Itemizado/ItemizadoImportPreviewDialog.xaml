@@ -27,10 +27,8 @@
                 AutoGenerateColumns="False"
                 CanUserAddRows="False"
                 CanUserDeleteRows="False"
-                IsReadOnly="False"
                 EnableRowVirtualization="True"
-                ScrollViewer.VerticalScrollBarVisibility="Auto"
-                ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                IsReadOnly="False">
         <DataGrid.Columns>
           <DataGridTextColumn Header=" " Binding="{Binding StatusIcon}" Width="32" IsReadOnly="True" />
           <DataGridTextColumn Header="Código" Binding="{Binding Item, UpdateSourceTrigger=PropertyChanged}" Width="100" />
@@ -49,7 +47,7 @@
 
     <DockPanel Grid.Row="3" Style="{StaticResource Dialog.Footer}" LastChildFill="False">
       <Button x:Name="FixButton" DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}"
-              Content="Auto-corregir" MinWidth="120" Margin="0,0,8,0" Visibility="Collapsed"
+              Content="Aplicar corrección sugerida" MinWidth="200" Margin="0,0,8,0" Visibility="Collapsed"
               Click="OnFixClick" />
       <Button x:Name="AcceptButton" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}"
               Content="Aceptar" MinWidth="120" Margin="0,0,8,0" IsDefault="True"

@@ -34,12 +34,16 @@ public sealed class ItemizadoServiceTests
     }
 
     [Fact]
-    public void AddBelow_EmptyList_CreatesTitle()
+    public void AddBelow_EmptyList_CreatesTitleAndPartida()
     {
         var items = new List<ItemizadoRow>();
         var result = _service.AddBelow(items, -1, "Nueva", "UN");
-        Assert.Single(items);
+        Assert.Equal(2, items.Count);
         Assert.True(items[0].EsTitulo);
+        Assert.False(items[1].EsTitulo);
+        Assert.Equal("Nueva", items[1].Descripcion);
+        Assert.Equal(1, result.SelectedIndex);
+        Assert.False(string.IsNullOrWhiteSpace(items[1].Item));
     }
 
     [Fact]
@@ -117,7 +121,9 @@ public sealed class ItemizadoServiceTests
             Item("1.2", "1.2", "B"),
             Item("1.3", "1.3", "C")
         };
+#pragma warning disable CS0618
         var result = _service.MoveTo(items, 2, 0);
+#pragma warning restore CS0618
         Assert.Equal("C", items[0].Descripcion);
         Assert.Equal("A", items[1].Descripcion);
         Assert.Equal("B", items[2].Descripcion);
@@ -180,6 +186,32 @@ public sealed class ItemizadoServiceTests
     {
         Assert.Equal("1.1", _service.ParentOf("1.1.1"));
         Assert.Equal("1.1", _service.ParentOf("1.1.001"));
+        Assert.Equal("1.0", _service.ParentOf("1.1"));
+    }
+
+    [Fact]
+    public void ParentOf_uses_legacy_title_when_present()
+    {
+        var items = new List<ItemizadoRow>
+        {
+            Item("1", "1", "Título", true),
+            Item("1.1", "1.1", "Partida")
+        };
+        Assert.Equal("1", _service.ParentOf("1.1", items));
+    }
+
+    [Fact]
+    public void DuplicateAt_assigns_unique_item_code()
+    {
+        var items = new List<ItemizadoRow>
+        {
+            Item("1.0", "1,0", "Cap", true),
+            Item("1.0.00001", "1,1", "Partida")
+        };
+        var result = _service.DuplicateAt(items, 1);
+        Assert.Equal(3, items.Count);
+        Assert.NotEqual(items[1].Item, items[2].Item);
+        Assert.Equal(2, result.SelectedIndex);
     }
 
     [Fact]
@@ -192,7 +224,7 @@ public sealed class ItemizadoServiceTests
             Item("1.2", "1.2", "Partida 2")
         };
         var next = _service.NextChildId(items, "1");
-        Assert.Equal("1.00003", next);
+        Assert.Equal("1.0.00003", next);
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
+using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
 
 namespace QubiCostElectrical.Wpf.Shell;
@@ -12,11 +13,11 @@ public partial class ShellWindow : Window
     private readonly ShellViewModel _viewModel;
     private bool _suppressNextProjectPickerToggle;
 
-    public ShellWindow()
+    public ShellWindow(WpfAppHost host)
     {
         InitializeComponent();
         Closing += (_, _) => Application.Current.Shutdown();
-        _viewModel = new ShellViewModel();
+        _viewModel = new ShellViewModel(host);
         DataContext = _viewModel;
         _viewModel.PropertyChanged += (_, e) =>
         {
@@ -86,7 +87,7 @@ public partial class ShellWindow : Window
     private void OnMaxRestoreClick(object sender, RoutedEventArgs e)
     {
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-        MaxRestoreIcon.Text = WindowState == WindowState.Maximized ? "❐" : "□";
+        MaxRestoreIcon.Text = WindowState == WindowState.Maximized ? "" : "";
     }
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Application.Current.Shutdown();
@@ -95,7 +96,6 @@ public partial class ShellWindow : Window
 
     private void OnDashboardClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Dashboard);
     private void OnReviewClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Review);
-    private void OnAlertsClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Review);
     private void OnSaveClick(object sender, RoutedEventArgs e) => _ = _viewModel.SaveProjectAsync();
     private void OnSaveAsClick(object sender, RoutedEventArgs e) => _ = _viewModel.SaveProjectAsAsync();
     private void OnUndoClick(object sender, RoutedEventArgs e) => _viewModel.Undo();
@@ -211,6 +211,12 @@ public partial class ShellWindow : Window
             _viewModel.OpenQuickSearch();
             TopSearchBox.Focus();
             TopSearchBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
+
+        if (!textBoxHasFocus && !_viewModel.IsSearchPaletteOpen && TryNavigateAltShortcut(e))
+        {
             e.Handled = true;
             return;
         }
@@ -332,5 +338,38 @@ public partial class ShellWindow : Window
         NavBudgetGroup.ClosePopup();
         NavPricesGroup.ClosePopup();
         NavCloseGroup.ClosePopup();
+    }
+
+    private bool TryNavigateAltShortcut(KeyEventArgs e)
+    {
+        if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Alt) || Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+            return false;
+
+        bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+        ShellRoute? route = e.Key switch
+        {
+            Key.D1 or Key.NumPad1 => ShellRoute.Dashboard,
+            Key.D2 or Key.NumPad2 => ShellRoute.Itemized,
+            Key.D3 or Key.NumPad3 when shift => ShellRoute.CubicacionSc,
+            Key.D3 or Key.NumPad3 => ShellRoute.Takeoff,
+            Key.D4 or Key.NumPad4 => ShellRoute.Apu,
+            Key.D5 or Key.NumPad5 => ShellRoute.Templates,
+            Key.D6 or Key.NumPad6 => ShellRoute.Prices,
+            Key.D7 or Key.NumPad7 => ShellRoute.Quotes,
+            Key.D8 or Key.NumPad8 => ShellRoute.Purchases,
+            Key.D9 or Key.NumPad9 => ShellRoute.Review,
+            Key.D0 or Key.NumPad0 => ShellRoute.Versions,
+            Key.P => ShellRoute.Project,
+            Key.O => ShellRoute.OfferDocuments,
+            Key.M => ShellRoute.Currency,
+            Key.C => ShellRoute.ChangeOrders,
+            _ => null
+        };
+
+        if (route == null)
+            return false;
+
+        _viewModel.Navigate(route.Value);
+        return true;
     }
 }

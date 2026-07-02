@@ -396,7 +396,7 @@ public sealed class PreferencesViewModelTests
     {
         WpfTestHost.EnsureInitialized();
         using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(TempPath());
-        var svm = new ShellViewModel();
+        var svm = new ShellViewModel(WpfAppHost.Current);
         svm.PostCloseNavigate = () => { };
 
         svm.SearchText = "Prefer";

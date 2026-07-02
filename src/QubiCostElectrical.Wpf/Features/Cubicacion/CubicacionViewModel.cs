@@ -11,8 +11,10 @@ using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.Cubicacion;
 
-public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPageWithPendingChanges
+public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePage, IPageWithPendingChanges, IDisposable
 {
+    internal const int MinVisibleRows = 8;
+
     private readonly BudgetProjectSession session;
     private readonly ICubicacionService cubSvc;
     private readonly ICubicacionTakeoffQueryService querySvc;
@@ -21,6 +23,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     private readonly IMaterialSearchService materialSearch;
     private readonly WpfAppHost host;
     private readonly CubicacionPresenter cubicacionPresenter;
+    private readonly ConjuntoElectricoService conjuntoService;
 
     private PartidaListItemVm? selectedPartida;
     private string partidaFilter = "";
@@ -47,18 +50,19 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         cubicacionPresenter = host.Cubicacion;
         session = host.Session;
         cubSvc = host.Services.Cubicacion;
-        querySvc = new CubicacionTakeoffQueryService();
+        querySvc = host.Services.CubicacionTakeoffQuery;
         repo = host.Services.ProjectRepository;
         materialSearch = host.Services.MaterialSearch;
+        conjuntoService = new ConjuntoElectricoService();
 
-        RightPanel = new CubicacionRightPanelVm(session);
+        RightPanel = new CubicacionRightPanelVm(session, this);
         Partidas = new ObservableCollection<PartidaListItemVm>();
         Rows = new ObservableCollection<CubicacionRowVm>();
         FilteredPartidas = new ObservableCollection<PartidaListItemVm>();
 
         AddRowCommand = new RelayCommand(() => AddRow(), () => CanEdit && SelectedPartida?.EsPartida == true);
-        DeleteRowCommand = new RelayCommand(() => DeleteSelectedRows(), () => CanEdit && Rows.Any(r => r.IsSelected));
-        DuplicateRowCommand = new RelayCommand(() => DuplicateSelectedRow(), () => CanEdit && Rows.Any(r => r.IsSelected));
+        DeleteRowCommand = new RelayCommand(() => DeleteSelectedRows(), () => CanEdit && (Rows.Any(r => r.IsSelected) || SelectedRow != null));
+        DuplicateRowCommand = new RelayCommand(() => DuplicateSelectedRow(), () => CanEdit && (Rows.Any(r => r.IsSelected) || SelectedRow != null));
         SaveCommand = new RelayCommand(async () => await SaveAsync(), () => !session.IsReadOnly);
         CollapseLeftPanelCommand = new RelayCommand(() => IsLeftPanelCollapsed = !IsLeftPanelCollapsed);
         CollapseRightPanelCommand = new RelayCommand(() => IsRightPanelCollapsed = !IsRightPanelCollapsed);
@@ -67,7 +71,9 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         MoveRowDownCommand = new RelayCommand(() => MoveSelectedRow(1), () => CanEdit && CanMoveRow(1));
         AplicarConjuntoCommand = new RelayCommand(AplicarConjunto, () => CanEdit && SelectedPartida?.EsPartida == true && session.ConjuntosElectricos.Count > 0);
 
+        InitializeSectorMatrix();
         LoadPartidas();
+        InitializeSessionHandlers();
 
         // Diferir la selección inicial al siguiente frame de render para que el clic en la
         // pestaña sea inmediatamente responsivo en lugar de bloquear el hilo UI.
@@ -81,6 +87,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
                     SelectPartida(target);
                 else
                     SelectFirstPartida();
+                session.PendingTakeoffNavigation = null;
             }
             else
             {
@@ -88,6 +95,8 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             }
         }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
+
+    partial void InitializeSessionHandlers();
 
     public ObservableCollection<PartidaListItemVm> Partidas { get; }
     public ObservableCollection<PartidaListItemVm> FilteredPartidas { get; }
@@ -108,6 +117,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             OnPropertyChanged(nameof(PartidaUnidad));
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(HasPartida));
+            OnPropertyChanged(nameof(IsReadOnly));
             NotifyCubicacionSummaryChanged();
             LoadCubicacionRows();
         }
@@ -159,16 +169,17 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         }
     }
 
-    public bool IsEmpty => !isLoading && Rows.Count == 0 && SelectedPartida?.EsPartida == true;
+    public bool IsEmpty => !isLoading && SelectedPartida?.EsPartida == true && !Rows.Any(r => r.HasContent);
     public bool HasPartida => SelectedPartida?.EsPartida == true;
+    public bool IsReadOnly => session.IsReadOnly || SelectedPartida?.ExcluidoCubicacion == true;
+
+    private bool CanEdit => !session.IsReadOnly && SelectedPartida?.ExcluidoCubicacion != true;
 
     public bool HasPendingChanges
     {
         get => hasPendingChanges;
         private set => SetProperty(ref hasPendingChanges, value);
     }
-
-    private bool CanEdit => !session.IsReadOnly;
 
     public string SaveStatusText
     {
@@ -178,11 +189,13 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
 
     public string PartidaEstadoText => !HasPartida
         ? "Sin partida seleccionada"
-        : (SelectedPartida?.TieneCubicacion == true ? "Partida cubicada" : "Partida vac\u00eda");
+        : SelectedPartida?.ExcluidoCubicacion == true
+            ? "Excluida de cubicación"
+            : (SelectedPartida?.TieneCubicacion == true ? "Partida cubicada" : "Partida vacía");
 
     public string PartidaResumenText => !HasPartida
         ? "Seleccione una partida para ver el detalle"
-        : $"{Rows.Count:N0} recursos \u00b7 {TotalPartida:N4} UF";
+        : $"{Rows.Count(r => r.HasContent):N0} recursos · {TotalPartida:N4} UF";
 
     public string PartidaCodigo => selectedPartida?.Codigo ?? "";
     public string PartidaDescripcion => selectedPartida?.Descripcion ?? "";
@@ -249,9 +262,14 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
 
         foreach (var item in session.Itemizado)
         {
-            int count = item.EsTitulo ? 0 : countByItemId.GetValueOrDefault(item.Id ?? "", 0);
-            var vm = new PartidaListItemVm(item, count);
-            Partidas.Add(vm);
+            if (item.EsTitulo)
+            {
+                Partidas.Add(new PartidaListItemVm(item, 0));
+                continue;
+            }
+
+            int count = countByItemId.GetValueOrDefault(item.Id ?? "", 0);
+            Partidas.Add(new PartidaListItemVm(item, count));
         }
         ApplyFilter();
     }
@@ -271,13 +289,19 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
 
     private void SelectFirstPartida()
     {
-        var first = Partidas.FirstOrDefault(p => p.EsPartida);
+        var first = Partidas.FirstOrDefault(p => p.EsPartida && !p.ExcluidoCubicacion)
+            ?? Partidas.FirstOrDefault(p => p.EsPartida);
         if (first != null) SelectPartida(first);
     }
 
     public void SelectPartida(PartidaListItemVm partida)
     {
         SelectedPartida = partida;
+        if (session.PendingTakeoffNavigation != null
+            && string.Equals(session.PendingTakeoffNavigation.ItemId, partida.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            session.PendingTakeoffNavigation = null;
+        }
     }
 
     private void LoadCubicacionRows()
@@ -297,13 +321,31 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         hasPendingUndoForEdit = false;
         IsLoading = true;
 
-        // Recalcular fórmulas antes de mostrar, para que los totales sean correctos
-        querySvc.RecalculateAll(session);
+        // Recalcular fórmulas solo de esta partida antes de mostrar (RecalculateAll recorría
+        // todo el proyecto y podía congelar la UI en proyectos grandes).
+        querySvc.RecalculateForItem(session, selectedPartida.Id);
 
         var sourceRows = cubSvc.GetRowsForItem(session.Cubicacion, selectedPartida.Id);
         foreach (var r in sourceRows)
         {
             var vm = new CubicacionRowVm(r);
+            InitializeSectorRow(vm);
+            Rows.Add(vm);
+        }
+
+        // Casillas visuales estilo Excel — no persistir en sesión hasta que el usuario edite.
+        while (Rows.Count < MinVisibleRows)
+        {
+            var row = new CubicacionRow
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                ItemId = selectedPartida.Id,
+                Tipo = "MAT",
+                Area = "General"
+            };
+
+            var vm = new CubicacionRowVm(row, isSessionBacked: false);
+            InitializeSectorRow(vm);
             Rows.Add(vm);
         }
 
@@ -314,6 +356,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         ScheduleRefreshTotals();
         UpdatePartidaCount(selectedPartida);
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        RefreshSectorWindow();
     }
 
     // ─── Acciones ───────────────────────────────────────────────────────────
@@ -348,7 +391,12 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         if (!CanEdit)
             return;
         var toDelete = Rows.Where(r => r.IsSelected).ToList();
-        if (toDelete.Count == 0) return;
+        if (toDelete.Count == 0 && SelectedRow != null)
+            toDelete.Add(SelectedRow);
+
+        toDelete = toDelete.Where(r => r.IsSessionBacked || r.HasContent).Distinct().ToList();
+        if (toDelete.Count == 0)
+            return;
 
         string msg = toDelete.Count == 1
             ? $"¿Eliminar el recurso '{toDelete[0].Descripcion}'?"
@@ -361,9 +409,13 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
 
         foreach (var vm in toDelete)
         {
-            session.Cubicacion.Remove(vm.Source);
+            if (vm.IsSessionBacked)
+                cubicacionPresenter.DeleteRows([vm.Id]);
+
             Rows.Remove(vm);
         }
+
+        EnsurePaddingRows();
 
         if (ReferenceEquals(SelectedRow, null) || toDelete.Contains(SelectedRow))
             SelectedRow = Rows.FirstOrDefault();
@@ -390,6 +442,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         session.Cubicacion.Insert(idx + 1, clone);
 
         var cloneVm = new CubicacionRowVm(clone);
+        InitializeSectorRow(cloneVm);
         int vmIdx = Rows.IndexOf(src);
         Rows.Insert(vmIdx + 1, cloneVm);
         SelectedRow = cloneVm;
@@ -413,20 +466,33 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
 
         host.UndoService.PushUndoPoint(session, $"Mover {src.Codigo}");
 
-        // Move in session list within partida rows
-        var partidaRows = session.Cubicacion
-            .Where(r => string.Equals(r.ItemId, selectedPartida.Id, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        int sessionIdx = session.Cubicacion.IndexOf(src.Source);
-        int newSessionIdx = sessionIdx + direction;
-        if (newSessionIdx < 0 || newSessionIdx >= session.Cubicacion.Count) return;
+        // Intercambiar posiciones solo entre índices globales que pertenecen a esta partida:
+        // AddRow siempre agrega al final de session.Cubicacion, por lo que las filas de una
+        // misma partida no son necesariamente contiguas en la lista global. Intercambiar con
+        // el vecino global directo (en vez del vecino dentro de la partida) podía no mover nada
+        // en términos del orden persistido y revertirse silenciosamente al recargar.
+        var partidaIndices = new List<int>();
+        for (int i = 0; i < session.Cubicacion.Count; i++)
+        {
+            if (string.Equals(session.Cubicacion[i].ItemId, selectedPartida.Id, StringComparison.OrdinalIgnoreCase))
+                partidaIndices.Add(i);
+        }
+        int posInPartida = partidaIndices.IndexOf(session.Cubicacion.IndexOf(src.Source));
+        int newPosInPartida = posInPartida + direction;
+        if (posInPartida < 0 || newPosInPartida < 0 || newPosInPartida >= partidaIndices.Count) return;
 
-        session.Cubicacion.RemoveAt(sessionIdx);
-        session.Cubicacion.Insert(newSessionIdx, src.Source);
+        int sessionIdx = partidaIndices[posInPartida];
+        int swapWithIdx = partidaIndices[newPosInPartida];
+        (session.Cubicacion[sessionIdx], session.Cubicacion[swapWithIdx]) =
+            (session.Cubicacion[swapWithIdx], session.Cubicacion[sessionIdx]);
 
         Rows.RemoveAt(vmIdx);
         Rows.Insert(newVmIdx, src);
+        // SelectedRow ya apuntaba a src (misma referencia): el setter no vuelve a disparar
+        // RightPanel.LoadRow por igualdad de referencia, así que se refresca explícitamente
+        // (relevante para el comentario de celda, cuya posición visual pudo cambiar).
         SelectedRow = src;
+        RightPanel.LoadRow(src);
         hasPendingUndoForEdit = false;
         MarkDirty();
     }
@@ -490,7 +556,9 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             }
 
             session.Cubicacion.Add(row);
-            Rows.Add(new CubicacionRowVm(row));
+            var vm = new CubicacionRowVm(row);
+            InitializeSectorRow(vm);
+            Rows.Add(vm);
         }
 
         MarkDirty();
@@ -514,7 +582,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
 
         var totals = cubicacionPresenter.CalculatePartidaTotals(
             selectedPartida.Id,
-            Rows.Where(r => !string.IsNullOrWhiteSpace(r.Codigo)).Select(r => r.Source).ToList());
+            Rows.Where(IsRowRelevantForTotals).Select(r => r.Source).ToList());
 
         TotalMateriales = totals.Materiales;
         TotalManoObra = totals.ManoObra;
@@ -522,6 +590,12 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         PrecioUnitario = totals.PrecioUnitario;
         TotalPartida = totals.TotalPartida;
     }
+
+    // Compartido con RefreshTotalsAsync (Totals.cs) para que ambos caminos calculen sobre el mismo
+    // conjunto de filas y no den totales distintos según cuál se dispare.
+    internal static bool IsRowRelevantForTotals(CubicacionRowVm r) =>
+        !string.IsNullOrWhiteSpace(r.Codigo) || !string.IsNullOrWhiteSpace(r.Descripcion)
+        || r.Cantidad != 0m || r.MatUf != 0m || r.MoUf != 0m;
 
     // ─── Guardado ───────────────────────────────────────────────────────────
 
@@ -542,8 +616,8 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         }
         catch (Exception ex)
         {
-            SaveStatusText = "Error al guardar";
-            WpfDialogService.Error("Guardar", ex.Message);
+            SaveStatusText = "No se pudo guardar. Reintenta y, si persiste, revisa el log para identificar el problema.";
+            WpfDialogService.Error("Guardar", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 
@@ -554,7 +628,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         HasPendingChanges = true;
         SaveStatusText = "Cambios sin guardar";
         NotifyCubicacionSummaryChanged();
-        session.MarkDirty();
+        session.MarkDirty("cubicacion");
     }
 
     private void MarkClean()
@@ -572,10 +646,9 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
 
     private void UpdatePartidaCount(PartidaListItemVm? partida)
     {
-        if (partida == null) return;
-        partida.RecursoCount = session.Cubicacion.Count(r =>
-            string.Equals(r.ItemId, partida.Id, StringComparison.OrdinalIgnoreCase)
-            && (!string.IsNullOrWhiteSpace(r.Codigo) || r.Cantidad != 0m));
+        if (partida == null || !ReferenceEquals(partida, selectedPartida)) return;
+        // Rows ya está filtrado a la partida activa, evita re-escanear toda la sesión.
+        partida.RecursoCount = Rows.Count(r => r.HasContent);
     }
 
     // ─── Validación ─────────────────────────────────────────────────────────
@@ -597,6 +670,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     {
         if (session.IsReadOnly)
             return;
+        EnsureRowInSession(row);
         if (!hasPendingUndoForEdit)
         {
             host.UndoService.PushUndoPoint(session, $"Editar {row.Codigo}");
@@ -604,11 +678,14 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         }
         row.RefreshDisplayProperties();
         cubicacionPresenter.AfterRowEdited(row.Source);
+        if (ReferenceEquals(SelectedRow, row))
+            RightPanel.LoadRow(row);
         ScheduleRefreshTotals();
         ValidateRows();
         UpdatePartidaCount(selectedPartida);
         NotifyCubicacionSummaryChanged();
         MarkDirty();
+        OnPropertyChanged(nameof(IsEmpty));
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
@@ -616,7 +693,6 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     private void AplicarConjunto()
     {
         if (session.IsReadOnly || selectedPartida == null || !selectedPartida.EsPartida) return;
-        host.UndoService.PushUndoPoint(session, $"Aplicar conjunto eléctrico");
         if (session.ConjuntosElectricos.Count == 0)
         {
             Infrastructure.WpfDialogService.Info("Sin conjuntos", "No hay conjuntos eléctricos definidos en este proyecto.");
@@ -630,13 +706,16 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             string.Equals(i.Id, selectedPartida.Id, StringComparison.OrdinalIgnoreCase));
         if (partida == null) return;
 
-        var conjuntoSvc = new ConjuntoElectricoService();
+        host.UndoService.PushUndoPoint(session, $"Aplicar conjunto eléctrico");
 
         if (dialog.Reemplazar)
-            session.Cubicacion.RemoveAll(c =>
-                string.Equals(c.ItemId, selectedPartida.Id, StringComparison.OrdinalIgnoreCase));
+            cubicacionPresenter.DeleteRows(
+                session.Cubicacion
+                    .Where(c => string.Equals(c.ItemId, selectedPartida.Id, StringComparison.OrdinalIgnoreCase))
+                    .Select(c => c.Id)
+                    .ToList());
 
-        var result = conjuntoSvc.ExpandToCubicacion(dialog.SelectedConjunto, partida, session.Materiales);
+        var result = conjuntoService.ExpandToCubicacion(dialog.SelectedConjunto, partida, session.Materiales);
         foreach (var row in result.Rows)
             session.Cubicacion.Add(row);
 
@@ -646,5 +725,49 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         if (result.Warnings.Count > 0)
             Infrastructure.WpfDialogService.Info("Conjunto aplicado con advertencias",
                 string.Join("\n", result.Warnings));
+    }
+
+    internal void SyncGridRowSelection(IEnumerable<CubicacionRowVm> selected)
+    {
+        var set = selected.ToHashSet();
+        foreach (var row in Rows)
+            row.IsSelected = set.Contains(row);
+
+        if (set.Count == 0 && SelectedRow != null)
+            SelectedRow.IsSelected = true;
+
+        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+    }
+
+    private void EnsureRowInSession(CubicacionRowVm row)
+    {
+        if (row.IsSessionBacked)
+            return;
+
+        if (!session.Cubicacion.Contains(row.Source))
+            session.Cubicacion.Add(row.Source);
+
+        row.IsSessionBacked = true;
+    }
+
+    private void EnsurePaddingRows()
+    {
+        if (selectedPartida == null || !selectedPartida.EsPartida)
+            return;
+
+        while (Rows.Count < MinVisibleRows)
+        {
+            var row = new CubicacionRow
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                ItemId = selectedPartida.Id,
+                Tipo = "MAT",
+                Area = "General"
+            };
+
+            var vm = new CubicacionRowVm(row, isSessionBacked: false);
+            InitializeSectorRow(vm);
+            Rows.Add(vm);
+        }
     }
 }

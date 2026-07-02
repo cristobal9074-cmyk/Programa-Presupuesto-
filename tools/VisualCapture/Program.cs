@@ -22,7 +22,7 @@ internal static class Program
 
         try
         {
-            WpfAppHost.Initialize();
+            var host = WpfAppHost.Initialize();
             CreateSampleProject(projectPath);
 
             var app = new Application();
@@ -33,7 +33,7 @@ internal static class Program
             var captured = false;
             app.Startup += (_, _) =>
             {
-                var window = new ShellWindow
+                var window = new ShellWindow(host)
                 {
                     WindowStartupLocation = WindowStartupLocation.Manual,
                     Left = 0,

@@ -8,8 +8,9 @@ namespace QubiCostElectrical;
 public interface ICubicacionTakeoffQueryService
 {
     Dictionary<string, decimal> BuildFormulaVariables(BudgetProjectSession session, string itemId);
-    decimal EvaluateStoredExpressions(BudgetProjectSession session, CubicacionRow row, int qtyColumnCount = 50);
-    void RecalculateAll(BudgetProjectSession session, int qtyColumnCount = 50);
+    decimal EvaluateStoredExpressions(BudgetProjectSession session, CubicacionRow row, int qtyColumnCount = 300);
+    void RecalculateAll(BudgetProjectSession session, int qtyColumnCount = 300);
+    void RecalculateForItem(BudgetProjectSession session, string itemId, int qtyColumnCount = 300);
     decimal ApplyRounding(CubicacionRow row, decimal value);
     string[] NormalizeExpressions(string[]? expressions, int count);
 }
@@ -51,12 +52,12 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
         return variables;
     }
 
-    public decimal EvaluateStoredExpressions(BudgetProjectSession session, CubicacionRow row, int qtyColumnCount = 50)
+    public decimal EvaluateStoredExpressions(BudgetProjectSession session, CubicacionRow row, int qtyColumnCount = 300)
     {
         return EvaluateStoredExpressionsCore(session, row, qtyColumnCount, null, null);
     }
 
-    public void RecalculateAll(BudgetProjectSession session, int qtyColumnCount = 50)
+    public void RecalculateAll(BudgetProjectSession session, int qtyColumnCount = 300)
     {
         var baseVariablesCache = new Dictionary<string, Dictionary<string, decimal>>(StringComparer.OrdinalIgnoreCase);
         var headersCache = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
@@ -78,6 +79,25 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
                 headers = GetHeaders(session, itemKey, qtyColumnCount);
                 headersCache[itemKey] = headers;
             }
+
+            row.Cantidad = EvaluateStoredExpressionsCore(session, row, qtyColumnCount, baseVariables, headers);
+        }
+    }
+
+    public void RecalculateForItem(BudgetProjectSession session, string itemId, int qtyColumnCount = 300)
+    {
+        Dictionary<string, decimal>? baseVariables = null;
+        string[]? headers = null;
+
+        foreach (var row in session.Cubicacion)
+        {
+            if (!string.Equals(row.ItemId, itemId, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!HasExpressions(row))
+                continue;
+
+            baseVariables ??= BuildFormulaVariables(session, itemId);
+            headers ??= GetHeaders(session, itemId, qtyColumnCount);
 
             row.Cantidad = EvaluateStoredExpressionsCore(session, row, qtyColumnCount, baseVariables, headers);
         }

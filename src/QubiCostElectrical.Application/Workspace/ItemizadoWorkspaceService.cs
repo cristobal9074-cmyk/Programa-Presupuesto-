@@ -11,13 +11,28 @@ public interface IItemizadoWorkspaceService
         BudgetProjectSession session,
         IReadOnlyDictionary<string, decimal>? cachedTotalsByItem = null);
     bool MatchesFilter(ItemizadoRowPresentation row, ItemizadoFilterMode filter);
-    bool MatchesSearch(ItemizadoRowPresentation row, string searchText);
+    bool MatchesSearch(ItemizadoRowPresentation row, string? searchText);
+    bool ShouldDisplayInGrid(
+        ItemizadoRowPresentation row,
+        IReadOnlyList<ItemizadoRowPresentation> allRows,
+        ItemizadoFilterMode filter,
+        string? searchText);
     int CountDeleteAffectedRows(ItemizadoPresenter presenter, int sourceIndex);
     string BuildDeleteDescription(BudgetProjectSession session, int sourceIndex);
 }
 
 public sealed class ItemizadoWorkspaceService : IItemizadoWorkspaceService
 {
+    private readonly IPartidaCompletionService _partidaCompletion;
+
+    public ItemizadoWorkspaceService() : this(new PartidaCompletionService())
+    {
+    }
+
+    public ItemizadoWorkspaceService(IPartidaCompletionService partidaCompletion)
+    {
+        _partidaCompletion = partidaCompletion ?? throw new ArgumentNullException(nameof(partidaCompletion));
+    }
     public ItemizadoPageState BuildPageState(
         ItemizadoPresenter presenter,
         BudgetProjectSession session,
@@ -58,17 +73,13 @@ public sealed class ItemizadoWorkspaceService : IItemizadoWorkspaceService
                 : 0m;
             decimal completionPct = row.EsTitulo
                 ? detail.CompletedPct
-                : state switch
-                {
-                    PartidaCompletionState.Completed => 100m,
-                    PartidaCompletionState.Incomplete => 50m,
-                    _ => 0m
-                };
+                : _partidaCompletion.GetLineCompletionPct(row.Id, session.Cubicacion);
 
             rows.Add(new ItemizadoRowPresentation
             {
                 SourceIndex = i,
                 Id = row.Id ?? "",
+                ParentId = row.ParentId ?? "",
                 Item = row.Item ?? "",
                 Descripcion = row.Descripcion ?? "",
                 Unidad = row.Unidad ?? "",
@@ -104,7 +115,7 @@ public sealed class ItemizadoWorkspaceService : IItemizadoWorkspaceService
         };
     }
 
-    public bool MatchesSearch(ItemizadoRowPresentation row, string searchText)
+    public bool MatchesSearch(ItemizadoRowPresentation row, string? searchText)
     {
         string q = (searchText ?? "").Trim();
         if (string.IsNullOrWhiteSpace(q))
@@ -114,6 +125,42 @@ public sealed class ItemizadoWorkspaceService : IItemizadoWorkspaceService
         return (row.Item ?? "").ToUpperInvariant().Contains(q)
             || (row.Descripcion ?? "").ToUpperInvariant().Contains(q)
             || (row.Unidad ?? "").ToUpperInvariant().Contains(q);
+    }
+
+    public bool ShouldDisplayInGrid(
+        ItemizadoRowPresentation row,
+        IReadOnlyList<ItemizadoRowPresentation> allRows,
+        ItemizadoFilterMode filter,
+        string? searchText)
+    {
+        if (row.EsTitulo)
+        {
+            bool searchActive = !string.IsNullOrWhiteSpace(searchText?.Trim());
+            if (filter == ItemizadoFilterMode.Todos && !searchActive)
+                return true;
+
+            if (searchActive && MatchesSearch(row, searchText))
+                return true;
+
+            return allRows.Any(child =>
+                !child.EsTitulo
+                && IsDescendantOf(child, row)
+                && MatchesFilter(child, filter)
+                && MatchesSearch(child, searchText));
+        }
+
+        return MatchesFilter(row, filter) && MatchesSearch(row, searchText);
+    }
+
+    private static bool IsDescendantOf(ItemizadoRowPresentation partida, ItemizadoRowPresentation chapter)
+    {
+        if (string.IsNullOrWhiteSpace(chapter.Id))
+            return false;
+
+        if (string.Equals(partida.ParentId, chapter.Id, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return (partida.Id ?? "").StartsWith(chapter.Id + ".", StringComparison.OrdinalIgnoreCase);
     }
 
     public int CountDeleteAffectedRows(ItemizadoPresenter presenter, int sourceIndex)

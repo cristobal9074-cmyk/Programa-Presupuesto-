@@ -17,6 +17,7 @@ public sealed class AppServicesBuilder
     private ITemplateService? template;
     private IValidationService? validation;
     private ICubicacionService? cubicacion;
+    private ICubicacionTakeoffQueryService? cubicacionTakeoffQuery;
     private IItemizadoService? itemizado;
     private IItemizadoSpreadsheetReader? itemizadoSpreadsheet;
     private IMaterialSpreadsheetImporter? materialSpreadsheet;
@@ -109,6 +110,12 @@ public sealed class AppServicesBuilder
     public AppServicesBuilder WithCubicacion(ICubicacionService value)
     {
         cubicacion = value;
+        return this;
+    }
+
+    public AppServicesBuilder WithCubicacionTakeoffQuery(ICubicacionTakeoffQueryService value)
+    {
+        cubicacionTakeoffQuery = value;
         return this;
     }
 
@@ -258,6 +265,7 @@ public sealed class AppServicesBuilder
         var resolvedTemplate = template ?? new TemplateService();
         var resolvedValidation = validation ?? new ValidationService();
         var resolvedCubicacion = cubicacion ?? new CubicacionService();
+        var resolvedCubicacionTakeoffQuery = cubicacionTakeoffQuery ?? new CubicacionTakeoffQueryService();
         var resolvedItemizado = itemizado ?? new ItemizadoService();
         var resolvedItemizadoSpreadsheet = itemizadoSpreadsheet ?? new ItemizadoSpreadsheetReader();
         var resolvedMaterialSpreadsheet = materialSpreadsheet ?? new MaterialSpreadsheetImporter(resolvedItemizadoSpreadsheet);
@@ -308,6 +316,7 @@ public sealed class AppServicesBuilder
             resolvedTemplate,
             resolvedValidation,
             resolvedCubicacion,
+            resolvedCubicacionTakeoffQuery,
             resolvedItemizado,
             resolvedItemizadoSpreadsheet,
             resolvedMaterialSpreadsheet,

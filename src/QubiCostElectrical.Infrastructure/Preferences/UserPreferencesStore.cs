@@ -41,7 +41,7 @@ public static class UserPreferencesStore
         }
     }
 
-    public static IDisposable UsePreferencesFilePathForTests(string path)
+    public static IDisposable UsePreferencesFilePathForTests(string? path)
     {
         string? previous = preferencesFilePathOverride;
         preferencesFilePathOverride = path;

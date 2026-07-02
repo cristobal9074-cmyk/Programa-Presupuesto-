@@ -38,10 +38,13 @@ public static class CubicacionClipboardService
         var rows = new List<CubicacionClipboardRow>();
         var warnings = new List<string>();
         int rejectedCount = 0;
+        bool hasExtraColumns = false;
 
         foreach (var line in lines)
         {
             var cells = line.Split(ColumnSeparators);
+            if (cells.Length > 4)
+                hasExtraColumns = true;
             string codigo = cells.Length > 0 ? cells[0].Trim() : "";
             string descripcion = cells.Length > 1 ? cells[1].Trim() : "";
             string unidad = cells.Length > 2 ? cells[2].Trim() : "";
@@ -91,6 +94,9 @@ public static class CubicacionClipboardService
                 });
             }
         }
+
+        if (hasExtraColumns)
+            warnings.Add("Se pegaron columnas más allá de Código/Descripción/Unidad/Cantidad; el resto se ignoró.");
 
         return new CubicacionClipboardParseResult
         {

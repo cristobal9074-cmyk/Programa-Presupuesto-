@@ -18,6 +18,36 @@ public sealed class ProjectEditSnapshot
     public string ScopeText { get; set; } = "";
     public string ExclusionsText { get; set; } = "";
     public int ValidityDays { get; set; } = 30;
+
+    public ProjectEditSnapshot Clone() => new()
+    {
+        Nombre = Nombre,
+        Cliente = Cliente,
+        Ubicacion = Ubicacion,
+        TipoProyecto = TipoProyecto,
+        UsuarioNombre = UsuarioNombre,
+        UsuarioRol = UsuarioRol,
+        MonedaPresupuesto = MonedaPresupuesto,
+        EstadoPresupuesto = EstadoPresupuesto,
+        ValorUfClp = ValorUfClp,
+        TipoCambioUsdClp = TipoCambioUsdClp,
+        GastosGeneralesPct = GastosGeneralesPct,
+        UtilidadPct = UtilidadPct,
+        MetrosCuadrados = MetrosCuadrados,
+        ScopeText = ScopeText,
+        ExclusionsText = ExclusionsText,
+        ValidityDays = ValidityDays
+    };
+
+    public bool ContentEquals(ProjectEditSnapshot other) =>
+        other != null
+        && Nombre == other.Nombre && Cliente == other.Cliente && Ubicacion == other.Ubicacion
+        && TipoProyecto == other.TipoProyecto && UsuarioNombre == other.UsuarioNombre && UsuarioRol == other.UsuarioRol
+        && MonedaPresupuesto == other.MonedaPresupuesto && EstadoPresupuesto == other.EstadoPresupuesto
+        && ValorUfClp == other.ValorUfClp && TipoCambioUsdClp == other.TipoCambioUsdClp
+        && GastosGeneralesPct == other.GastosGeneralesPct && UtilidadPct == other.UtilidadPct
+        && MetrosCuadrados == other.MetrosCuadrados && ScopeText == other.ScopeText
+        && ExclusionsText == other.ExclusionsText && ValidityDays == other.ValidityDays;
 }
 
 public interface IProjectEditWorkspaceService
@@ -44,7 +74,7 @@ public sealed class ProjectEditWorkspaceService : IProjectEditWorkspaceService
     public ProjectEditSnapshot Load()
     {
         workingCopy ??= FromProject(session.ProjectInfo);
-        return Clone(workingCopy);
+        return workingCopy.Clone();
     }
 
     public IReadOnlyList<string> Validate(ProjectEditSnapshot snapshot)
@@ -99,7 +129,7 @@ public sealed class ProjectEditWorkspaceService : IProjectEditWorkspaceService
         project.OfertaPdf.ScopeText = snapshot.ScopeText ?? "";
         project.OfertaPdf.ExclusionsText = snapshot.ExclusionsText ?? "";
         project.OfertaPdf.ValidityDays = snapshot.ValidityDays;
-        workingCopy = Clone(snapshot);
+        workingCopy = snapshot.Clone();
         session.MarkDirty("project_info");
     }
 
@@ -135,24 +165,4 @@ public sealed class ProjectEditWorkspaceService : IProjectEditWorkspaceService
             ValidityDays = project.OfertaPdf.ValidityDays
         };
     }
-
-    private static ProjectEditSnapshot Clone(ProjectEditSnapshot source) => new()
-    {
-        Nombre = source.Nombre,
-        Cliente = source.Cliente,
-        Ubicacion = source.Ubicacion,
-        TipoProyecto = source.TipoProyecto,
-        UsuarioNombre = source.UsuarioNombre,
-        UsuarioRol = source.UsuarioRol,
-        MonedaPresupuesto = source.MonedaPresupuesto,
-        EstadoPresupuesto = source.EstadoPresupuesto,
-        ValorUfClp = source.ValorUfClp,
-        TipoCambioUsdClp = source.TipoCambioUsdClp,
-        GastosGeneralesPct = source.GastosGeneralesPct,
-        UtilidadPct = source.UtilidadPct,
-        MetrosCuadrados = source.MetrosCuadrados,
-        ScopeText = source.ScopeText,
-        ExclusionsText = source.ExclusionsText,
-        ValidityDays = source.ValidityDays
-    };
 }

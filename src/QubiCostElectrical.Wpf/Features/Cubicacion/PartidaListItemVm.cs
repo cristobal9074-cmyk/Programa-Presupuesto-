@@ -15,7 +15,9 @@ public sealed class PartidaListItemVm : ViewModelBase
         Descripcion = row.Descripcion ?? "";
         Unidad = row.Unidad ?? "";
         EsPartida = !row.EsTitulo;
+        ExcluidoCubicacion = row.ExcluidoCubicacion;
         RecursoCount = recursoCount;
+        Cantidad = row.Cantidad;
     }
 
     public string Id { get; }
@@ -23,6 +25,8 @@ public sealed class PartidaListItemVm : ViewModelBase
     public string Descripcion { get; }
     public string Unidad { get; }
     public bool EsPartida { get; }
+    public bool ExcluidoCubicacion { get; }
+    public decimal Cantidad { get; }
 
     public int RecursoCount
     {

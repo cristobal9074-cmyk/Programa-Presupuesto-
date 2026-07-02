@@ -11,5 +11,6 @@
     <ResourceDictionary Source="DataGrid.xaml" />
     <ResourceDictionary Source="Converters.xaml" />
     <ResourceDictionary Source="Dialogs.xaml" />
+    <ResourceDictionary Source="ScrollBars.xaml" />
   </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

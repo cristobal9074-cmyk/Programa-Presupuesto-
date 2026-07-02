@@ -44,6 +44,10 @@ public sealed class ImportarItemizadoUseCase
         if (rows.Count == 0)
             return Fail("El Excel tiene encabezados pero no contiene filas de datos.");
 
+        string? limitError = ItemizadoImportValidation.ValidateRowCount(rows.Count);
+        if (limitError != null)
+            return Fail(limitError);
+
         return new ImportarItemizadoResult(rows, "");
     }
 
@@ -65,6 +69,10 @@ public sealed class ImportarItemizadoUseCase
         var rows = BuildRows(table, dataStartRow, cItem, cDesc, cUnidad, cCant);
         if (rows.Count == 0)
             return Fail("El Excel no contiene filas de datos válidas con el mapeo seleccionado.");
+
+        string? limitError = ItemizadoImportValidation.ValidateRowCount(rows.Count);
+        if (limitError != null)
+            return Fail(limitError);
 
         return new ImportarItemizadoResult(rows, "");
     }
@@ -102,42 +110,24 @@ public sealed class ImportarItemizadoUseCase
             if (string.IsNullOrWhiteSpace(unidad))
                 unidad = "GL";
 
+            bool esTitulo = ItemizadoImportParser.IsImportedTitleCode(itemCode);
+
             decimal cant = string.IsNullOrWhiteSpace(cantText)
                 ? 1m
                 : ItemizadoImportParser.ParseDecimal(cantText);
+            if (!esTitulo)
+                cant = ItemizadoHierarchyRules.NormalizePartidaQuantity(cant);
 
-            // En Excel la clasificación de títulos es sólo por código;
-            // la heurística all-caps la usamos sólo para clipboard.
-            bool esTitulo = ItemizadoImportParser.IsImportedTitleCode(itemCode);
-
-            string id;
-            if (esTitulo)
-            {
-                id = ItemizadoImportParser.BuildImportedTitleId(itemCode, fallbackTitle);
-                currentParentId = id;
-                childSeq = 1;
-                fallbackTitle++;
-            }
-            else
-            {
-                if (string.IsNullOrWhiteSpace(currentParentId))
-                {
-                    currentParentId = $"{fallbackTitle}.0";
-                    fallbackTitle++;
-                }
-                id = $"{currentParentId}.{childSeq:00000}";
-                childSeq++;
-            }
-
-            rows.Add(new ItemizadoRow
-            {
-                Id          = id,
-                Item        = itemCode,
-                Descripcion = desc,
-                Unidad      = unidad,
-                Cantidad    = cant,
-                EsTitulo    = esTitulo
-            });
+            ItemizadoImportRowBuilder.AppendRow(
+                rows,
+                itemCode,
+                desc,
+                unidad,
+                cant,
+                esTitulo,
+                ref currentParentId,
+                ref childSeq,
+                ref fallbackTitle);
         }
 
         return rows;

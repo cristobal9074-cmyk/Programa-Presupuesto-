@@ -8,8 +8,8 @@ Version vigente del motor de calculo: `2`, definida en `ProductVersionInfo.Calcu
 
 Archivo principal:
 
-- `PresupuestoElectrico.Domain/BudgetEngine/BudgetEngine.cs`
-- `PresupuestoElectrico.Application/Services/BudgetCalculationService.cs`
+- `QubiCostElectrical.Domain/BudgetEngine/BudgetEngine.cs`
+- `QubiCostElectrical.Application/Services/BudgetCalculationService.cs`
 
 La UI no debe recalcular margenes, GG, utilidad, IVA o totales finales con logica paralela salvo para mostrar previews simples.
 
@@ -48,7 +48,7 @@ Cuando se cambia una celda de cubicacion, se debe marcar solo la partida afectad
 
 ## Reglas para futuros cambios
 
-- No duplicar formulas de totales en WinForms.
+- No duplicar formulas de totales en la capa WPF (ViewModels/code-behind).
 - Agregar pruebas unitarias cuando se modifiquen reglas comerciales.
 - Mantener decimal para dinero y cantidades; no usar double para calculo financiero.
 - Documentar cualquier cambio en GG, utilidad, IVA, APU o politica de costo.

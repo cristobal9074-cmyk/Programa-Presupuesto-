@@ -1,15 +1,17 @@
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
+using QubiCostElectrical;
 
 namespace QubiCostElectrical.Wpf.Features.Itemizado;
 
 public sealed partial class ItemizadoImportRowVm : ObservableObject
 {
-    private readonly ItemizadoRow _source;
+    private readonly ItemizadoImportPreviewRow? preview;
+    private readonly ItemizadoRow? legacySource;
 
     public ItemizadoImportRowVm(ItemizadoRow source)
     {
-        _source = source;
+        legacySource = source;
         Item = source.Item ?? "";
         Descripcion = source.Descripcion ?? "";
         Unidad = source.Unidad ?? "";
@@ -18,7 +20,18 @@ public sealed partial class ItemizadoImportRowVm : ObservableObject
         Revalidate();
     }
 
-    public ItemizadoRow Source => _source;
+    public ItemizadoImportRowVm(ItemizadoImportPreviewRow previewRow)
+    {
+        preview = previewRow ?? throw new ArgumentNullException(nameof(previewRow));
+        legacySource = previewRow.Source;
+        Item = previewRow.Item;
+        Descripcion = previewRow.Descripcion;
+        Unidad = previewRow.Unidad;
+        Cantidad = previewRow.Cantidad;
+        EsTitulo = previewRow.EsTitulo;
+    }
+
+    public ItemizadoRow Source => legacySource ?? preview!.Source;
     public bool EsTitulo { get; }
 
     [ObservableProperty]
@@ -33,48 +46,123 @@ public sealed partial class ItemizadoImportRowVm : ObservableObject
     [ObservableProperty]
     private decimal cantidad;
 
-    partial void OnItemChanged(string value) => Revalidate();
-    partial void OnDescripcionChanged(string value) => Revalidate();
-    partial void OnUnidadChanged(string value) => Revalidate();
-    partial void OnCantidadChanged(decimal value) => Revalidate();
+    private bool duplicateWbs;
 
-    public bool IsRejected { get; private set; }
-    public string RejectionReason { get; private set; } = "";
+    partial void OnItemChanged(string value)
+    {
+        if (preview != null)
+        {
+            preview.Item = value;
+            SyncFromPreview();
+        }
+        else
+            Revalidate();
+    }
+
+    partial void OnDescripcionChanged(string value)
+    {
+        if (preview != null)
+        {
+            preview.Descripcion = value;
+            SyncFromPreview();
+        }
+        else
+            Revalidate();
+    }
+
+    partial void OnUnidadChanged(string value)
+    {
+        if (preview != null)
+        {
+            preview.Unidad = value;
+            SyncFromPreview();
+        }
+        else
+            Revalidate();
+    }
+
+    partial void OnCantidadChanged(decimal value)
+    {
+        if (preview != null)
+        {
+            preview.Cantidad = value;
+            SyncFromPreview();
+        }
+        else
+            Revalidate();
+    }
+
+    public bool IsRejected => preview?.IsRejected ?? _legacyIsRejected;
+    private bool _legacyIsRejected;
+    public string RejectionReason => preview?.RejectionReason ?? _legacyRejectionReason;
+    private string _legacyRejectionReason = "";
     public string StatusIcon => EsTitulo ? "" : IsRejected ? "✗" : RejectionReason != "" ? "⚠" : "✓";
     public string StatusColor => EsTitulo ? "Gray" : IsRejected ? "#C24141" : RejectionReason != "" ? "#B45309" : "#15803D";
 
+    public void SetDuplicateWbs(bool value)
+    {
+        if (preview != null)
+            preview.SetDuplicateWbs(value);
+        else
+        {
+            duplicateWbs = value;
+            Revalidate();
+        }
+        SyncFromPreview();
+    }
+
+    internal ItemizadoImportPreviewRow? Preview => preview;
+
+    public void NotifyValidationChanged() => SyncFromPreview();
+
+    private void SyncFromPreview()
+    {
+        if (preview == null)
+            return;
+        OnPropertyChanged(nameof(IsRejected));
+        OnPropertyChanged(nameof(RejectionReason));
+        OnPropertyChanged(nameof(StatusIcon));
+        OnPropertyChanged(nameof(StatusColor));
+    }
+
     public void Revalidate()
     {
-        if (EsTitulo)
+        if (preview != null)
         {
-            IsRejected = false;
-            RejectionReason = "";
-            OnPropertyChanged(nameof(IsRejected));
-            OnPropertyChanged(nameof(RejectionReason));
-            OnPropertyChanged(nameof(StatusIcon));
-            OnPropertyChanged(nameof(StatusColor));
+            preview.Revalidate();
+            SyncFromPreview();
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(Descripcion))
+        if (EsTitulo)
         {
-            IsRejected = true;
-            RejectionReason = "Descripción requerida";
+            _legacyIsRejected = false;
+            _legacyRejectionReason = "";
+        }
+        else if (duplicateWbs && !string.IsNullOrWhiteSpace(Item))
+        {
+            _legacyIsRejected = true;
+            _legacyRejectionReason = "Código WBS duplicado";
+        }
+        else if (string.IsNullOrWhiteSpace(Descripcion))
+        {
+            _legacyIsRejected = true;
+            _legacyRejectionReason = "Descripción requerida";
         }
         else if (string.IsNullOrWhiteSpace(Item))
         {
-            IsRejected = false;
-            RejectionReason = "Sin código — se importará igual";
+            _legacyIsRejected = false;
+            _legacyRejectionReason = "Sin código — se importará igual";
         }
         else if (Cantidad <= 0)
         {
-            IsRejected = false;
-            RejectionReason = "Cantidad debe ser > 0";
+            _legacyIsRejected = true;
+            _legacyRejectionReason = "Cantidad debe ser > 0";
         }
         else
         {
-            IsRejected = false;
-            RejectionReason = "";
+            _legacyIsRejected = false;
+            _legacyRejectionReason = "";
         }
 
         OnPropertyChanged(nameof(StatusIcon));
@@ -85,30 +173,35 @@ public sealed partial class ItemizadoImportRowVm : ObservableObject
 
     public void FixEmptyCode()
     {
-        if (string.IsNullOrWhiteSpace(Item))
+        if (preview != null)
+            preview.FixEmptyCode();
+        else if (string.IsNullOrWhiteSpace(Item))
             Item = "(sin código)";
         Revalidate();
     }
 
     public void FixQuantity()
     {
-        if (Cantidad <= 0)
+        if (preview != null)
+            preview.FixQuantity();
+        else if (Cantidad <= 0)
             Cantidad = 1;
         Revalidate();
     }
 
-    public ItemizadoRow ToRow() => new()
+    public ItemizadoRow ToRow() => preview?.ToRow() ?? new()
     {
-        Id = _source.Id,
+        PartidaId = Source.PartidaId == Guid.Empty ? Guid.NewGuid() : Source.PartidaId,
+        Id = Source.Id,
         Item = Item,
+        WBSCode = ItemizadoHierarchyRules.NormalizeIdFromItem(Item),
         Descripcion = Descripcion,
         Unidad = Unidad,
         Cantidad = Cantidad,
         EsTitulo = EsTitulo,
-        ParentId = _source.ParentId,
-        NivelJerarquico = _source.NivelJerarquico,
-        WBSCode = _source.WBSCode,
-        ExcluidoCubicacion = _source.ExcluidoCubicacion,
-        Observaciones = _source.Observaciones,
+        ParentId = Source.ParentId,
+        NivelJerarquico = Source.NivelJerarquico,
+        ExcluidoCubicacion = Source.ExcluidoCubicacion,
+        Observaciones = Source.Observaciones,
     };
 }

@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Globalization;
 using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure;
@@ -17,10 +19,13 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
     private bool hasError;
     private string errorMessage = "";
     private bool isSelected;
+    private bool isLoadingSectorWindow;
+    private bool isSessionBacked = true;
 
-    public CubicacionRowVm(CubicacionRow source)
+    public CubicacionRowVm(CubicacionRow source, bool isSessionBacked = true)
     {
         Source = source;
+        this.isSessionBacked = isSessionBacked;
         tipo = source.Tipo ?? "MAT";
         codigo = source.Codigo ?? "";
         descripcion = source.Descripcion ?? "";
@@ -29,12 +34,23 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
         matUf = source.MatUf;
         moUf = source.MoUf;
         area = string.IsNullOrWhiteSpace(source.Area) ? "General" : source.Area;
+        SectorValues = new ObservableCollection<string>(Enumerable.Repeat(string.Empty, CubicacionViewModel.SectorWindowSize));
+        SectorValues.CollectionChanged += OnSectorValuesChanged;
     }
 
     internal CubicacionRow Source { get; }
+    internal Action<CubicacionRowVm, int, string>? SectorExpressionChanged { get; set; }
+
+    public ObservableCollection<string> SectorValues { get; }
 
     public string Id => Source.Id;
     public string ItemId => Source.ItemId;
+
+    public bool IsSessionBacked
+    {
+        get => isSessionBacked;
+        internal set => SetProperty(ref isSessionBacked, value);
+    }
 
     public bool IsSelected
     {
@@ -205,6 +221,37 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
         OnPropertyChanged(nameof(UfTotal));
         OnPropertyChanged(nameof(UfUnitDisplay));
         OnPropertyChanged(nameof(UfTotalDisplay));
+    }
+
+    internal void LoadSectorWindow(int start)
+    {
+        isLoadingSectorWindow = true;
+        try
+        {
+            var expressions = Source.QtyExpressions;
+            for (int slot = 0; slot < CubicacionViewModel.SectorWindowSize; slot++)
+            {
+                int offset = start + slot;
+                SectorValues[slot] = expressions != null && offset < expressions.Length
+                    ? expressions[offset] ?? string.Empty
+                    : string.Empty;
+            }
+        }
+        finally
+        {
+            isLoadingSectorWindow = false;
+        }
+    }
+
+    private void OnSectorValuesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (isLoadingSectorWindow || e.Action != NotifyCollectionChangedAction.Replace || e.NewStartingIndex < 0)
+            return;
+
+        SectorExpressionChanged?.Invoke(
+            this,
+            e.NewStartingIndex,
+            e.NewItems?[0]?.ToString() ?? string.Empty);
     }
 
     private static string FormatDecimal(decimal v)

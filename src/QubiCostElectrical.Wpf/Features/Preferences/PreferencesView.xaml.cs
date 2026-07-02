@@ -1,13 +1,23 @@
-using Microsoft.Win32;
+using System;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using Microsoft.Win32;
+using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Features.Preferences;
 
 public partial class PreferencesView : UserControl
 {
-    public PreferencesView() => InitializeComponent();
+    private readonly WpfAppHost host;
+
+    public PreferencesView(WpfAppHost host)
+    {
+        this.host = host ?? throw new ArgumentNullException(nameof(host));
+        InitializeComponent();
+    }
 
     private void OnSaveClick(object sender, RoutedEventArgs e)
     {
@@ -70,14 +80,12 @@ public partial class PreferencesView : UserControl
     private void OnOpenLogsFolderClick(object sender, RoutedEventArgs e)
     {
         if (DataContext is not PreferencesViewModel vm) return;
-        var host = WpfAppHost.Current;
         vm.OpenLogsFolder(host.FileOpener);
     }
 
     private void OnOpenRecoveryFolderClick(object sender, RoutedEventArgs e)
     {
         if (DataContext is not PreferencesViewModel vm) return;
-        var host = WpfAppHost.Current;
         vm.OpenRecoveryFolder(host.FileOpener);
     }
 
@@ -119,5 +127,154 @@ public partial class PreferencesView : UserControl
     private void OnClearSignatureClick(object sender, RoutedEventArgs e)
     {
         if (DataContext is PreferencesViewModel vm) vm.ProfessionalSignatureImagePath = "";
+    }
+
+    private async void OnCreateUserClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not PreferencesViewModel vm) return;
+        if (!WpfDialogService.Confirm("Crear usuario", "Se creará una nueva cuenta local para este equipo. ¿Deseas continuar?"))
+            return;
+        await vm.CreateUserAsync();
+    }
+
+    private async void OnToggleUserActiveClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not PreferencesViewModel vm) return;
+        if (sender is not Button btn || btn.CommandParameter is not AuthUserSummary user) return;
+        var action = user.IsActive ? "desactivar" : "activar";
+        if (!WpfDialogService.Confirm(
+                "Estado de usuario",
+                $"Se va a {action} la cuenta de {user.DisplayName} ({user.Email}). ¿Continuar?",
+                isWarning: user.IsActive))
+            return;
+        await vm.ToggleUserActiveAsync(user);
+    }
+
+    private async void OnRotateUserRoleClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not PreferencesViewModel vm) return;
+        if (sender is not Button btn || btn.CommandParameter is not AuthUserSummary user) return;
+
+        var nextRole = user.Role switch
+        {
+            UserRole.Admin => UserRole.Estimator,
+            UserRole.Estimator => UserRole.Viewer,
+            _ => UserRole.Admin
+        };
+
+        if (!WpfDialogService.Confirm(
+                "Cambiar rol",
+                $"Se cambiará el rol de {user.DisplayName} ({user.Email}) desde {user.Role} a {nextRole}. ¿Continuar?",
+                isWarning: true))
+            return;
+
+        await vm.ChangeUserRoleAsync(user, nextRole);
+    }
+
+    private async void OnResetUserPinClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not PreferencesViewModel vm) return;
+        if (sender is not Button btn || btn.CommandParameter is not AuthUserSummary user) return;
+
+        var pin = WpfDialogService.PromptText("Reset PIN", $"Nuevo PIN para {user.DisplayName} ({user.Email})", "");
+        if (string.IsNullOrWhiteSpace(pin))
+            return;
+
+        if (!WpfDialogService.Confirm(
+                "Reset PIN",
+                $"Se restablecerá el PIN de {user.DisplayName} ({user.Email}). ¿Confirmas la operación?",
+                isWarning: true))
+            return;
+
+        await vm.ResetUserPinAsync(user, pin.Trim());
+    }
+
+    private async void OnUnlockUserClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not PreferencesViewModel vm) return;
+        if (sender is not Button btn || btn.CommandParameter is not AuthUserSummary user) return;
+        if (!WpfDialogService.Confirm("Desbloquear cuenta",
+                $"Se desbloqueará la cuenta de {user.DisplayName} ({user.Email}) y se reiniciarán intentos fallidos. ¿Continuar?",
+                isWarning: true))
+            return;
+        await vm.UnlockUserAsync(user);
+    }
+
+    private AuthUserSummary? GetContextUser(object? sender)
+    {
+        if (sender is MenuItem { Parent: ContextMenu menu } && menu.PlacementTarget is DataGridRow row)
+            return row.Item as AuthUserSummary;
+        if (DataContext is PreferencesViewModel vm)
+            return vm.SelectedUser;
+        return null;
+    }
+
+    private async void OnContextToggleUserClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not PreferencesViewModel vm) return;
+        var user = GetContextUser(sender);
+        if (user == null) return;
+        await vm.ToggleUserActiveAsync(user);
+    }
+
+    private async void OnContextRotateRoleClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not PreferencesViewModel vm) return;
+        var user = GetContextUser(sender);
+        if (user == null) return;
+        var nextRole = user.Role switch
+        {
+            UserRole.Admin => UserRole.Estimator,
+            UserRole.Estimator => UserRole.Viewer,
+            _ => UserRole.Admin
+        };
+        await vm.ChangeUserRoleAsync(user, nextRole);
+    }
+
+    private async void OnContextResetPinClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not PreferencesViewModel vm) return;
+        var user = GetContextUser(sender);
+        if (user == null) return;
+        var pin = WpfDialogService.PromptText("Reset PIN", $"Nuevo PIN para {user.DisplayName} ({user.Email})", "");
+        if (string.IsNullOrWhiteSpace(pin))
+            return;
+        await vm.ResetUserPinAsync(user, pin.Trim());
+    }
+
+    private async void OnContextUnlockUserClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not PreferencesViewModel vm) return;
+        var user = GetContextUser(sender);
+        if (user == null) return;
+        if (!WpfDialogService.Confirm("Desbloquear cuenta",
+                $"Se desbloqueará la cuenta de {user.DisplayName} ({user.Email}) y se reiniciarán intentos fallidos. ¿Continuar?",
+                isWarning: true))
+            return;
+        await vm.UnlockUserAsync(user);
+    }
+
+    private async void OnUsersGridPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (DataContext is not PreferencesViewModel vm || vm.SelectedUser == null)
+            return;
+
+        if (e.Key == Key.F2 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            var user = vm.SelectedUser;
+            var nextRole = user.Role switch
+            {
+                UserRole.Admin => UserRole.Estimator,
+                UserRole.Estimator => UserRole.Viewer,
+                _ => UserRole.Admin
+            };
+            await vm.ChangeUserRoleAsync(user, nextRole);
+        }
+        else if (e.Key == Key.U && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            await vm.UnlockUserAsync(vm.SelectedUser);
+        }
     }
 }

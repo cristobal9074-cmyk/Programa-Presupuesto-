@@ -15,7 +15,7 @@ public sealed class ShellChromeAlertsTests
         var host = WpfAppHost.Current;
         host.Session.CurrentProjectPath = "";
 
-        var shell = new ShellViewModel();
+        var shell = new ShellViewModel(host);
         shell.RefreshChrome();
 
         Assert.Equal("0", shell.AlertCount);
@@ -33,7 +33,7 @@ public sealed class ShellChromeAlertsTests
         host.Session.Itemizado.Add(new ItemizadoRow { Id = "P1", Item = "1.1", ParentId = "T1", Descripcion = "Partida", Unidad = "GL" });
         host.Session.Cubicacion.Add(new CubicacionRow { ItemId = "P1", Codigo = "MAT01", Cantidad = 10m, MatUf = 1m, Unidad = "UN" });
 
-        var shell = new ShellViewModel();
+        var shell = new ShellViewModel(host);
         shell.RefreshChrome();
 
         Assert.True(int.Parse(shell.AlertCount) > 0);

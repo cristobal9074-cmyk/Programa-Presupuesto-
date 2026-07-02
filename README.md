@@ -1,14 +1,14 @@
-# QubiCost Electrical
+# Qubi Cost Electrical
 
-Aplicacion profesional de escritorio WPF (.NET 8) para presupuestos electricos de edificios. Reemplaza el flujo de Excel por un sistema local, trazable y rapido.
+Aplicacion profesional de escritorio WPF (.NET 10) para presupuestos electricos de edificios. Reemplaza el flujo de Excel por un sistema local, trazable y rapido.
 
 ## Estructura
 
-- `src/PresupuestoElectrico.Domain`: modelos, motores de calculo y reglas puras.
-- `src/PresupuestoElectrico.Application`: servicios de aplicacion, validacion y view models.
-- `src/PresupuestoElectrico.Infrastructure`: SQLite, Excel, PDF, Word e intercambio.
+- `src/QubiCostElectrical.Domain`: modelos, motores de calculo y reglas puras.
+- `src/QubiCostElectrical.Application`: servicios de aplicacion, validacion y view models.
+- `src/QubiCostElectrical.Infrastructure`: SQLite, Excel, PDF, Word e intercambio.
 - `src/QubiCostElectrical.Wpf`: shell, vistas, controles y UI WPF.
-- `tests/PresupuestoElectrico.Tests`: pruebas unitarias.
+- `tests/QubiCostElectrical.Tests`: pruebas unitarias.
 - `docs`: documentacion funcional y tecnica.
 
 ## Requisitos
@@ -38,9 +38,9 @@ dotnet run --project src/QubiCostElectrical.Wpf/QubiCostElectrical.Wpf.csproj
 
 | Componente | Version |
 |---|---|
-| Producto | 1.0.0-rc.2 |
-| Base de datos SQLite | 20 |
+| Producto | 1.0.0 |
+| Base de datos SQLite | 22 |
 | Formato de proyecto | 6 |
 | Motor de calculo | 2 |
 
-La fuente de verdad de la version esta en `Directory.Build.props` (`<VersionPrefix>`).
+La fuente de verdad de la version esta en `Directory.Build.props` (`<VersionPrefix>` y metadatos del esquema).

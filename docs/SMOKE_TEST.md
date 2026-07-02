@@ -18,7 +18,26 @@ El script verifica identidad, build Release, suite completa de tests, gates Fase
 
 | Campo | Valor |
 |-------|-------|
-| Fecha | 2026-06-28 (T1/T2/T4 integrados) |
+| Fecha | 2026-07-02 |
+| Script | `dotnet test QubiCostElectrical.Wpf.sln -c Release` |
+| Configuración | Release |
+| Build | OK (0 errores) |
+| Tests funcionales | OK (**1505/1505**) |
+| Import Excel sucios (`ItemizadoDirtyExcelImportTests`) | OK (10 escenarios) |
+| Resumen import (`ItemizadoImportSummaryTests`) | OK |
+| Auth admin audit/unlock (`AuthAdminAuditTests`) | OK |
+| Política PIN (`AuthPinPolicyTests`) | OK |
+| Evidencia | `docs/SMOKE_TEST_AUTOMATED_LAST_RUN.txt` |
+
+## Bloque auth + import (smoke humano sugerido)
+
+- [ ] Preferencias → Usuarios: crear cuenta, cambiar rol (F2), desactivar, reset PIN, desbloquear (Ctrl+U / menú contextual)
+- [ ] Preferencias → Política PIN: guardar longitudes y flags; crear usuario con PIN débil → debe rechazar
+- [ ] Preferencias → Auditoría: tras cada acción admin aparece entrada persistente (reiniciar app y verificar)
+- [ ] Itemizado → Importar Excel: archivo con filas rechazadas/advertencias → resumen post-import cuadra con preview
+- [ ] Itemizado → Pegar: pegado con duplicados WBS → preview y resumen coherentes
+
+### Última ejecución automatizada (histórico 2026-06-28)
 | Script | `dotnet test QubiCostElectrical.Wpf.sln` |
 | Configuración | Debug |
 | Identidad (`Verify-ProductIdentity -Strict`) | OK |
@@ -71,7 +90,21 @@ El script verifica identidad, build Release, suite completa de tests, gates Fase
 - [ ] Stepper «Línea de producción» visible con proyecto abierto; C.SC navegable
 - [ ] Versiones: comparar V1 vs V2 (A/B) y vs estado actual; «Ir a partida» desde delta
 - [ ] Itemizado: agregar, editar, importar, pegar (con guardado manual tras import)
+- [ ] Itemizado — atajos: Alt+↑/↓ mover fila, Supr eliminar, Ctrl+V pegar con vista previa
+- [ ] Itemizado — columna «Excl. cubic.» persiste tras guardar/recargar
+- [ ] Itemizado — eliminar capítulo con partidas no deja APUs huérfanos
+- [ ] Itemizado — búsqueda rápida «Crear nueva partida» agrega fila en Itemizado
+- [ ] Itemizado — atajos shell Alt+1…9 navegan a módulos principales
 - [ ] Cubicación: editar filas, fórmulas, comentarios
+- [ ] Cubicación — **eliminar recurso**: fila desaparece de grilla y no reaparece tras guardar/recargar (capas normalizadas sincronizadas)
+- [ ] Cubicación — **eliminar partida en Itemizado**: solo borra cubicación de esa partida; otras partidas conservan sus recursos
+- [ ] Cubicación — **barra de fórmulas**: escribir `10+2`, Enter → cantidad 12 y fórmula persiste tras guardar/recargar
+- [ ] Cubicación — **pegar desde Excel**: columna CANT anclada actualiza cantidad o fórmula según contenido
+- [ ] Cubicación — **partida excluida** (columna «Excl. cubic.» en Itemizado): aparece en lista pero grilla en solo lectura; navegación desde Itemizado muestra aviso
+- [ ] Cubicación — **Ir a cubicar** desde Itemizado: selecciona la partida correcta; contexto de navegación se limpia al aplicar
+- [ ] Cubicación — **solo lectura** (rol Visor o partida excluida): no permite editar celdas ni barra de fórmulas
+- [ ] Cubicación — **filas vacías de relleno** (8 filas inferiores): editar una fila vacía la incorpora al proyecto; estado vacío solo si no hay recursos con contenido
+- [ ] Cubicación — **Undo** tras editar cantidad/fórmula: deshacer restaura valor anterior
 - [ ] Banco de precios: búsqueda de materiales
 - [ ] Revisión: blockers visibles antes de exportar
 - [ ] Documentos: sync planos/exclusiones marca proyecto dirty
@@ -92,6 +125,7 @@ El script verifica identidad, build Release, suite completa de tests, gates Fase
 - [ ] `git status --porcelain` vacío en el commit del tag
 - [ ] SHA-256 de artefactos coincide con `artifacts/SHA256SUMS.txt` o `build-manifest.json`
 - [x] Tests: `dotnet test QubiCostElectrical.Wpf.sln` — 1357/1358 OK (2026-06-28; 1 performance test flaky bajo carga paralela, pasa en aislamiento)
+- [x] Tests Cubicación: `dotnet test --filter "FullyQualifiedName~Cubicacion"` — 176/176 OK (2026-07-01; C-Sprints 1–3)
 
 ## Firma y licencias
 

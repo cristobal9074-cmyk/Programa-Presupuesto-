@@ -13,6 +13,19 @@ $sln = Join-Path $root "QubiCostElectrical.Wpf.sln"
 $startedAt = Get-Date
 $results = @()
 
+function Stop-StaleTestHosts {
+    Write-Host "Limpieza previa de testhost/vstest..." -ForegroundColor DarkGray
+    Get-Process | Where-Object { $_.Name -like "testhost*" -or $_.Name -like "vstest*" } | ForEach-Object {
+        try {
+            Stop-Process -Id $_.Id -Force -ErrorAction Stop
+            Write-Host "  detenido $($_.Name) ($($_.Id))" -ForegroundColor DarkGray
+        }
+        catch {
+            Write-Host "  no se pudo detener $($_.Name) ($($_.Id))" -ForegroundColor Yellow
+        }
+    }
+}
+
 function Invoke-SmokeStep {
     param(
         [string]$Name,
@@ -36,6 +49,7 @@ function Invoke-SmokeStep {
 }
 
 Write-Host "Smoke automatizado - Qubi Cost Electrical" -ForegroundColor Cyan
+Stop-StaleTestHosts
 
 Invoke-SmokeStep -Name "Identidad del producto" -Action {
     & (Join-Path $root "scripts\Verify-ProductIdentity.ps1") -Strict

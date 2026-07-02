@@ -1,3 +1,5 @@
+using System.Linq;
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 namespace QubiCostElectrical;
@@ -453,5 +455,79 @@ internal static class SqliteMigrationSteps
             );
             CREATE INDEX IF NOT EXISTS idx_project_audit_occurred ON project_audit_log(occurred_at);
             """);
+    }
+
+    // Los comentarios de celda de cubicación se indexaban por (ItemId, VisualRow), una posición
+    // dentro de la partida. Al mover/duplicar/borrar filas esa posición deja de apuntar a la fila
+    // correcta. Esta migración agrega CubicacionRowId (referencia estable a CubicacionRow.Id) y
+    // hace un backfill best-effort para los comentarios existentes, usando el orden actual de
+    // session.Cubicacion (sort_order) como snapshot de a qué fila apuntaba cada VisualRow.
+    internal static void Migration022_CubicacionCellCommentsRowId(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        if (!SqliteStoreHelpers.TableExists(connection, "cubicacion_cell_comments") ||
+            !SqliteStoreHelpers.TableExists(connection, "cubicacion"))
+            return;
+
+        var rowIdsByItem = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>>(
+            System.StringComparer.OrdinalIgnoreCase);
+
+        using (var readCubicacion = connection.CreateCommand())
+        {
+            readCubicacion.Transaction = transaction;
+            readCubicacion.CommandText = "SELECT id, item_id FROM cubicacion ORDER BY sort_order, id;";
+            using var reader = readCubicacion.ExecuteReader();
+            while (reader.Read())
+            {
+                string id = reader.GetString(0);
+                string itemId = reader.IsDBNull(1) ? "" : reader.GetString(1);
+                if (!rowIdsByItem.TryGetValue(itemId, out var list))
+                {
+                    list = new System.Collections.Generic.List<string>();
+                    rowIdsByItem[itemId] = list;
+                }
+                list.Add(id);
+            }
+        }
+
+        var updates = new System.Collections.Generic.List<(string Id, string Json)>();
+
+        using (var readComments = connection.CreateCommand())
+        {
+            readComments.Transaction = transaction;
+            readComments.CommandText = "SELECT id, json FROM cubicacion_cell_comments;";
+            using var reader = readComments.ExecuteReader();
+            while (reader.Read())
+            {
+                string id = reader.GetString(0);
+                string json = reader.GetString(1);
+                var comment = JsonSerializer.Deserialize<CubicacionCellCommentRow>(json, SqliteStoreHelpers.JsonOptions);
+                if (comment == null || !string.IsNullOrWhiteSpace(comment.CubicacionRowId))
+                    continue;
+
+                if (rowIdsByItem.TryGetValue(comment.ItemId ?? "", out var rowIds) &&
+                    comment.VisualRow >= 0 && comment.VisualRow < rowIds.Count)
+                {
+                    comment.CubicacionRowId = rowIds[comment.VisualRow];
+                    updates.Add((id, JsonSerializer.Serialize(comment, SqliteStoreHelpers.JsonOptions)));
+                }
+            }
+        }
+
+        if (updates.Count == 0)
+            return;
+
+        using var update = connection.CreateCommand();
+        update.Transaction = transaction;
+        update.CommandText = "UPDATE cubicacion_cell_comments SET json = $json WHERE id = $id;";
+        update.Parameters.Add("$json", SqliteType.Text);
+        update.Parameters.Add("$id", SqliteType.Text);
+        update.Prepare();
+
+        foreach (var (id, json) in updates)
+        {
+            update.Parameters["$json"].Value = json;
+            update.Parameters["$id"].Value = id;
+            update.ExecuteNonQuery();
+        }
     }
 }

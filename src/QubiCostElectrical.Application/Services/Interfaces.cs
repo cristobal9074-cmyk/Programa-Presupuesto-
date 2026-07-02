@@ -53,6 +53,7 @@ public interface IItemizadoService
     ItemizadoMutationResult AddBelow(List<ItemizadoRow> itemizado, int selectedIndex, string desc, string unidad);
     ItemizadoMutationResult AddTitle(List<ItemizadoRow> itemizado);
     ItemizadoMutationResult Move(List<ItemizadoRow> itemizado, int selectedIndex, int direction);
+    [Obsolete("Use Move (Alt+↑/↓) for hierarchical reorder. Drag-and-drop is not implemented.")]
     ItemizadoMutationResult MoveTo(List<ItemizadoRow> itemizado, int fromIndex, int toIndex);
     ItemizadoMutationResult DuplicateAt(List<ItemizadoRow> itemizado, int selectedIndex);
     ItemizadoMutationResult DeleteAt(List<ItemizadoRow> itemizado, List<CubicacionRow> cubicacion, Dictionary<string, string[]> qtyHeadersByItem, int selectedIndex);
@@ -60,7 +61,7 @@ public interface IItemizadoService
     void ReplaceAll(List<ItemizadoRow> itemizado, List<CubicacionRow> cubicacion, Dictionary<string, string[]> qtyHeadersByItem, IEnumerable<ItemizadoRow> newRows);
     void SyncEditableRows(List<ItemizadoRow> itemizado, IReadOnlyList<ItemizadoEditableCell> cells);
     void ApplyAssistedPartidaDetails(List<ItemizadoRow> itemizado, int rowIndex, string code, string description, string unit);
-    string ParentOf(string id);
+    string ParentOf(string id, IReadOnlyList<ItemizadoRow>? rows = null);
     string NextChildId(IEnumerable<ItemizadoRow> itemizado, string parent);
 }
 
@@ -135,10 +136,11 @@ public interface IApuTemplateStore
 
 public interface IPartidaCompletionService
 {
-    PartidaCompletionSummary Build(IEnumerable<ItemizadoRow> itemizado, IEnumerable<CubicacionRow> cubicacion);
+    PartidaCompletionSummary Build(IEnumerable<ItemizadoRow>? itemizado, IEnumerable<CubicacionRow>? cubicacion);
     PartidaCompletionState GetPartidaState(string itemId, IEnumerable<CubicacionRow> cubicacion);
     string GetIcon(PartidaCompletionState state);
     string GetTooltip(PartidaCompletionState state);
+    decimal GetLineCompletionPct(string itemId, IEnumerable<CubicacionRow> cubicacion);
 }
 
 public interface IBudgetCalculationService

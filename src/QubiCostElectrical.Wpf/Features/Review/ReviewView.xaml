@@ -21,7 +21,14 @@
         </Grid.RowDefinitions>
 
         <StackPanel>
-          <TextBlock Text="Cierre guiado antes de exportar. Usa alertas reales del dominio, no texto de prueba."
+          <Border Background="{DynamicResource Brush.BlueSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="12" Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="Cierre de calidad" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,4" />
+              <TextBlock Text="Detecta problemas que comprometen precio, trazabilidad y entrega comercial antes de exportar."
+                         Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <TextBlock Text="Cierre operativo antes de exportar. Muestra bloqueos, faltantes e inconsistencias reales del presupuesto."
                      Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}"
                      TextWrapping="Wrap" />
         </StackPanel>
@@ -38,7 +45,7 @@
 
         <Border Grid.Row="2" Style="{StaticResource Card.Section}" Padding="12">
           <StackPanel>
-            <TextBlock Text="Checklist" Style="{StaticResource Text.SectionLabel}" />
+            <TextBlock Text="Alertas priorizadas" Style="{StaticResource Text.SectionLabel}" />
             <ItemsControl ItemsSource="{Binding Checklist}" Margin="0,10,0,0">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -147,16 +154,41 @@
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,10">
-          <StackPanel DockPanel.Dock="Left">
-            <TextBlock Text="{Binding ProjectSummary}" Style="{StaticResource Text.ViewTitle}" />
-            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" Margin="0,4,0,0" />
-          </StackPanel>
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-            <Button Style="{StaticResource Button.Secondary}" Content="Ir a corregir" Command="{Binding GoToIssueCommand}" Margin="0,0,8,0" />
-            <Button Style="{StaticResource Button.Secondary}" Content="Actualizar" Command="{Binding RefreshCommand}" />
-          </StackPanel>
-        </DockPanel>
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+          <DockPanel LastChildFill="True">
+            <StackPanel DockPanel.Dock="Left">
+              <TextBlock Text="{Binding ProjectSummary}" Style="{StaticResource Text.ViewTitle}" />
+              <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" Margin="0,4,0,0" />
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+              <Button Style="{StaticResource Button.Secondary}" Content="Ir a corregir" Command="{Binding GoToIssueCommand}" Margin="0,0,8,0" />
+              <Button Style="{StaticResource Button.Secondary}" Content="Actualizar" Command="{Binding RefreshCommand}" />
+            </StackPanel>
+          </DockPanel>
+
+          <Border Background="{DynamicResource Brush.Surface2}" CornerRadius="{StaticResource Radius.Sm}" Padding="10" Margin="0,10,0,0">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="Filtro activo" Style="{StaticResource Text.Caption}" />
+                <TextBlock Text="{Binding FilterLabel}" FontWeight="SemiBold" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Resultados visibles" Style="{StaticResource Text.Caption}" />
+                <TextBlock Text="{Binding VisibleIssuesLabel}" FontWeight="SemiBold" />
+              </StackPanel>
+              <TextBlock Grid.Column="4" Text="{Binding ReadinessMessage}"
+                         Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Muted}"
+                         VerticalAlignment="Center" TextWrapping="Wrap" />
+            </Grid>
+          </Border>
+        </StackPanel>
 
         <Border Grid.Row="1" Background="{DynamicResource Brush.BlueSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="10" Margin="0,0,0,10">
           <Grid>
@@ -189,17 +221,17 @@
             </Border>
             <Border Grid.Column="3" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
               <StackPanel>
-                <TextBlock Text="Advertencias" Style="{StaticResource Text.Caption}" />
+                <TextBlock Text="Advertencias operativas" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding Warnings.Count}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
             <Border Grid.Column="4" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
               <StackPanel>
-                <TextBlock Text="Exportación" Style="{StaticResource Text.Caption}" />
+                <TextBlock Text="Listo para exportar" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding ExportStateText}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
-            <TextBlock Grid.Column="5" Text="La pantalla usa el mismo motor de alertas del dashboard, con vista operacional para el cierre."
+            <TextBlock Grid.Column="5" Text="La lista prioriza problemas que afectan precio, trazabilidad y entrega al cliente."
                        Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Muted}"
                        VerticalAlignment="Center" TextWrapping="Wrap" />
           </Grid>
@@ -276,7 +308,7 @@
           </Grid>
         </Border>
 
-        <TextBlock Text="Bloqueos y alertas" Style="{StaticResource Text.SectionLabel}" />
+          <TextBlock Text="Resumen ejecutivo" Style="{StaticResource Text.SectionLabel}" />
         <TextBlock Text="{Binding SummaryText}" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" Margin="0,6,0,12" />
 
         <Border Background="{DynamicResource Brush.WarningSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="12" Margin="0,0,0,10">

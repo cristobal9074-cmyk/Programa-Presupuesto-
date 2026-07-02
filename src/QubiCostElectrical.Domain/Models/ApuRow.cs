@@ -39,7 +39,7 @@ public sealed class ApuRecursoRow
     public string Nota { get; set; } = "";
 
     public decimal ConsumoUnitario => Rendimiento;
-    public decimal PrecioBaseUf => Tipo == ApuTipoRecurso.MO && ValorHHUf > 0m ? ValorHHUf : PrecioUf;
+    public decimal PrecioBaseUf => (Tipo == ApuTipoRecurso.MO || Tipo == ApuTipoRecurso.HH) && ValorHHUf > 0m ? ValorHHUf : PrecioUf;
     public decimal CostoBaseUf => Rendimiento * PrecioBaseUf;
     public decimal MermaUf => CostoBaseUf * MermaPct / 100m;
     public decimal ImprevistosUf => (CostoBaseUf + MermaUf) * ImprevistosPct / 100m;

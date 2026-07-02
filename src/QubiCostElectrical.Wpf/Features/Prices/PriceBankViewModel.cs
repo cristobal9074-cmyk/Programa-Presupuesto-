@@ -220,8 +220,9 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         }
         catch (Exception ex)
         {
-            StatusMessage = ex.Message;
-            WpfDialogService.Error("Banco de precios", ex.Message);
+            var userMessage = OperationFailureMessages.ToUserMessage(ex);
+            StatusMessage = userMessage;
+            WpfDialogService.Error("Banco de precios", userMessage);
         }
         finally
         {
@@ -461,8 +462,9 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Importar precios", ex.Message);
-            StatusMessage = ex.Message;
+            var userMessage = OperationFailureMessages.ToUserMessage(ex);
+            WpfDialogService.Error("Importar precios", userMessage);
+            StatusMessage = userMessage;
         }
     }
 
@@ -490,8 +492,9 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Actualizar banco", ex.Message);
-            StatusMessage = ex.Message;
+            var userMessage = OperationFailureMessages.ToUserMessage(ex);
+            WpfDialogService.Error("Actualizar banco", userMessage);
+            StatusMessage = userMessage;
         }
     }
 
@@ -532,8 +535,9 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Aplicar precios", ex.Message);
-            StatusMessage = ex.Message;
+            var userMessage = OperationFailureMessages.ToUserMessage(ex);
+            WpfDialogService.Error("Aplicar precios", userMessage);
+            StatusMessage = userMessage;
         }
     }
 

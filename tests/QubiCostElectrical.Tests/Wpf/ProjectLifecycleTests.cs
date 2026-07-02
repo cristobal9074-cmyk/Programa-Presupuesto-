@@ -224,7 +224,7 @@ public sealed class ProjectLifecycleTests : IDisposable
 
     private static ShellViewModel MakeVm()
     {
-        var svm = new ShellViewModel();
+        var svm = new ShellViewModel(WpfAppHost.Current);
         svm.PostCloseNavigate = () => { };
         return svm;
     }

@@ -36,6 +36,8 @@ public sealed class ProjectWorkspaceService : IProjectWorkspaceService
         if (string.IsNullOrWhiteSpace(path))
             throw new ArgumentException("Ruta de proyecto requerida.", nameof(path));
 
+        path = ResolveProjectPath(path);
+
         if (path.StartsWith(@"\\", StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal))
             throw new InvalidOperationException(
                 "Los proyectos en rutas de red (UNC/NAS) no son compatibles con el motor de base de datos. " +
@@ -311,6 +313,42 @@ public sealed class ProjectWorkspaceService : IProjectWorkspaceService
             normalized = Path.ChangeExtension(normalized, null) ?? normalized;
 
         return Path.ChangeExtension(normalized, ProjectFileTypes.CurrentExtension) ?? normalized;
+    }
+
+    private static string ResolveProjectPath(string path)
+    {
+        if (File.Exists(path))
+            return path;
+
+        if (!Directory.Exists(path))
+            return path;
+
+        string folderName = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        if (string.IsNullOrWhiteSpace(folderName))
+            folderName = Path.GetFileName(Path.GetFullPath(path));
+
+        string preferredQce = Path.Combine(path, folderName + ProjectFileTypes.CurrentExtension);
+        if (File.Exists(preferredQce))
+            return preferredQce;
+
+        string preferredPepro = Path.Combine(path, folderName + ProjectFileTypes.LegacyExtension);
+        if (File.Exists(preferredPepro))
+            return preferredPepro;
+
+        var qceFiles = Directory.EnumerateFiles(path, "*" + ProjectFileTypes.CurrentExtension, SearchOption.TopDirectoryOnly).ToList();
+        if (qceFiles.Count == 1)
+            return qceFiles[0];
+
+        var peproFiles = Directory.EnumerateFiles(path, "*" + ProjectFileTypes.LegacyExtension, SearchOption.TopDirectoryOnly).ToList();
+        if (peproFiles.Count == 1)
+            return peproFiles[0];
+
+        if (qceFiles.Count > 1 || peproFiles.Count > 1)
+            throw new InvalidDataException(
+                $"La carpeta contiene más de un proyecto compatible. Abra el archivo .qce o .pepro exacto dentro de:\n{path}");
+
+        throw new InvalidDataException(
+            $"No se encontró un archivo de proyecto compatible dentro de:\n{path}\n\nAbra el archivo .qce o .pepro directamente.");
     }
 
     private static string GetMigrationBackupPath(string path) => path + ".bak";

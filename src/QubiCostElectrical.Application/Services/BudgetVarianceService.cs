@@ -37,10 +37,10 @@ public sealed class BudgetVarianceSummary
 public sealed class BudgetVarianceService
 {
     public BudgetVarianceSummary Analyze(
-        IReadOnlyList<ItemizadoRow> itemizado,
-        IReadOnlyList<CubicacionRow> actualCubicacion,
-        IReadOnlyList<BudgetVersionRow> versiones,
-        IReadOnlyList<RealCostRow> realCosts,
+        IReadOnlyList<ItemizadoRow>? itemizado,
+        IReadOnlyList<CubicacionRow>? actualCubicacion,
+        IReadOnlyList<BudgetVersionRow>? versiones,
+        IReadOnlyList<RealCostRow>? realCosts,
         decimal alertThresholdPct = 8m)
     {
         itemizado ??= Array.Empty<ItemizadoRow>();

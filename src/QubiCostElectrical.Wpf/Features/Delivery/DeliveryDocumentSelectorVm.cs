@@ -39,11 +39,13 @@ public sealed class DeliveryDocumentItemVm
 
 public sealed class DeliveryDocumentSelectorVm
 {
+    private readonly WpfAppHost host;
     public ObservableCollection<DeliveryDocumentItemVm> Documents { get; } = new();
     public event EventHandler? SelectionChanged;
 
-    public DeliveryDocumentSelectorVm()
+    public DeliveryDocumentSelectorVm(WpfAppHost host)
     {
+        this.host = host ?? throw new ArgumentNullException(nameof(host));
         Documents.Add(new DeliveryDocumentItemVm("OfferPdf", "Oferta comercial PDF", "Documento principal con portada, totales, alcance, exclusiones y condiciones.", "PDF"));
         Documents.Add(new DeliveryDocumentItemVm("ControlExcel", "Excel interno de control", "Libro de control con trazabilidad completa, itemizado y cubicación.", "XLSX"));
         Documents.Add(new DeliveryDocumentItemVm("LetterDocx", "Carta de presentación", "Carta formal DOCX para acompañar la oferta comercial.", "DOCX"));
@@ -58,7 +60,7 @@ public sealed class DeliveryDocumentSelectorVm
     public ExportProjectContext GetSelectedContext(BudgetProjectSession session)
     {
         var snapshot = session.CreateSnapshot();
-        var dashboard = WpfAppHost.Current.Dashboard.BuildPageState(snapshot, session.IsDirty, session.StateVersion);
+        var dashboard = host.Dashboard.BuildPageState(snapshot, session.IsDirty, session.StateVersion);
         var prefs = UserPreferencesStore.Load();
 
         var offerSnapshot = snapshot.Proyecto.OfertaPdf != null

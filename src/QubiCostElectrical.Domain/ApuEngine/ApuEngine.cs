@@ -71,7 +71,10 @@ public sealed class ApuEngine
     public (decimal MaterialUf, decimal ManoObraUf) GetPricesForCubicacion(ApuRow? apu)
     {
         if (apu == null) return (0m, 0m);
-        decimal material = apu.CostoMaterialUf + apu.CostoEquipoUf + apu.CostoTransporteRecursoUf + apu.MermaUf;
+        // TransporteUf ya resuelve "usar el recurso TR explícito si existe, si no calcular por
+        // TransportePct" — usar CostoTransporteRecursoUf a secas (como antes) omitía el transporte
+        // calculado por porcentaje cuando no hay recurso TR, desalineando este total con PrecioUnitUf.
+        decimal material = apu.CostoMaterialUf + apu.CostoEquipoUf + apu.TransporteUf + apu.MermaUf;
         decimal manoObra = apu.CostoMoUf + apu.CostoScUf + apu.CostoHhUf + apu.HerramientasCalculadoUf + apu.ImprevistosUf;
         return (material, manoObra);
     }

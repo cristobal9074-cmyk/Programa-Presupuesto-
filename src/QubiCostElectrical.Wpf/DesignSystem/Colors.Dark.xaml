@@ -60,7 +60,8 @@
     <Color x:Key="Color.Ink5">#5A5E66</Color>
     <Color x:Key="Color.Ink6">#7A7E86</Color>
     <Color x:Key="Color.Ink7">#8B8F96</Color>
-    <Color x:Key="Color.Muted">#8B8F96</Color>
+    <!-- Color.Muted eliminado: era idéntico a Color.Ink3 (#8B8F96) en claro y oscuro.
+         Brush.Muted ahora referencia Color.Ink3 directamente. -->
 
     <!-- ── Slate ─────────────────────────────────────────────────────────── -->
     <Color x:Key="Color.Slate">#64748B</Color>
@@ -148,7 +149,7 @@
     <SolidColorBrush x:Key="Brush.Ink5"         Color="{StaticResource Color.Ink5}" />
     <SolidColorBrush x:Key="Brush.Ink6"         Color="{StaticResource Color.Ink6}" />
     <SolidColorBrush x:Key="Brush.Ink7"         Color="{StaticResource Color.Ink7}" />
-    <SolidColorBrush x:Key="Brush.Muted"        Color="{StaticResource Color.Muted}" />
+    <SolidColorBrush x:Key="Brush.Muted"        Color="{StaticResource Color.Ink3}" />
 
     <SolidColorBrush x:Key="Brush.Slate"        Color="{StaticResource Color.Slate}" />
     <SolidColorBrush x:Key="Brush.Slate2"       Color="{StaticResource Color.Slate2}" />

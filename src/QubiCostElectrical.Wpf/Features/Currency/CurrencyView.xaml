@@ -38,7 +38,7 @@
               <Border Background="{DynamicResource Brush.SuccessBg}" BorderBrush="{DynamicResource Brush.SuccessBorder}" BorderThickness="1" CornerRadius="8" Padding="12,8">
                 <StackPanel>
                   <TextBlock Text="{Binding ValorUfClp, StringFormat='$ {0:N0}'}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.SuccessDark}"/>
-                  <TextBlock Text="{Binding FechaVigenciaDisplay, StringFormat='Vigente al {0}'}" FontSize="8" Foreground="{DynamicResource Brush.SuccessDark}" Margin="0,2,0,0"/>
+                  <TextBlock Text="{Binding FechaVigenciaDisplay, StringFormat='Vigente al {0}'}" FontSize="10" Foreground="{DynamicResource Brush.SuccessDark}" Margin="0,2,0,0"/>
                 </StackPanel>
               </Border>
             </StackPanel>
@@ -49,7 +49,7 @@
               <Border Background="{DynamicResource Brush.AmberSoft}" BorderBrush="{DynamicResource Brush.Amber2}" BorderThickness="1" CornerRadius="8" Padding="12,8">
                 <StackPanel>
                   <TextBlock Text="{Binding TipoCambioUsdClp, StringFormat='$ {0:N0}'}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.AmberRisk}"/>
-                  <TextBlock Text="{Binding ResumenUsd}" FontSize="8" Foreground="{DynamicResource Brush.AmberRisk}" Margin="0,2,0,0"/>
+                  <TextBlock Text="{Binding ResumenUsd}" FontSize="10" Foreground="{DynamicResource Brush.AmberRisk}" Margin="0,2,0,0"/>
                 </StackPanel>
               </Border>
             </StackPanel>

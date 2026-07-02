@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Input;
 using QubiCostElectrical;
 
 namespace QubiCostElectrical.Wpf.Features.Cubicacion;
@@ -8,13 +9,22 @@ public partial class QuickAddMaterialDialog : Window
 {
     public MaterialRow? Result { get; private set; }
 
-    public QuickAddMaterialDialog(string? codigo = null, string? descripcion = null, string? unidad = null)
+    public QuickAddMaterialDialog(string? codigo = null, string? descripcion = null, string? unidad = null, string? contexto = null)
     {
         InitializeComponent();
         CodigoBox.Text = codigo ?? "";
         DescripcionBox.Text = descripcion ?? "";
         UnidadBox.Text = string.IsNullOrWhiteSpace(unidad) ? "UN" : unidad;
-        Loaded += (_, _) => CodigoBox.Focus();
+        ContextoText.Text = string.IsNullOrWhiteSpace(contexto)
+            ? "Completa los campos y agrega el material al cat\u00e1logo del proyecto."
+            : contexto;
+        if (!string.IsNullOrWhiteSpace(codigo))
+            Title = $"Agregar material al cat\u00e1logo - {codigo}";
+        Loaded += (_, _) =>
+        {
+            CodigoBox.Focus();
+            CodigoBox.SelectAll();
+        };
     }
 
     private void OnAcceptClick(object sender, RoutedEventArgs e)
@@ -45,5 +55,21 @@ public partial class QuickAddMaterialDialog : Window
         };
 
         DialogResult = true;
+    }
+
+    private void OnWindowKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Escape)
+        {
+            DialogResult = false;
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == System.Windows.Input.Key.Enter && Keyboard.FocusedElement is not System.Windows.Controls.Button)
+        {
+            OnAcceptClick(sender, e);
+            e.Handled = true;
+        }
     }
 }

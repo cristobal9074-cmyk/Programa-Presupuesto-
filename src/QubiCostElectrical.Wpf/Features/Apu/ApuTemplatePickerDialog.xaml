@@ -51,6 +51,13 @@
     <TextBlock Grid.Row="0" Grid.Column="2"
                Text="Recursos de la plantilla" FontWeight="SemiBold" FontSize="12"
                Margin="0,0,0,6" VerticalAlignment="Center"/>
+    <TextBlock Grid.Row="0" Grid.Column="2"
+               x:Name="PreviewWarningTextBlock"
+               Margin="0,24,0,0"
+               FontSize="10"
+               Foreground="{DynamicResource Brush.Amber}"
+               TextWrapping="Wrap"
+               Visibility="Collapsed" />
 
     <DataGrid Grid.Row="1" Grid.Column="2"
               x:Name="PreviewGrid"

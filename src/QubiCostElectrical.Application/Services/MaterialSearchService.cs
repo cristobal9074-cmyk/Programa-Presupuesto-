@@ -268,17 +268,39 @@ public sealed class MaterialSearchService : IMaterialSearchService
                 if (entry.CodigoKey.Equals(query, StringComparison.OrdinalIgnoreCase))
                     score = 0;
                 else if (entry.CodigoKey.StartsWith(query, StringComparison.OrdinalIgnoreCase))
-                    score = 10;
+                    score = 5;
                 else if (entry.DescripcionKey.StartsWith(query, StringComparison.OrdinalIgnoreCase))
-                    score = 20;
+                    score = 15;
                 else if (entry.CodigoKey.Contains(query, StringComparison.OrdinalIgnoreCase))
-                    score = 30;
+                    score = 25;
                 else if (entry.DescripcionKey.Contains(query, StringComparison.OrdinalIgnoreCase))
-                    score = 40;
+                    score = 35;
                 else if (entry.SearchKey.Contains(query, StringComparison.OrdinalIgnoreCase))
-                    score = 50;
-                else if (queryTokens.Count > 1 && queryTokens.All(t => entry.SearchKey.Contains(t, StringComparison.OrdinalIgnoreCase)))
-                    score = 55;
+                    score = 45;
+                else if (queryTokens.Count > 1)
+                {
+                    bool codeMatchesTokens = queryTokens.All(t => entry.CodigoKey.Contains(t, StringComparison.OrdinalIgnoreCase));
+                    bool descMatchesTokens = queryTokens.All(t => entry.DescripcionKey.Contains(t, StringComparison.OrdinalIgnoreCase));
+                    bool searchMatchesTokens = queryTokens.All(t => entry.SearchKey.Contains(t, StringComparison.OrdinalIgnoreCase));
+
+                    if (codeMatchesTokens)
+                        score = 12;
+                    else if (descMatchesTokens)
+                        score = 22;
+                    else if (searchMatchesTokens)
+                        score = 32;
+                }
+
+                if (score >= 0 && queryTokens.Count == 1)
+                {
+                    string token = queryTokens[0];
+                    if (entry.CodigoKey.StartsWith(token, StringComparison.OrdinalIgnoreCase))
+                        score = Math.Min(score, 4);
+                    else if (entry.DescripcionKey.StartsWith(token, StringComparison.OrdinalIgnoreCase))
+                        score = Math.Min(score, 14);
+                    else if (entry.SearchKey.Contains(token, StringComparison.OrdinalIgnoreCase))
+                        score = Math.Min(score, 40);
+                }
             }
 
             if (score >= 0)

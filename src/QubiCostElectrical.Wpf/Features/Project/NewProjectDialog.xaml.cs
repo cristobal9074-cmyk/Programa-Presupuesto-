@@ -55,7 +55,18 @@ public sealed partial class NewProjectDialog : Window, INotifyPropertyChanged
         DataContext = this;
         var docs = System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyDocuments);
         FolderBox.Text = Path.Combine(docs, "Presupuestos Electricos");
-        Directory.CreateDirectory(FolderBox.Text);
+        try
+        {
+            Directory.CreateDirectory(FolderBox.Text);
+        }
+        catch (IOException)
+        {
+            // Carpeta sugerida no se pudo crear (disco, ruta redirigida, etc.); OnCreate ya
+            // valida Directory.Exists y le pide al usuario elegir otra carpeta antes de continuar.
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
         var safe = ProjectTextValidator.MakeSafeFileName(NameBox.Text);
         FileNameBox.Text = safe + ProjectFileTypes.CurrentExtension;
         NameBox.TextChanged += OnProjectNameChanged;

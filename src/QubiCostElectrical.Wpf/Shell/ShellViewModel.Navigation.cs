@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows.Controls;
 using QubiCostElectrical;
@@ -26,6 +27,23 @@ namespace QubiCostElectrical.Wpf.Shell;
 
 partial class ShellViewModel
 {
+    private readonly Dictionary<ShellRoute, CachedPage> pageCache = new();
+
+    private sealed record CachedPage(UserControl View, object? ViewModel);
+
+    public void ClearPageCache()
+    {
+        foreach (var entry in pageCache.Values)
+        {
+            if (entry.ViewModel is IDisposable disposable)
+                disposable.Dispose();
+        }
+
+        pageCache.Clear();
+        currentView = null;
+        currentPageVm = null;
+    }
+
     public bool RequestNavigate(ShellRoute route, bool force = false)
         => RequestNavigate(route, null, force);
 
@@ -45,11 +63,26 @@ partial class ShellViewModel
         if (route == currentRoute && currentView != null)
         {
             ApplyNavigationContext(context, currentView);
+            if (currentPageVm is IRefreshablePage refreshableOnSameRoute)
+                refreshableOnSameRoute.Refresh();
+            return true;
+        }
+
+        if (pageCache.TryGetValue(route, out var cached))
+        {
+            CurrentRoute = route;
+            CurrentView = cached.View;
+            currentPageVm = cached.ViewModel;
+            if (currentPageVm is IRefreshablePage refreshable)
+                refreshable.Refresh();
+            RefreshContext();
+            ApplyNavigationContext(context, cached.View);
             return true;
         }
 
         CurrentRoute = route;
         var (view, vm) = CreateView(route, this, host);
+        pageCache[route] = new CachedPage(view, vm);
         CurrentView = view;
         currentPageVm = vm;
         RefreshContext();
@@ -126,7 +159,7 @@ partial class ShellViewModel
             case ShellRoute.Prices:
             {
                 var vm = new PriceBankViewModel(appHost);
-                return (new PriceBankView { DataContext = vm }, vm);
+                return (new PriceBankView(vm), vm);
             }
             case ShellRoute.Quotes:
             {
@@ -161,7 +194,7 @@ partial class ShellViewModel
             case ShellRoute.Preferences:
             {
                 var vm = new PreferencesViewModel(appHost);
-                return (new PreferencesView { DataContext = vm }, vm);
+                return (new PreferencesView(appHost) { DataContext = vm }, vm);
             }
             case ShellRoute.ChangeOrders:
             {

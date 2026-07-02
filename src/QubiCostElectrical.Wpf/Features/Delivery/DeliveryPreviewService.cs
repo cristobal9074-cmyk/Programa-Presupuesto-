@@ -88,12 +88,12 @@ public sealed class DeliveryPreviewService
                     (c, p) => host.Services.CubicacionReportPdfExporter.Export(c, p)),
                 "ReporteCSEC" => await ExportFileAsync(ctx, targetFolder, $"{baseName}-Reporte-CSEC.xlsx",
                     (c, p) => host.Services.CubicacionSCReportExcelExporter.Export(c, p)),
-                _ => new DeliveryExportResult(docId, false, errorMessage: $"Tipo de documento desconocido: {docId}")
+                _ => new DeliveryExportResult(docId, false, errorMessage: "No se reconoció el tipo de documento solicitado.")
             };
         }
         catch (Exception ex)
         {
-            return new DeliveryExportResult(docId, false, errorMessage: ex.Message);
+            return new DeliveryExportResult(docId, false, errorMessage: OperationFailureMessages.ToUserMessage(ex));
         }
     }
 

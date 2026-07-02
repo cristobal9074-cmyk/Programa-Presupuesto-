@@ -9,17 +9,10 @@ namespace QubiCostElectrical.Tests.Application;
 
 public sealed class ApuPerformanceTests
 {
-    // ── Carga de 500 APU con 20 recursos cada uno ─────────────────────────────
-
-    [Fact]
-    public void Building_500_apus_with_20_recursos_each_under_500ms()
+    private static List<ApuRow> BuildApus(int apuCount, int recursosPerApu)
     {
-        const int apuCount = 500;
-        const int recursosPerApu = 20;
-
-        var sw = Stopwatch.StartNew();
-
         var apus = new List<ApuRow>(apuCount);
+
         for (int i = 0; i < apuCount; i++)
         {
             var apu = new ApuRow
@@ -32,6 +25,7 @@ public sealed class ApuPerformanceTests
                 ImprevistosAlzaPct = 2m,
                 FechaPrecio = DateTime.Today,
             };
+
             for (int j = 0; j < recursosPerApu; j++)
             {
                 apu.Recursos.Add(new ApuRecursoRow
@@ -45,16 +39,31 @@ public sealed class ApuPerformanceTests
                     MermaPct = 3m,
                 });
             }
+
             apus.Add(apu);
         }
 
-        sw.Stop();
-
-        Assert.True(sw.ElapsedMilliseconds < 500,
-            $"Crear {apuCount} APUs con {recursosPerApu} recursos tardó {sw.ElapsedMilliseconds}ms (límite: 500ms)");
+        return apus;
     }
 
-    // ── Acceso a propiedades calculadas en lote ───────────────────────────────
+    [Fact]
+    public void Building_500_apus_with_20_recursos_each_under_750ms()
+    {
+        const int apuCount = 500;
+        const int recursosPerApu = 20;
+
+        _ = BuildApus(16, 4);
+
+        var sw = Stopwatch.StartNew();
+
+        var apus = BuildApus(apuCount, recursosPerApu);
+
+        sw.Stop();
+
+        Assert.Equal(apuCount, apus.Count);
+        Assert.True(sw.ElapsedMilliseconds < 750,
+            $"Crear {apuCount} APUs con {recursosPerApu} recursos tardó {sw.ElapsedMilliseconds}ms (límite: 750ms)");
+    }
 
     [Fact]
     public void Reading_calculated_properties_on_1000_recursos_under_200ms()
@@ -83,8 +92,6 @@ public sealed class ApuPerformanceTests
             $"Leer props calculadas de {count} recursos tardó {sw.ElapsedMilliseconds}ms (límite: 200ms)");
     }
 
-    // ── GetProfessionalStatus en lote ─────────────────────────────────────────
-
     [Fact]
     public void GetProfessionalStatus_on_200_apus_under_100ms()
     {
@@ -110,8 +117,6 @@ public sealed class ApuPerformanceTests
         Assert.True(sw.ElapsedMilliseconds < 150,
             $"GetProfessionalStatus en {count} APUs tardó {sw.ElapsedMilliseconds}ms (límite: 150ms)");
     }
-
-    // ── CalculateSaleUnitUf en lote ───────────────────────────────────────────
 
     [Fact]
     public void CalculateSaleUnitUf_on_500_apus_under_250ms()

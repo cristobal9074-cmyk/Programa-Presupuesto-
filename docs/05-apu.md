@@ -6,10 +6,10 @@ El APU calcula el precio unitario profesional de una partida a partir de recurso
 
 Archivos principales:
 
-- `PresupuestoElectrico.Domain/ApuEngine/ApuEngine.cs`
-- `PresupuestoElectrico.Application/Services/ApuService.cs`
-- `PresupuestoElectrico.Application/ViewModels/ApuViewModel.cs`
-- `PresupuestoElectrico.WinForms/Forms/MainForm.ApuPro.cs`
+- `QubiCostElectrical.Domain/ApuEngine/ApuEngine.cs`
+- `QubiCostElectrical.Application/Services/ApuService.cs`
+- `QubiCostElectrical.Application/ViewModels/ApuViewModel.cs`
+- `QubiCostElectrical.Wpf/Features/Apu/ApuView.xaml` + `ApuWorkspaceVm.cs`
 
 ## Modelo
 

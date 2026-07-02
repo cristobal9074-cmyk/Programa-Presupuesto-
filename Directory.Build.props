@@ -9,11 +9,11 @@
     <Product>Qubi Cost Electrical</Product>
     <Copyright>© Qubi Cost 2026. Todos los derechos reservados.</Copyright>
     <Description>Software profesional de presupuestos eléctricos con cubicación, APU, cotizaciones y ofertas comerciales.</Description>
-    <DatabaseSchemaVersion>21</DatabaseSchemaVersion>
+    <DatabaseSchemaVersion>22</DatabaseSchemaVersion>
     <ProjectFormatVersion>6</ProjectFormatVersion>
     <CalculationEngineVersion>2</CalculationEngineVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <NoWarn>$(NoWarn);NU1903;xUnit2013;xUnit2012;CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625</NoWarn>
+    <NoWarn>$(NoWarn);xUnit2013;xUnit2012</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

@@ -9,10 +9,12 @@ namespace QubiCostElectrical.Wpf.Infrastructure.Diagnostics;
 
 public static class GlobalErrorHandler
 {
+    private static WpfAppHost? host;
     private static IAppLogger? logger;
 
-    public static void Initialize()
+    public static void Initialize(WpfAppHost appHost)
     {
+        host = appHost ?? throw new ArgumentNullException(nameof(appHost));
         logger = WpfAppHost.Logger;
         Application.Current.DispatcherUnhandledException += OnDispatcherUnhandled;
         AppDomain.CurrentDomain.UnhandledException += OnAppDomainUnhandled;
@@ -84,11 +86,11 @@ public static class GlobalErrorHandler
     private static ErrorAction ShowErrorDialog(string title, string message, string errorId, Exception? ex, bool allowRetry)
     {
         var msg = message;
-        if (!string.IsNullOrEmpty(errorId))
-            msg += $"\n\nID de error: {errorId}";
 
-        if (ex != null && !string.IsNullOrEmpty(ex.Message))
-            msg += $"\n\nDetalle: {OperationFailureMessages.ToUserMessage(ex)}";
+        if (ex != null)
+            msg += $"\n\nDetalle: {OperationFailureMessages.ToUserMessage(ex, errorId)}";
+        else if (!string.IsNullOrEmpty(errorId))
+            msg += $"\n\nID de error: {errorId}";
 
         if (allowRetry)
         {
@@ -137,16 +139,15 @@ public static class GlobalErrorHandler
     {
         try
         {
-            var host = WpfAppHost.Current;
-            if (host.Session.IsDirty)
+            if (host == null || !host.Session.IsDirty)
+                return;
+
+            var path = host.FileDialog.PromptSaveFile(
+                "Guardar proyecto como", $"{host.Session.ProjectInfo.Nombre}{ProjectFileTypes.CurrentExtension}",
+                $"Proyecto Qubi Cost Electrical (*{ProjectFileTypes.CurrentExtension})|*{ProjectFileTypes.CurrentExtension}");
+            if (path != null)
             {
-                var path = WpfAppHost.Current.FileDialog.PromptSaveFile(
-                    "Guardar proyecto como", $"{host.Session.ProjectInfo.Nombre}{ProjectFileTypes.CurrentExtension}",
-                    $"Proyecto Qubi Cost Electrical (*{ProjectFileTypes.CurrentExtension})|*{ProjectFileTypes.CurrentExtension}");
-                if (path != null)
-                {
-                    _ = host.ProjectWorkspace.SaveAsAsync(path);
-                }
+                _ = host.ProjectWorkspace.SaveAsAsync(path);
             }
         }
         catch (Exception saveEx)
@@ -163,7 +164,10 @@ public static class GlobalErrorHandler
             if (Directory.Exists(folder))
                 Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
         }
-        catch { }
+        catch (Exception ex)
+        {
+            logger?.Error("GlobalErrorHandler", "No se pudo abrir la carpeta de logs", ex);
+        }
     }
 
     private enum ErrorAction { Retry, SaveAs, OpenLogs, Close }

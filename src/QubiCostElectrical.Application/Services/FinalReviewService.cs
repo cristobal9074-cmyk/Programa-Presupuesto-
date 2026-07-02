@@ -119,10 +119,10 @@ public sealed class FinalReviewService : IFinalReviewService
     private readonly AntecedentesTecnicosService _antecedentes = new();
 
     public FinalReviewSummary Build(
-        IEnumerable<ItemizadoRow> itemizado,
-        IEnumerable<MaterialRow> materiales,
-        IEnumerable<CubicacionRow> cubicacion,
-        IEnumerable<ApuRow> apus,
+        IEnumerable<ItemizadoRow>? itemizado,
+        IEnumerable<MaterialRow>? materiales,
+        IEnumerable<CubicacionRow>? cubicacion,
+        IEnumerable<ApuRow>? apus,
         ProjectInfoRow? proyecto = null,
         BudgetSettings? settings = null,
         IEnumerable<ChangeOrderRow>? changeOrders = null,

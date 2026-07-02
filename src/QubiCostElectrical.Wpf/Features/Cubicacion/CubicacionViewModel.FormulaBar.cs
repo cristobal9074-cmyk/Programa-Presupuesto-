@@ -86,7 +86,8 @@ public sealed partial class CubicacionViewModel
 
     public void CommitFormulaBarToSelectedRow()
     {
-        if (SelectedRow == null || string.IsNullOrWhiteSpace(formulaBarText)) return;
+        if (!CanEdit || SelectedRow == null || string.IsNullOrWhiteSpace(formulaBarText))
+            return;
 
         string expr = formulaBarText.Trim();
         bool isFormula = QuantityFormulaService.IsFormulaLike(expr);
@@ -94,6 +95,10 @@ public sealed partial class CubicacionViewModel
         if (isFormula)
         {
             SelectedRow.Source.TotalExpression = expr;
+            // Sincronizar capas normalizadas antes de evaluar: cualquier acceso a session.Data
+            // ejecuta EnsureIntegrity → ComposeLegacyRow y borraría TotalExpression si la
+            // valorización aún no refleja la fórmula recién asignada.
+            cubicacionPresenter.AfterRowEdited(SelectedRow.Source);
             decimal evaluated = querySvc.EvaluateStoredExpressions(session, SelectedRow.Source);
             SelectedRow.Cantidad = evaluated;
         }
@@ -106,11 +111,12 @@ public sealed partial class CubicacionViewModel
                 SelectedRow.Source.QtyExpressions = Array.Empty<string>();
                 SelectedRow.Cantidad = v;
             }
+            else
+                return;
         }
 
-        SelectedRow.RefreshDisplayProperties();
-        ScheduleRefreshTotals();
-        MarkDirty();
+        OnRowEdited(SelectedRow);
+        UpdateFormulaBar();
     }
 
     public void CommitFormulaBar() => CommitFormulaBarToSelectedRow();

@@ -20,14 +20,37 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
     private List<string> alertas = new();
 
     private readonly BudgetProjectSession session;
+    private readonly CubicacionViewModel parent;
 
-    public CubicacionRightPanelVm(BudgetProjectSession session)
+    public CubicacionRightPanelVm(BudgetProjectSession session, CubicacionViewModel parent)
     {
         this.session = session;
+        this.parent = parent;
         Mediciones = new CubicacionMedicionesVm(session);
+
+        // Inicializar los 300 ítems una sola vez para alto rendimiento
+        var list = new List<ZoneDistributionItem>();
+        for (int i = 0; i < 300; i++)
+        {
+            list.Add(new ZoneDistributionItem(this, i + 1, $"Sector {i + 1:000}", string.Empty));
+        }
+        ZoneDistribution = list;
     }
 
     public CubicacionMedicionesVm Mediciones { get; }
+
+    public CubicacionRowVm? CurrentRow => currentRow;
+    public bool HasCurrentRow => currentRow != null;
+    public string CurrentRowTitle => currentRow == null ? "Sin recurso seleccionado" : $"{currentRow.Codigo} · {currentRow.Descripcion}";
+    public string CurrentRowSubtitle => currentRow == null
+        ? "Seleccione una fila para ver el contexto, las mediciones y los controles."
+        : $"{currentRow.Unidad} · Cant. {currentRow.CantidadDisplay} · Área {currentRow.Area}";
+    public string CurrentRowStatus => currentRow == null
+        ? "Contexto"
+        : HasAlertas ? $"Revisar · {Alertas.Count} alertas" : (currentRow.HasFormula ? "Con fórmula" : "Correcto");
+    public string CurrentRowTotals => currentRow == null
+        ? "—"
+        : $"Mat {currentRow.MatUfDisplay} · MO {currentRow.MoUfDisplay} · Total {currentRow.UfTotalDisplay}";
 
     public string ActiveTab
     {
@@ -51,7 +74,10 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
         set
         {
             if (SetProperty(ref zona, value) && currentRow != null)
+            {
                 currentRow.Area = value;
+                OnPropertyChanged(nameof(CurrentRowSubtitle));
+            }
         }
     }
 
@@ -101,7 +127,7 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
     // Datos del material vinculado (proveedor, vigencia, fuente)
     public string ProveedorNombre => linkedMaterial?.Proveedor ?? "—";
     public string FechaPrecio => linkedMaterial != null ? linkedMaterial.FechaPrecio.ToString("dd/MM/yyyy") : "—";
-    public string FuentePrecio => "—";
+    public string FuentePrecio => string.IsNullOrWhiteSpace(linkedMaterial?.OrigenPrecio) ? "—" : linkedMaterial.OrigenPrecio;
     public bool PrecioVencido => linkedMaterial != null && linkedMaterial.FechaPrecio < DateTime.Today.AddDays(-180);
 
     public List<string> Alertas
@@ -115,6 +141,7 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
     // Zonas
     public string[] QtyExpressions { get; private set; } = Array.Empty<string>();
     public string[] QtyHeaders { get; private set; } = Array.Empty<string>();
+    public List<ZoneDistributionItem> ZoneDistribution { get; private set; } = new();
 
     public void LoadRow(CubicacionRowVm? row)
     {
@@ -125,38 +152,93 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
             return;
         }
 
-        zona = row.Area;
-        redondeoModo = row.Source.RedondeoModo ?? "Ninguno";
-        redondeoMultiplo = row.Source.RedondeoMultiplo;
-        mermaPctOverride = row.Source.MermaPctOverride;
-        herramientasPctOverride = row.Source.HerramientasPctOverride;
+        SetIfChanged(ref zona, row.Area, nameof(Zona));
+        SetIfChanged(ref redondeoModo, row.Source.RedondeoModo ?? "Ninguno", nameof(RedondeoModo));
+        SetIfChanged(ref redondeoMultiplo, row.Source.RedondeoMultiplo, nameof(RedondeoMultiplo));
+        SetIfChanged(ref mermaPctOverride, row.Source.MermaPctOverride, nameof(MermaPctOverride), nameof(MermaPctOverrideDisplay));
+        SetIfChanged(ref herramientasPctOverride, row.Source.HerramientasPctOverride, nameof(HerramientasPctOverride), nameof(HerramientasPctOverrideDisplay));
 
         QtyExpressions = row.Source.QtyExpressions ?? Array.Empty<string>();
         QtyHeaders = GetHeaders(row.ItemId);
 
-        comentario = LoadComment(row.Source);
-        linkedMaterial = FindMaterial(row.Codigo);
+        // Actualizar los 300 ítems preexistentes en lugar de recrear la lista
+        for (int i = 0; i < 300; i++)
+        {
+            string expr = i < QtyExpressions.Length ? QtyExpressions[i] : "";
+            string headerName = "";
+            if (i < QtyHeaders.Length && !string.IsNullOrWhiteSpace(QtyHeaders[i]))
+            {
+                headerName = QtyHeaders[i].Trim();
+            }
+            else
+            {
+                headerName = $"Sector {i + 1:000}";
+            }
+            ZoneDistribution[i].Update(headerName, expr);
+        }
+
+        SetIfChanged(ref comentario, LoadComment(row.Source), nameof(Comentario));
+        SetIfChanged(ref linkedMaterial, FindMaterial(row.Codigo), nameof(ProveedorNombre), nameof(FechaPrecio), nameof(FuentePrecio), nameof(PrecioVencido));
 
         BuildAlertas(row);
         Mediciones.LoadForRow(row);
 
-        NotifyAllChanged();
+        // Estas dependen directamente de la fila seleccionada, siempre cambian entre filas.
+        OnPropertyChanged(nameof(CurrentRow));
+        OnPropertyChanged(nameof(HasCurrentRow));
+        OnPropertyChanged(nameof(CurrentRowTitle));
+        OnPropertyChanged(nameof(CurrentRowSubtitle));
+        OnPropertyChanged(nameof(CurrentRowStatus));
+        OnPropertyChanged(nameof(CurrentRowTotals));
+        OnPropertyChanged(nameof(Alertas));
+        OnPropertyChanged(nameof(HasAlertas));
+        OnPropertyChanged(nameof(QtyExpressions));
+        OnPropertyChanged(nameof(QtyHeaders));
     }
 
     private void ClearAll()
     {
-        zona = "General";
-        redondeoModo = "Ninguno";
-        redondeoMultiplo = 0m;
-        mermaPctOverride = -1m;
-        herramientasPctOverride = -1m;
-        comentario = "";
-        linkedMaterial = null;
+        currentRow = null;
+        SetIfChanged(ref zona, "General", nameof(Zona));
+        SetIfChanged(ref redondeoModo, "Ninguno", nameof(RedondeoModo));
+        SetIfChanged(ref redondeoMultiplo, 0m, nameof(RedondeoMultiplo));
+        SetIfChanged(ref mermaPctOverride, -1m, nameof(MermaPctOverride), nameof(MermaPctOverrideDisplay));
+        SetIfChanged(ref herramientasPctOverride, -1m, nameof(HerramientasPctOverride), nameof(HerramientasPctOverrideDisplay));
+        SetIfChanged(ref comentario, "", nameof(Comentario));
+        SetIfChanged(ref linkedMaterial, null, nameof(ProveedorNombre), nameof(FechaPrecio), nameof(PrecioVencido));
         QtyExpressions = Array.Empty<string>();
         QtyHeaders = Array.Empty<string>();
+        for (int i = 0; i < 300; i++)
+        {
+            ZoneDistribution[i].Update($"Sector {i + 1:000}", string.Empty);
+        }
         alertas = new List<string>();
         Mediciones.LoadForRow(null);
-        NotifyAllChanged();
+
+        OnPropertyChanged(nameof(CurrentRow));
+        OnPropertyChanged(nameof(HasCurrentRow));
+        OnPropertyChanged(nameof(CurrentRowTitle));
+        OnPropertyChanged(nameof(CurrentRowSubtitle));
+        OnPropertyChanged(nameof(CurrentRowStatus));
+        OnPropertyChanged(nameof(CurrentRowTotals));
+        OnPropertyChanged(nameof(Alertas));
+        OnPropertyChanged(nameof(HasAlertas));
+        OnPropertyChanged(nameof(QtyExpressions));
+        OnPropertyChanged(nameof(QtyHeaders));
+    }
+
+    private void SetIfChanged<T>(ref T field, T value, params string[] propertyNames)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value)) return;
+        field = value;
+        foreach (var name in propertyNames)
+            OnPropertyChanged(name);
+    }
+
+    internal void UpdateZoneExpression(int index, string value)
+    {
+        if (currentRow == null) return;
+        parent.SetSectorExpressionDirect(currentRow, index, value);
     }
 
     private string[] GetHeaders(string itemId)
@@ -169,18 +251,15 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
     private string LoadComment(CubicacionRow row)
     {
         var comment = session.CubicacionCellComments
-            .FirstOrDefault(c => string.Equals(c.ItemId, row.ItemId, StringComparison.OrdinalIgnoreCase)
-                && c.VisualRow == GetVisualIndex(row)
+            .FirstOrDefault(c => string.Equals(c.CubicacionRowId, row.Id, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(c.ColumnKey, "row", StringComparison.OrdinalIgnoreCase));
         return comment?.Comment ?? "";
     }
 
     private void SaveComment(CubicacionRow row, string text)
     {
-        int visualRow = GetVisualIndex(row);
         var existing = session.CubicacionCellComments
-            .FirstOrDefault(c => string.Equals(c.ItemId, row.ItemId, StringComparison.OrdinalIgnoreCase)
-                && c.VisualRow == visualRow
+            .FirstOrDefault(c => string.Equals(c.CubicacionRowId, row.Id, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(c.ColumnKey, "row", StringComparison.OrdinalIgnoreCase));
 
         if (string.IsNullOrWhiteSpace(text))
@@ -201,7 +280,8 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
             {
                 Id = Guid.NewGuid().ToString("N"),
                 ItemId = row.ItemId,
-                VisualRow = visualRow,
+                VisualRow = GetVisualIndex(row),
+                CubicacionRowId = row.Id,
                 ColumnKey = "row",
                 Comment = text,
                 Author = session.ProjectInfo.UsuarioNombre ?? "",
@@ -247,24 +327,53 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
 
         alertas = list;
     }
+}
 
-    private void NotifyAllChanged()
+public sealed class ZoneDistributionItem : ViewModelBase
+{
+    private readonly CubicacionRightPanelVm owner;
+    private string zoneName = "";
+    private string expression = "";
+
+    public ZoneDistributionItem(CubicacionRightPanelVm owner, int index, string zoneName, string expression)
     {
-        OnPropertyChanged(nameof(Zona));
-        OnPropertyChanged(nameof(RedondeoModo));
-        OnPropertyChanged(nameof(RedondeoMultiplo));
-        OnPropertyChanged(nameof(MermaPctOverride));
-        OnPropertyChanged(nameof(HerramientasPctOverride));
-        OnPropertyChanged(nameof(MermaPctOverrideDisplay));
-        OnPropertyChanged(nameof(HerramientasPctOverrideDisplay));
-        OnPropertyChanged(nameof(Comentario));
-        OnPropertyChanged(nameof(ProveedorNombre));
-        OnPropertyChanged(nameof(FechaPrecio));
-        OnPropertyChanged(nameof(FuentePrecio));
-        OnPropertyChanged(nameof(PrecioVencido));
-        OnPropertyChanged(nameof(Alertas));
-        OnPropertyChanged(nameof(HasAlertas));
-        OnPropertyChanged(nameof(QtyExpressions));
-        OnPropertyChanged(nameof(QtyHeaders));
+        this.owner = owner;
+        Index = index;
+        this.zoneName = zoneName;
+        this.expression = expression;
+    }
+
+    public int Index { get; }
+
+    public string ZoneName
+    {
+        get => zoneName;
+        private set => SetProperty(ref zoneName, value);
+    }
+
+    public string Expression
+    {
+        get => expression;
+        set
+        {
+            if (SetProperty(ref expression, value))
+            {
+                owner.UpdateZoneExpression(Index - 1, value);
+            }
+        }
+    }
+
+    public void Update(string newZoneName, string newExpression)
+    {
+        if (zoneName != newZoneName)
+        {
+            zoneName = newZoneName;
+            OnPropertyChanged(nameof(ZoneName));
+        }
+        if (expression != newExpression)
+        {
+            expression = newExpression;
+            OnPropertyChanged(nameof(Expression));
+        }
     }
 }

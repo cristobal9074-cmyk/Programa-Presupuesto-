@@ -229,7 +229,7 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
         catch (Exception ex)
         {
             allEntries = Array.Empty<PriceBankEntry>();
-            StatusMessage = $"No se pudo leer el banco de precios: {ex.Message}";
+            StatusMessage = OperationFailureMessages.ToUserMessage(ex);
         }
 
         var summaries = allEntries
@@ -450,7 +450,7 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Importar cotización", ex.Message);
+            WpfDialogService.Error("Importar cotización", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 

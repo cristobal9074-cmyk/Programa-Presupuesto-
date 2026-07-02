@@ -19,9 +19,9 @@ public sealed class AutoSaveService : INotifyPropertyChanged, IDisposable
 
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
 
-    public AutoSaveService()
+    public AutoSaveService(WpfAppHost host)
     {
-        host = WpfAppHost.Current;
+        this.host = host ?? throw new ArgumentNullException(nameof(host));
         logger = WpfAppHost.Logger;
     }
 

@@ -14,6 +14,9 @@ public sealed class CubicacionCellCommentRow
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string ItemId { get; set; } = "";
     public int VisualRow { get; set; }
+    // Referencia estable a CubicacionRow.Id. VisualRow se mantiene solo por compatibilidad
+    // con datos anteriores a la migraciÃ³n 022; el lookup real usa CubicacionRowId.
+    public string CubicacionRowId { get; set; } = "";
     public string ColumnKey { get; set; } = "";
     public string Comment { get; set; } = "";
     public string Author { get; set; } = "";
@@ -27,7 +30,7 @@ public sealed class CubicacionCellCommentRow
 public sealed class TechnicalValidationRuleRow
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public string Nombre { get; set; } = "Regla técnica";
+    public string Nombre { get; set; } = "Regla tï¿½cnica";
     public string Campo { get; set; } = "Descripcion";
     public string Contiene { get; set; } = "";
     public string UnidadEsperada { get; set; } = "";

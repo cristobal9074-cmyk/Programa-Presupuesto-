@@ -1,4 +1,5 @@
 using QubiCostElectrical.Wpf.Features.Delivery;
+using QubiCostElectrical.Wpf.Infrastructure;
 using Xunit;
 
 namespace QubiCostElectrical.Tests.Wpf;
@@ -9,7 +10,7 @@ public sealed class ExportDeliverySupportTests
     [Fact]
     public void DocumentSelector_HasSixDocuments_AllSelectedByDefault()
     {
-        var selector = new DeliveryDocumentSelectorVm();
+        var selector = new DeliveryDocumentSelectorVm(WpfAppHost.Current);
 
         Assert.Equal(6, selector.Documents.Count);
         Assert.All(selector.Documents, d => Assert.True(d.IsSelected));
@@ -18,7 +19,7 @@ public sealed class ExportDeliverySupportTests
     [Fact]
     public void DocumentSelector_GetSelectedDocumentIds_ReturnsOnlySelected()
     {
-        var selector = new DeliveryDocumentSelectorVm();
+        var selector = new DeliveryDocumentSelectorVm(WpfAppHost.Current);
 
         selector.Documents[1].IsSelected = false;
         selector.Documents[3].IsSelected = false;
@@ -35,7 +36,7 @@ public sealed class ExportDeliverySupportTests
     [Fact]
     public void DocumentSelector_SelectionChanged_FiresEvent()
     {
-        var selector = new DeliveryDocumentSelectorVm();
+        var selector = new DeliveryDocumentSelectorVm(WpfAppHost.Current);
         var fired = false;
         selector.SelectionChanged += (_, _) => fired = true;
 

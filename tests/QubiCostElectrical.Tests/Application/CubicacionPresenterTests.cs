@@ -58,6 +58,27 @@ public sealed class CubicacionPresenterTests
     }
 
     [Fact]
+    public void ValidateRow_TotalExpressionOnly_DoesNotRequirePositiveQuantity()
+    {
+        var (session, presenter) = CreatePresenter();
+        session.NewProject("test", "Tester");
+        session.Materiales.Add(new MaterialRow { Codigo = "MAT1", Descripcion = "Material", Unidad = "UN", MatUf = 1m, MoUf = 0m });
+
+        var row = new CubicacionRow
+        {
+            Codigo = "MAT1",
+            Cantidad = 0m,
+            MatUf = 1m,
+            TotalExpression = "10+2"
+        };
+
+        var validation = presenter.ValidateRow(row);
+
+        Assert.Null(validation.CantidadError);
+        Assert.False(validation.HasError);
+    }
+
+    [Fact]
     public void AfterMedicionesChanged_UpdatesLegacyQuantityFromNormalizedModel()
     {
         var (session, presenter) = CreatePresenter();

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
 using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure;
@@ -16,8 +18,13 @@ public sealed class ItemizadoRowVm : ViewModelBase, IGridCellValidationSource
     private string statusKind = "neutral";
     private bool isSelected;
     private bool isTitleRow;
+    private string? itemEditSnapshot;
 
     public ItemizadoRowVm(ItemizadoRow model) => this.model = model;
+
+    public event Action<ItemizadoRowVm, string>? FieldCommitted;
+
+    public Func<IReadOnlyList<ItemizadoRow>>? PeersProvider { get; set; }
 
     public ItemizadoRow Model => model;
     public string Id => model.Id ?? "";
@@ -31,7 +38,14 @@ public sealed class ItemizadoRowVm : ViewModelBase, IGridCellValidationSource
     public string Item
     {
         get => model.Item ?? "";
-        set { model.Item = value; OnPropertyChanged(); }
+        set
+        {
+            string normalized = value ?? "";
+            if (string.Equals(model.Item, normalized, StringComparison.Ordinal))
+                return;
+            model.Item = normalized;
+            OnPropertyChanged();
+        }
     }
 
     public string Descripcion
@@ -118,6 +132,21 @@ public sealed class ItemizadoRowVm : ViewModelBase, IGridCellValidationSource
         set => SetProperty(ref statusKind, value);
     }
 
+    public bool ExcluidoCubicacion
+    {
+        get => model.ExcluidoCubicacion;
+        set
+        {
+            if (model.ExcluidoCubicacion == value)
+                return;
+            model.ExcluidoCubicacion = value;
+            OnPropertyChanged();
+            FieldCommitted?.Invoke(this, "Excl. cubic.");
+        }
+    }
+
+    public ItemizadoRowPresentation? FilterPresentation { get; private set; }
+
     public string? ItemCellError { get; private set; }
     public string? DescripcionCellError { get; private set; }
     public string? UnidadCellError { get; private set; }
@@ -132,23 +161,53 @@ public sealed class ItemizadoRowVm : ViewModelBase, IGridCellValidationSource
         _ => null
     };
 
-    public void ValidateEditableCells()
+    public void BeginItemEdit() => itemEditSnapshot = model.Item ?? "";
+
+    public bool CommitItemEdit(IReadOnlyList<ItemizadoRow> peers)
     {
+        string proposed = model.Item ?? "";
+        var result = ItemizadoGridValidation.TryApplyVisibleItemEdit(model, proposed, peers);
+        if (!result.Success)
+        {
+            string previousItem = model.Item ?? "";
+            model.Item = itemEditSnapshot ?? previousItem;
+            model.WBSCode = ItemizadoHierarchyRules.NormalizeIdFromItem(model.Item);
+            ItemCellError = result.ErrorMessage;
+            OnPropertyChanged(nameof(Item));
+            NotifyCellErrors();
+            return false;
+        }
+
+        ItemCellError = null;
+        OnPropertyChanged(nameof(Item));
+        NotifyCellErrors();
+        return true;
+    }
+
+    public void ValidateEditableCells(IReadOnlyList<ItemizadoRow>? peers = null)
+    {
+        peers ??= PeersProvider?.Invoke() ?? Array.Empty<ItemizadoRow>();
+
         if (model.EsTitulo)
         {
-            ItemCellError = null;
+            ItemCellError = ItemizadoGridValidation.ValidateItemCode(model, Item, peers);
             DescripcionCellError = null;
             UnidadCellError = null;
             CantidadCellError = null;
         }
         else
         {
-            ItemCellError = null;
+            ItemCellError = ItemizadoGridValidation.ValidateItemCode(model, Item, peers);
             DescripcionCellError = string.IsNullOrWhiteSpace(Descripcion) ? "La descripción es obligatoria." : null;
             UnidadCellError = string.IsNullOrWhiteSpace(Unidad) ? "Indique la unidad." : null;
             CantidadCellError = Cantidad <= 0m ? "La cantidad debe ser mayor que cero." : null;
         }
 
+        NotifyCellErrors();
+    }
+
+    private void NotifyCellErrors()
+    {
         OnPropertyChanged(nameof(ItemCellError));
         OnPropertyChanged(nameof(DescripcionCellError));
         OnPropertyChanged(nameof(UnidadCellError));
@@ -165,6 +224,8 @@ public sealed class ItemizadoRowVm : ViewModelBase, IGridCellValidationSource
         StatusLabel = presentation.StatusLabel;
         StatusKind = presentation.StatusKind;
         IsTitleRow = presentation.EsTitulo;
+        FilterPresentation = presentation;
+        OnPropertyChanged(nameof(ExcluidoCubicacion));
         OnPropertyChanged(nameof(Item));
         OnPropertyChanged(nameof(Descripcion));
         OnPropertyChanged(nameof(Unidad));

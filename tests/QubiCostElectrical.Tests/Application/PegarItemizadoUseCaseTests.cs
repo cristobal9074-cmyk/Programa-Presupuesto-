@@ -118,6 +118,34 @@ public sealed class PegarItemizadoUseCaseTests
     // ─── IDs asignados correctamente ─────────────────────────────────────
 
     [Fact]
+    public void Execute_AssignsWbsCodeAndParentId_like_excel_import()
+    {
+        string text =
+            "1\tTitulo uno\tGL\n" +
+            "1.1\tPartida 1\tun\n" +
+            "2\tTitulo dos\tGL\n" +
+            "2.1\tPartida 3\tm\n";
+
+        var result = _sut.Execute(text);
+
+        Assert.Equal("1.0", result.Rows[0].Id);
+        Assert.Equal("1", result.Rows[0].WBSCode);
+        Assert.Equal("", result.Rows[0].ParentId);
+        Assert.True(result.Rows[0].EsTitulo);
+        Assert.Equal(1, result.Rows[0].NivelJerarquico);
+
+        var partida = result.Rows[1];
+        Assert.StartsWith("1.0.", partida.Id);
+        Assert.Equal("1.1", partida.WBSCode);
+        Assert.Equal("1.0", partida.ParentId);
+        Assert.False(partida.EsTitulo);
+        Assert.Equal(2, partida.NivelJerarquico);
+
+        Assert.Equal("2", result.Rows[2].WBSCode);
+        Assert.Equal("2.0", result.Rows[3].ParentId);
+    }
+
+    [Fact]
     public void Execute_AssignsHierarchicalIds()
     {
         string text =
@@ -186,6 +214,20 @@ public sealed class PegarItemizadoUseCaseTests
         Assert.Equal(2, table.Count);
         Assert.Equal("A", table[0][0]);
         Assert.Equal("B", table[0][1]);
+    }
+
+    [Fact]
+    public void Execute_AllCapsDescriptionWithItemCode_IsPartidaNotTitle()
+    {
+        string text =
+            "Ítem\tDescripción\tUnidad\tCantidad\n" +
+            "1.1\tINSTALACIONES ELÉCTRICAS\tUN\t5\n";
+
+        var result = _sut.Execute(text);
+
+        Assert.Single(result.Rows);
+        Assert.False(result.Rows[0].EsTitulo);
+        Assert.Equal("INSTALACIONES ELÉCTRICAS", result.Rows[0].Descripcion);
     }
 
     // ─── IsLikelyTitle ───────────────────────────────────────────────────

@@ -29,13 +29,13 @@ public sealed class ItemizadoWorkspaceServiceTests
         var workspace = new ItemizadoWorkspaceService();
         var completed = new ItemizadoRowPresentation
         {
-            SourceIndex = 0, Id = "1", Item = "1", Descripcion = "A", Unidad = "UN", Cantidad = 1,
+            SourceIndex = 0, Id = "1", ParentId = "1.0", Item = "1", Descripcion = "A", Unidad = "UN", Cantidad = 1,
             EsTitulo = false, ExcluidoCubicacion = false, CompletionState = PartidaCompletionState.Completed,
             CompletionPct = 100, UnitPriceUf = 1, TotalUf = 1, HasPrice = true, StatusLabel = "Completo", StatusKind = "ok"
         };
         var incomplete = new ItemizadoRowPresentation
         {
-            SourceIndex = 0, Id = "2", Item = "2", Descripcion = "B", Unidad = "UN", Cantidad = 1,
+            SourceIndex = 0, Id = "2", ParentId = "1.0", Item = "2", Descripcion = "B", Unidad = "UN", Cantidad = 1,
             EsTitulo = false, ExcluidoCubicacion = false, CompletionState = PartidaCompletionState.Incomplete,
             CompletionPct = 50, UnitPriceUf = 0, TotalUf = 0, HasPrice = false, StatusLabel = "Incompleto", StatusKind = "warn"
         };
@@ -50,7 +50,7 @@ public sealed class ItemizadoWorkspaceServiceTests
         var workspace = new ItemizadoWorkspaceService();
         var row = new ItemizadoRowPresentation
         {
-            SourceIndex = 0, Id = "1", Item = "2.1", Descripcion = "Canalización EMT", Unidad = "ML", Cantidad = 1,
+            SourceIndex = 0, Id = "1", ParentId = "", Item = "2.1", Descripcion = "Canalización EMT", Unidad = "ML", Cantidad = 1,
             EsTitulo = false, ExcluidoCubicacion = false, CompletionState = PartidaCompletionState.Empty,
             CompletionPct = 0, UnitPriceUf = 0, TotalUf = 0, HasPrice = false, StatusLabel = "Sin cubicar", StatusKind = "info"
         };
@@ -71,5 +71,36 @@ public sealed class ItemizadoWorkspaceServiceTests
 
         Assert.Equal(2, state.Rows.Count);
         Assert.Equal(1, state.Summary.TotalPartidas);
+    }
+
+    [Fact]
+    public void ShouldDisplayInGrid_shows_chapter_when_child_matches_filter()
+    {
+        var workspace = new ItemizadoWorkspaceService();
+        var chapter = new ItemizadoRowPresentation
+        {
+            SourceIndex = 0, Id = "1.0", ParentId = "", Item = "1", Descripcion = "Capítulo 1", Unidad = "", Cantidad = 0,
+            EsTitulo = true, ExcluidoCubicacion = false, CompletionState = PartidaCompletionState.Empty,
+            CompletionPct = 0, UnitPriceUf = 0, TotalUf = 0, HasPrice = false, StatusLabel = "Capítulo", StatusKind = "neutral"
+        };
+        var incomplete = new ItemizadoRowPresentation
+        {
+            SourceIndex = 1, Id = "1.0.00001", ParentId = "1.0", Item = "1.1", Descripcion = "Cable", Unidad = "M", Cantidad = 1,
+            EsTitulo = false, ExcluidoCubicacion = false, CompletionState = PartidaCompletionState.Incomplete,
+            CompletionPct = 50, UnitPriceUf = 0, TotalUf = 0, HasPrice = false, StatusLabel = "Incompleto", StatusKind = "warn"
+        };
+        var complete = new ItemizadoRowPresentation
+        {
+            SourceIndex = 2, Id = "1.0.00002", ParentId = "1.0", Item = "1.2", Descripcion = "Tablero", Unidad = "UN", Cantidad = 1,
+            EsTitulo = false, ExcluidoCubicacion = false, CompletionState = PartidaCompletionState.Completed,
+            CompletionPct = 100, UnitPriceUf = 1, TotalUf = 1, HasPrice = true, StatusLabel = "Completo", StatusKind = "ok"
+        };
+        var all = new[] { chapter, incomplete, complete };
+
+        Assert.False(workspace.ShouldDisplayInGrid(chapter, new[] { chapter, incomplete }, ItemizadoFilterMode.Completos, ""));
+        Assert.True(workspace.ShouldDisplayInGrid(chapter, all, ItemizadoFilterMode.Completos, ""));
+        Assert.True(workspace.ShouldDisplayInGrid(chapter, all, ItemizadoFilterMode.Incompletos, ""));
+        Assert.True(workspace.ShouldDisplayInGrid(incomplete, all, ItemizadoFilterMode.Incompletos, ""));
+        Assert.False(workspace.ShouldDisplayInGrid(complete, all, ItemizadoFilterMode.Incompletos, ""));
     }
 }

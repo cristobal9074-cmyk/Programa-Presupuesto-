@@ -69,7 +69,7 @@ public sealed class CubicacionMedicionesVm : ViewModelBase
     private MedicionLineVm CreateVm(MeasurementLineRow source)
     {
         var vm = new MedicionLineVm(source);
-        vm.ParcialChanged = RecalcTotal;
+        vm.ParcialChanged = OnLineEdited;
         return vm;
     }
 
@@ -89,6 +89,7 @@ public sealed class CubicacionMedicionesVm : ViewModelBase
         Lines.Add(vm);
         SelectedLine = vm;
         RecalcTotal();
+        session.MarkDirty("cubicacion");
         OnPropertyChanged(nameof(HasLines));
     }
 
@@ -99,7 +100,14 @@ public sealed class CubicacionMedicionesVm : ViewModelBase
         Lines.Remove(selectedLine);
         SelectedLine = Lines.LastOrDefault();
         RecalcTotal();
+        session.MarkDirty("cubicacion");
         OnPropertyChanged(nameof(HasLines));
+    }
+
+    private void OnLineEdited()
+    {
+        RecalcTotal();
+        session.MarkDirty("cubicacion");
     }
 
     private void RecalcTotal()

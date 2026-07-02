@@ -137,6 +137,43 @@ public sealed class BudgetEngineTests
         Assert.Empty(engine.DirtyItems);
     }
 
+    /// <summary>
+    /// Guarda contra la regresión del hallazgo de la revisión CEO: el cálculo incremental
+    /// detectaba los orígenes sintéticos "Herramientas globales %"/"Mermas globales %" buscando
+    /// ese texto en Descripcion. Ahora usa CostOriginBreakdown.IsGlobalAutoCharge, que no
+    /// depende del idioma ni del formato del porcentaje mostrado.
+    /// </summary>
+    [Fact]
+    public void CalculateIncremental_RecomputesGlobalAutoCharges_WithoutDuplicating()
+    {
+        var engine = new BudgetEngine();
+        var settings = BudgetSettings.FromValues(0m, 0m, 0m);
+        settings.HerramientasPct = 10m;
+        settings.MermasPct = 5m;
+
+        var rows = new List<CubicacionRow>
+        {
+            new() { ItemId = "A", Codigo = "A", Descripcion = "A", Unidad = "UN", Cantidad = 1m, MatUf = 10m, MoUf = 4m },
+            new() { ItemId = "B", Codigo = "B", Descripcion = "B", Unidad = "UN", Cantidad = 1m, MatUf = 20m, MoUf = 6m }
+        };
+        var previous = engine.Calculate(rows, settings);
+
+        Assert.Single(previous.Origenes, x => x.IsGlobalAutoCharge && x.Descripcion.StartsWith("Herramientas globales"));
+        Assert.Single(previous.Origenes, x => x.IsGlobalAutoCharge && x.Descripcion.StartsWith("Mermas globales"));
+
+        rows[0].Cantidad = 3m;
+        engine.MarkDirtyItem("A");
+        var incremental = engine.CalculateIncremental(rows, settings, null, null, null, previous);
+        var full = engine.Calculate(rows, settings);
+
+        // Sin duplicados: exactamente un origen de cada recargo global tras el recálculo incremental.
+        Assert.Single(incremental.Origenes, x => x.IsGlobalAutoCharge && x.Descripcion.StartsWith("Herramientas globales"));
+        Assert.Single(incremental.Origenes, x => x.IsGlobalAutoCharge && x.Descripcion.StartsWith("Mermas globales"));
+        Assert.Equal(full.HerramientasUf, incremental.HerramientasUf);
+        Assert.Equal(full.MermasUf, incremental.MermasUf);
+        Assert.Equal(full.CostoDirectoUf, incremental.CostoDirectoUf);
+    }
+
     [Fact]
     public void Calculate_CantidadCeroNoAfectaTotalVenta()
     {

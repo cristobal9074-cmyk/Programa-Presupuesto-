@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using QubiCostElectrical;
@@ -26,11 +27,16 @@ public sealed partial class CubicacionViewModel
         if (!CanCreateMaterial)
             return;
 
+        string contexto = AutocompleteVisible && !string.IsNullOrWhiteSpace(AutocompleteQueryText)
+            ? $"No hubo una coincidencia clara para '{AutocompleteQueryText}'. Completa el material y quedar? disponible en el cat?logo del proyecto."
+            : "Completa los campos y agrega el material al cat?logo del proyecto.";
+
         var owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
         var dialog = new QuickAddMaterialDialog(
             codigo ?? QuickAddCodigoDraft ?? SelectedRow?.Codigo,
             descripcion ?? SelectedRow?.Descripcion,
-            unidad ?? SelectedRow?.Unidad)
+            unidad ?? SelectedRow?.Unidad,
+            contexto)
         {
             Owner = owner
         };
@@ -51,7 +57,7 @@ public sealed partial class CubicacionViewModel
         {
             ShellNotificationService.Instance.ShowWarning(
                 "Material duplicado",
-                $"El código '{material.Codigo}' ya existe en el catálogo del proyecto.");
+                $"El c?digo '{material.Codigo}' ya existe en el cat?logo del proyecto.");
             return false;
         }
 
@@ -65,7 +71,7 @@ public sealed partial class CubicacionViewModel
         else
             ShellNotificationService.Instance.ShowSuccess(
                 "Material agregado",
-                $"{material.Codigo} quedó disponible en el catálogo del proyecto.");
+                $"{material.Codigo} qued? disponible en el cat?logo del proyecto.");
 
         return true;
     }
@@ -83,14 +89,7 @@ public sealed partial class CubicacionViewModel
             return false;
 
         string header = grid.CurrentCell.Column?.Header?.ToString() ?? "";
-        int startColumn = header switch
-        {
-            "CÓDIGO" => 0,
-            "DESCRIPCIÓN" => 1,
-            "UD" => 2,
-            "CANTIDAD" => 3,
-            _ => -1
-        };
+        int startColumn = ResolveAnchoredPasteColumn(header);
         if (startColumn < 0)
             return false;
 
@@ -98,12 +97,16 @@ public sealed partial class CubicacionViewModel
         if (startRow < 0)
             return false;
 
-        host.UndoService.PushUndoPoint(session, "Pegar cubicación");
+        host.UndoService.PushUndoPoint(session, "Pegar cubicaci?n");
+        // Evita que OnRowEdited() empuje undo points adicionales por cada celda tocada
+        // durante este pegado; ya se registr? uno solo que cubre toda la operaci?n.
+        hasPendingUndoForEdit = true;
 
         if (lines.Length == 1 && !lines[0].Contains('\t'))
         {
             ApplyPastedValue(row, startColumn, lines[0].Trim());
             OnRowEdited(row);
+            hasPendingUndoForEdit = false;
             return true;
         }
 
@@ -129,6 +132,7 @@ public sealed partial class CubicacionViewModel
                 };
                 session.Cubicacion.Add(source);
                 targetRow = new CubicacionRowVm(source);
+                InitializeSectorRow(targetRow);
                 Rows.Add(targetRow);
             }
 
@@ -144,6 +148,7 @@ public sealed partial class CubicacionViewModel
             imported++;
         }
 
+        hasPendingUndoForEdit = false;
         MarkDirty();
         ScheduleRefreshTotals();
         ValidateRows();
@@ -182,7 +187,7 @@ public sealed partial class CubicacionViewModel
         {
             ShellNotificationService.Instance.ShowWarning(
                 "Pegado",
-                $"{result.RejectedCount} fila(s) rechazada(s). Revise cantidades y códigos.");
+                $"{result.RejectedCount} fila(s) rechazada(s). Revise cantidades y c?digos.");
             return;
         }
 
@@ -212,7 +217,7 @@ public sealed partial class CubicacionViewModel
                 if (QuantityFormulaService.IsFormulaLike(value))
                 {
                     row.Source.TotalExpression = value;
-                    row.Source.QtyExpressions = null;
+                    row.Source.QtyExpressions = Array.Empty<string>();
                 }
                 else if (decimal.TryParse(value.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out var qty))
                     row.Cantidad = qty;
@@ -220,5 +225,31 @@ public sealed partial class CubicacionViewModel
                     row.Cantidad = 0m;
                 break;
         }
+    }
+
+    internal static int ResolveAnchoredPasteColumn(string header)
+    {
+        var key = NormalizePasteHeader(header);
+        return key switch
+        {
+            "CODIGO" => 0,
+            "DESCRIPCION" => 1,
+            "UD" => 2,
+            "CANT" or "CANTIDAD" => 3,
+            _ => -1
+        };
+    }
+
+    private static string NormalizePasteHeader(string header)
+    {
+        var normalized = header.Trim().ToUpperInvariant().Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(normalized.Length);
+        foreach (var ch in normalized)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
+                sb.Append(ch);
+        }
+
+        return sb.ToString().Normalize(NormalizationForm.FormC);
     }
 }

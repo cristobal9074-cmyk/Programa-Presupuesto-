@@ -5,7 +5,8 @@
         Title="Agregar material al catálogo"
         Width="520" Height="420" MinWidth="480" MinHeight="380"
         WindowStartupLocation="CenterOwner"
-        ResizeMode="NoResize">
+        ResizeMode="NoResize"
+        KeyDown="OnWindowKeyDown">
   <Grid Margin="20">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -15,7 +16,7 @@
 
     <StackPanel Grid.Row="0" Margin="0,0,0,12">
       <TextBlock Text="Nuevo material del proyecto" Style="{StaticResource Text.ViewTitle}" />
-      <TextBlock Text="Se agrega al catálogo del presupuesto y se aplica a la fila actual de cubicación."
+      <TextBlock x:Name="ContextoText"
                  Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}"
                  Margin="0,4,0,0" TextWrapping="Wrap" />
     </StackPanel>

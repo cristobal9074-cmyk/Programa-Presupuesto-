@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Linq;
 
 namespace QubiCostElectrical;
 
@@ -120,7 +121,7 @@ public sealed class AuthService : IAuthService, IDisposable
         if (!IsFirstUser())
             return Task.FromResult(Result<UserSession, AuthError>.Failure(AuthError.TokenInvalid));
 
-        if (pin.Length < 4 || pin.Length > 6)
+        if (!ValidatePin(pin))
             return Task.FromResult(Result<UserSession, AuthError>.Failure(AuthError.PinTooShort));
 
         var user = new UserAccount
@@ -132,11 +133,178 @@ public sealed class AuthService : IAuthService, IDisposable
         };
 
         _store.CreateUser(user);
+        _store.AppendAdminAudit(email, "CreateFirstUser", email, "Cuenta administrador inicial creada.");
 
         var session = new UserSession { Account = user };
         _currentSession = session;
         return Task.FromResult(Result<UserSession, AuthError>.Success(session));
     }
+
+    public Task<IReadOnlyList<AuthUserSummary>> GetUsersAsync()
+    {
+        var users = _store.GetAllUsers()
+            .Select(ToSummary)
+            .ToList();
+        return Task.FromResult<IReadOnlyList<AuthUserSummary>>(users);
+    }
+
+    public Task<IReadOnlyList<AuthAdminAuditEntry>> GetAdminAuditAsync(int limit = 50)
+    {
+        return Task.FromResult(_store.GetRecentAdminAudit(limit));
+    }
+
+    public Task<Result<AuthUserSummary, AuthAdminError>> CreateUserAsync(string email, string pin, string displayName, UserRole role)
+        => CreateUserAsync(email, pin, displayName, role, null);
+
+    public Task<Result<AuthUserSummary, AuthAdminError>> CreateUserAsync(string email, string pin, string displayName, UserRole role, string? actorEmail)
+    {
+        email = (email ?? "").Trim().ToLowerInvariant();
+        displayName = (displayName ?? "").Trim();
+        pin = pin ?? "";
+
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(displayName))
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.InvalidInput));
+        if (!ValidatePin(pin))
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(
+                PinSecurityPolicy.IsCompliant(pin, LoadPinPolicy()) ? AuthAdminError.InvalidInput : AuthAdminError.WeakPin));
+        if (_store.EmailExists(email))
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.EmailAlreadyExists));
+
+        var user = new UserAccount
+        {
+            Email = email,
+            DisplayName = displayName,
+            Role = role,
+            PinHash = PinHasher.Hash(pin),
+            IsActive = true
+        };
+        _store.CreateUser(user);
+        LogAdmin(actorEmail, "CreateUser", email, $"Rol {role}.");
+        return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Success(ToSummary(user)));
+    }
+
+    public Task<Result<AuthUserSummary, AuthAdminError>> SetUserRoleAsync(Guid userId, UserRole role)
+        => SetUserRoleAsync(userId, role, null);
+
+    public Task<Result<AuthUserSummary, AuthAdminError>> SetUserRoleAsync(Guid userId, UserRole role, string? actorEmail)
+    {
+        var existing = _store.FindById(userId);
+        if (existing == null)
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.UserNotFound));
+
+        if (!_store.UpdateUserRole(userId, role))
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.UserNotFound));
+
+        var updated = _store.FindById(userId);
+        if (updated == null)
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.UserNotFound));
+
+        LogAdmin(actorEmail, "SetUserRole", existing.Email, $"Nuevo rol: {role}.");
+        return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Success(ToSummary(updated)));
+    }
+
+    public Task<Result<AuthUserSummary, AuthAdminError>> SetUserActiveAsync(Guid userId, bool isActive, string? currentUserEmail)
+    {
+        var existing = _store.FindById(userId);
+        if (existing == null)
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.UserNotFound));
+
+        if (!isActive && !string.IsNullOrWhiteSpace(currentUserEmail)
+            && string.Equals(existing.Email, currentUserEmail.Trim(), StringComparison.OrdinalIgnoreCase))
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.CannotDeactivateSelf));
+
+        if (!_store.UpdateUserActive(userId, isActive))
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.UserNotFound));
+
+        var updated = _store.FindById(userId);
+        if (updated == null)
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.UserNotFound));
+
+        LogAdmin(currentUserEmail, isActive ? "ActivateUser" : "DeactivateUser", existing.Email, isActive ? "Cuenta activada." : "Cuenta desactivada.");
+        return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Success(ToSummary(updated)));
+    }
+
+    public Task<Result<AuthUserSummary, AuthAdminError>> ResetUserPinAsync(Guid userId, string newPin)
+        => ResetUserPinAsync(userId, newPin, null);
+
+    public Task<Result<AuthUserSummary, AuthAdminError>> ResetUserPinAsync(Guid userId, string newPin, string? actorEmail)
+    {
+        var existing = _store.FindById(userId);
+        if (existing == null)
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.UserNotFound));
+
+        if (!ValidatePin(newPin))
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(
+                string.IsNullOrWhiteSpace(newPin) ? AuthAdminError.InvalidInput : AuthAdminError.WeakPin));
+
+        var pinHash = PinHasher.Hash(newPin);
+        if (!_store.UpdateUserPin(userId, pinHash))
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.UserNotFound));
+
+        var updated = _store.FindById(userId);
+        if (updated == null)
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.UserNotFound));
+
+        LogAdmin(actorEmail, "ResetPin", existing.Email, "PIN restablecido por administrador.");
+        return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Success(ToSummary(updated)));
+    }
+
+    public Task<Result<AuthUserSummary, AuthAdminError>> UnlockUserAsync(Guid userId, string? actorEmail)
+    {
+        var existing = _store.FindById(userId);
+        if (existing == null)
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.UserNotFound));
+
+        if (!_store.UnlockUser(userId))
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.UserNotFound));
+
+        var updated = _store.FindById(userId);
+        if (updated == null)
+            return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Failure(AuthAdminError.UserNotFound));
+
+        LogAdmin(actorEmail, "UnlockUser", existing.Email, "Cuenta desbloqueada por administrador.");
+        return Task.FromResult(Result<AuthUserSummary, AuthAdminError>.Success(ToSummary(updated)));
+    }
+
+    private static AuthUserSummary ToSummary(UserAccount user) =>
+        new(
+            user.Id,
+            user.Email,
+            user.DisplayName,
+            user.Role,
+            user.IsActive,
+            user.CreatedAt,
+            user.LastLoginAt,
+            user.FailedAttempts,
+            user.LockedUntil);
+
+    private void LogAdmin(string? actorEmail, string action, string targetEmail, string details)
+    {
+        _store.AppendAdminAudit(actorEmail ?? "sistema", action, targetEmail, details);
+    }
+
+    private static PinSecurityPolicy LoadPinPolicy()
+    {
+        try
+        {
+            return UserPreferencesStore.Load().PinSecurity ?? PinSecurityPolicy.Default;
+        }
+        catch
+        {
+            return PinSecurityPolicy.Default;
+        }
+    }
+
+    private static bool ValidatePin(string pin)
+    {
+        var policy = LoadPinPolicy();
+        if (!PinSecurityPolicy.IsCompliant(pin, policy))
+            return false;
+        return pin.Length >= policy.MinLength && pin.Length <= policy.MaxLength;
+    }
+
+    public static bool IsPinPolicyCompliant(string pin)
+        => PinSecurityPolicy.IsCompliant(pin, PinSecurityPolicy.Default);
 
     private void PersistSessionToken(UserSession session)
     {

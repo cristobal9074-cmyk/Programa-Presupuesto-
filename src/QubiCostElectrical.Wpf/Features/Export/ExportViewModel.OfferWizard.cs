@@ -38,7 +38,7 @@ public sealed partial class ExportViewModel
         openPreviewFolderCommand = new RelayCommand(OpenPreviewFolder, () => ExportResult.PreviewFilePath != null);
 
         OfferSettings = new OfferSettingsEditorVm(host.Session);
-        DocumentSelector = new DeliveryDocumentSelectorVm();
+        DocumentSelector = new DeliveryDocumentSelectorVm(host);
         ExportResult = new DeliveryExportResultVm();
         HookLivePreview();
     }
@@ -229,7 +229,7 @@ public sealed partial class ExportViewModel
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Oferta y exportación", ex.Message);
+            WpfDialogService.Error("Oferta y exportación", OperationFailureMessages.ToUserMessage(ex));
         }
         finally
         {

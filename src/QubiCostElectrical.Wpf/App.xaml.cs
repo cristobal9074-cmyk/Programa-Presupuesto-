@@ -38,14 +38,14 @@ public partial class App : Application
         QuestPdfBootstrap.EnsureCommunityLicense();
 
         SplashWindow splash = null!;
-        Infrastructure.WpfAppHost.Initialize();
+        var host = Infrastructure.WpfAppHost.Initialize();
         QubiCostElectrical.Wpf.DesignSystem.ThemeManager.Initialize();
         splash = new SplashWindow(() =>
         {
             splash.Dispatcher.Invoke(() =>
             {
                 splash.Close();
-                ShowAuthFlow();
+                ShowAuthFlow(host);
             });
         });
         splash.Show();
@@ -53,9 +53,9 @@ public partial class App : Application
         base.OnStartup(e);
     }
 
-    private void ShowAuthFlow()
+    private void ShowAuthFlow(WpfAppHost host)
     {
-        GlobalErrorHandler.Initialize();
+        GlobalErrorHandler.Initialize(host);
         ApuTemplateSeeder.SeedIfNeeded(new ApuTemplateStore());
 
         _authService = new AuthService();
@@ -65,7 +65,7 @@ public partial class App : Application
         if (session != null)
         {
             SessionManager.SetSession(session);
-            ShowShellWindow();
+            ShowShellWindow(host);
             return;
         }
 
@@ -74,7 +74,7 @@ public partial class App : Application
 
         if (login.ShowDialog() == true)
         {
-            ShowShellWindow();
+            ShowShellWindow(host);
         }
         else
         {
@@ -82,9 +82,9 @@ public partial class App : Application
         }
     }
 
-    private void ShowShellWindow()
+    private void ShowShellWindow(WpfAppHost host)
     {
-        var shell = new ShellWindow();
+        var shell = new ShellWindow(host);
         MainWindow = shell;
 
         SingleInstanceHandoffService.Start(HandleOpenProjectRequestAsync);

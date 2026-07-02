@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure;
@@ -14,12 +17,14 @@ public partial class CubicacionView : UserControl
 
     // Editor de código activo (para navegar autocompletado sin perder foco)
     private TextBox? _codigoEditor;
+    private readonly List<DataGridColumn> _sectorColumns = new();
 
     public CubicacionView(CubicacionViewModel vm)
     {
         InitializeComponent();
         DataContext = vm;
         DataGridExcelNavigation.Attach(ResourceGrid);
+        ApplyGridMode();
         Loaded += OnLoaded;
         // Seleccionar primer ítem del popup al abrirse
         vm.PropertyChanged += (_, e) =>
@@ -29,6 +34,12 @@ public partial class CubicacionView : UserControl
                 && AutocompleteList.Items.Count > 0)
             {
                 AutocompleteList.SelectedIndex = 0;
+            }
+
+            if (e.PropertyName is nameof(CubicacionViewModel.IsSectorMatrixMode)
+                or nameof(CubicacionViewModel.VisibleSectorHeaders))
+            {
+                ApplyGridMode();
             }
         };
     }
@@ -99,14 +110,20 @@ public partial class CubicacionView : UserControl
     // ── DataGrid ─────────────────────────────────────────────────────────
     private void OnGridBeginningEdit(object sender, DataGridBeginningEditEventArgs e)
     {
+        if (Vm.IsReadOnly)
+        {
+            e.Cancel = true;
+            return;
+        }
+
         if (e.Row.Item is not CubicacionRowVm row) return;
-        if (e.Column.Header?.ToString() == "CANTIDAD")
+        if (ReferenceEquals(e.Column, CantidadColumn))
             Vm.BeginFormulaBarEdit(row);
     }
 
     private void OnGridPreparingCellForEdit(object sender, DataGridPreparingCellForEditEventArgs e)
     {
-        if (e.Column.Header?.ToString() == "CÓDIGO" && e.EditingElement is TextBox tb)
+        if (ReferenceEquals(e.Column, CodigoColumn) && e.EditingElement is TextBox tb)
         {
             _codigoEditor = tb;
             tb.TextChanged += OnCodigoEditorTextChanged;
@@ -140,17 +157,24 @@ public partial class CubicacionView : UserControl
                 break;
 
             case Key.Enter:
-                if (AutocompleteList.SelectedItem is MaterialRow m)
+                if (AutocompleteList.SelectedItem is AutocompleteSuggestionVm currentEnter)
                 {
-                    Vm.ApplyMaterialCommand.Execute(m);
+                    Vm.ApplyMaterialCommand.Execute(currentEnter.Material);
+                    e.Handled = true;
+                }
+                else if (AutocompleteList.Items.Count > 0 && AutocompleteList.Items[0] is AutocompleteSuggestionVm firstItem)
+                {
+                    Vm.ApplyMaterialCommand.Execute(firstItem.Material);
                     e.Handled = true;
                 }
                 break;
 
             case Key.Tab:
                 // Tab con autocompletado abierto → aplica el primero si hay selección
-                if (AutocompleteList.SelectedItem is MaterialRow first)
-                    Vm.ApplyMaterialCommand.Execute(first);
+                if (AutocompleteList.SelectedItem is AutocompleteSuggestionVm first)
+                    Vm.ApplyMaterialCommand.Execute(first.Material);
+                else if (AutocompleteList.Items.Count > 0 && AutocompleteList.Items[0] is AutocompleteSuggestionVm fallback)
+                    Vm.ApplyMaterialCommand.Execute(fallback.Material);
                 // No marcar Handled para que Tab avance a la siguiente celda
                 break;
 
@@ -174,7 +198,7 @@ public partial class CubicacionView : UserControl
 
     private void OnGridCellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
     {
-        if (e.Column.Header?.ToString() == "CÓDIGO" && e.EditingElement is TextBox tb)
+        if (ReferenceEquals(e.Column, CodigoColumn) && e.EditingElement is TextBox tb)
         {
             tb.TextChanged -= OnCodigoEditorTextChanged;
             tb.PreviewKeyDown -= OnCodigoEditorPreviewKeyDown;
@@ -189,6 +213,9 @@ public partial class CubicacionView : UserControl
 
     private void OnGridPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (HandleSectorNavigation(e))
+            return;
+
         DataGridExcelNavigation.HandlePreviewKeyDown(ResourceGrid, e);
         if (e.Handled)
             return;
@@ -279,6 +306,9 @@ public partial class CubicacionView : UserControl
 
     private void OnGridSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        var selected = ResourceGrid.SelectedItems.OfType<CubicacionRowVm>().ToList();
+        Vm.SyncGridRowSelection(selected);
+
         if (ResourceGrid.SelectedItem is CubicacionRowVm row)
             Vm.SelectedRow = row;
         else
@@ -313,15 +343,47 @@ public partial class CubicacionView : UserControl
     // ── Autocompletado (clic con ratón) ───────────────────────────────────
     private void OnAutocompleteMaterialSelected(object sender, MouseButtonEventArgs e)
     {
-        if (AutocompleteList.SelectedItem is MaterialRow m)
-            Vm.ApplyMaterialCommand.Execute(m);
+        if (AutocompleteList.SelectedItem is AutocompleteSuggestionVm suggestion)
+            Vm.ApplyMaterialCommand.Execute(suggestion.Material);
     }
 
     private void OnAutocompleteKeyDown(object sender, KeyEventArgs e)
     {
-        // El teclado en el popup siempre redirige al editor de código
-        // que ya maneja las teclas vía OnCodigoEditorPreviewKeyDown
-        _codigoEditor?.Focus();
+        if (AutocompleteList.Items.Count == 0)
+            return;
+
+        switch (e.Key)
+        {
+            case Key.Down:
+                MoveAutocompleteSelection(+1);
+                e.Handled = true;
+                break;
+            case Key.Up:
+                MoveAutocompleteSelection(-1);
+                e.Handled = true;
+                break;
+            case Key.Enter:
+            case Key.Tab:
+                if (AutocompleteList.SelectedItem is AutocompleteSuggestionVm material)
+                {
+                    Vm.ApplyMaterialCommand.Execute(material.Material);
+                    e.Handled = true;
+                }
+                else if (AutocompleteList.Items.Count > 0 && AutocompleteList.Items[0] is AutocompleteSuggestionVm first)
+                {
+                    Vm.ApplyMaterialCommand.Execute(first.Material);
+                    e.Handled = true;
+                }
+                break;
+            case Key.Escape:
+                Vm.AutocompleteVisible = false;
+                _codigoEditor?.Focus();
+                e.Handled = true;
+                break;
+            default:
+                _codigoEditor?.Focus();
+                break;
+        }
     }
 
     // ── Selección de partida desde la lista ───────────────────────────────
@@ -345,5 +407,163 @@ public partial class CubicacionView : UserControl
             if (row?.IsEditing == true) return true;
         }
         return false;
+    }
+
+    private void ApplyGridMode()
+    {
+        foreach (var column in _sectorColumns)
+            ResourceGrid.Columns.Remove(column);
+        _sectorColumns.Clear();
+
+        bool matrixMode = Vm.IsSectorMatrixMode;
+        MaterialPriceColumn.Visibility = matrixMode ? Visibility.Collapsed : Visibility.Visible;
+        LaborPriceColumn.Visibility = matrixMode ? Visibility.Collapsed : Visibility.Visible;
+        TotalPriceColumn.Visibility = matrixMode ? Visibility.Collapsed : Visibility.Visible;
+        AreaColumn.Visibility = matrixMode ? Visibility.Collapsed : Visibility.Visible;
+
+        if (!matrixMode)
+            return;
+
+        for (int slot = 0; slot < CubicacionViewModel.SectorWindowSize; slot++)
+        {
+            int absoluteOffset = Vm.GetAbsoluteSectorOffset(slot);
+            string headerText = slot < Vm.VisibleSectorHeaders.Count
+                ? Vm.VisibleSectorHeaders[slot]
+                : $"Sector {absoluteOffset + 1:000}";
+
+            var header = new StackPanel
+            {
+                ToolTip = headerText,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+            header.Children.Add(new TextBlock
+            {
+                Text = $"S{absoluteOffset + 1:000}",
+                FontSize = 9,
+                Foreground = (System.Windows.Media.Brush)FindResource("Brush.Muted"),
+                HorizontalAlignment = HorizontalAlignment.Center
+            });
+            header.Children.Add(new TextBlock
+            {
+                Text = headerText,
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                MaxWidth = 64,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                HorizontalAlignment = HorizontalAlignment.Center
+            });
+
+            var elementStyle = new Style(typeof(TextBlock));
+            elementStyle.Setters.Add(new Setter(TextBlock.HorizontalAlignmentProperty, HorizontalAlignment.Right));
+            elementStyle.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(3, 0, 7, 0)));
+
+            var editingStyle = new Style(typeof(TextBox));
+            editingStyle.Setters.Add(new Setter(TextBox.HorizontalContentAlignmentProperty, HorizontalAlignment.Right));
+            editingStyle.Setters.Add(new Setter(TextBox.PaddingProperty, new Thickness(3, 0, 5, 0)));
+
+            var cellStyle = new Style(typeof(DataGridCell));
+            cellStyle.Setters.Add(new Setter(Control.BackgroundProperty, (System.Windows.Media.Brush)FindResource("Brush.Surface2")));
+            cellStyle.Setters.Add(new Setter(Control.BorderBrushProperty, (System.Windows.Media.Brush)FindResource("Brush.Line2")));
+
+            var column = new DataGridTextColumn
+            {
+                Header = header,
+                Width = 72,
+                MinWidth = 62,
+                CanUserSort = false,
+                Binding = new Binding($"SectorValues[{slot}]")
+                {
+                    Mode = BindingMode.TwoWay,
+                    UpdateSourceTrigger = UpdateSourceTrigger.LostFocus
+                },
+                ElementStyle = elementStyle,
+                EditingElementStyle = editingStyle,
+                CellStyle = cellStyle
+            };
+
+            ResourceGrid.Columns.Add(column);
+            _sectorColumns.Add(column);
+        }
+    }
+
+    private bool HandleSectorNavigation(KeyEventArgs e)
+    {
+        if (!Vm.IsSectorMatrixMode || _sectorColumns.Count == 0)
+            return false;
+
+        var modifiers = e.KeyboardDevice.Modifiers;
+        int currentSlot = _sectorColumns.IndexOf(ResourceGrid.CurrentCell.Column);
+
+        // Soporte para Tab y Shift+Tab en los bordes de la ventana
+        if (e.Key == Key.Tab)
+        {
+            bool shiftPressed = (modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
+            if (!shiftPressed && currentSlot == _sectorColumns.Count - 1)
+            {
+                ResourceGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+                if (Vm.MoveSectorWindow(1))
+                {
+                    FocusSectorColumn(_sectorColumns.Count - 1);
+                    e.Handled = true;
+                    return true;
+                }
+            }
+            else if (shiftPressed && currentSlot == 0)
+            {
+                ResourceGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+                if (Vm.MoveSectorWindow(-1))
+                {
+                    FocusSectorColumn(0);
+                    e.Handled = true;
+                    return true;
+                }
+            }
+        }
+
+        if (modifiers == ModifierKeys.Control && e.Key is Key.Left or Key.Right)
+        {
+            int delta = e.Key == Key.Right
+                ? CubicacionViewModel.SectorWindowSize
+                : -CubicacionViewModel.SectorWindowSize;
+            if (Vm.MoveSectorWindow(delta))
+                FocusSectorColumn(e.Key == Key.Right ? 0 : _sectorColumns.Count - 1);
+            e.Handled = true;
+            return true;
+        }
+
+        if (modifiers != ModifierKeys.None || IsGridEditing())
+            return false;
+
+        if (e.Key == Key.Right && currentSlot == _sectorColumns.Count - 1)
+        {
+            if (Vm.MoveSectorWindow(1))
+                FocusSectorColumn(_sectorColumns.Count - 1);
+            e.Handled = true;
+            return true;
+        }
+
+        if (e.Key == Key.Left && currentSlot == 0)
+        {
+            if (Vm.MoveSectorWindow(-1))
+                FocusSectorColumn(0);
+            e.Handled = true;
+            return true;
+        }
+
+        return false;
+    }
+
+    private void FocusSectorColumn(int slot)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (ResourceGrid.CurrentItem == null || slot < 0 || slot >= _sectorColumns.Count)
+                return;
+
+            var column = _sectorColumns[slot];
+            ResourceGrid.CurrentCell = new DataGridCellInfo(ResourceGrid.CurrentItem, column);
+            ResourceGrid.ScrollIntoView(ResourceGrid.CurrentItem, column);
+            ResourceGrid.Focus();
+        }, System.Windows.Threading.DispatcherPriority.Input);
     }
 }

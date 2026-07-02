@@ -9,13 +9,13 @@
   <FontFamily x:Key="Font.Ui">Segoe UI, Arial, sans-serif</FontFamily>
   <FontFamily x:Key="Font.Mono">Cascadia Mono, Consolas, monospace</FontFamily>
 
-  <sys:Double x:Key="Font.Size.2xs">8</sys:Double>
-  <sys:Double x:Key="Font.Size.xs">9</sys:Double>
-  <sys:Double x:Key="Font.Size.sm">10</sys:Double>
-  <sys:Double x:Key="Font.Size.md">11</sys:Double>
-  <sys:Double x:Key="Font.Size.lg">13</sys:Double>
-  <sys:Double x:Key="Font.Size.xl">15</sys:Double>
-  <sys:Double x:Key="Font.Size.2xl">20</sys:Double>
+  <sys:Double x:Key="Font.Size.2xs">9</sys:Double>
+  <sys:Double x:Key="Font.Size.xs">10</sys:Double>
+  <sys:Double x:Key="Font.Size.sm">11</sys:Double>
+  <sys:Double x:Key="Font.Size.md">12</sys:Double>
+  <sys:Double x:Key="Font.Size.lg">14</sys:Double>
+  <sys:Double x:Key="Font.Size.xl">16</sys:Double>
+  <sys:Double x:Key="Font.Size.2xl">22</sys:Double>
 
   <Style x:Key="Text.Caption" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />

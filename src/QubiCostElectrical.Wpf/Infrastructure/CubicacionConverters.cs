@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -21,16 +22,36 @@ public sealed class BoolToFontWeightConverter : IValueConverter
 /// <summary>
 /// Convierte null/non-null a Visibility. Null→Visible, Non-null→Collapsed.
 /// Con ConverterParameter=Inverse: Null→Collapsed, Non-null→Visible.
+/// Con ConverterParameter=NonEmpty: visible solo si el valor tiene contenido real
+/// (string no vacío/blanco, o número distinto de cero); útil para mensajes de error/estado.
+/// Con ConverterParameter=Empty: visible solo si el valor está vacío/ausente (inverso de NonEmpty).
 /// </summary>
 public sealed class NullToVisibilityConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
+        string? mode = parameter as string;
+
+        if (string.Equals(mode, "NonEmpty", StringComparison.OrdinalIgnoreCase))
+            return IsContentEmpty(value) ? Visibility.Collapsed : Visibility.Visible;
+
+        if (string.Equals(mode, "Empty", StringComparison.OrdinalIgnoreCase))
+            return IsContentEmpty(value) ? Visibility.Visible : Visibility.Collapsed;
+
         bool isNull = value == null;
-        if (parameter is string s && s.Equals("Inverse", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(mode, "Inverse", StringComparison.OrdinalIgnoreCase))
             isNull = !isNull;
         return isNull ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    private static bool IsContentEmpty(object? value) => value switch
+    {
+        null => true,
+        string s => string.IsNullOrWhiteSpace(s),
+        int i => i == 0,
+        long l => l == 0,
+        _ => false
+    };
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => DependencyProperty.UnsetValue;
@@ -63,4 +84,63 @@ public sealed class StringNotEmptyToBoolConverter : IValueConverter
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => DependencyProperty.UnsetValue;
+}
+
+public sealed class MaterialAutocompleteMatchReasonConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (values.Length < 2)
+            return "";
+
+        string query = values[0] as string ?? "";
+        if (values[1] is not QubiCostElectrical.MaterialRow material)
+            return "";
+
+        string queryKey = Normalize(query);
+        if (string.IsNullOrWhiteSpace(queryKey))
+            return "Sugerido";
+
+        string code = Normalize(material.Codigo);
+        string desc = Normalize(material.Descripcion);
+
+        if (code.Equals(queryKey, StringComparison.OrdinalIgnoreCase))
+            return "Código exacto";
+        if (code.StartsWith(queryKey, StringComparison.OrdinalIgnoreCase))
+            return "Código";
+        if (desc.StartsWith(queryKey, StringComparison.OrdinalIgnoreCase))
+            return "Descripción";
+        if (code.Contains(queryKey, StringComparison.OrdinalIgnoreCase))
+            return "Código parcial";
+        if (desc.Contains(queryKey, StringComparison.OrdinalIgnoreCase))
+            return "Descripción parcial";
+
+        return "Catálogo";
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+
+    private static string Normalize(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return "";
+
+        string normalized = value.Trim().Normalize(NormalizationForm.FormD);
+        var builder = new StringBuilder(normalized.Length);
+
+        foreach (char c in normalized)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                builder.Append(c);
+        }
+
+        return builder.ToString()
+            .Replace("-", "")
+            .Replace(" ", "")
+            .Replace(".", "")
+            .Replace("_", "")
+            .Replace("/", "")
+            .ToUpperInvariant();
+    }
 }

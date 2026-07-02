@@ -37,10 +37,10 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
-    <Style x:Key="ItemCellTextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+    <Style x:Key="ItemCellTextBox" TargetType="TextBox" BasedOn="{StaticResource DataGrid.CellErrorTextBox}">
       <Style.Triggers>
         <DataTrigger Binding="{Binding ItemCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
-          <Setter Property="BorderBrush" Value="{DynamicResource Brush.Red}" />
+          <Setter Property="Tag" Value="error" />
           <Setter Property="ToolTip" Value="{Binding ItemCellError}" />
         </DataTrigger>
       </Style.Triggers>
@@ -53,10 +53,10 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
-    <Style x:Key="DescripcionCellTextBox" TargetType="TextBox">
+    <Style x:Key="DescripcionCellTextBox" TargetType="TextBox" BasedOn="{StaticResource DataGrid.CellErrorTextBox}">
       <Style.Triggers>
         <DataTrigger Binding="{Binding DescripcionCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
-          <Setter Property="BorderBrush" Value="{DynamicResource Brush.Red}" />
+          <Setter Property="Tag" Value="error" />
           <Setter Property="ToolTip" Value="{Binding DescripcionCellError}" />
         </DataTrigger>
       </Style.Triggers>
@@ -69,10 +69,10 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
-    <Style x:Key="UnidadCellTextBox" TargetType="TextBox">
+    <Style x:Key="UnidadCellTextBox" TargetType="TextBox" BasedOn="{StaticResource DataGrid.CellErrorTextBox}">
       <Style.Triggers>
         <DataTrigger Binding="{Binding UnidadCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
-          <Setter Property="BorderBrush" Value="{DynamicResource Brush.Red}" />
+          <Setter Property="Tag" Value="error" />
           <Setter Property="ToolTip" Value="{Binding UnidadCellError}" />
         </DataTrigger>
       </Style.Triggers>
@@ -85,10 +85,10 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
-    <Style x:Key="CantidadCellTextBox" TargetType="TextBox">
+    <Style x:Key="CantidadCellTextBox" TargetType="TextBox" BasedOn="{StaticResource DataGrid.CellErrorTextBox}">
       <Style.Triggers>
         <DataTrigger Binding="{Binding CantidadCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
-          <Setter Property="BorderBrush" Value="{DynamicResource Brush.Red}" />
+          <Setter Property="Tag" Value="error" />
           <Setter Property="ToolTip" Value="{Binding CantidadCellError}" />
         </DataTrigger>
       </Style.Triggers>
@@ -116,7 +116,8 @@
 
       <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
         <StackPanel DockPanel.Dock="Left">
-          <StackPanel Orientation="Horizontal" Margin="0,0,0,0">
+          <TextBlock Text="Itemizado" Style="{StaticResource Text.SectionLabel}" />
+          <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
             <TextBlock Text="{Binding HeaderSubtitle}" Style="{StaticResource Text.Body}" Margin="0,0,12,0" />
             <Border Background="{DynamicResource Brush.Line2}" CornerRadius="8" Padding="8,3" Margin="0,0,8,0">
               <TextBlock Text="{Binding SaveStateLabel}" Style="{StaticResource Text.Caption}" />
@@ -124,32 +125,39 @@
           </StackPanel>
         </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <Button Style="{StaticResource Button.Secondary}" Content="Importar Excel" Command="{Binding ImportExcelCommand}" Margin="0,0,6,0" />
-          <Button Style="{StaticResource Button.Secondary}" Content="Pegar desde Excel" Command="{Binding PasteExcelCommand}" Margin="0,0,6,0" />
-          <Button Style="{StaticResource Button.Primary}" Content="+ Agregar partida" Command="{Binding AddPartidaCommand}" />
+          <Button Style="{StaticResource Button.Secondary}" Content="Importar Excel" Command="{Binding ImportExcelCommand}" Margin="0,0,6,0"
+                  ToolTip="Importar itemizado desde archivo Excel (.xlsx)"
+                  AutomationProperties.Name="Importar Excel" />
+          <Button Style="{StaticResource Button.Secondary}" Content="Pegar desde Excel" Command="{Binding PasteExcelCommand}" Margin="0,0,6,0"
+                  ToolTip="Pegar filas copiadas desde Excel (Ctrl+V en la grilla)"
+                  AutomationProperties.Name="Pegar desde Excel" />
+          <Button Style="{StaticResource Button.Primary}" Content="+ Agregar partida" Command="{Binding AddPartidaCommand}"
+                  ToolTip="Insertar una nueva partida bajo la fila seleccionada (Ins)"
+                  AutomationProperties.Name="Agregar partida" />
         </StackPanel>
       </DockPanel>
 
-      <Border Grid.Row="1" Style="{StaticResource Card.Section}" Padding="10" Margin="0,0,0,10"
-              Visibility="{Binding ShowEmptyItemizado, Converter={StaticResource BoolToVisibility}}">
-        <StackPanel HorizontalAlignment="Center" Margin="20">
-          <TextBlock Text="Itemizado vacío" Style="{StaticResource Text.SectionLabel}" HorizontalAlignment="Center" />
-          <TextBlock Text="Importe desde Excel, pegue partidas copiadas o agregue la primera partida o título."
-                     Style="{StaticResource Text.Body}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,16" MaxWidth="520" />
+      <ctrl:EmptyStateControl Grid.Row="1" Grid.RowSpan="2" Margin="0,0,0,10"
+                              Visibility="{Binding ShowEmptyItemizado, Converter={StaticResource BoolToVisibility}}"
+                              Title="Itemizado vacío"
+                              Description="Importe desde Excel, pegue partidas copiadas o agregue la primera partida o título.">
+        <ctrl:EmptyStateControl.Actions>
           <WrapPanel HorizontalAlignment="Center">
             <Button Style="{StaticResource Button.Secondary}" Content="Importar Excel" Command="{Binding ImportExcelCommand}" Margin="4" />
             <Button Style="{StaticResource Button.Secondary}" Content="Pegar desde Excel" Command="{Binding PasteExcelCommand}" Margin="4" />
             <Button Style="{StaticResource Button.Secondary}" Content="Agregar primera partida" Command="{Binding AddPartidaCommand}" Margin="4" />
             <Button Style="{StaticResource Button.Ghost}" Content="Agregar título" Command="{Binding AddTitleCommand}" Margin="4" />
           </WrapPanel>
-        </StackPanel>
-      </Border>
+        </ctrl:EmptyStateControl.Actions>
+      </ctrl:EmptyStateControl>
 
       <Border Grid.Row="2" Style="{StaticResource Card.Section}" Padding="10" Margin="0,0,0,10"
               Visibility="{Binding ShowEmptyItemizado, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
         <DockPanel LastChildFill="True">
-          <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <Button Content="Todos" Margin="0,0,6,6">
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+            <TextBlock Text="{Binding FilteredCountLabel}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,12,6" />
+            <WrapPanel>
+            <Button Content="Todos" Margin="0,0,6,6" ToolTip="Mostrar todas las partidas y capítulos">
               <Button.Style>
                 <Style TargetType="Button" BasedOn="{StaticResource Button.Ghost}">
                   <Style.Triggers>
@@ -166,24 +174,71 @@
                 <x:Static Member="pe:ItemizadoFilterMode.Todos" />
               </Button.CommandParameter>
             </Button>
-            <Button Content="Incompletos" Margin="0,0,6,6" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static pe:ItemizadoFilterMode.Incompletos}" Style="{StaticResource Button.Ghost}" />
-            <Button Content="Completos" Margin="0,0,6,6" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static pe:ItemizadoFilterMode.Completos}" Style="{StaticResource Button.Ghost}" />
-            <Button Content="Sin cubicar" Margin="0,0,6,6" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static pe:ItemizadoFilterMode.SinCubicar}" Style="{StaticResource Button.Ghost}" />
-            <Button Content="Sin precio" Margin="0,0,6,6" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static pe:ItemizadoFilterMode.SinPrecio}" Style="{StaticResource Button.Ghost}" />
-            <Button Style="{StaticResource Button.Secondary}" Content="+ Título" Command="{Binding AddTitleCommand}" Margin="0,0,6,6" />
-            <Button Style="{StaticResource Button.Secondary}" Content="Cubicar seleccionados" Command="{Binding CubicarCommand}" Margin="0,0,6,6" />
-            <Menu Margin="0,0,6,6" VerticalAlignment="Center">
+            <Button Content="Incompletos" Margin="0,0,6,6" ToolTip="Partidas con cubicación incompleta (muestra capítulos con hijas visibles)" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static pe:ItemizadoFilterMode.Incompletos}">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource Button.Ghost}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsFilterIncompletos}" Value="True">
+                      <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
+            <Button Content="Completos" Margin="0,0,6,6" ToolTip="Partidas con cubicación completa" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static pe:ItemizadoFilterMode.Completos}">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource Button.Ghost}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsFilterCompletos}" Value="True">
+                      <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
+            <Button Content="Sin cubicar" Margin="0,0,6,6" ToolTip="Partidas sin líneas de cubicación" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static pe:ItemizadoFilterMode.SinCubicar}">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource Button.Ghost}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsFilterSinCubicar}" Value="True">
+                      <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
+            <Button Content="Sin precio" Margin="0,0,6,6" ToolTip="Partidas cubicadas sin precio asignado" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static pe:ItemizadoFilterMode.SinPrecio}">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource Button.Ghost}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsFilterSinPrecio}" Value="True">
+                      <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
+            <Button Style="{StaticResource Button.Secondary}" Content="+ Título" Command="{Binding AddTitleCommand}" Margin="0,0,6,6"
+                    ToolTip="Agregar un capítulo o título al itemizado" AutomationProperties.Name="Agregar título" />
+            <Button Style="{StaticResource Button.Secondary}" Content="{Binding CubicarButtonLabel}" Command="{Binding CubicarCommand}" Margin="0,0,6,6"
+                    ToolTip="Abre cubicación de la primera partida marcada (checkbox). Si hay varias, solo navega a la primera."
+                    AutomationProperties.Name="Cubicar partida" />
+            <Menu Margin="0,0,6,6" VerticalAlignment="Center" ToolTip="Duplicar, mover (Alt+↑/↓), eliminar (Supr) o vaciar filas"
+                  AutomationProperties.Name="Más acciones itemizado">
               <MenuItem Header="Más acciones ▾">
-                <MenuItem Header="Duplicar" Command="{Binding DuplicateCommand}" />
-                <MenuItem Header="Subir" Command="{Binding MoveUpCommand}" />
-                <MenuItem Header="Bajar" Command="{Binding MoveDownCommand}" />
+                <MenuItem Header="Duplicar" Command="{Binding DuplicateCommand}" ToolTip="Duplicar partida seleccionada" />
+                <MenuItem Header="Subir" Command="{Binding MoveUpCommand}" ToolTip="Mover fila hacia arriba (Alt+↑)" />
+                <MenuItem Header="Bajar" Command="{Binding MoveDownCommand}" ToolTip="Mover fila hacia abajo (Alt+↓)" />
                 <Separator />
-                <MenuItem Header="Eliminar" Command="{Binding DeleteCommand}" />
+                <MenuItem Header="Eliminar" Command="{Binding DeleteCommand}" ToolTip="Eliminar fila o capítulo (Supr)" />
                 <MenuItem Header="Vaciar itemizado" Command="{Binding ClearAllCommand}" />
               </MenuItem>
             </Menu>
-            <TextBox Width="240" Style="{StaticResource Form.SearchBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,6" />
-            <Button Style="{StaticResource Button.Ghost}" Content="Limpiar" Command="{Binding ClearSearchCommand}" Margin="0,0,0,6" />
+            <TextBox Width="240" Style="{StaticResource Form.SearchBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,6"
+                     ToolTip="Buscar por ítem, descripción o unidad" />
+            <Button Style="{StaticResource Button.Ghost}" Content="Limpiar" Command="{Binding ClearSearchCommand}" Margin="0,0,0,6"
+                    ToolTip="Limpiar búsqueda (Esc)" />
+            </WrapPanel>
           </WrapPanel>
 
           <DataGrid x:Name="ItemGrid"
@@ -194,11 +249,33 @@
                     SelectionMode="Extended"
                     SelectionUnit="FullRow"
                     IsReadOnly="{Binding IsReadOnly}"
+                    AutomationProperties.Name="Grilla de itemizado"
                     BeginningEdit="OnGridBeginningEdit"
                     CellEditEnding="OnCellEditEnding"
                     PreviewKeyDown="OnGridPreviewKeyDown">
             <DataGrid.RowStyle>
               <Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Prototype}">
+                <EventSetter Event="ContextMenuOpening" Handler="OnRowContextMenuOpening" />
+                <Setter Property="ContextMenu">
+                  <Setter.Value>
+                    <ContextMenu>
+                      <MenuItem Header="Agregar partida" Command="{Binding DataContext.AddPartidaCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                ToolTip="Insertar partida bajo la fila (Ins)" />
+                      <MenuItem Header="Cubicar" Command="{Binding DataContext.CubicarCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                ToolTip="Abrir cubicación de la partida" />
+                      <MenuItem Header="Duplicar" Command="{Binding DataContext.DuplicateCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                ToolTip="Duplicar partida seleccionada" />
+                      <Separator />
+                      <MenuItem Header="Subir" Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                ToolTip="Mover fila hacia arriba (Alt+↑)" />
+                      <MenuItem Header="Bajar" Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                ToolTip="Mover fila hacia abajo (Alt+↓)" />
+                      <Separator />
+                      <MenuItem Header="Eliminar" Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                ToolTip="Eliminar fila o capítulo (Supr)" />
+                    </ContextMenu>
+                  </Setter.Value>
+                </Setter>
                 <Style.Triggers>
                   <DataTrigger Binding="{Binding IsTitleRow}" Value="True">
                     <Setter Property="FontWeight" Value="SemiBold" />
@@ -242,6 +319,8 @@
                   <Style TargetType="TextBox" BasedOn="{StaticResource CantidadCellTextBox}" />
                 </DataGridTextColumn.EditingElementStyle>
               </DataGridTextColumn>
+              <DataGridCheckBoxColumn Header="Excl. cubic." Binding="{Binding ExcluidoCubicacion, UpdateSourceTrigger=PropertyChanged}" Width="80"
+                                      AutomationProperties.Name="Excluir de cubicación" />
               <DataGridTemplateColumn Header="Estado" Width="110" IsReadOnly="True">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
@@ -252,7 +331,14 @@
               <DataGridTemplateColumn Header="Cubicación" Width="110" IsReadOnly="True">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
-                    <ProgressBar Value="{Binding CompletionPct}" Maximum="100" Style="{StaticResource Form.ProgressBar}" Margin="0,10,0,10" />
+                    <ProgressBar Value="{Binding CompletionPct}" Maximum="100" Style="{StaticResource Form.ProgressBar}" Margin="0,10,0,10">
+                      <ProgressBar.ToolTip>
+                        <TextBlock>
+                          <Run Text="Avance de cubicación: " />
+                          <Run Text="{Binding CompletionPct, Mode=OneWay, StringFormat={}{0:0}%}" />
+                        </TextBlock>
+                      </ProgressBar.ToolTip>
+                    </ProgressBar>
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
@@ -293,7 +379,8 @@
 
       <TextBlock Grid.Row="4" Text="{Binding SummaryStripText}" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,0,6"
                  Visibility="{Binding ShowEmptyItemizado, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}" />
-      <TextBlock Grid.Row="5" Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Amber}" />
+      <TextBlock Grid.Row="5" Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Amber}"
+                 Visibility="{Binding HasStatusMessage, Converter={StaticResource BoolToVisibility}}" />
     </Grid>
   </Grid>
 </UserControl>

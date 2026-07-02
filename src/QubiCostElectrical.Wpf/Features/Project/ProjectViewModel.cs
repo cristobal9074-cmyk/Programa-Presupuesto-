@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Globalization;
 using System.Windows.Input;
 using QubiCostElectrical;
@@ -62,9 +63,13 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
     public string MonedaPresupuesto { get => snapshot.MonedaPresupuesto; set { snapshot.MonedaPresupuesto = value; OnPropertyChanged(); NotifyDirty(); } }
     public string EstadoPresupuesto { get => snapshot.EstadoPresupuesto; set { snapshot.EstadoPresupuesto = value; OnPropertyChanged(); NotifyDirty(); } }
 
+    // Formato fijo es-CL (punto = miles, coma = decimal) para que el getter y el setter sean
+    // simétricos sin importar la configuración regional de Windows del usuario.
+    private static readonly CultureInfo MoneyCulture = CultureInfo.GetCultureInfo("es-CL");
+
     public string ValorUfClpText
     {
-        get => snapshot.ValorUfClp > 0 ? snapshot.ValorUfClp.ToString("N2", CultureInfo.CurrentCulture) : "";
+        get => snapshot.ValorUfClp > 0 ? snapshot.ValorUfClp.ToString("N2", MoneyCulture) : "";
         set
         {
             if (decimal.TryParse(value.Replace(".", "").Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed))
@@ -78,7 +83,7 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
 
     public string TipoCambioUsdText
     {
-        get => snapshot.TipoCambioUsdClp > 0 ? snapshot.TipoCambioUsdClp.ToString("N2", CultureInfo.CurrentCulture) : "";
+        get => snapshot.TipoCambioUsdClp > 0 ? snapshot.TipoCambioUsdClp.ToString("N2", MoneyCulture) : "";
         set
         {
             if (decimal.TryParse(value.Replace(".", "").Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed))
@@ -104,8 +109,8 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
 
     public string MetrosCuadradosText
     {
-        get => snapshot.MetrosCuadrados > 0 ? snapshot.MetrosCuadrados.ToString("N2", CultureInfo.CurrentCulture) : "";
-        set { if (decimal.TryParse(value.Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) snapshot.MetrosCuadrados = v; else if (string.IsNullOrWhiteSpace(value)) snapshot.MetrosCuadrados = 0; OnPropertyChanged(); NotifyDirty(); }
+        get => snapshot.MetrosCuadrados > 0 ? snapshot.MetrosCuadrados.ToString("N2", MoneyCulture) : "";
+        set { if (decimal.TryParse(value.Replace(".", "").Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) snapshot.MetrosCuadrados = v; else if (string.IsNullOrWhiteSpace(value)) snapshot.MetrosCuadrados = 0; OnPropertyChanged(); NotifyDirty(); }
     }
 
     public string ScopeText { get => snapshot.ScopeText; set { snapshot.ScopeText = value; OnPropertyChanged(); NotifyDirty(); } }
@@ -118,7 +123,9 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
 
     public string FechaCreacionLabel { get; private set; } = "No disponible";
     public string FechaModificacionLabel { get; private set; } = "No disponible";
-    public string CodigoProyectoLabel { get; } = "No disponible";
+    public string ArchivoProyectoLabel => string.IsNullOrWhiteSpace(host.Session.CurrentProjectPath)
+        ? "Sin archivo guardado"
+        : Path.GetFileName(host.Session.CurrentProjectPath);
     public string MandanteLabel { get; } = "No disponible (use Cliente)";
 
     public string ValidationSummary
@@ -127,7 +134,7 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
         private set => SetProperty(ref validationSummary, value);
     }
 
-    public bool HasPendingChanges => baseline != null && !SnapshotsEqual(snapshot, baseline);
+    public bool HasPendingChanges => baseline != null && !snapshot.ContentEquals(baseline);
     public ICommand SaveCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand OpenProjectCommand { get; }
@@ -147,7 +154,7 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
         }
 
         snapshot = host.ProjectEdit.Load();
-        baseline = Clone(snapshot);
+        baseline = snapshot.Clone();
         var project = host.Session.ProjectInfo;
         FechaCreacionLabel = project.FechaCreacion == DateTime.MinValue ? "No disponible" : project.FechaCreacion.ToString("dd/MM/yyyy");
         FechaModificacionLabel = project.FechaModificacion == DateTime.MinValue ? "No disponible" : project.FechaModificacion.ToString("dd/MM/yyyy HH:mm");
@@ -189,7 +196,7 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
         }
 
         host.ProjectEdit.Apply(snapshot);
-        baseline = Clone(snapshot);
+        baseline = snapshot.Clone();
         ValidationSummary = "Cambios aplicados al proyecto. Use Guardar en la barra superior para persistir el archivo.";
         shell.RefreshChrome();
         OnPropertyChanged(nameof(HasPendingChanges));
@@ -235,35 +242,8 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
         OnPropertyChanged(nameof(ValidityDaysText));
         OnPropertyChanged(nameof(FechaCreacionLabel));
         OnPropertyChanged(nameof(FechaModificacionLabel));
+        OnPropertyChanged(nameof(ArchivoProyectoLabel));
         OnPropertyChanged(nameof(HasPendingChanges));
     }
 
-    private static ProjectEditSnapshot Clone(ProjectEditSnapshot source) => new()
-    {
-        Nombre = source.Nombre,
-        Cliente = source.Cliente,
-        Ubicacion = source.Ubicacion,
-        TipoProyecto = source.TipoProyecto,
-        UsuarioNombre = source.UsuarioNombre,
-        UsuarioRol = source.UsuarioRol,
-        MonedaPresupuesto = source.MonedaPresupuesto,
-        EstadoPresupuesto = source.EstadoPresupuesto,
-        ValorUfClp = source.ValorUfClp,
-        TipoCambioUsdClp = source.TipoCambioUsdClp,
-        GastosGeneralesPct = source.GastosGeneralesPct,
-        UtilidadPct = source.UtilidadPct,
-        MetrosCuadrados = source.MetrosCuadrados,
-        ScopeText = source.ScopeText,
-        ExclusionsText = source.ExclusionsText,
-        ValidityDays = source.ValidityDays
-    };
-
-    private static bool SnapshotsEqual(ProjectEditSnapshot a, ProjectEditSnapshot b) =>
-        a.Nombre == b.Nombre && a.Cliente == b.Cliente && a.Ubicacion == b.Ubicacion
-        && a.TipoProyecto == b.TipoProyecto && a.UsuarioNombre == b.UsuarioNombre && a.UsuarioRol == b.UsuarioRol
-        && a.MonedaPresupuesto == b.MonedaPresupuesto && a.EstadoPresupuesto == b.EstadoPresupuesto
-        && a.ValorUfClp == b.ValorUfClp && a.TipoCambioUsdClp == b.TipoCambioUsdClp
-        && a.GastosGeneralesPct == b.GastosGeneralesPct && a.UtilidadPct == b.UtilidadPct
-        && a.MetrosCuadrados == b.MetrosCuadrados && a.ScopeText == b.ScopeText
-        && a.ExclusionsText == b.ExclusionsText && a.ValidityDays == b.ValidityDays;
 }

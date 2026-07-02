@@ -387,7 +387,7 @@ public sealed class ProjectPickerTests : IDisposable
     /// Creates a ShellViewModel with navigation disabled (avoids WPF STA requirement).
     private static ShellViewModel MakeVm()
     {
-        var svm = new ShellViewModel();
+        var svm = new ShellViewModel(WpfAppHost.Current);
         svm.PostCloseNavigate = () => { };
         return svm;
     }

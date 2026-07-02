@@ -8,16 +8,17 @@ Esta lista define pruebas minimas para evitar romper calculos, persistencia, UI 
 
 La solucion contiene pruebas en:
 
-- `PresupuestoElectrico.Tests/Application/BudgetCalculationServiceTests.cs`
-- `PresupuestoElectrico.Tests/Application/EstadoPagoServiceTests.cs`
-- `PresupuestoElectrico.Tests/Application/ValidationServiceTests.cs`
-- `PresupuestoElectrico.Tests/Domain/ApuEngineTests.cs`
-- `PresupuestoElectrico.Tests/Domain/BudgetEngineTests.cs`
+- `QubiCostElectrical.Tests/Application/BudgetCalculationServiceTests.cs`
+- `QubiCostElectrical.Tests/Application/ValidationServiceTests.cs`
+- `QubiCostElectrical.Tests/Domain/ApuEngineTests.cs`
+- `QubiCostElectrical.Tests/Domain/BudgetEngineTests.cs`
+
+Nota: estados de pago (`EstadoPagoService`) están fuera de alcance de 1.0.0 — ver `docs/BC3_SCOPE.md` y `TODOS.md` ("Posicionamiento: presupuesto y oferta eléctrica. No obra/estados de pago").
 
 Comando:
 
 ```powershell
-dotnet test PresupuestoElectrico.sln --no-build
+dotnet test QubiCostElectrical.Wpf.sln --no-build
 ```
 
 ## Pruebas manuales obligatorias despues de cambios UI

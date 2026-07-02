@@ -36,6 +36,16 @@ public sealed class SqliteAuthStore : IDisposable
                 failed_attempts INTEGER NOT NULL DEFAULT 0,
                 locked_until TEXT
             )");
+
+        SqliteStoreHelpers.Execute(conn, null, @"
+            CREATE TABLE IF NOT EXISTS auth_admin_audit (
+                id TEXT PRIMARY KEY,
+                occurred_at TEXT NOT NULL,
+                actor_email TEXT NOT NULL,
+                action TEXT NOT NULL,
+                target_email TEXT NOT NULL,
+                details TEXT NOT NULL
+            )");
     }
 
     public UserAccount? FindByEmail(string email)
@@ -77,6 +87,79 @@ public sealed class SqliteAuthStore : IDisposable
         cmd.ExecuteNonQuery();
     }
 
+    public IReadOnlyList<UserAccount> GetAllUsers()
+    {
+        using var conn = CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = @"
+            SELECT id, email, pin_hash, display_name, role, is_active, created_at, last_login_at, failed_attempts, locked_until
+            FROM users
+            ORDER BY created_at ASC";
+
+        var users = new List<UserAccount>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+            users.Add(MapUser(reader));
+        return users;
+    }
+
+    public UserAccount? FindById(Guid userId)
+    {
+        using var conn = CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = @"
+            SELECT id, email, pin_hash, display_name, role, is_active, created_at, last_login_at, failed_attempts, locked_until
+            FROM users
+            WHERE id = @id";
+        cmd.Parameters.AddWithValue("@id", userId.ToString());
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read())
+            return null;
+        return MapUser(reader);
+    }
+
+    public bool EmailExists(string email)
+    {
+        using var conn = CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(1) FROM users WHERE email = @email";
+        cmd.Parameters.AddWithValue("@email", email);
+        return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+    }
+
+    public bool UpdateUserRole(Guid userId, UserRole role)
+    {
+        using var conn = CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE users SET role = @role WHERE id = @id";
+        cmd.Parameters.AddWithValue("@role", role.ToString());
+        cmd.Parameters.AddWithValue("@id", userId.ToString());
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
+    public bool UpdateUserActive(Guid userId, bool isActive)
+    {
+        using var conn = CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE users SET is_active = @is_active WHERE id = @id";
+        cmd.Parameters.AddWithValue("@is_active", isActive ? 1 : 0);
+        cmd.Parameters.AddWithValue("@id", userId.ToString());
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
+    public bool UpdateUserPin(Guid userId, string pinHash)
+    {
+        using var conn = CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = @"
+            UPDATE users
+            SET pin_hash = @pin_hash, failed_attempts = 0, locked_until = NULL
+            WHERE id = @id";
+        cmd.Parameters.AddWithValue("@pin_hash", pinHash);
+        cmd.Parameters.AddWithValue("@id", userId.ToString());
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
     public void RecordFailedAttempt(string email)
     {
         using var conn = CreateConnection();
@@ -107,6 +190,61 @@ public sealed class SqliteAuthStore : IDisposable
         cmd.Parameters.AddWithValue("@now", AppClock.Now.ToString("O"));
         cmd.Parameters.AddWithValue("@email", email);
         cmd.ExecuteNonQuery();
+    }
+
+    public bool UnlockUser(Guid userId)
+    {
+        using var conn = CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = @"
+            UPDATE users
+            SET failed_attempts = 0, locked_until = NULL
+            WHERE id = @id";
+        cmd.Parameters.AddWithValue("@id", userId.ToString());
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
+    public void AppendAdminAudit(string actorEmail, string action, string targetEmail, string details)
+    {
+        using var conn = CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = @"
+            INSERT INTO auth_admin_audit (id, occurred_at, actor_email, action, target_email, details)
+            VALUES (@id, @occurred_at, @actor_email, @action, @target_email, @details)";
+        cmd.Parameters.AddWithValue("@id", Guid.NewGuid().ToString());
+        cmd.Parameters.AddWithValue("@occurred_at", AppClock.Now.ToString("O"));
+        cmd.Parameters.AddWithValue("@actor_email", actorEmail ?? "");
+        cmd.Parameters.AddWithValue("@action", action);
+        cmd.Parameters.AddWithValue("@target_email", targetEmail ?? "");
+        cmd.Parameters.AddWithValue("@details", details ?? "");
+        cmd.ExecuteNonQuery();
+    }
+
+    public IReadOnlyList<AuthAdminAuditEntry> GetRecentAdminAudit(int limit = 50)
+    {
+        using var conn = CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = @"
+            SELECT id, occurred_at, actor_email, action, target_email, details
+            FROM auth_admin_audit
+            ORDER BY occurred_at DESC
+            LIMIT @limit";
+        cmd.Parameters.AddWithValue("@limit", Math.Max(1, limit));
+
+        var entries = new List<AuthAdminAuditEntry>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            entries.Add(new AuthAdminAuditEntry(
+                Guid.Parse(reader["id"].ToString()!),
+                DateTime.Parse(reader["occurred_at"].ToString()!),
+                reader["actor_email"].ToString() ?? "",
+                reader["action"].ToString() ?? "",
+                reader["target_email"].ToString() ?? "",
+                reader["details"].ToString() ?? ""));
+        }
+
+        return entries;
     }
 
     private SqliteConnection CreateConnection()

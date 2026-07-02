@@ -13,6 +13,7 @@ public sealed partial class CubicacionViewModel
     public void ScheduleRefreshTotals()
     {
         totalsRefreshCts?.Cancel();
+        totalsRefreshCts?.Dispose();
         totalsRefreshCts = new CancellationTokenSource();
         var token = totalsRefreshCts.Token;
         _ = RefreshTotalsAsync(token);
@@ -27,7 +28,7 @@ public sealed partial class CubicacionViewModel
                 return;
 
             string partidaId = selectedPartida.Id;
-            var rows = Rows.Where(r => !string.IsNullOrWhiteSpace(r.Codigo)).Select(r => r.Source).ToList();
+            var rows = Rows.Where(IsRowRelevantForTotals).Select(r => r.Source).ToList();
 
             var totals = await Task.Run(() =>
                 cubicacionPresenter.CalculatePartidaTotals(partidaId, rows), token);
@@ -42,6 +43,7 @@ public sealed partial class CubicacionViewModel
                 TotalCostoDirecto = totals.CostoDirecto;
                 PrecioUnitario = totals.PrecioUnitario;
                 TotalPartida = totals.TotalPartida;
+                NotifyCubicacionSummaryChanged();
             });
         }
         catch (OperationCanceledException)

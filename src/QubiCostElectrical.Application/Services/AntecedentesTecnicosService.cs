@@ -75,7 +75,7 @@ public sealed class AntecedentesTecnicosService
             string revision = (line.RevisionPlano ?? "").Trim();
             if (!MatchesRegistro(antecedentes, plano, revision))
             {
-                string vigente = GetVigenteRevision(antecedentes, plano);
+                string vigente = GetVigenteRevision(antecedentes, plano) ?? "";
                 string msg = string.IsNullOrWhiteSpace(vigente)
                     ? $"Plano «{plano}» no está en antecedentes técnicos."
                     : $"Revisión «{revision}» no coincide con la vigente ({vigente}) del plano «{plano}».";

@@ -17,6 +17,7 @@ public sealed class AppServices
     public ITemplateService Template { get; }
     public IValidationService Validation { get; }
     public ICubicacionService Cubicacion { get; }
+    public ICubicacionTakeoffQueryService CubicacionTakeoffQuery { get; }
     public IItemizadoService Itemizado { get; }
     public IItemizadoSpreadsheetReader ItemizadoSpreadsheet { get; } = null!;
     public IMaterialSpreadsheetImporter MaterialSpreadsheet { get; } = null!;
@@ -61,6 +62,7 @@ public sealed class AppServices
         ITemplateService template,
         IValidationService validation,
         ICubicacionService cubicacion,
+        ICubicacionTakeoffQueryService cubicacionTakeoffQuery,
         IItemizadoService itemizado,
         IProjectRepository projectRepository,
         IPartidaCompletionService partidaCompletion,
@@ -89,6 +91,7 @@ public sealed class AppServices
         Template = template;
         Validation = validation;
         Cubicacion = cubicacion;
+        CubicacionTakeoffQuery = cubicacionTakeoffQuery;
         Itemizado = itemizado;
         ProjectRepository = projectRepository;
         PartidaCompletion = partidaCompletion;
@@ -119,6 +122,7 @@ public sealed class AppServices
         ITemplateService template,
         IValidationService validation,
         ICubicacionService cubicacion,
+        ICubicacionTakeoffQueryService cubicacionTakeoffQuery,
         IItemizadoService itemizado,
         IItemizadoSpreadsheetReader itemizadoSpreadsheet,
         IMaterialSpreadsheetImporter materialSpreadsheet,
@@ -154,6 +158,7 @@ public sealed class AppServices
         Template = template;
         Validation = validation;
         Cubicacion = cubicacion;
+        CubicacionTakeoffQuery = cubicacionTakeoffQuery;
         Itemizado = itemizado;
         ItemizadoSpreadsheet = itemizadoSpreadsheet;
         MaterialSpreadsheet = materialSpreadsheet;

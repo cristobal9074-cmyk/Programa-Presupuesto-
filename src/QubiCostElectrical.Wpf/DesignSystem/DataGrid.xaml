@@ -10,8 +10,9 @@
   <Style x:Key="DataGrid.Prototype" TargetType="DataGrid">
     <Setter Property="AutoGenerateColumns" Value="False" />
     <Setter Property="HeadersVisibility" Value="Column" />
-    <Setter Property="GridLinesVisibility" Value="Horizontal" />
+    <Setter Property="GridLinesVisibility" Value="All" />
     <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Brush.Line2}" />
+    <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource Brush.Line2}" />
     <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
     <Setter Property="BorderThickness" Value="0" />
@@ -25,9 +26,6 @@
     <Setter Property="SelectionUnit" Value="FullRow" />
     <Setter Property="EnableRowVirtualization" Value="True" />
     <Setter Property="EnableColumnVirtualization" Value="True" />
-    <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
-    <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
-    <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
   </Style>
 
   <Style x:Key="DataGridColumnHeader.Prototype" TargetType="DataGridColumnHeader">
@@ -37,28 +35,28 @@
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Padding" Value="11,9" />
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
-    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="BorderThickness" Value="0,0,1,1" />
   </Style>
 
   <Style x:Key="DataGridCell.Prototype" TargetType="DataGridCell">
     <Setter Property="Padding" Value="11,10" />
-    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="BorderThickness" Value="0,0,1,1" />
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line2}" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Style.Triggers>
       <Trigger Property="IsSelected" Value="True">
-        <Setter Property="Background" Value="{DynamicResource Brush.BlueSelected}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
+      </Trigger>
+      <Trigger Property="IsFocused" Value="True">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Blue}" />
+        <Setter Property="BorderThickness" Value="1.5" />
       </Trigger>
     </Style.Triggers>
   </Style>
 
   <Style x:Key="DataGridRow.Prototype" TargetType="DataGridRow">
-    <Style.Triggers>
-      <Trigger Property="IsMouseOver" Value="True">
-        <Setter Property="Background" Value="{DynamicResource Brush.BlueHover}" />
-      </Trigger>
-    </Style.Triggers>
+    <!-- Removido efecto hover sobre la fila para emulación fiel de Excel (solo se resalta al hacer clic/teclado) -->
   </Style>
 
   <Style x:Key="DataGrid.Workspace" TargetType="DataGrid" BasedOn="{StaticResource DataGrid.Prototype}">

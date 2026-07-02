@@ -44,7 +44,7 @@ public sealed class ProjectPriceFreezeServiceTests
         Assert.Equal(920m, data.Proyecto.TipoCambioUsdClpCongelado);
         Assert.NotNull(data.Materiales[0].PrecioCongelado);
         Assert.Equal(1.2m, data.Materiales[0].PrecioCongelado!.MatUf);
-        Assert.Equal("Proveedor A", data.Materiales[0].PrecioCongelado.Proveedor);
+        Assert.Equal("Proveedor A", data.Materiales[0].PrecioCongelado!.Proveedor);
         Assert.Equal("Cristóbal", data.Proyecto.UsuarioCongelamientoPrecios);
     }
 

@@ -37,4 +37,18 @@ public sealed class ProductPathsTests
     {
         Assert.Equal(expected, ProductPaths.IsAbsolutePriceBankPath(path));
     }
+
+    [Theory]
+    [InlineData(@"C:\Users\ana\OneDrive\Presupuestos\banco.db", true)]
+    [InlineData(@"C:\Users\ana\Dropbox\Presupuestos\banco.db", true)]
+    [InlineData(@"C:\Users\ana\Google Drive\banco.db", true)]
+    [InlineData(@"C:\Users\ana\iCloudDrive\banco.db", true)]
+    [InlineData(@"C:\Datos\Presupuestos\banco.db", false)]
+    [InlineData(@"\\servidor\OneDrive\banco.db", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsLikelyCloudSyncPath_DetectsKnownSyncFolders(string? path, bool expected)
+    {
+        Assert.Equal(expected, ProductPaths.IsLikelyCloudSyncPath(path));
+    }
 }

@@ -79,6 +79,8 @@ public sealed partial class ExportViewModel
                 else
                 {
                     PreviewStatusText = result.ErrorMessage ?? "No se pudo generar la vista previa.";
+                    PreviewFileText = "Sin vista previa generada.";
+                    ExportResult.SetPreview(null);
                 }
 
                 IsLivePreviewUpdating = false;
@@ -94,7 +96,9 @@ public sealed partial class ExportViewModel
                 if (generation != livePreviewGeneration)
                     return;
 
-                PreviewStatusText = ex.Message;
+                PreviewStatusText = OperationFailureMessages.ToUserMessage(ex);
+                PreviewFileText = "Sin vista previa generada.";
+                ExportResult.SetPreview(null);
                 IsLivePreviewUpdating = false;
             });
         }

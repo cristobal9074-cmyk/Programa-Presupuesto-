@@ -132,6 +132,8 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
     private string summaryText = "0 problemas";
     private string projectSummary = "Sin proyecto abierto.";
     private string statusMessage = "Revisi\u00f3n no calculada.";
+    private string readinessMessage = "Sin validaci\u00f3n.";
+    private string visibleIssuesLabel = "0 visibles";
     private bool readyToExport;
     private decimal confidencePct;
     private ReviewIssueVm? selectedIssue;
@@ -226,6 +228,18 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
     {
         get => statusMessage;
         private set => SetProperty(ref statusMessage, value);
+    }
+
+    public string ReadinessMessage
+    {
+        get => readinessMessage;
+        private set => SetProperty(ref readinessMessage, value);
+    }
+
+    public string VisibleIssuesLabel
+    {
+        get => visibleIssuesLabel;
+        private set => SetProperty(ref visibleIssuesLabel, value);
     }
 
     public bool ReadyToExport
@@ -356,10 +370,16 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
     private void UpdateSummary()
     {
         int visible = issuesView.Cast<object>().Count();
-        SummaryText = $"{visible:N0} visibles \u2014 {issues.Count:N0} total \u2014 {Math.Max(0, issues.Count(x => x.Severity == FinalReviewSeverity.Blocker)):N0} bloqueantes";
+        int blockersCount = Math.Max(0, issues.Count(x => x.Severity == FinalReviewSeverity.Blocker));
+
+        VisibleIssuesLabel = $"{visible:N0} visibles";
+        SummaryText = $"{visible:N0} visibles \u2014 {issues.Count:N0} total \u2014 {blockersCount:N0} bloqueantes";
         StatusMessage = ReadyToExport
             ? "La revisi\u00f3n est\u00e1 lista para exportar."
             : "Hay bloqueos que deben corregirse antes de exportar.";
+        ReadinessMessage = ReadyToExport
+            ? "El presupuesto ya tiene una revisi\u00f3n operativa aceptable para exportar."
+            : "A\u00fan hay puntos cr\u00edticos que conviene corregir antes de exportar.";
     }
 
     private bool FilterIssue(object obj)

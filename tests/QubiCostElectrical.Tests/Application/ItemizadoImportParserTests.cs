@@ -44,6 +44,22 @@ public sealed class ItemizadoImportParserTests
         Assert.Equal(-1, ItemizadoImportParser.FindColumn(headers, "PRECIO", "MATUF"));
     }
 
+    [Fact]
+    public void FindColumn_DoesNotMatchItemInsideCompoundHeader()
+    {
+        var headers = new List<string> { "CANTIDADITEM", "DESCRIPCION" };
+        Assert.Equal(-1, ItemizadoImportParser.FindColumn(headers, "ITEM"));
+        Assert.Equal(0, ItemizadoImportParser.FindColumn(headers, "CANTIDAD", "CANTIDADITEM"));
+    }
+
+    [Fact]
+    public void FindColumn_MatchesKnownCompoundAlias()
+    {
+        var headers = new List<string> { "N° Ítem", "Detalle", "Ud.", "Cant." };
+        Assert.Equal(0, ItemizadoImportParser.FindColumn(headers, "ITEM", "NITEM"));
+        Assert.Equal(1, ItemizadoImportParser.FindColumn(headers, "DESCRIPCION", "DETALLE"));
+    }
+
     // ─── FindHeaderRow ────────────────────────────────────────────────────
 
     [Fact]
@@ -112,6 +128,9 @@ public sealed class ItemizadoImportParserTests
     [InlineData("1,250.50", 1250.50)] // inglés
     [InlineData("0.035", 0.035)]      // decimal con punto
     [InlineData("0,035", 0.035)]      // decimal con coma
+    [InlineData("=A1+B1", 0)]         // fórmula sin evaluar
+    [InlineData("=SUMA(A1:A4)", 0)]   // fórmula de Excel real
+    [InlineData("1 250,75", 1250.75)] // separador no-break-space
     [InlineData("", 0)]
     [InlineData("abc", 0)]
     public void ParseDecimal_ParsesFormats(string input, double expectedDouble)

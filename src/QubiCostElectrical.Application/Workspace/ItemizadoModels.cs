@@ -22,6 +22,7 @@ public sealed class ItemizadoRowPresentation
 {
     public required int SourceIndex { get; init; }
     public required string Id { get; init; }
+    public required string ParentId { get; init; }
     public required string Item { get; init; }
     public required string Descripcion { get; init; }
     public required string Unidad { get; init; }

@@ -71,7 +71,7 @@
                     Click="OnClearLogoClick"/>
           </Grid>
           <TextBlock Text="PNG o JPG, fondo blanco o transparente, máximo 5 MB. Recomendado: horizontal."
-                     FontSize="8" Foreground="{DynamicResource Brush.Slate2}" Margin="160,0,0,12"/>
+                     FontSize="10" Foreground="{DynamicResource Brush.Slate2}" Margin="160,0,0,12"/>
 
           <!-- ── Profesional firmante ── -->
           <Separator Margin="0,4,0,12" Background="{DynamicResource Brush.Line}"/>
@@ -122,7 +122,7 @@
                     Click="OnClearSignatureClick"/>
           </Grid>
           <TextBlock Text="Firma escaneada PNG o JPG. Solo se aplica en PDF cuando el proyecto no tiene una propia."
-                     FontSize="8" Foreground="{DynamicResource Brush.Slate2}" Margin="160,0,0,0"/>
+                     FontSize="10" Foreground="{DynamicResource Brush.Slate2}" Margin="160,0,0,0"/>
 
         </StackPanel>
       </Border>
@@ -132,7 +132,7 @@
               BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
         <StackPanel>
           <TextBlock Text="VISTA PREVIA DEL MEMBRETE" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" Margin="0,0,0,2"/>
-          <TextBlock Text="Composición representativa. No replica el diseño PDF exacto." FontSize="8" Foreground="{DynamicResource Brush.Slate2}" Margin="0,0,0,14"/>
+          <TextBlock Text="Composición representativa. No replica el diseño PDF exacto." FontSize="10" Foreground="{DynamicResource Brush.Slate2}" Margin="0,0,0,14"/>
 
           <Border Background="{DynamicResource Brush.BlueFaint}" BorderBrush="{DynamicResource Brush.Slate3}" BorderThickness="1" CornerRadius="6" Padding="16,12">
             <StackPanel>
@@ -149,11 +149,10 @@
                   <Image Source="{Binding LogoImageSource}" Stretch="Uniform"
                          AutomationProperties.Name="Logo de la empresa" Margin="4"/>
                 </Border>
-                <!-- Placeholder cuando no hay imagen -->
                 <Border Grid.Column="0" Width="80" Height="40" Margin="0,0,12,0"
                         Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Slate3}" BorderThickness="1" CornerRadius="3"
                         Visibility="{Binding LogoImageSource, Converter={StaticResource NullToVisibility}}">
-                  <TextBlock Text="[LOGO]" FontSize="8" Foreground="{DynamicResource Brush.Slate2}"
+                  <TextBlock Text="SIN LOGO" FontSize="10" Foreground="{DynamicResource Brush.Slate2}"
                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -187,7 +186,7 @@
           </Border>
 
           <TextBlock Text="Aplica a: PDF (portada, encabezado, firma) · DOCX (carta de presentación) · XLSX (hoja de empresa)"
-                     FontSize="8" Foreground="{DynamicResource Brush.Slate}" Margin="0,8,0,0"/>
+                     FontSize="10" Foreground="{DynamicResource Brush.Slate}" Margin="0,8,0,0"/>
         </StackPanel>
       </Border>
 
@@ -236,7 +235,10 @@
                       Click="OnClearPriceBankDatabaseClick"/>
             </Grid>
             <TextBlock Text="Requiere reiniciar la aplicación. Use una ruta UNC para compartir el catálogo en red (un editor de escritura a la vez)."
-                       FontSize="8" Foreground="{DynamicResource Brush.Slate2}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                       FontSize="10" Foreground="{DynamicResource Brush.Slate2}" Margin="0,6,0,0" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding PriceBankPathWarning}"
+                       Visibility="{Binding PriceBankPathWarning, Converter={StaticResource NullToVisibility}, ConverterParameter=NonEmpty}"
+                       FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Amber}" Margin="0,6,0,0" TextWrapping="Wrap" />
           </StackPanel>
 
         </StackPanel>
@@ -256,7 +258,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="Modo oscuro" FontSize="9" Foreground="{DynamicResource Brush.Ink}" FontWeight="SemiBold"/>
-              <TextBlock Text="Aplica fondo oscuro a toda la interfaz. Se guarda automáticamente." FontSize="8" Foreground="{DynamicResource Brush.Slate2}" Margin="0,2,0,0"/>
+              <TextBlock Text="Aplica fondo oscuro a toda la interfaz. Se guarda automáticamente." FontSize="10" Foreground="{DynamicResource Brush.Slate2}" Margin="0,2,0,0"/>
             </StackPanel>
             <ToggleButton Grid.Column="1" IsChecked="{Binding IsDarkMode}" Height="26" Width="48"
                           AutomationProperties.Name="Alternar modo oscuro">
@@ -431,6 +433,127 @@
                     Click="OnOpenRecoveryFolderClick"/>
           </Grid>
 
+        </StackPanel>
+      </Border>
+
+      <!-- ─── Usuarios y permisos ─────────────────────────────────────────── -->
+      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
+              BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
+        <StackPanel>
+          <TextBlock Text="USUARIOS Y PERMISOS" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" Margin="0,0,0,2"/>
+          <TextBlock Text="Gestión de cuentas locales (Admin, Estimador, Visor)." FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,16"/>
+
+          <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="2*"/>
+              <ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="2*"/>
+              <ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox Grid.Column="0" Text="{Binding NewUserDisplayName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" Height="34" ToolTip="Nombre"/>
+            <TextBox Grid.Column="2" Text="{Binding NewUserEmail, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" Height="34" ToolTip="Correo"/>
+            <TextBox Grid.Column="4" Text="{Binding NewUserPin, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" Height="34" MaxLength="6" ToolTip="PIN 4-6 dígitos"/>
+            <ComboBox Grid.Column="6" ItemsSource="{Binding AvailableRoles}" SelectedItem="{Binding NewUserRole}" Height="34"/>
+            <Button Grid.Column="8" Content="Crear usuario" Height="34" Padding="12,0" Click="OnCreateUserClick"/>
+          </Grid>
+
+          <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="2*"/>
+              <ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBox Grid.Column="0" Text="{Binding UserSearchText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" Height="34" ToolTip="Buscar por nombre o correo (Ctrl+F)"/>
+            <ComboBox Grid.Column="2" ItemsSource="{Binding UserRoleFilters}" SelectedItem="{Binding SelectedUserRoleFilter}" Height="34"/>
+            <ComboBox Grid.Column="4" ItemsSource="{Binding UserActiveFilters}" SelectedItem="{Binding SelectedUserActiveFilter}" Height="34"/>
+          </Grid>
+
+          <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+              <TextBlock Text="PIN mínimo" FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,4"/>
+              <TextBox Text="{Binding PinMinLength, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" Height="34"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="PIN máximo" FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,4"/>
+              <TextBox Text="{Binding PinMaxLength, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" Height="34"/>
+            </StackPanel>
+            <CheckBox Grid.Column="4" Content="Bloquear secuencias" IsChecked="{Binding PinBlockSequences}" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
+            <CheckBox Grid.Column="6" Content="Bloquear repeticiones" IsChecked="{Binding PinBlockRepeats}" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
+          </Grid>
+
+          <DataGrid x:Name="UsersGrid" ItemsSource="{Binding Users}" SelectedItem="{Binding SelectedUser}"
+                    AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+                    HeadersVisibility="Column" MinHeight="180" PreviewKeyDown="OnUsersGridPreviewKeyDown">
+            <DataGrid.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="Activar/Desactivar" Click="OnContextToggleUserClick"/>
+                <MenuItem Header="Cambiar rol" Click="OnContextRotateRoleClick"/>
+                <MenuItem Header="Reset PIN" Click="OnContextResetPinClick"/>
+                <Separator/>
+                <MenuItem Header="Desbloquear cuenta" Click="OnContextUnlockUserClick"/>
+              </ContextMenu>
+            </DataGrid.ContextMenu>
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Nombre" Binding="{Binding DisplayName}" Width="2*"/>
+              <DataGridTextColumn Header="Correo" Binding="{Binding Email}" Width="2*"/>
+              <DataGridTextColumn Header="Rol" Binding="{Binding Role}" Width="*"/>
+              <DataGridTextColumn Header="Activo" Binding="{Binding IsActive}" Width="*"/>
+              <DataGridTextColumn Header="Último acceso" Binding="{Binding LastLoginAt, StringFormat=dd/MM/yyyy HH:mm}" Width="*"/>
+              <DataGridTemplateColumn Header="Acciones" Width="2*">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <StackPanel Orientation="Horizontal">
+                      <Button Content="Activar/Desactivar" Margin="0,0,6,0"
+                              Click="OnToggleUserActiveClick"
+                              CommandParameter="{Binding}"/>
+                      <Button Content="Cambiar rol" Margin="0,0,6,0"
+                              Click="OnRotateUserRoleClick"
+                              CommandParameter="{Binding}"/>
+                      <Button Content="Reset PIN" Margin="0,0,6,0"
+                              Click="OnResetUserPinClick"
+                              CommandParameter="{Binding}"/>
+                      <Button Content="Desbloquear"
+                              Click="OnUnlockUserClick"
+                              CommandParameter="{Binding}"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+
+          <TextBlock Text="Atajos: F2 cambiar rol · Ctrl+U desbloquear · clic derecho para más acciones"
+                     FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,6,0,0"/>
+          <TextBlock Text="{Binding UserAdminStatus}" FontSize="10" Foreground="{DynamicResource Brush.Ink6}" Margin="0,8,0,0"/>
+
+          <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
+            <StackPanel>
+              <TextBlock Text="Auditoría persistente (SQLite)" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" Margin="0,0,0,6"/>
+              <ItemsControl ItemsSource="{Binding UserAuditEntries}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" FontSize="10" Foreground="{DynamicResource Brush.Ink6}" Margin="0,0,0,2" TextWrapping="Wrap"/>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
         </StackPanel>
       </Border>
 

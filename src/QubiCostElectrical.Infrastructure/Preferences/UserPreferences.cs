@@ -172,4 +172,7 @@ public sealed class UserPreferences
     // ── Funciones experimentales ──────────────────────────────────────────
     /// <summary>Habilita el acceso a funciones experimentales en el menú secundario.</summary>
     public bool ExperimentalFeaturesEnabled { get; set; } = false;
+
+    /// <summary>Política de PIN para cuentas locales del equipo.</summary>
+    public PinSecurityPolicy PinSecurity { get; set; } = new();
 }

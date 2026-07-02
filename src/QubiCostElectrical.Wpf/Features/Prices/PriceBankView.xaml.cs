@@ -1,15 +1,13 @@
 using System.Windows.Controls;
-using QubiCostElectrical;
-using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Features.Prices;
 
 public partial class PriceBankView : UserControl
 {
-    public PriceBankView()
+    public PriceBankView(PriceBankViewModel vm)
     {
         InitializeComponent();
-        DataContext = new PriceBankViewModel(WpfAppHost.Current);
+        DataContext = vm;
     }
 
     public void ApplyNavContext(PriceBankNavigationContext ctx)

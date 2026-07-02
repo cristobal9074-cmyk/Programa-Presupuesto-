@@ -45,7 +45,7 @@ public sealed class CubicacionPresenter
 
     public CubicacionPartidaTotals CalculatePartidaTotals(string partidaId, IReadOnlyList<CubicacionRow> rows)
     {
-        var validRows = rows.Where(r => !string.IsNullOrWhiteSpace(r.Codigo)).ToList();
+        var validRows = rows.Where(r => !string.IsNullOrWhiteSpace(r.Codigo) || !string.IsNullOrWhiteSpace(r.Descripcion) || r.Cantidad != 0m || r.MatUf != 0m || r.MoUf != 0m).ToList();
         if (validRows.Count == 0)
             return new CubicacionPartidaTotals(0, 0, 0, 0, 0);
 
@@ -108,6 +108,17 @@ public sealed class CubicacionPresenter
         _session.ApplyCubicacionMedicionesForPartida(itemId);
     }
 
+    public void DeleteRows(IReadOnlyCollection<string> rowIds)
+    {
+        if (rowIds == null || rowIds.Count == 0)
+            return;
+
+        _session.EnsureWritable("eliminar recursos de cubicación");
+        _session.RemoveCubicacionRows(rowIds);
+        _session.MarkDirty("cubicacion");
+    }
+
     private static bool HasFormula(CubicacionRow row)
-        => row.QtyExpressions != null && row.QtyExpressions.Any(e => !string.IsNullOrWhiteSpace(e));
+        => !string.IsNullOrWhiteSpace(row.TotalExpression)
+           || (row.QtyExpressions != null && row.QtyExpressions.Any(e => !string.IsNullOrWhiteSpace(e)));
 }

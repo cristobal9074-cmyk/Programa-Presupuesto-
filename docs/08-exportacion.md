@@ -6,11 +6,11 @@ La exportacion debe producir archivos profesionales, limpios y separados por des
 
 Archivos principales:
 
-- `PresupuestoElectrico.Infrastructure/Excel/ExcelExportInfrastructure.cs`
-- `PresupuestoElectrico.Infrastructure/Excel/CubicacionReportExcelExporter.cs`
-- `PresupuestoElectrico.Infrastructure/Pdf/PdfExportInfrastructure.cs`
-- `PresupuestoElectrico.Infrastructure/Pdf/CubicacionReportPdfExporter.cs`
-- `PresupuestoElectrico.Infrastructure/Word/PresentationLetterDocxExporter.cs`
+- `QubiCostElectrical.Infrastructure/Excel/ExcelExportInfrastructure.cs`
+- `QubiCostElectrical.Infrastructure/Excel/CubicacionReportExcelExporter.cs`
+- `QubiCostElectrical.Infrastructure/Pdf/QuestPdfProjectExporter.cs`
+- `QubiCostElectrical.Infrastructure/Pdf/QuestPdfCubicacionReportExporter.cs`
+- `QubiCostElectrical.Infrastructure/Word/PresentationLetterDocxExporter.cs`
 
 ## Excel principal
 
@@ -40,7 +40,7 @@ La hoja `00_CONTROL` debe registrar siempre:
 ## Reglas de exportacion
 
 - Usar `ExportProjectContext` como entrada.
-- No tomar datos directamente desde controles WinForms.
+- No tomar datos directamente desde controles de la vista WPF; usar los ViewModels/Presenters.
 - Calcular costos con `BudgetCalculationService`.
 - Convertir monedas con `CurrencyConversionService`.
 - Usar `ClosedXmlExportStyler` para formato consistente.

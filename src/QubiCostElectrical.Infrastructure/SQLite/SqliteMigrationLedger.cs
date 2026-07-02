@@ -80,7 +80,7 @@ internal static class SqliteMigrationLedger
         cmd.Parameters.AddWithValue("$name", name);
         cmd.Parameters.AddWithValue("$applied_at", DateTime.UtcNow.ToString("O"));
         cmd.Parameters.AddWithValue("$app_version", ProductVersionInfo.ProductVersionLabel);
-        cmd.Parameters.AddWithValue("$note", "Migración automática con PRAGMA user_version.");
+        cmd.Parameters.AddWithValue("$note", "Migraciï¿½n automï¿½tica con PRAGMA user_version.");
         cmd.ExecuteNonQuery();
     }
 
@@ -125,8 +125,8 @@ internal static class SqliteMigrationLedger
         }
         catch (Exception ex)
         {
-            // El backup de migración es preventivo. Si falla por bloqueo de archivo, no detenemos la apertura del proyecto.
-            AppLog.Warning("SQLiteMigración", $"No se pudo crear el backup preventivo previo a migrar '{connection.DataSource}'", ex);
+            // El backup de migraciï¿½n es preventivo. Si falla por bloqueo de archivo, no detenemos la apertura del proyecto.
+            AppLog.Warning("SQLiteMigraciï¿½n", $"No se pudo crear el backup preventivo previo a migrar '{connection.DataSource}'", ex);
         }
     }
 
@@ -140,8 +140,14 @@ internal static class SqliteMigrationLedger
 
         foreach (var file in files)
         {
-            try { file.Delete(); }
-            catch { }
+            try
+            {
+                file.Delete();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warning("SQLiteMigracion", $"No se pudo eliminar el backup antiguo '{file.FullName}'", ex);
+            }
         }
     }
 }

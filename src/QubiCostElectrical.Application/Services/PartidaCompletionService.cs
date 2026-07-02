@@ -75,7 +75,7 @@ public sealed record PartidaCompletionSummary(
 
 public sealed class PartidaCompletionService : IPartidaCompletionService
 {
-    public PartidaCompletionSummary Build(IEnumerable<ItemizadoRow> itemizado, IEnumerable<CubicacionRow> cubicacion)
+    public PartidaCompletionSummary Build(IEnumerable<ItemizadoRow>? itemizado, IEnumerable<CubicacionRow>? cubicacion)
     {
         var items = (itemizado ?? Enumerable.Empty<ItemizadoRow>()).ToList();
         var rows = (cubicacion ?? Enumerable.Empty<CubicacionRow>()).ToList();
@@ -149,6 +149,19 @@ public sealed class PartidaCompletionService : IPartidaCompletionService
         PartidaCompletionState.Incomplete => "Incompleto: tiene datos, pero falta código o cantidad válida.",
         _ => "Vacío: aún no tiene cubicación."
     };
+
+    public decimal GetLineCompletionPct(string itemId, IEnumerable<CubicacionRow> cubicacion)
+    {
+        var rows = (cubicacion ?? Enumerable.Empty<CubicacionRow>())
+            .Where(x => string.Equals(x.ItemId, itemId ?? "", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (rows.Count == 0)
+            return 0m;
+
+        int completed = rows.Count(IsCompletedLine);
+        return Math.Round(completed * 100m / rows.Count, 0);
+    }
 
     private static PartidaCompletionDetail BuildLeafDetail(string itemId, PartidaCompletionState state)
     {

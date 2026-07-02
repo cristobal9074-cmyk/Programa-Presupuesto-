@@ -1,4 +1,9 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using QubiCostElectrical.Wpf.Auth;
@@ -13,6 +18,9 @@ public sealed partial class PreferencesViewModel : ViewModelBase
     private UserPreferences _saved;
     private UserPreferences _draft = new();
     private BitmapImage? _logoImageSource;
+    private readonly ObservableCollection<AuthUserSummary> _users = new();
+    private readonly List<AuthUserSummary> _allUsers = new();
+    private readonly ObservableCollection<string> _userAuditEntries = new();
 
     public PreferencesViewModel(WpfAppHost host)
     {
@@ -20,6 +28,8 @@ public sealed partial class PreferencesViewModel : ViewModelBase
         _saved = UserPreferencesStore.Load();
         _draft = Clone(_saved);
         LoadFromDraft();
+        _ = RefreshUsersAsync();
+        _ = RefreshAuditAsync();
         Updates = new UpdatesViewModel(
             service: new VelopackUpdateService(ProductVersionInfo.GitHubReleasesUrl),
             confirmInstallFn: () => WpfDialogService.Confirm(
@@ -34,6 +44,15 @@ public sealed partial class PreferencesViewModel : ViewModelBase
 
     [ObservableProperty] private string _defaultProjectFolder = "";
     [ObservableProperty] private string _priceBankDatabasePath = "";
+    [ObservableProperty] private string _priceBankPathWarning = "";
+
+    partial void OnPriceBankDatabasePathChanged(string value)
+    {
+        HasPendingChanges = true;
+        PriceBankPathWarning = ProductPaths.IsLikelyCloudSyncPath(value)
+            ? "Esta ruta está dentro de una carpeta sincronizada por la nube (OneDrive/Dropbox/Drive/iCloud). SQLite no soporta escritura concurrente: el archivo puede sincronizarse a medio guardar y corromperse. Use una ruta local o un share de red (UNC)."
+            : "";
+    }
     [ObservableProperty] private string _companyName = "";
     [ObservableProperty] private string _rut = "";
     [ObservableProperty] private string _address = "";
@@ -61,6 +80,19 @@ public sealed partial class PreferencesViewModel : ViewModelBase
     [ObservableProperty] private bool _hasPendingChanges;
     [ObservableProperty] private string? _validationError;
     [ObservableProperty] private string _saveStatus = "";
+    [ObservableProperty] private string _newUserEmail = "";
+    [ObservableProperty] private string _newUserDisplayName = "";
+    [ObservableProperty] private string _newUserPin = "";
+    [ObservableProperty] private UserRole _newUserRole = UserRole.Estimator;
+    [ObservableProperty] private string _userAdminStatus = "";
+    [ObservableProperty] private string _userSearchText = "";
+    [ObservableProperty] private string _selectedUserRoleFilter = "Todos";
+    [ObservableProperty] private string _selectedUserActiveFilter = "Todos";
+    [ObservableProperty] private AuthUserSummary? _selectedUser;
+    [ObservableProperty] private int _pinMinLength = 4;
+    [ObservableProperty] private int _pinMaxLength = 6;
+    [ObservableProperty] private bool _pinBlockSequences = true;
+    [ObservableProperty] private bool _pinBlockRepeats = true;
 
     [ObservableProperty]
     private bool _isDarkMode;
@@ -72,7 +104,6 @@ public sealed partial class PreferencesViewModel : ViewModelBase
     }
 
     partial void OnDefaultProjectFolderChanged(string value) => HasPendingChanges = true;
-    partial void OnPriceBankDatabasePathChanged(string value) => HasPendingChanges = true;
     partial void OnCompanyNameChanged(string value) => HasPendingChanges = true;
     partial void OnRutChanged(string value) => HasPendingChanges = true;
     partial void OnAddressChanged(string value) => HasPendingChanges = true;
@@ -84,8 +115,17 @@ public sealed partial class PreferencesViewModel : ViewModelBase
     partial void OnProfessionalRoleChanged(string value) => HasPendingChanges = true;
     partial void OnProfessionalRegistroSecChanged(string value) => HasPendingChanges = true;
     partial void OnProfessionalSignatureImagePathChanged(string value) => HasPendingChanges = true;
+    partial void OnPinMinLengthChanged(int value) => HasPendingChanges = true;
+    partial void OnPinMaxLengthChanged(int value) => HasPendingChanges = true;
+    partial void OnPinBlockSequencesChanged(bool value) => HasPendingChanges = true;
+    partial void OnPinBlockRepeatsChanged(bool value) => HasPendingChanges = true;
 
     public UpdatesViewModel Updates { get; }
+    public IReadOnlyList<UserRole> AvailableRoles { get; } = [UserRole.Admin, UserRole.Estimator, UserRole.Viewer];
+    public ObservableCollection<AuthUserSummary> Users => _users;
+    public ObservableCollection<string> UserAuditEntries => _userAuditEntries;
+    public IReadOnlyList<string> UserRoleFilters { get; } = ["Todos", "Admin", "Estimator", "Viewer"];
+    public IReadOnlyList<string> UserActiveFilters { get; } = ["Todos", "Activos", "Inactivos"];
 
     public bool IsSettingsReadOnly => !host.Permissions.CanManageAppSettings;
 
@@ -95,6 +135,163 @@ public sealed partial class PreferencesViewModel : ViewModelBase
 
     public string? ValidateLogoPath(string? path) => LetterheadApplicator.ValidateImagePath(path);
     public string? ValidateSignaturePath(string? path) => LetterheadApplicator.ValidateImagePath(path);
+
+    public async Task RefreshUsersAsync()
+    {
+        _allUsers.Clear();
+        try
+        {
+            var users = await host.Auth.GetUsersAsync();
+            foreach (var user in users)
+                _allUsers.Add(user);
+            ApplyUserFilters();
+            await RefreshAuditAsync();
+        }
+        catch
+        {
+            UserAdminStatus = "No se pudo cargar la lista de usuarios.";
+        }
+    }
+
+    public async Task RefreshAuditAsync()
+    {
+        _userAuditEntries.Clear();
+        try
+        {
+            var entries = await host.Auth.GetAdminAuditAsync(25);
+            foreach (var entry in entries)
+            {
+                _userAuditEntries.Add(
+                    $"{entry.OccurredAt:dd/MM/yyyy HH:mm} · {entry.Action} · {entry.TargetEmail} · {entry.Details}");
+            }
+        }
+        catch
+        {
+            _userAuditEntries.Add("No se pudo cargar la auditoría de usuarios.");
+        }
+    }
+
+    public async Task CreateUserAsync()
+    {
+        if (IsSettingsReadOnly)
+        {
+            UserAdminStatus = "Solo administradores pueden gestionar usuarios.";
+            return;
+        }
+
+        var result = await host.Auth.CreateUserAsync(NewUserEmail, NewUserPin, NewUserDisplayName, NewUserRole, SessionManager.UserEmail);
+        if (!result.IsSuccess)
+        {
+            UserAdminStatus = result.Error switch
+            {
+                AuthAdminError.EmailAlreadyExists => "Ya existe un usuario con ese correo.",
+                AuthAdminError.InvalidInput => "Datos inválidos. Verifica correo, nombre y PIN (4-6 dígitos).",
+                AuthAdminError.WeakPin => "PIN débil. Evita secuencias (1234/4321), repeticiones (1111) y usa 4-6 dígitos.",
+                _ => "No se pudo crear el usuario."
+            };
+            return;
+        }
+
+        NewUserEmail = "";
+        NewUserDisplayName = "";
+        NewUserPin = "";
+        NewUserRole = UserRole.Estimator;
+        UserAdminStatus = "Usuario creado.";
+        await RefreshUsersAsync();
+    }
+
+    public async Task ToggleUserActiveAsync(AuthUserSummary? user)
+    {
+        if (user == null)
+            return;
+        if (IsSettingsReadOnly)
+        {
+            UserAdminStatus = "Solo administradores pueden gestionar usuarios.";
+            return;
+        }
+
+        var result = await host.Auth.SetUserActiveAsync(user.Id, !user.IsActive, SessionManager.UserEmail);
+        if (!result.IsSuccess)
+        {
+            UserAdminStatus = result.Error switch
+            {
+                AuthAdminError.CannotDeactivateSelf => "No puedes desactivar tu propia cuenta.",
+                AuthAdminError.UserNotFound => "Usuario no encontrado.",
+                _ => "No se pudo actualizar el estado del usuario."
+            };
+            return;
+        }
+
+        UserAdminStatus = result.Value!.IsActive ? "Usuario activado." : "Usuario desactivado.";
+        await RefreshUsersAsync();
+    }
+
+    public async Task ChangeUserRoleAsync(AuthUserSummary? user, UserRole role)
+    {
+        if (user == null)
+            return;
+        if (IsSettingsReadOnly)
+        {
+            UserAdminStatus = "Solo administradores pueden gestionar usuarios.";
+            return;
+        }
+
+        var result = await host.Auth.SetUserRoleAsync(user.Id, role, SessionManager.UserEmail);
+        if (!result.IsSuccess)
+        {
+            UserAdminStatus = "No se pudo actualizar el rol.";
+            return;
+        }
+
+        UserAdminStatus = "Rol actualizado.";
+        await RefreshUsersAsync();
+    }
+
+    public async Task UnlockUserAsync(AuthUserSummary? user)
+    {
+        if (user == null)
+            return;
+        if (IsSettingsReadOnly)
+        {
+            UserAdminStatus = "Solo administradores pueden gestionar usuarios.";
+            return;
+        }
+
+        var result = await host.Auth.UnlockUserAsync(user.Id, SessionManager.UserEmail);
+        if (!result.IsSuccess)
+        {
+            UserAdminStatus = "No se pudo desbloquear la cuenta.";
+            return;
+        }
+
+        UserAdminStatus = $"Cuenta desbloqueada: {result.Value!.DisplayName}.";
+        await RefreshUsersAsync();
+    }
+
+    public async Task ResetUserPinAsync(AuthUserSummary? user, string newPin)
+    {
+        if (user == null)
+            return;
+        if (IsSettingsReadOnly)
+        {
+            UserAdminStatus = "Solo administradores pueden gestionar usuarios.";
+            return;
+        }
+
+        var result = await host.Auth.ResetUserPinAsync(user.Id, newPin, SessionManager.UserEmail);
+        if (!result.IsSuccess)
+        {
+            UserAdminStatus = result.Error == AuthAdminError.InvalidInput
+                ? "PIN inválido. Debe tener 4-6 dígitos."
+                : result.Error == AuthAdminError.WeakPin
+                    ? "PIN débil. Evita secuencias (1234/4321), repeticiones (1111) y usa 4-6 dígitos."
+                    : "No se pudo resetear el PIN.";
+            return;
+        }
+
+        UserAdminStatus = "PIN restablecido.";
+        await RefreshUsersAsync();
+    }
 
     public bool ApplyChanges()
     {
@@ -185,6 +382,8 @@ public sealed partial class PreferencesViewModel : ViewModelBase
         if (logoError != null) return $"Logo: {logoError}";
         var sigError = LetterheadApplicator.ValidateImagePath(ProfessionalSignatureImagePath);
         if (sigError != null) return $"Firma: {sigError}";
+        if (PinMinLength < 4 || PinMaxLength > 8 || PinMinLength > PinMaxLength)
+            return "Política PIN inválida: longitud mínima 4, máxima 8 y mínimo <= máximo.";
         return null;
     }
 
@@ -205,6 +404,13 @@ public sealed partial class PreferencesViewModel : ViewModelBase
         _saved.ProfessionalRegistroSec         = ProfessionalRegistroSec;
         _saved.ProfessionalSignatureImagePath  = ProfessionalSignatureImagePath;
         _saved.DarkMode                        = IsDarkMode;
+        _saved.PinSecurity = new PinSecurityPolicy
+        {
+            MinLength = PinMinLength,
+            MaxLength = PinMaxLength,
+            BlockSequences = PinBlockSequences,
+            BlockRepeats = PinBlockRepeats
+        };
     }
 
     private void LoadFromDraft()
@@ -226,6 +432,10 @@ public sealed partial class PreferencesViewModel : ViewModelBase
         ProfessionalRegistroSec = _draft.ProfessionalRegistroSec;
         ProfessionalSignatureImagePath = _draft.ProfessionalSignatureImagePath;
         IsDarkMode = _draft.DarkMode;
+        PinMinLength = _draft.PinSecurity?.MinLength ?? 4;
+        PinMaxLength = _draft.PinSecurity?.MaxLength ?? 6;
+        PinBlockSequences = _draft.PinSecurity?.BlockSequences ?? true;
+        PinBlockRepeats = _draft.PinSecurity?.BlockRepeats ?? true;
         HasPendingChanges = false;
     }
 
@@ -253,6 +463,13 @@ public sealed partial class PreferencesViewModel : ViewModelBase
         ExperimentalFeaturesEnabled = src.ExperimentalFeaturesEnabled,
         RecentFiles                = new List<string>(src.RecentFiles),
         PriceFeedUrls              = new List<string>(src.PriceFeedUrls),
+        PinSecurity = new PinSecurityPolicy
+        {
+            MinLength = src.PinSecurity.MinLength,
+            MaxLength = src.PinSecurity.MaxLength,
+            BlockSequences = src.PinSecurity.BlockSequences,
+            BlockRepeats = src.PinSecurity.BlockRepeats
+        },
     };
 
     private static string EnsureWritableFolder(string preferredPath, string leafFolderName)
@@ -298,5 +515,33 @@ public sealed partial class PreferencesViewModel : ViewModelBase
             return bmp;
         }
         catch { return null; }
+    }
+
+    partial void OnUserSearchTextChanged(string value) => ApplyUserFilters();
+    partial void OnSelectedUserRoleFilterChanged(string value) => ApplyUserFilters();
+    partial void OnSelectedUserActiveFilterChanged(string value) => ApplyUserFilters();
+
+    private void ApplyUserFilters()
+    {
+        var search = (UserSearchText ?? "").Trim();
+        var roleFilter = (SelectedUserRoleFilter ?? "Todos").Trim();
+        var activeFilter = (SelectedUserActiveFilter ?? "Todos").Trim();
+
+        var filtered = _allUsers
+            .Where(u =>
+                (string.IsNullOrWhiteSpace(search)
+                 || u.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase)
+                 || u.Email.Contains(search, StringComparison.OrdinalIgnoreCase))
+                && (string.Equals(roleFilter, "Todos", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(u.Role.ToString(), roleFilter, StringComparison.OrdinalIgnoreCase))
+                && (string.Equals(activeFilter, "Todos", StringComparison.OrdinalIgnoreCase)
+                    || (string.Equals(activeFilter, "Activos", StringComparison.OrdinalIgnoreCase) && u.IsActive)
+                    || (string.Equals(activeFilter, "Inactivos", StringComparison.OrdinalIgnoreCase) && !u.IsActive)))
+            .OrderBy(u => u.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        _users.Clear();
+        foreach (var user in filtered)
+            _users.Add(user);
     }
 }

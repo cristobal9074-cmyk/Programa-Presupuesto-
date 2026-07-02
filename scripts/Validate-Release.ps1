@@ -6,6 +6,19 @@ $ErrorActionPreference = "Stop"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 $sln = Join-Path $root "QubiCostElectrical.Wpf.sln"
 
+function Stop-StaleTestHosts {
+    Write-Host "  Limpieza previa de testhost/vstest..." -ForegroundColor DarkGray
+    Get-Process | Where-Object { $_.Name -like "testhost*" -or $_.Name -like "vstest*" } | ForEach-Object {
+        try {
+            Stop-Process -Id $_.Id -Force -ErrorAction Stop
+            Write-Host "    detenido $($_.Name) ($($_.Id))" -ForegroundColor DarkGray
+        }
+        catch {
+            Write-Host "    no se pudo detener $($_.Name) ($($_.Id))" -ForegroundColor Yellow
+        }
+    }
+}
+
 Write-Host "===============================================" -ForegroundColor Cyan
 Write-Host "  Validacion pre-release - Qubi Cost Electrical" -ForegroundColor Cyan
 Write-Host "===============================================" -ForegroundColor Cyan
@@ -57,6 +70,7 @@ if (-not $SkipBuild) {
     Write-Host "  OK Build" -ForegroundColor Green
 
     Write-Host "`n[7/7] Ejecutando pruebas..." -ForegroundColor Yellow
+    Stop-StaleTestHosts
     dotnet test $sln --configuration Release --no-build
     if ($LASTEXITCODE -ne 0) { throw "Tests fallaron" }
     Write-Host "  OK Todos los tests pasaron" -ForegroundColor Green

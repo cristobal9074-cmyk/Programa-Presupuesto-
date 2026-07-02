@@ -6,10 +6,10 @@ SQLite es la base local principal del proyecto. JSON queda reservado para config
 
 Archivos principales:
 
-- `PresupuestoElectrico.Infrastructure/SQLite/SQLiteProjectStore.cs`
-- `PresupuestoElectrico.Infrastructure/SQLite/SQLiteSchemaMigrator.cs`
-- `PresupuestoElectrico.Infrastructure/SQLite/ProjectRepository.cs`
-- `PresupuestoElectrico.Infrastructure/SQLite/ProjectExchangePackageService.cs`
+- `QubiCostElectrical.Infrastructure/SQLite/SQLiteProjectStore.cs`
+- `QubiCostElectrical.Infrastructure/SQLite/SQLiteSchemaMigrator.cs`
+- `QubiCostElectrical.Infrastructure/SQLite/ProjectRepository.cs`
+- `QubiCostElectrical.Infrastructure/SQLite/ProjectExchangePackageService.cs`
 
 ## Version de esquema
 

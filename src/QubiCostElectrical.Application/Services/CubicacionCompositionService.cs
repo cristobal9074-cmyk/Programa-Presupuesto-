@@ -7,6 +7,8 @@ namespace QubiCostElectrical;
 
 public sealed class CubicacionCompositionService
 {
+    private const int MaxCubicacionSectors = 300;
+
     public void EnsureProject(ProjectFileData data)
     {
         if (data == null) return;
@@ -124,11 +126,6 @@ public sealed class CubicacionCompositionService
             .Where(m => string.Equals(m.ItemId, itemId, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        var totalsByZona = mediciones
-            .Where(m => m.ZonaOffset >= 0)
-            .GroupBy(m => m.ZonaOffset)
-            .ToDictionary(g => g.Key, g => g.Sum(l => MeasurementLineService.ComputeParcial(l)));
-
         var recursos = data.CubicacionRecursos
             .Where(r => string.Equals(r.ItemId, itemId, StringComparison.OrdinalIgnoreCase))
             .ToList();
@@ -144,12 +141,18 @@ public sealed class CubicacionCompositionService
                 .ToList();
         }
 
+        var unscoped = mediciones
+            .Where(m => string.IsNullOrWhiteSpace(m.RecursoId))
+            .ToList();
+
         foreach (var recurso in recursos)
         {
             var scoped = mediciones
-                .Where(m => string.IsNullOrWhiteSpace(m.RecursoId) ||
-                            string.Equals(m.RecursoId, recurso.Id, StringComparison.OrdinalIgnoreCase))
+                .Where(m => string.Equals(m.RecursoId, recurso.Id, StringComparison.OrdinalIgnoreCase))
                 .ToList();
+
+            if (unscoped.Count > 0 && recursos.Count == 1)
+                scoped.AddRange(unscoped);
 
             var scopedTotals = scoped
                 .Where(m => m.ZonaOffset >= 0)
@@ -157,7 +160,7 @@ public sealed class CubicacionCompositionService
                 .ToDictionary(g => g.Key, g => g.Sum(l => MeasurementLineService.ComputeParcial(l)));
 
             if (scopedTotals.Count == 0)
-                scopedTotals = totalsByZona;
+                continue;
 
             ReplaceZonasFromTotals(data, recurso, scopedTotals);
         }
@@ -320,12 +323,12 @@ public sealed class CubicacionCompositionService
         var expressions = row.QtyExpressions ?? Array.Empty<string>();
         var result = new List<CubicacionZonaCantidadRow>();
 
-        for (int i = 0; i < expressions.Length && i < CubicacionZoneLimits.LegacyQtyColumnCapacity; i++)
+        for (int i = 0; i < expressions.Length && i < MaxCubicacionSectors; i++)
         {
             string expr = expressions[i] ?? "";
             if (string.IsNullOrWhiteSpace(expr)) continue;
 
-            decimal qty = ParseQty(expr);
+            decimal qty = ResolveExpressionQty(expr);
             result.Add(new CubicacionZonaCantidadRow
             {
                 RecursoId = recursoId,
@@ -421,7 +424,7 @@ public sealed class CubicacionCompositionService
 
         foreach (var zona in zonas)
         {
-            if (zona.ZonaOffset < 0 || zona.ZonaOffset >= CubicacionZoneLimits.LegacyQtyColumnCapacity) continue;
+            if (zona.ZonaOffset < 0 || zona.ZonaOffset >= MaxCubicacionSectors) continue;
             if (expressions.Length <= zona.ZonaOffset)
                 Array.Resize(ref expressions, zona.ZonaOffset + 1);
             expressions[zona.ZonaOffset] = string.IsNullOrWhiteSpace(zona.Expresion)
@@ -449,6 +452,20 @@ public sealed class CubicacionCompositionService
     {
         if (string.IsNullOrWhiteSpace(value)) return 0m;
         return decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var d) ? d : 0m;
+    }
+
+    private static decimal ResolveExpressionQty(string expr)
+    {
+        if (string.IsNullOrWhiteSpace(expr))
+            return 0m;
+
+        if (QuantityFormulaService.IsFormulaLike(expr))
+        {
+            var result = QuantityFormulaService.Evaluate(expr);
+            return result.Success ? result.Value : 0m;
+        }
+
+        return ParseQty(expr);
     }
 
     private static bool HasLegacyContent(CubicacionRow row)

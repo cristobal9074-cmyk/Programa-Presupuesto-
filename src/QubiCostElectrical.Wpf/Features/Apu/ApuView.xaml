@@ -17,7 +17,7 @@
     </x:Array>
 
     <Style x:Key="SummaryCardLabel" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="FontSize" Value="11"/>
       <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Margin" Value="0,0,0,2"/>
@@ -25,7 +25,7 @@
     </Style>
 
     <Style x:Key="SummaryCardValue" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="14"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}"/>
     </Style>
@@ -33,15 +33,15 @@
     <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
       <Setter Property="Padding" Value="10,5"/>
       <Setter Property="Margin" Value="0,0,4,0"/>
-      <Setter Property="Height" Value="28"/>
-      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="FontSize" Value="12"/>
     </Style>
 
     <Style x:Key="PrimaryActionButton" TargetType="Button" BasedOn="{StaticResource Button.Primary}">
       <Setter Property="Padding" Value="10,5"/>
       <Setter Property="Margin" Value="0,0,4,0"/>
-      <Setter Property="Height" Value="28"/>
-      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="FontSize" Value="12"/>
     </Style>
 
   </UserControl.Resources>
@@ -157,9 +157,9 @@
       <!-- Estado vacío: sin proyecto -->
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
                   Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}">
-        <TextBlock Text="Sin proyecto abierto" FontSize="16" FontWeight="SemiBold"
+        <TextBlock Text="Sin proyecto abierto" FontSize="17" FontWeight="SemiBold"
                    Foreground="{DynamicResource Brush.Muted}" HorizontalAlignment="Center"/>
-        <Button Content="Abrir proyecto…" Margin="0,16,0,0" HorizontalAlignment="Center"
+        <Button Content="Ir a cubicación" Margin="0,16,0,0" HorizontalAlignment="Center"
                 Style="{StaticResource Button.Primary}" Padding="16,8"
                 Command="{Binding GoToCubicacionCommand}"/>
       </StackPanel>
@@ -180,26 +180,43 @@
         <Border Grid.Row="0" Background="{DynamicResource Brush.Canvas}"
                 BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1"
                 Padding="12,8">
-          <UniformGrid Rows="1" Columns="3">
-            <Border Style="{StaticResource Card.Summary}" Margin="0,0,6,0">
-              <StackPanel>
-                <TextBlock Text="APU GENERADOS" Style="{StaticResource SummaryCardLabel}"/>
-                <TextBlock Text="{Binding KpiApuGenerados}" Style="{StaticResource SummaryCardValue}"/>
-              </StackPanel>
+          <StackPanel>
+            <StackPanel Margin="0,0,0,10">
+              <TextBlock Text="APU de la partida" Style="{StaticResource Text.SectionLabel}" />
+              <TextBlock Text="Lectura rápida del estado de valorización, costos y revisión."
+                         Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Border Margin="0,0,0,10"
+                    Padding="10,8"
+                    CornerRadius="{StaticResource Radius.Sm}"
+                    Background="{DynamicResource Brush.AmberSoft}"
+                    BorderBrush="{DynamicResource Brush.Amber2}"
+                    BorderThickness="1"
+                    Visibility="{Binding HasTemplateStoreStatus, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="{Binding TemplateStoreStatusText}" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Brush.Amber}" FontSize="12" FontWeight="SemiBold" />
             </Border>
-            <Border Style="{StaticResource Card.Summary}" Margin="0,0,6,0">
-              <StackPanel>
-                <TextBlock Text="PRECIO UNITARIO OK" Style="{StaticResource SummaryCardLabel}"/>
-                <TextBlock Text="{Binding KpiPrecioOk}" Style="{StaticResource SummaryCardValue}" Foreground="{DynamicResource Brush.Green}"/>
-              </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card.Summary}">
-              <StackPanel>
-                <TextBlock Text="REQUIEREN REVISIÓN" Style="{StaticResource SummaryCardLabel}"/>
-                <TextBlock Text="{Binding KpiRequierenRevision}" Style="{StaticResource SummaryCardValue}" Foreground="{DynamicResource Brush.Amber}"/>
-              </StackPanel>
-            </Border>
-          </UniformGrid>
+            <UniformGrid Rows="1" Columns="3">
+              <Border Style="{StaticResource Card.Summary}" Margin="0,0,6,0">
+                <StackPanel>
+                  <TextBlock Text="APU GENERADOS" Style="{StaticResource SummaryCardLabel}"/>
+                  <TextBlock Text="{Binding KpiApuGenerados}" Style="{StaticResource SummaryCardValue}"/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card.Summary}" Margin="0,0,6,0">
+                <StackPanel>
+                  <TextBlock Text="PRECIO UNITARIO OK" Style="{StaticResource SummaryCardLabel}"/>
+                  <TextBlock Text="{Binding KpiPrecioOk}" Style="{StaticResource SummaryCardValue}" Foreground="{DynamicResource Brush.Green}"/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card.Summary}">
+                <StackPanel>
+                  <TextBlock Text="REQUIEREN REVISIÓN" Style="{StaticResource SummaryCardLabel}"/>
+                  <TextBlock Text="{Binding KpiRequierenRevision}" Style="{StaticResource SummaryCardValue}" Foreground="{DynamicResource Brush.Amber}"/>
+                </StackPanel>
+              </Border>
+            </UniformGrid>
+          </StackPanel>
         </Border>
 
         <!-- Encabezado de la partida activa -->
@@ -214,29 +231,29 @@
 
             <StackPanel Grid.Column="0">
               <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
-                <TextBlock Text="{Binding ActiveItemCode}" FontSize="11" FontWeight="Bold"
+                <TextBlock Text="{Binding ActiveItemCode}" FontSize="12" FontWeight="Bold"
                            Foreground="{DynamicResource Brush.Blue}" Margin="0,0,8,0"/>
-                <TextBlock Text="{Binding ActiveDescripcion}" FontSize="13" FontWeight="SemiBold"
+                <TextBlock Text="{Binding ActiveDescripcion}" FontSize="14" FontWeight="SemiBold"
                            Foreground="{DynamicResource Brush.Ink}" TextTrimming="CharacterEllipsis"/>
               </StackPanel>
               <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Unidad:" FontSize="10" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,4,0"/>
-                <TextBlock Text="{Binding ActiveUnidad}" FontSize="10" Foreground="{DynamicResource Brush.Ink2}" Margin="0,0,12,0"/>
-                <TextBlock Text="Cantidad:" FontSize="10" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,4,0"/>
-                <TextBlock Text="{Binding ActiveCantidad, StringFormat=N2}" FontSize="10" Foreground="{DynamicResource Brush.Ink2}" Margin="0,0,12,0"/>
-                <TextBlock Text="Estado:" FontSize="10" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,4,0"/>
-                <TextBlock Text="{Binding ActiveEstado}" FontSize="10" FontWeight="SemiBold"
+                <TextBlock Text="Unidad:" FontSize="11" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,4,0"/>
+                <TextBlock Text="{Binding ActiveUnidad}" FontSize="11" Foreground="{DynamicResource Brush.Ink2}" Margin="0,0,12,0"/>
+                <TextBlock Text="Cantidad:" FontSize="11" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,4,0"/>
+                <TextBlock Text="{Binding ActiveCantidad, StringFormat=N2}" FontSize="11" Foreground="{DynamicResource Brush.Ink2}" Margin="0,0,12,0"/>
+                <TextBlock Text="Estado:" FontSize="11" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,4,0"/>
+                <TextBlock Text="{Binding ActiveEstado}" FontSize="11" FontWeight="SemiBold"
                            Foreground="{DynamicResource Brush.Ink2}"/>
               </StackPanel>
             </StackPanel>
 
             <!-- Precio unitario destacado -->
             <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-              <TextBlock Text="Precio unitario" FontSize="10" Foreground="{DynamicResource Brush.Muted}"
+              <TextBlock Text="Precio unitario" FontSize="11" Foreground="{DynamicResource Brush.Muted}"
                          HorizontalAlignment="Right"/>
-              <TextBlock Text="{Binding PrecioUnit, StringFormat='N4 UF'}" FontSize="16" FontWeight="Bold"
+              <TextBlock Text="{Binding PrecioUnit, StringFormat='N4 UF'}" FontSize="17" FontWeight="Bold"
                          Foreground="{DynamicResource Brush.Blue}" HorizontalAlignment="Right"/>
-              <TextBlock Text="{Binding TotalPartida, StringFormat='Total: N2 UF'}" FontSize="10"
+              <TextBlock Text="{Binding TotalPartida, StringFormat='Total: N2 UF'}" FontSize="11"
                          Foreground="{DynamicResource Brush.Muted}" HorizontalAlignment="Right"/>
             </StackPanel>
           </Grid>
@@ -330,7 +347,7 @@
                 BorderBrush="{DynamicResource Brush.Amber}" BorderThickness="0,0,0,1"
                 Padding="12,6"
                 Visibility="{Binding HasAlerts, Converter={StaticResource BoolToVisibility}}">
-          <TextBlock Text="{Binding AlertText}" FontSize="10"
+          <TextBlock Text="{Binding AlertText}" FontSize="11"
                      Foreground="{DynamicResource Brush.Amber}" TextWrapping="Wrap"/>
         </Border>
 
@@ -348,8 +365,8 @@
                     HeadersVisibility="Column"
                     SelectionMode="Single"
                     SelectionUnit="FullRow"
-                    RowHeight="30"
-                    FontSize="11"
+                    RowHeight="32"
+                    FontSize="12"
                     BorderThickness="0"
                     Background="{DynamicResource Brush.Surface}">
 
@@ -423,6 +440,17 @@
                 </DataGridTextColumn.ElementStyle>
               </DataGridTextColumn>
 
+              <!-- Imprevistos % -->
+              <DataGridTextColumn Header="Imprev.%" Binding="{Binding ImprevistosPct, StringFormat=N1}"
+                                  Width="65" IsReadOnly="False">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+
               <!-- Costo unit (calculado, solo lectura) -->
               <DataGridTextColumn Header="Costo UF" Binding="{Binding CostoUnitUf, StringFormat=N4, Mode=OneWay}"
                                   Width="80" IsReadOnly="True">
@@ -448,12 +476,12 @@
             </DataGrid.Columns>
           </DataGrid>
 
-          <!-- Placeholder sin APU -->
+          <!-- Estado cuando la partida aún no tiene APU -->
           <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
                       Visibility="{Binding TieneApu, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
-            <TextBlock Text="Esta partida no tiene APU" FontSize="14" FontWeight="SemiBold"
+            <TextBlock Text="Esta partida todavía no tiene APU" FontSize="14" FontWeight="SemiBold"
                        Foreground="{DynamicResource Brush.Muted}" HorizontalAlignment="Center"/>
-            <TextBlock Text="Genere el APU desde la cubicación valorizada." FontSize="11"
+            <TextBlock Text="Genere el APU desde la cubicación valorizada para revisar materiales, mano de obra y precio final." FontSize="12"
                        Foreground="{DynamicResource Brush.Muted}" HorizontalAlignment="Center" Margin="0,4,0,16"/>
             <Button Style="{StaticResource Button.Primary}" Content="Generar APU desde cubicación"
                     Command="{Binding GenerarApuCommand}" Padding="16,8" HorizontalAlignment="Center"/>

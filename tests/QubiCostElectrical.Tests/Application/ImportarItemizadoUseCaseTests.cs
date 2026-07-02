@@ -154,6 +154,22 @@ public sealed class ImportarItemizadoUseCaseTests
     }
 
     [Fact]
+    public void Execute_clamps_zero_quantity_to_one_for_partidas()
+    {
+        var table = new List<List<string>>
+        {
+            new() { "ITEM", "DESCRIPCION", "UNIDAD", "CANTIDAD" },
+            new() { "1,0", "CAPITULO", "GL", "" },
+            new() { "1,1", "Cableado", "m", "0" }
+        };
+
+        var result = _sut.Execute(table);
+
+        Assert.Empty(result.Error);
+        Assert.Equal(1m, result.Rows[1].Cantidad);
+    }
+
+    [Fact]
     public void Execute_ValidTable_EmptyUnitDefaultsToGL()
     {
         var table = new List<List<string>>

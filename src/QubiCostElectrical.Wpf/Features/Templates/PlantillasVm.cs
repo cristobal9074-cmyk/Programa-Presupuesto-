@@ -355,7 +355,7 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Importar biblioteca", ex.Message);
+            WpfDialogService.Error("Importar biblioteca", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 
@@ -386,7 +386,7 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Exportar biblioteca", ex.Message);
+            WpfDialogService.Error("Exportar biblioteca", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 

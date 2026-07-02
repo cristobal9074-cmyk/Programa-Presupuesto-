@@ -56,6 +56,10 @@ public sealed class PegarItemizadoUseCase
             return new PegarItemizadoResult(Array.Empty<ItemizadoRow>(), columnMap, "No se encontró columna de descripción");
 
         var rows = BuildRows(table, dataStart, cItem, cDesc, cUnidad, cCant);
+        string? limitError = ItemizadoImportValidation.ValidateRowCount(rows.Count);
+        if (limitError != null)
+            return new PegarItemizadoResult(Array.Empty<ItemizadoRow>(), columnMap, limitError);
+
         return new PegarItemizadoResult(rows, columnMap, "");
     }
 
@@ -190,36 +194,21 @@ public sealed class PegarItemizadoUseCase
                 : ItemizadoImportParser.ParseDecimal(cantText);
 
             bool esTitulo = ItemizadoImportParser.IsImportedTitleCode(itemCode)
-                || IsLikelyTitle(desc);
+                || (string.IsNullOrWhiteSpace(itemCode) && IsLikelyTitle(desc));
 
-            string id;
-            if (esTitulo)
-            {
-                id = ItemizadoImportParser.BuildImportedTitleId(itemCode, fallbackTitle);
-                currentParentId = id;
-                childSeq = 1;
-                fallbackTitle++;
-            }
-            else
-            {
-                if (string.IsNullOrWhiteSpace(currentParentId))
-                {
-                    currentParentId = $"{fallbackTitle}.0";
-                    fallbackTitle++;
-                }
-                id = $"{currentParentId}.{childSeq:00000}";
-                childSeq++;
-            }
+            if (!esTitulo)
+                cant = ItemizadoHierarchyRules.NormalizePartidaQuantity(cant);
 
-            rows.Add(new ItemizadoRow
-            {
-                Id          = id,
-                Item        = itemCode,
-                Descripcion = desc,
-                Unidad      = unidad,
-                Cantidad    = esTitulo ? 0m : (cant <= 0m ? 1m : cant),
-                EsTitulo    = esTitulo
-            });
+            ItemizadoImportRowBuilder.AppendRow(
+                rows,
+                itemCode,
+                desc,
+                unidad,
+                cant,
+                esTitulo,
+                ref currentParentId,
+                ref childSeq,
+                ref fallbackTitle);
         }
 
         return rows;
@@ -249,8 +238,7 @@ public sealed class PegarItemizadoUseCase
     }
 
     /// <summary>
-    /// Una línea es título si está completamente en mayúsculas (y tiene más de 3 letras)
-    /// o empieza con número romano seguido de separador.
+    /// Heurística auxiliar cuando no hay código de ítem: mayúsculas sostenidas o numeración romana.
     /// </summary>
     public static bool IsLikelyTitle(string desc)
     {

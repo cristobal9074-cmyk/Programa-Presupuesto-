@@ -70,11 +70,7 @@ public sealed class BudgetProjectSession
 
     public ProjectFileData Data
     {
-        get
-        {
-            EnsureIntegrity(data);
-            return data;
-        }
+        get => data;
     }
 
     public string CurrentProjectPath { get; set; } = "";
@@ -245,6 +241,7 @@ public sealed class BudgetProjectSession
     public int StateVersion { get; private set; }
 
     public string? PendingItemizadoSelectionId { get; set; }
+    public ItemizadoPendingAction PendingItemizadoAction { get; set; }
     public TakeoffNavigationContext? PendingTakeoffNavigation { get; set; }
     public string? PendingMaterialSelectionCode { get; set; }
     public string? PendingBuscadorTab { get; set; }
@@ -309,9 +306,30 @@ public sealed class BudgetProjectSession
     public List<PartidaChangeTimelineRow> PartidaTimeline => ProjectInfo.PartidaTimeline;
     public List<ProactiveAlertRuleRow> ProactiveAlertRules => ProjectInfo.ProactiveAlertRules;
     public List<ConjuntoElectricoRow> ConjuntosElectricos => Data.ConjuntosElectricos;
-    public List<CubicacionRecursoRow> CubicacionRecursos => Data.CubicacionRecursos;
-    public List<CubicacionZonaCantidadRow> CubicacionZonaCantidades => Data.CubicacionZonaCantidades;
-    public List<CubicacionValorizacionRow> CubicacionValorizaciones => Data.CubicacionValorizaciones;
+    public List<CubicacionRecursoRow> CubicacionRecursos
+    {
+        get
+        {
+            EnsureIntegrity(data);
+            return Data.CubicacionRecursos;
+        }
+    }
+    public List<CubicacionZonaCantidadRow> CubicacionZonaCantidades
+    {
+        get
+        {
+            EnsureIntegrity(data);
+            return Data.CubicacionZonaCantidades;
+        }
+    }
+    public List<CubicacionValorizacionRow> CubicacionValorizaciones
+    {
+        get
+        {
+            EnsureIntegrity(data);
+            return Data.CubicacionValorizaciones;
+        }
+    }
     public List<PartidaApuVinculoRow> PartidaApuVinculos => Data.PartidaApuVinculos;
     public List<CuadroCargaSCRow> CubicacionSC => Data.CubicacionSC;
     public CubicacionScConfig CubicacionScConfig
@@ -387,6 +405,36 @@ public sealed class BudgetProjectSession
         data.CubicacionZonaCantidades.Clear();
         data.CubicacionValorizaciones.Clear();
         data.PartidaApuVinculos.Clear();
+    }
+
+    public void RemoveCubicacionRows(IReadOnlyCollection<string> rowIds)
+    {
+        EnsureWritable("eliminar recursos de cubicación");
+        new CubicacionMutationService().RemoveRowsByIds(data, rowIds);
+    }
+
+    public void RemoveCubicacionForItemIds(IReadOnlyCollection<string> itemIds)
+    {
+        EnsureWritable("eliminar cubicación de partidas");
+        new CubicacionMutationService().RemoveForItemIds(data, itemIds);
+    }
+
+    public void RemoveApusForItemIds(IReadOnlyCollection<string> removedItemIds)
+    {
+        if (removedItemIds == null || removedItemIds.Count == 0)
+            return;
+
+        data.Apus ??= new List<ApuRow>();
+        data.Apus.RemoveAll(apu => removedItemIds.Any(id => ItemizadoHierarchyRules.MatchesRemovedId(apu.ItemId, id)));
+
+        data.PartidaApuVinculos ??= new List<PartidaApuVinculoRow>();
+        data.PartidaApuVinculos.RemoveAll(v => removedItemIds.Any(id => ItemizadoHierarchyRules.MatchesRemovedId(v.ItemId, id)));
+    }
+
+    public void ClearAllApus()
+    {
+        data.Apus ??= new List<ApuRow>();
+        data.Apus.Clear();
     }
 
     public void NewProject(string userName, string userRole = "Usuario")

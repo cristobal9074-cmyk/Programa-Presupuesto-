@@ -94,4 +94,53 @@ public sealed class ProjectWorkspaceServiceRoundtripTests
             }
         }
     }
+
+    [Fact]
+    public async Task Open_WithProjectFolder_ResolvesProjectFileInsideFolder()
+    {
+        var services = AppServices.CreateDefault();
+        var session = new BudgetProjectSession();
+        session.NewProject("folder-open");
+        session.ProjectInfo.Nombre = "Proyecto en carpeta";
+        session.Itemizado.Add(new ItemizadoRow
+        {
+            Id = "P1",
+            Item = "1.1",
+            Descripcion = "Canalización",
+            Unidad = "ML",
+            Cantidad = 12m
+        });
+
+        var workspace = new ProjectWorkspaceService(session, services.ProjectRepository, services.Validation);
+        string folder = Path.Combine(Path.GetTempPath(), $"qce-folder-{Guid.NewGuid():N}");
+        string path = Path.Combine(folder, "ProyectoEnCarpeta.qce");
+
+        try
+        {
+            Directory.CreateDirectory(folder);
+            await workspace.SaveAsAsync(path);
+
+            var session2 = new BudgetProjectSession();
+            var workspace2 = new ProjectWorkspaceService(session2, services.ProjectRepository, services.Validation);
+            await workspace2.OpenAsync(folder);
+
+            Assert.Equal("Proyecto en carpeta", session2.ProjectInfo.Nombre);
+            Assert.Single(session2.Itemizado);
+            Assert.Equal("Canalización", session2.Itemizado[0].Descripcion);
+            Assert.Equal(path, session2.CurrentProjectPath);
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+            catch (Exception)
+            {
+            }
+        }
+    }
 }

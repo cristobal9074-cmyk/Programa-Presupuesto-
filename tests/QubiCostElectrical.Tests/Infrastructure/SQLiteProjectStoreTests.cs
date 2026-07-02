@@ -60,6 +60,36 @@ public sealed class SQLiteProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public void SaveSnapshot_ThenLoad_PreservesNormalizedCompositionLayers()
+    {
+        var original = BuildTestData();
+        original.Cubicacion[0].QtyExpressions = new[] { "10", "5" };
+        original.Cubicacion[0].TotalExpression = "15";
+        new CubicacionCompositionService().EnsureProject(original);
+
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Equal(original.CubicacionRecursos.Count, loaded.CubicacionRecursos.Count);
+        Assert.Equal(original.CubicacionZonaCantidades.Count, loaded.CubicacionZonaCantidades.Count);
+        Assert.Equal(original.CubicacionValorizaciones.Count, loaded.CubicacionValorizaciones.Count);
+        Assert.Equal("10", loaded.CubicacionZonaCantidades.First(z => z.RecursoId == "C001" && z.ZonaOffset == 0).Expresion);
+    }
+
+    [Fact]
+    public void SaveSnapshot_ThenLoad_PreservesTotalExpressionOnCubicacionRow()
+    {
+        var original = BuildTestData();
+        original.Cubicacion[0].TotalExpression = "largo * 2";
+        original.Cubicacion[0].QtyExpressions = Array.Empty<string>();
+
+        SQLiteProjectStore.SaveSnapshot(_dbPath, original);
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Equal("largo * 2", loaded.Cubicacion[0].TotalExpression);
+    }
+
+    [Fact]
     public void SaveSnapshot_ThenLoad_PreservesMateriales()
     {
         var original = BuildTestData();

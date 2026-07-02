@@ -70,6 +70,35 @@ public static class ProductPaths
         return IsUncPath(trimmed) || Path.IsPathRooted(trimmed);
     }
 
+    private static readonly string[] CloudSyncFolderNames =
+    {
+        "OneDrive", "Dropbox", "Google Drive", "GoogleDrive", "iCloudDrive", "iCloud Drive", "Box Sync", "BoxSync"
+    };
+
+    /// <summary>
+    /// SQLite no soporta escritura concurrente multiusuario de forma segura: si la ruta cae dentro
+    /// de una carpeta sincronizada por un cliente de nube (OneDrive/Dropbox/Drive/iCloud), el archivo
+    /// puede sincronizarse a medio escribir y corromperse. Solo se detectan rutas locales; una ruta
+    /// UNC apunta a un share de red, no a una carpeta de sync local.
+    /// </summary>
+    public static bool IsLikelyCloudSyncPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || IsUncPath(path))
+            return false;
+
+        var segments = path.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
+        foreach (var segment in segments)
+        {
+            foreach (var cloudName in CloudSyncFolderNames)
+            {
+                if (string.Equals(segment, cloudName, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
     public static string EconomicIndicatorsCacheFile()
         => Path.Combine(GetLocalAppDataRoot(), "indicators_cache.json");
 }

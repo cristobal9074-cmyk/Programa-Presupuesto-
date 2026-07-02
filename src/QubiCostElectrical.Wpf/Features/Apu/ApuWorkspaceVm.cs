@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Windows.Input;
 using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Features.Dashboard;
+using QubiCostElectrical.Wpf.Infrastructure.Diagnostics;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
 using QubiCostElectrical.Wpf.Shell;
@@ -20,6 +21,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     private readonly ConjuntoElectricoService conjuntoSvc = new();
     private readonly IApuTemplateStore? templateStore;
     private readonly WpfAppHost host;
+    private string templateStoreStatusText = "";
 
     private readonly List<ApuPartidaVm> allPartidas = new();
     private ApuPartidaVm? selectedPartida;
@@ -52,7 +54,16 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
         this.host = host;
         session = host.Session;
         apuSvc = host.Services.Apu;
-        try { templateStore = new ApuTemplateStore(); } catch { templateStore = null; }
+        try
+        {
+            templateStore = new ApuTemplateStore();
+        }
+        catch (Exception ex)
+        {
+            templateStore = null;
+            templateStoreStatusText = "La biblioteca de plantillas APU no está disponible. La edición seguirá funcionando sin plantillas.";
+            WpfAppHost.Logger?.Warning("ApuWorkspace", "No se pudo inicializar la biblioteca de plantillas APU.", ex);
+        }
 
         Partidas = new ObservableCollection<ApuPartidaVm>();
         Recursos = new ObservableCollection<ApuRecursoVm>();
@@ -85,6 +96,16 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     public ObservableCollection<ApuRecursoVm> RecursosEquipo { get; }
     public ObservableCollection<ApuRecursoVm> RecursosSc { get; }
     public ObservableCollection<ApuRecursoVm> RecursosOtros { get; }
+    public string TemplateStoreStatusText
+    {
+        get => templateStoreStatusText;
+        private set
+        {
+            if (SetProperty(ref templateStoreStatusText, value))
+                OnPropertyChanged(nameof(HasTemplateStoreStatus));
+        }
+    }
+    public bool HasTemplateStoreStatus => !string.IsNullOrWhiteSpace(templateStoreStatusText);
 
     // ─── Selección ────────────────────────────────────────────────────────────
     public ApuPartidaVm? SelectedPartida
@@ -541,7 +562,11 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
             recursos = JsonSerializer.Deserialize<List<ApuRecursoRow>>(template.JsonRecursos ?? "[]",
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         }
-        catch { }
+        catch (Exception ex)
+        {
+            TemplateStoreStatusText = "La plantilla seleccionada no se pudo leer. Use otra plantilla o vuelva a exportarla.";
+            WpfAppHost.Logger?.Warning("ApuWorkspace", "No se pudo deserializar la plantilla APU seleccionada.", ex);
+        }
 
         if (recursos == null || recursos.Count == 0)
         {

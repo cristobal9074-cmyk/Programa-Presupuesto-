@@ -64,3 +64,9 @@ dotnet run --project src/QubiCostElectrical.Wpf/QubiCostElectrical.Wpf.csproj
 ## Documentación histórica
 
 Informes de fases WPF, paridad WinForms y auditorías antiguas están en `docs/archive/`. No usar como fuente operativa.
+
+## Operación de identidad y seguridad
+
+- Política PIN y criterios de seguridad: `docs/SECURITY_PIN_POLICY.md`
+- Onboarding primer arranque de equipos 3–8 usuarios: `docs/FIRST_RUN_TEAM_ONBOARDING.md`
+- Evaluación comercial del modelo de identidad: `docs/AUTH_MODEL_REVIEW.md`

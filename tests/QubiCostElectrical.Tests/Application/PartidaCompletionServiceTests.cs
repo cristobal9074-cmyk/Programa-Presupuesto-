@@ -171,4 +171,17 @@ public sealed class PartidaCompletionServiceTests
         var detail = new PartidaCompletionDetail("P1", false, 4, 2, 1, 1);
         Assert.Equal(50m, detail.CompletedPct);
     }
+
+    [Fact]
+    public void GetLineCompletionPct_uses_completed_lines_ratio()
+    {
+        var cub = new[]
+        {
+            Cub("P1", "PVC20", 50m),
+            Cub("P1", "", 0m),
+            Cub("P1", "THHN10", 10m)
+        };
+
+        Assert.Equal(67m, _service.GetLineCompletionPct("P1", cub));
+    }
 }

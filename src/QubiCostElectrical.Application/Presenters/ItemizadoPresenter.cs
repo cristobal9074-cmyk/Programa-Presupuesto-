@@ -46,6 +46,10 @@ public sealed class ItemizadoPresenter
             _session.Apus,
             _session.Itemizado);
 
+    /// <summary>
+    /// Reservado para integraciones WinForms/legacy. La UI WPF edita <see cref="ItemizadoRow"/> en sesión directamente.
+    /// </summary>
+    [Obsolete("La UI WPF no usa SyncFromView; editar filas en sesión vía ItemizadoRowVm.")]
     public void SyncFromView(IReadOnlyList<ItemizadoEditableCell> cells)
     {
         _session.EnsureWritable("editar el itemizado");
@@ -112,25 +116,26 @@ public sealed class ItemizadoPresenter
     public void CommitReplace(IReadOnlyList<ItemizadoRow> rows)
     {
         _session.EnsureWritable("reemplazar el itemizado");
+        _session.ClearAllApus();
         _services.Itemizado.ReplaceAll(
             _session.Itemizado,
             _session.Cubicacion,
             _session.QtyHeadersByItem,
             rows);
         _session.ClearCubicacionCompositionLayers();
-        _session.MarkDirty("itemizado", "cubicacion", "qty_headers");
+        _session.MarkDirty("itemizado", "cubicacion", "qty_headers", "apu");
     }
 
     public string BuildReplaceConfirmationMessage(int currentRowCount, string actionLabel)
-        => $"Esto reemplazará el itemizado actual ({currentRowCount:N0} filas) y borrará la cubicación asociada.\n\n¿Continuar?";
+        => $"Esto reemplazará el itemizado actual ({currentRowCount:N0} filas), borrará la cubicación asociada y eliminará los APU vinculados.\n\n¿Continuar?";
 
     public string BuildDeleteConfirmationMessage(string description, int affectedRows)
         => affectedRows > 1
-            ? $"¿Eliminar {affectedRows:N0} filas?\n\n{description}"
-            : $"¿Eliminar?\n\n{description}";
+            ? $"¿Eliminar {affectedRows:N0} filas?\n\nSe eliminarán también cubicación y APU asociados.\n\n{description}"
+            : $"¿Eliminar?\n\nSe eliminarán también cubicación y APU asociados.\n\n{description}";
 
     public string BuildClearConfirmationMessage(int rowCount)
-        => $"¿Vaciar todo el itemizado ({rowCount:N0} filas)?\n\nEsto también eliminará la cubicación asociada.";
+        => $"¿Vaciar todo el itemizado ({rowCount:N0} filas)?\n\nEsto también eliminará la cubicación y los APU asociados.";
 
     public string BuildImportStatusMessage(int partidas, int titulos)
     {
@@ -164,10 +169,13 @@ public sealed class ItemizadoPresenter
         return result;
     }
 
+    [Obsolete("Use Move for hierarchical reorder. Drag-and-drop is not implemented.")]
     public ItemizadoMutationResult MoveTo(int fromIndex, int toIndex)
     {
         _session.EnsureWritable("reordenar el itemizado");
+#pragma warning disable CS0618
         var result = _services.Itemizado.MoveTo(_session.Itemizado, fromIndex, toIndex);
+#pragma warning restore CS0618
         _session.MarkDirty("itemizado");
         return result;
     }
@@ -180,8 +188,9 @@ public sealed class ItemizadoPresenter
             _session.Cubicacion,
             _session.QtyHeadersByItem,
             selectedIndex);
-        _session.ClearCubicacionCompositionLayers();
-        _session.MarkDirty("itemizado", "cubicacion", "qty_headers");
+        _session.RemoveApusForItemIds(result.RemovedItemIds);
+        _session.RemoveCubicacionForItemIds(result.RemovedItemIds);
+        _session.MarkDirty("itemizado", "cubicacion", "qty_headers", "apu");
         return result;
     }
 
@@ -197,8 +206,9 @@ public sealed class ItemizadoPresenter
     {
         _session.EnsureWritable("vaciar el itemizado");
         _services.Itemizado.Clear(_session.Itemizado, _session.Cubicacion, _session.QtyHeadersByItem);
+        _session.ClearAllApus();
         _session.ClearCubicacionCompositionLayers();
-        _session.MarkDirty("itemizado", "cubicacion", "qty_headers");
+        _session.MarkDirty("itemizado", "cubicacion", "qty_headers", "apu");
     }
 
     public void ApplyAssistedPartida(int rowIndex, string code, string description, string unit)
@@ -212,7 +222,7 @@ public sealed class ItemizadoPresenter
     {
         var item = _session.Itemizado.FirstOrDefault(x =>
             string.Equals(x.Id, itemId ?? "", StringComparison.OrdinalIgnoreCase));
-        if (item == null || item.EsTitulo)
+        if (item == null || item.EsTitulo || item.ExcluidoCubicacion)
             return null;
 
         return new ItemizadoCubicacionNavigation(item.Id, item.Item ?? "", item.Descripcion ?? "");
@@ -224,6 +234,8 @@ public sealed class ItemizadoPresenter
             string.Equals(x.Id, itemId ?? "", StringComparison.OrdinalIgnoreCase));
         if (item == null || item.EsTitulo)
             return "Selecciona una partida, no un título, para cubicar.";
+        if (item.ExcluidoCubicacion)
+            return "Esta partida está marcada como excluida de cubicación.";
         return null;
     }
 

@@ -12,7 +12,7 @@ using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
 using QubiCostElectrical.Wpf.Features.Apu;
 using QubiCostElectrical.Wpf.Features.Dashboard;
-using QubiCostElectrical.Wpf.Features.Project;
+using QubiCostElectrical.Wpf.Features.Itemizado;
 
 namespace QubiCostElectrical.Wpf.Shell;
 
@@ -75,22 +75,20 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
 
     internal Action PostCloseNavigate = null!;
 
-    public ShellViewModel()
+    public ShellViewModel(WpfAppHost host)
     {
-        host = WpfAppHost.Current;
-        autoSave = new AutoSaveService();
+        this.host = host ?? throw new ArgumentNullException(nameof(host));
+        autoSave = new AutoSaveService(this.host);
         autoSave.PropertyChanged += (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
         recentProjects = new RecentProjectsService();
         host.Session.Changed += (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
         host.Session.Saved += (_, _) => Application.Current?.Dispatcher.InvokeAsync(() => { autoSave.MarkSaved(); OnSaved(); });
         host.UndoService.PropertyChanged += (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshUndoRedo);
         host.Session.Changed += (_, _) => Application.Current?.Dispatcher.InvokeAsync(SyncReadOnlyFromSession);
-        RoleSessionSync.Apply(host.Session, SessionManager.CurrentRole);
+        RoleSessionSync.Apply(host.Session, host.Permissions.CurrentRole);
         SyncReadOnlyFromSession();
         ProductVersion = $"v{ProductVersionInfo.ProductVersion}";
-        UserInitials = SessionManager.UserInitials;
-        UserDisplayName = SessionManager.UserDisplayName;
-        UserEmail = SessionManager.UserEmail;
+        RefreshUserContext();
         PostCloseNavigate = () => RequestNavigate(ShellRoute.Dashboard, force: true);
         RefreshChrome();
         RefreshQuickSearchResults();
@@ -179,10 +177,10 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
 
     public bool HasAlerts => int.TryParse(alertCount, out var count) && count > 0;
 
-    public string UserInitials { get; private set; }
-    public string UserDisplayName { get; private set; }
-    public string UserEmail { get; private set; }
-    public string UserRoleLabel => SessionManager.RoleDisplayName;
+    public string UserInitials { get; private set; } = "";
+    public string UserDisplayName { get; private set; } = "";
+    public string UserEmail { get; private set; } = "";
+    public string UserRoleLabel => host.Permissions.RoleDisplayName;
 
     private void SyncReadOnlyFromSession()
     {
@@ -218,7 +216,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
 
             if (login.ShowDialog() == true)
             {
-                var shell = new ShellWindow();
+                var shell = new ShellWindow(host);
                 Application.Current.MainWindow = shell;
                 shell.Show();
             }
@@ -393,8 +391,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
         OnPropertyChanged(nameof(ActiveProjectPath));
         OnPropertyChanged(nameof(HasOpenProject));
         OnPropertyChanged(nameof(IsLandingScreen));
-        UserInitials = SessionManager.UserInitials;
-        OnPropertyChanged(nameof(UserInitials));
+        RefreshUserContext();
         RefreshQuickSearchResults();
 
         if (!host.ProjectWorkspace.HasOpenProject)
@@ -429,6 +426,20 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
             : "Sin proyecto";
         PageTitle = info.Title;
         RefreshWorkflowSteps();
+    }
+
+    private void RefreshUserContext()
+    {
+        var user = CollaborationSessionBridge.CurrentUserContext();
+        UserInitials = string.IsNullOrWhiteSpace(user.DisplayName)
+            ? BuildInitials(user.Email)
+            : BuildInitials(user.DisplayName);
+        UserDisplayName = string.IsNullOrWhiteSpace(user.DisplayName) ? user.Email : user.DisplayName;
+        UserEmail = user.Email;
+        OnPropertyChanged(nameof(UserInitials));
+        OnPropertyChanged(nameof(UserDisplayName));
+        OnPropertyChanged(nameof(UserEmail));
+        OnPropertyChanged(nameof(UserRoleLabel));
     }
 
     private void RefreshCurrentPage()
@@ -609,8 +620,19 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
 
         if (ContainsAny(q, ["NUEV", "CRE", "AGREG"]))
         {
-            results.Add(new QuickSearchItemVm("Crear nueva partida", "Itemizado → agregar partida", "Ctrl+N",
-                () => { RequestNavigate(ShellRoute.Itemized); return Task.CompletedTask; }));
+            results.Add(new QuickSearchItemVm("Crear nueva partida", "Itemizado → agregar partida", "",
+                () =>
+                {
+                    host.Session.PendingItemizadoAction = ItemizadoPendingAction.AddPartida;
+                    if (currentRoute == ShellRoute.Itemized && currentPageVm is ItemizadoViewModel itemizadoVm)
+                    {
+                        itemizadoVm.ProcessPendingShellAction();
+                        return Task.CompletedTask;
+                    }
+
+                    RequestNavigate(ShellRoute.Itemized);
+                    return Task.CompletedTask;
+                }));
         }
 
         if (ContainsAny(q, ["REVIS", "ALERT", "ERROR", "PENDIENT"]))

@@ -66,7 +66,7 @@ public sealed class WpfAppHost
 
   public static FileLogger? Logger { get; private set; }
 
-  public static void Initialize()
+  public static WpfAppHost Initialize()
   {
     Logger = new FileLogger();
     var prefs = UserPreferencesStore.Load();
@@ -97,5 +97,6 @@ public sealed class WpfAppHost
     var audit = new ProjectAuditRecorder(session);
     SessionManager.BindPermissions(permissions);
     Current = new WpfAppHost(session, services, projectWorkspace, documents, projectEdit, dashboard, itemizado, cubicacion, export, itemizadoWorkspace, fileDialog, fileOpener, auth, projectLock, audit, permissions);
+    return Current;
   }
 }

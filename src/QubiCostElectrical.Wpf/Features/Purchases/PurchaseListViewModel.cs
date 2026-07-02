@@ -264,8 +264,9 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
-            StatusMessage = ex.Message;
-            WpfDialogService.Error("Exportar lista de compra", ex.Message);
+            var userMessage = OperationFailureMessages.ToUserMessage(ex);
+            StatusMessage = userMessage;
+            WpfDialogService.Error("Exportar lista de compra", userMessage);
         }
     }
 

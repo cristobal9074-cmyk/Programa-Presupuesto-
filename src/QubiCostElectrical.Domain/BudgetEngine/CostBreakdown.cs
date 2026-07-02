@@ -37,6 +37,13 @@ public sealed class CostOriginBreakdown
     // y no la regla global del proyecto. -1 = usar global.
     public decimal MermaPctOverride { get; set; } = -1m;
     public decimal HerramientasPctOverride { get; set; } = -1m;
+    /// <summary>
+    /// Marca los orígenes sintéticos "Herramientas globales %" / "Mermas globales %" que
+    /// BudgetEngine.AddGlobalPercentages recalcula siempre desde cero. El cálculo incremental
+    /// los usa para excluirlos del arrastre de la corrida anterior sin depender del texto de
+    /// Descripcion (que puede traducirse o renombrarse).
+    /// </summary>
+    public bool IsGlobalAutoCharge { get; set; }
     public decimal TotalUf => MaterialesUf + ManoObraUf + EquiposUf + SubcontratosUf + HerramientasUf + TransporteUf + MermasUf + OrdenesCambioUf;
 }
 

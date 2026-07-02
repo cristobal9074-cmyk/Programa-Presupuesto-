@@ -12,8 +12,6 @@ public sealed record ItemizadoEditableCell(
     string Unidad,
     decimal Cantidad);
 
-public sealed record ItemizadoMutationResult(int SelectedIndex, IReadOnlyList<string> RemovedItemIds);
-
 public sealed class ItemizadoService : IItemizadoService
 {
     public IReadOnlyList<ItemizadoTreeRow> FilterForCubicacion(IEnumerable<ItemizadoRow> itemizado, string filter, string itemFilter)
@@ -44,31 +42,22 @@ public sealed class ItemizadoService : IItemizadoService
     {
         if (itemizado.Count == 0)
         {
-            itemizado.Add(new ItemizadoRow
-            {
-                Id = "1.0",
-                Item = "1,0",
-                Descripcion = desc,
-                Unidad = unidad,
-                Cantidad = 1,
-                EsTitulo = true
-            });
-            return new ItemizadoMutationResult(0, Array.Empty<string>());
+            var title = ItemizadoHierarchyRules.CreateDefaultTitleRow(1);
+            itemizado.Add(title);
+            var partida = ItemizadoHierarchyRules.CreatePartidaRow(itemizado, title.Id, desc, unidad);
+            itemizado.Add(partida);
+            return new ItemizadoMutationResult(1, Array.Empty<string>());
         }
 
         int row = selectedIndex < 0 ? itemizado.Count - 1 : Math.Min(selectedIndex, itemizado.Count - 1);
         var selected = itemizado[Math.Max(0, row)];
-        string parent = selected.EsTitulo ? selected.Id : ParentOf(selected.Id);
+        string parent = selected.EsTitulo
+            ? ItemizadoHierarchyRules.NormalizeTitleId(selected.Id)
+            : ParentOf(selected.Id, itemizado);
         int pos = Math.Min(row + 1, itemizado.Count);
 
-        itemizado.Insert(pos, new ItemizadoRow
-        {
-            Id = NextChildId(itemizado, parent),
-            Descripcion = desc,
-            Unidad = unidad,
-            Cantidad = 1
-        });
-
+        var nueva = ItemizadoHierarchyRules.CreatePartidaRow(itemizado, parent, desc, unidad);
+        itemizado.Insert(pos, nueva);
         return new ItemizadoMutationResult(pos, Array.Empty<string>());
     }
 
@@ -89,10 +78,13 @@ public sealed class ItemizadoService : IItemizadoService
         {
             Id = $"{nextTitle}.0",
             Item = $"{nextTitle},0",
+            WBSCode = $"{nextTitle}.0",
             Descripcion = "NUEVO TÍTULO",
-            Unidad = "GL",
-            Cantidad = 1,
-            EsTitulo = true
+            Unidad = Unidades.GL,
+            Cantidad = 0,
+            EsTitulo = true,
+            NivelJerarquico = 1,
+            ParentId = ""
         };
 
         itemizado.Add(row);
@@ -100,15 +92,9 @@ public sealed class ItemizadoService : IItemizadoService
     }
 
     public ItemizadoMutationResult Move(List<ItemizadoRow> itemizado, int selectedIndex, int direction)
-    {
-        int next = selectedIndex + direction;
-        if (selectedIndex < 0 || next < 0 || next >= itemizado.Count)
-            return new ItemizadoMutationResult(selectedIndex, Array.Empty<string>());
+        => ItemizadoHierarchyMove.Move(itemizado, selectedIndex, direction);
 
-        (itemizado[selectedIndex], itemizado[next]) = (itemizado[next], itemizado[selectedIndex]);
-        return new ItemizadoMutationResult(next, Array.Empty<string>());
-    }
-
+    [Obsolete("Use Move for hierarchical reorder. Drag-and-drop is not implemented.")]
     public ItemizadoMutationResult MoveTo(List<ItemizadoRow> itemizado, int fromIndex, int toIndex)
     {
         if (itemizado == null || itemizado.Count == 0)
@@ -139,14 +125,18 @@ public sealed class ItemizadoService : IItemizadoService
         if (source.EsTitulo)
             return new ItemizadoMutationResult(selectedIndex, Array.Empty<string>());
 
-        string parent = ParentOf(source.Id);
+        string parent = ParentOf(source.Id, itemizado);
         int pos = Math.Min(selectedIndex + 1, itemizado.Count);
+        string uniqueItem = ItemizadoHierarchyRules.NextUniqueDisplayItemCode(itemizado, source.Item ?? "");
         itemizado.Insert(pos, new ItemizadoRow
         {
             Id = NextChildId(itemizado, parent),
-            Item = source.Item ?? "",
+            Item = uniqueItem,
+            WBSCode = ItemizadoHierarchyRules.NormalizeIdFromItem(uniqueItem),
+            ParentId = parent,
+            NivelJerarquico = 2,
             Descripcion = string.IsNullOrWhiteSpace(source.Descripcion) ? "Copia" : source.Descripcion.Trim() + " (copia)",
-            Unidad = source.Unidad ?? "GL",
+            Unidad = string.IsNullOrWhiteSpace(source.Unidad) ? Unidades.GL : source.Unidad,
             Cantidad = source.Cantidad,
             EsTitulo = false
         });
@@ -163,9 +153,16 @@ public sealed class ItemizadoService : IItemizadoService
 
         if (x.EsTitulo)
         {
-            string parent = x.Id;
-            removedIds.AddRange(itemizado.Where(i => i.Id == parent || i.Id.StartsWith(parent + ".", StringComparison.Ordinal)).Select(i => i.Id));
-            itemizado.RemoveAll(i => i.Id == parent || i.Id.StartsWith(parent + ".", StringComparison.Ordinal));
+            string parent = ItemizadoHierarchyRules.NormalizeTitleId(x.Id);
+            string chapter = parent.Split('.')[0];
+            removedIds.AddRange(itemizado.Where(i =>
+                    string.Equals(i.Id, parent, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(i.Id, chapter, StringComparison.OrdinalIgnoreCase)
+                    || ItemizadoHierarchyRules.MatchesRemovedId(i.Id, parent)
+                    || (!i.EsTitulo && (i.Id ?? "").StartsWith(chapter + ".", StringComparison.Ordinal)))
+                .Select(i => i.Id));
+            itemizado.RemoveAll(i =>
+                removedIds.Contains(i.Id, StringComparer.OrdinalIgnoreCase));
         }
         else
         {
@@ -175,8 +172,12 @@ public sealed class ItemizadoService : IItemizadoService
 
         foreach (string id in removedIds)
         {
-            cubicacion.RemoveAll(i => i.ItemId == id || i.ItemId.StartsWith(id + ".", StringComparison.Ordinal));
-            qtyHeadersByItem.Remove(id);
+            cubicacion.RemoveAll(i => ItemizadoHierarchyRules.MatchesRemovedId(i.ItemId, id));
+            var keysToRemove = qtyHeadersByItem.Keys
+                .Where(k => ItemizadoHierarchyRules.MatchesRemovedId(k, id))
+                .ToList();
+            foreach (string key in keysToRemove)
+                qtyHeadersByItem.Remove(key);
         }
 
         int newIndex = itemizado.Count == 0 ? -1 : Math.Min(selectedIndex, itemizado.Count - 1);
@@ -253,22 +254,11 @@ public sealed class ItemizadoService : IItemizadoService
         itemizado[rowIndex].Descripcion = description;
     }
 
-    public string ParentOf(string id)
-    {
-        var parts = (id ?? "").Split('.');
-        return parts.Length >= 2 ? $"{parts[0]}.{parts[1]}" : (id ?? string.Empty);
-    }
+    public string ParentOf(string id, IReadOnlyList<ItemizadoRow>? rows = null)
+        => ItemizadoHierarchyRules.ParentIdOf(id, rows);
 
     public string NextChildId(IEnumerable<ItemizadoRow> itemizado, string parent)
-    {
-        int max = 0;
-        foreach (var x in itemizado.Where(i => (i.Id ?? "").StartsWith(parent + ".", StringComparison.Ordinal) && !i.EsTitulo))
-        {
-            var last = (x.Id ?? string.Empty).Split('.').LastOrDefault();
-            if (int.TryParse(last, out var n)) max = Math.Max(max, n);
-        }
-        return $"{parent}.{max + 1:00000}";
-    }
+        => ItemizadoHierarchyRules.NextChildId(itemizado, parent);
 
     private static string BuildTreeDescription(ItemizadoRow x)
     {

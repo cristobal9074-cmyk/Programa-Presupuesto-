@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using QubiCostElectrical;
-using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
 
 namespace QubiCostElectrical.Wpf.Features.Apu;
@@ -15,8 +14,6 @@ public partial class ApuView : UserControl
         DataContext = vm;
         ResourceGrid.RowEditEnding += ResourceGrid_RowEditEnding;
     }
-
-    public ApuView() : this(new ApuWorkspaceVm(null!, WpfAppHost.Current)) { }
 
     internal ApuWorkspaceVm Vm => (ApuWorkspaceVm)DataContext;
 

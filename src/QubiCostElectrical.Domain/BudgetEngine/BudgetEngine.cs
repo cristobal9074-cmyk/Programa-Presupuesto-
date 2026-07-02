@@ -86,10 +86,7 @@ public sealed class BudgetEngine
 
         foreach (var origin in previous.Origenes ?? new List<CostOriginBreakdown>())
         {
-            bool isGlobalAuto = string.IsNullOrWhiteSpace(origin.ItemId) &&
-                (origin.Descripcion.StartsWith("Herramientas globales", StringComparison.OrdinalIgnoreCase) ||
-                 origin.Descripcion.StartsWith("Mermas globales", StringComparison.OrdinalIgnoreCase));
-            if (isGlobalAuto) continue;
+            if (origin.IsGlobalAutoCharge) continue;
             if (!string.IsNullOrWhiteSpace(origin.ItemId) && dirty.Contains(origin.ItemId)) continue;
             var clone = CloneOrigin(origin);
             AddOrigin(result, clone);
@@ -121,7 +118,7 @@ public sealed class BudgetEngine
                 case BudgetApuMode.CubicacionManda:
                     foreach (var row in itemRows)
                     {
-                        if (string.IsNullOrWhiteSpace(row.Codigo)) continue;
+                        if (string.IsNullOrWhiteSpace(row.Codigo) && string.IsNullOrWhiteSpace(row.Descripcion) && row.Cantidad == 0m && row.MatUf == 0m && row.MoUf == 0m) continue;
                         AddCubicacionRow(result, row);
                     }
 
@@ -142,7 +139,7 @@ public sealed class BudgetEngine
                     {
                         foreach (var row in itemRows)
                         {
-                            if (string.IsNullOrWhiteSpace(row.Codigo)) continue;
+                            if (string.IsNullOrWhiteSpace(row.Codigo) && string.IsNullOrWhiteSpace(row.Descripcion) && row.Cantidad == 0m && row.MatUf == 0m && row.MoUf == 0m) continue;
                             AddCubicacionRow(result, row);
                         }
                     }
@@ -151,7 +148,7 @@ public sealed class BudgetEngine
                 case BudgetApuMode.CubicacionMasApuComplementarios:
                     foreach (var row in itemRows)
                     {
-                        if (string.IsNullOrWhiteSpace(row.Codigo)) continue;
+                        if (string.IsNullOrWhiteSpace(row.Codigo) && string.IsNullOrWhiteSpace(row.Descripcion) && row.Cantidad == 0m && row.MatUf == 0m && row.MoUf == 0m) continue;
                         AddCubicacionRow(result, row);
                     }
 
@@ -185,7 +182,8 @@ public sealed class BudgetEngine
         MermasUf = source.MermasUf,
         OrdenesCambioUf = source.OrdenesCambioUf,
         MermaPctOverride = source.MermaPctOverride,
-        HerramientasPctOverride = source.HerramientasPctOverride
+        HerramientasPctOverride = source.HerramientasPctOverride,
+        IsGlobalAutoCharge = source.IsGlobalAutoCharge
     };
 
     public AreaCostBreakdown CalculateDirectCosts(IEnumerable<CubicacionRow> rows, BudgetSettings? settings = null)
@@ -281,7 +279,7 @@ public sealed class BudgetEngine
         bool includeCubicacion = settings.ApuMode != BudgetApuMode.ApuManda;
         foreach (var row in rows)
         {
-            if (string.IsNullOrWhiteSpace(row.Codigo)) continue;
+            if (string.IsNullOrWhiteSpace(row.Codigo) && string.IsNullOrWhiteSpace(row.Descripcion) && row.Cantidad == 0m && row.MatUf == 0m && row.MoUf == 0m) continue;
             if (settings.ApuMode == BudgetApuMode.ApuManda && !string.IsNullOrWhiteSpace(row.ItemId) && itemsWithApu.Contains(row.ItemId))
                 continue;
 
@@ -386,7 +384,6 @@ public sealed class BudgetEngine
     {
         if (row == null) return false;
         if (string.IsNullOrWhiteSpace(row.ItemId)) return false;
-        if (string.IsNullOrWhiteSpace(row.Codigo)) return false;
         if (row.Cantidad == 0m) return false;
         return row.MatUf != 0m || row.MoUf != 0m;
     }
@@ -485,7 +482,8 @@ public sealed class BudgetEngine
             {
                 Origen = BudgetCostOrigin.Manual,
                 Descripcion = $"Herramientas globales {settings.HerramientasPct:0.##}% sobre mano de obra",
-                HerramientasUf = herramientasAuto
+                HerramientasUf = herramientasAuto,
+                IsGlobalAutoCharge = true
             });
         }
 
@@ -499,7 +497,8 @@ public sealed class BudgetEngine
             {
                 Origen = BudgetCostOrigin.Manual,
                 Descripcion = $"Mermas globales {settings.MermasPct:0.##}% sobre materiales",
-                MermasUf = mermasAuto
+                MermasUf = mermasAuto,
+                IsGlobalAutoCharge = true
             });
         }
     }
@@ -544,37 +543,6 @@ public sealed class BudgetEngine
         });
     }
 
-    private static List<MaterialCostTotal> SummarizeMaterialTotals(IEnumerable<MaterialCostTotal>? rows)
-    {
-        static string Clean(string? value) => (value ?? string.Empty).Trim();
-
-        return (rows ?? Enumerable.Empty<MaterialCostTotal>())
-            .Where(x => x.TotalUf != 0m)
-            .Select(x => new MaterialCostTotal
-            {
-                Codigo = Clean(x.Codigo),
-                Descripcion = Clean(x.Descripcion),
-                Unidad = Clean(x.Unidad),
-                Cantidad = x.Cantidad,
-                TotalUf = x.TotalUf
-            })
-            .GroupBy(x => string.Join("", x.Codigo, x.Descripcion, x.Unidad), StringComparer.OrdinalIgnoreCase)
-            .Select(g =>
-            {
-                var first = g.First();
-                return new MaterialCostTotal
-                {
-                    Codigo = string.IsNullOrWhiteSpace(first.Codigo) ? "APU" : first.Codigo,
-                    Descripcion = string.IsNullOrWhiteSpace(first.Descripcion) ? "Material sin descripción" : first.Descripcion,
-                    Unidad = first.Unidad,
-                    Cantidad = g.Sum(x => x.Cantidad),
-                    TotalUf = g.Sum(x => x.TotalUf)
-                };
-            })
-            .OrderByDescending(x => x.TotalUf)
-            .ToList();
-    }
-
     private static void AddOrigin(DirectCostResult result, CostOriginBreakdown origin)
     {
         result.MaterialesUf += origin.MaterialesUf;
@@ -613,27 +581,6 @@ public sealed class BudgetEngine
     {
         if (string.IsNullOrWhiteSpace(itemId)) return "General";
         return rows.FirstOrDefault(x => string.Equals(x.ItemId, itemId, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(x.Area))?.Area ?? "General";
-    }
-
-    private static List<CostOriginSummary> SummarizeOrigins(IEnumerable<CostOriginBreakdown> origins)
-    {
-        return (origins ?? Enumerable.Empty<CostOriginBreakdown>())
-            .GroupBy(x => string.IsNullOrWhiteSpace(x.Origen) ? "Sin origen" : x.Origen.Trim(), StringComparer.OrdinalIgnoreCase)
-            .Select(g => new CostOriginSummary
-            {
-                Origen = g.Key,
-                MaterialesUf = g.Sum(x => x.MaterialesUf),
-                ManoObraUf = g.Sum(x => x.ManoObraUf),
-                EquiposUf = g.Sum(x => x.EquiposUf),
-                SubcontratosUf = g.Sum(x => x.SubcontratosUf),
-                HerramientasUf = g.Sum(x => x.HerramientasUf),
-                TransporteUf = g.Sum(x => x.TransporteUf),
-                MermasUf = g.Sum(x => x.MermasUf),
-                OrdenesCambioUf = g.Sum(x => x.OrdenesCambioUf),
-                TotalUf = g.Sum(x => x.TotalUf)
-            })
-            .OrderByDescending(x => x.TotalUf)
-            .ToList();
     }
 
     /// <summary>

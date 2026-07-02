@@ -84,6 +84,26 @@ public sealed class SQLiteMigrationTests : IDisposable
         Assert.Equal(ProductVersionInfo.DatabaseSchemaVersion, SQLiteSchemaMigrator.LatestSchemaVersion);
     }
 
+    [Fact]
+    public void Migration022_BackfillsCubicacionRowId_FromLegacyVisualRow()
+    {
+        var data = BuildTestData();
+        data.Proyecto!.CubicacionCellComments = new List<CubicacionCellCommentRow>
+        {
+            // Comentario "legacy": solo tiene VisualRow, sin CubicacionRowId (como antes de v22).
+            new() { Id = "COM001", ItemId = "P001", VisualRow = 0, ColumnKey = "row", Comment = "Revisar cantidad" }
+        };
+        SQLiteProjectStore.SaveSnapshot(_dbPath, data);
+
+        RollbackUserVersionTo(21);
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        var comment = Assert.Single(loaded.Proyecto!.CubicacionCellComments);
+        Assert.Equal("C001", comment.CubicacionRowId);
+        Assert.Equal("Revisar cantidad", comment.Comment);
+    }
+
     // ─── Helpers ──────────────────────────────────────────────────────────
 
     private void RollbackUserVersionTo(int version)

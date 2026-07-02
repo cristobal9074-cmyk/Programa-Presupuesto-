@@ -30,7 +30,7 @@
                            FontSize="{TemplateBinding FontSize}"
                            FontWeight="{TemplateBinding FontWeight}"
                            VerticalAlignment="Center" />
-                <TextBlock Text="▼" FontSize="7" Margin="6,0,0,0" Foreground="#7990A9" />
+                <TextBlock Text="▼" FontSize="9" Margin="6,0,0,0" Foreground="#7990A9" />
               </StackPanel>
               <Border x:Name="ActiveLine" Height="2" VerticalAlignment="Bottom" Margin="10,0"
                       Background="{DynamicResource Brush.HeaderNavActive}" Visibility="Collapsed" />

@@ -188,14 +188,24 @@ public sealed class CubicacionService : ICubicacionService
 
         if (options.CopyCellComments && cellComments != null)
         {
+            // sourceRows[i] se clonó 1:1 y en el mismo orden hacia clones[i] (ver arriba), así que
+            // ese índice sirve de puente estable entre CubicacionRow.Id origen y destino, en vez de
+            // reutilizar VisualRow (que ya no identifica de forma confiable a una fila específica).
+            var sourceIdToCloneId = sourceRows
+                .Select((row, index) => (row.Id, CloneId: clones[index].Id))
+                .ToDictionary(x => x.Id, x => x.CloneId, StringComparer.OrdinalIgnoreCase);
+
             var now = AppClock.Now;
             var comments = cellComments
-                .Where(x => string.Equals(x.ItemId, sourceItemId, StringComparison.OrdinalIgnoreCase))
+                .Where(x => string.Equals(x.ItemId, sourceItemId, StringComparison.OrdinalIgnoreCase)
+                    && !string.IsNullOrWhiteSpace(x.CubicacionRowId)
+                    && sourceIdToCloneId.ContainsKey(x.CubicacionRowId))
                 .Select(x => new CubicacionCellCommentRow
                 {
                     Id = Guid.NewGuid().ToString("N"),
                     ItemId = targetItemId,
                     VisualRow = x.VisualRow,
+                    CubicacionRowId = sourceIdToCloneId[x.CubicacionRowId],
                     ColumnKey = x.ColumnKey,
                     Comment = x.Comment,
                     Author = x.Author,

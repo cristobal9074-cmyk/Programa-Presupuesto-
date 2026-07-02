@@ -74,6 +74,27 @@ public sealed class CubicacionCompositionServiceTests
     }
 
     [Fact]
+    public void SyncLegacyFromNormalized_PreservesSector300()
+    {
+        var data = ProjectWithLegacyRow();
+        _service.EnsureProject(data);
+        data.CubicacionZonaCantidades.Add(new CubicacionZonaCantidadRow
+        {
+            RecursoId = "R1",
+            ItemId = "P1",
+            ZonaOffset = 299,
+            Cantidad = 4m,
+            Expresion = "4"
+        });
+
+        _service.SyncLegacyFromNormalized(data);
+
+        Assert.Equal(300, data.Cubicacion[0].QtyExpressions.Length);
+        Assert.Equal("4", data.Cubicacion[0].QtyExpressions[299]);
+        Assert.Equal(19m, data.Cubicacion[0].Cantidad);
+    }
+
+    [Fact]
     public void ApplyMaterial_WithFrozenPrices_StoresSnapshot()
     {
         var data = ProjectWithLegacyRow();
@@ -132,6 +153,69 @@ public sealed class CubicacionCompositionServiceTests
         Assert.Equal(8m, data.CubicacionZonaCantidades.First(z => z.ZonaOffset == 0).Cantidad);
         Assert.Equal(3m, data.CubicacionZonaCantidades.First(z => z.ZonaOffset == 1).Cantidad);
         Assert.Equal(11m, data.Cubicacion[0].Cantidad);
+    }
+
+    [Fact]
+    public void ApplyMedicionesToPartida_UnscopedMedicionesApplyOnlyWhenSingleRecurso()
+    {
+        var data = new ProjectFileData
+        {
+            Cubicacion = new List<CubicacionRow>
+            {
+                new() { Id = "R1", ItemId = "P1", Codigo = "A", Cantidad = 1m },
+                new() { Id = "R2", ItemId = "P1", Codigo = "B", Cantidad = 1m }
+            },
+            CubicacionRecursos = new List<CubicacionRecursoRow>
+            {
+                new() { Id = "R1", ItemId = "P1", Codigo = "A" },
+                new() { Id = "R2", ItemId = "P1", Codigo = "B" }
+            },
+            CubicacionZonaCantidades = new List<CubicacionZonaCantidadRow>
+            {
+                new() { RecursoId = "R1", ItemId = "P1", ZonaOffset = 0, Cantidad = 1m, Expresion = "1" },
+                new() { RecursoId = "R2", ItemId = "P1", ZonaOffset = 0, Cantidad = 1m, Expresion = "1" }
+            },
+            CubicacionValorizaciones = new List<CubicacionValorizacionRow>
+            {
+                new() { RecursoId = "R1", ItemId = "P1" },
+                new() { RecursoId = "R2", ItemId = "P1" }
+            }
+        };
+
+        var mediciones = new List<MeasurementLineRow>
+        {
+            new() { ItemId = "P1", ZonaOffset = 0, Longitud = 9m }
+        };
+
+        _service.ApplyMedicionesToPartida(data, "P1", mediciones);
+
+        Assert.Equal(1m, data.CubicacionZonaCantidades.First(z => z.RecursoId == "R1").Cantidad);
+        Assert.Equal(1m, data.CubicacionZonaCantidades.First(z => z.RecursoId == "R2").Cantidad);
+    }
+
+    [Fact]
+    public void CreateZonasFromLegacy_PreservesFormulaExpression()
+    {
+        var data = new ProjectFileData
+        {
+            Cubicacion = new List<CubicacionRow>
+            {
+                new()
+                {
+                    Id = "R1",
+                    ItemId = "P1",
+                    Codigo = "X",
+                    QtyExpressions = new[] { "10+2" }
+                }
+            },
+            Zonas = new List<ZonaProyecto> { new() { Id = "Z1", Orden = 0, Activa = true } }
+        };
+
+        _service.EnsureProject(data);
+
+        var zona = Assert.Single(data.CubicacionZonaCantidades);
+        Assert.Equal("10+2", zona.Expresion);
+        Assert.Equal(12m, zona.Cantidad);
     }
 
     [Fact]

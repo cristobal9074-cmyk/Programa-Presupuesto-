@@ -511,7 +511,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Exportar PDF", ex.Message);
+            WpfDialogService.Error("Exportar PDF", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 
@@ -538,12 +538,14 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
             {
                 PreviewStatusText = result.ErrorMessage ?? "No se pudo generar la vista previa.";
                 PreviewFileText = "Sin vista previa generada.";
+                ExportResult.SetPreview(null);
             }
         }
         catch (Exception ex)
         {
-            PreviewStatusText = ex.Message;
+            PreviewStatusText = OperationFailureMessages.ToUserMessage(ex);
             PreviewFileText = "Sin vista previa generada.";
+            ExportResult.SetPreview(null);
         }
         finally
         {
@@ -565,7 +567,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Exportar Excel", ex.Message);
+            WpfDialogService.Error("Exportar Excel", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 
@@ -583,7 +585,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Exportar DOCX", ex.Message);
+            WpfDialogService.Error("Exportar DOCX", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 
@@ -601,7 +603,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Memoria Excel", ex.Message);
+            WpfDialogService.Error("Memoria Excel", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 
@@ -619,7 +621,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Memoria PDF", ex.Message);
+            WpfDialogService.Error("Memoria PDF", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 
@@ -637,7 +639,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Reporte tecnico C.SEC", ex.Message);
+            WpfDialogService.Error("Reporte tecnico C.SEC", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 
@@ -656,7 +658,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Exportar JSON", ex.Message);
+            WpfDialogService.Error("Exportar JSON", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 
@@ -708,7 +710,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
-            WpfDialogService.Error("Paquete final", ex.Message);
+            WpfDialogService.Error("Paquete final", OperationFailureMessages.ToUserMessage(ex));
         }
     }
 
@@ -728,6 +730,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
 
     private void ResetPreviewState()
     {
+        ExportResult.SetPreview(null);
         PreviewStatusText = host.ProjectWorkspace.HasOpenProject
             ? "Vista previa de oferta lista para revisar antes de exportar."
             : "Abre un proyecto para ver la oferta antes de exportar.";

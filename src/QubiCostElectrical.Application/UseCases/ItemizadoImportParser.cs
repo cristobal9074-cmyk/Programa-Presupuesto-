@@ -47,29 +47,49 @@ public static class ItemizadoImportParser
     }
 
     /// <summary>
-    /// Busca entre los encabezados dados la primera columna cuyo HeaderKey coincide
-    /// (exacto, contenido, o el buscado contiene al encabezado).
+    /// Busca la primera columna cuyo HeaderKey coincide exactamente o mediante alias compuestos conocidos.
+    /// No usa Contains para evitar falsos positivos (ej. CANTIDADITEM → ITEM).
     /// </summary>
     public static int FindColumn(List<string> headers, params string[] names)
     {
-        if (headers == null || headers.Count == 0) return -1;
+        if (headers == null || headers.Count == 0)
+            return -1;
 
-        var wanted = names.Select(HeaderKey).Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
+        var wanted = names
+            .Select(HeaderKey)
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .ToHashSet(StringComparer.Ordinal);
 
         for (int i = 0; i < headers.Count; i++)
         {
             string h = HeaderKey(headers[i]);
-            if (string.IsNullOrWhiteSpace(h)) continue;
+            if (string.IsNullOrWhiteSpace(h))
+                continue;
+            if (wanted.Contains(h))
+                return i;
+        }
 
-            foreach (var w in wanted)
-            {
-                if (h == w || h.Contains(w))
-                    return i;
-            }
+        for (int i = 0; i < headers.Count; i++)
+        {
+            string h = HeaderKey(headers[i]);
+            if (string.IsNullOrWhiteSpace(h))
+                continue;
+            if (CompoundHeaderAliases.TryGetValue(h, out var canonical) && wanted.Contains(canonical))
+                return i;
         }
 
         return -1;
     }
+
+    private static readonly Dictionary<string, string> CompoundHeaderAliases = new(StringComparer.Ordinal)
+    {
+        ["NITEM"] = "ITEM",
+        ["NUMEROITEM"] = "ITEM",
+        ["PARTIDADESCRIPCION"] = "DESCRIPCION",
+        ["CANTIDADITEM"] = "CANTIDAD",
+        ["MATUF"] = "PRECIO",
+        ["VALORUF"] = "PRECIO",
+    };
 
     /// <summary>
     /// Normaliza un encabezado para comparación fuzzy:
@@ -205,6 +225,11 @@ public static class ItemizadoImportParser
     {
         string text = (value ?? "").Trim();
         if (string.IsNullOrWhiteSpace(text)) return 0m;
+        if (text.StartsWith("=", StringComparison.Ordinal)
+            || text.Contains('+')
+            || text.Contains('*')
+            || text.Contains('/'))
+            return 0m;
 
         text = text.Replace(" ", " ");
         bool negative = text.Contains('(') && text.Contains(')');
