@@ -55,7 +55,7 @@
     </Grid.ColumnDefinitions>
 
     <!-- ── Panel izquierdo: lista de partidas ─────────────────────────── -->
-    <Border Grid.Column="0" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,1,0" Background="{DynamicResource Brush.Surface2}">
+    <Border Grid.Column="0" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,1,0" Background="{DynamicResource Brush.Surface}">
       <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto"/>
@@ -65,34 +65,13 @@
 
         <!-- Encabezado izquierdo -->
         <Border Grid.Row="0" Style="{StaticResource Card.LeftPanelHeader}">
-          <TextBlock Text="Partidas" FontWeight="Bold" FontSize="12"
-                     Foreground="{DynamicResource Brush.Ink}"/>
+          <TextBlock Text="PARTIDAS" Style="{StaticResource Text.PartidaPanelTitle}" VerticalAlignment="Center" />
         </Border>
 
-        <!-- Filtro -->
-        <Border Grid.Row="1" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1"
-                Padding="6,5" Background="White">
+        <Border Grid.Row="1" Padding="8,6" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1">
           <TextBox Text="{Binding PartidaFilter, UpdateSourceTrigger=PropertyChanged}"
-                   FontSize="11" BorderThickness="1" Padding="4,3"
-                   BorderBrush="{DynamicResource Brush.Line}"
-                   Background="White">
-            <TextBox.Style>
-              <Style TargetType="TextBox">
-                <Setter Property="Template">
-                  <Setter.Value>
-                    <ControlTemplate TargetType="TextBox">
-                      <Border Background="{TemplateBinding Background}"
-                              BorderBrush="{TemplateBinding BorderBrush}"
-                              BorderThickness="{TemplateBinding BorderThickness}"
-                              CornerRadius="3" Padding="{TemplateBinding Padding}">
-                        <ScrollViewer x:Name="PART_ContentHost"/>
-                      </Border>
-                    </ControlTemplate>
-                  </Setter.Value>
-                </Setter>
-              </Style>
-            </TextBox.Style>
-          </TextBox>
+                   Style="{StaticResource Form.SearchBox}"
+                   Tag="Buscar partida…" />
         </Border>
 
         <!-- Lista de partidas -->
@@ -167,60 +146,15 @@
       <!-- Contenido del APU -->
       <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
         <Grid.RowDefinitions>
-          <RowDefinition Height="Auto"/>   <!-- KPI globales -->
-          <RowDefinition Height="Auto"/>   <!-- Encabezado partida -->
-          <RowDefinition Height="Auto"/>   <!-- Tarjetas de resumen -->
-          <RowDefinition Height="Auto"/>   <!-- Barra de acciones -->
-          <RowDefinition Height="Auto"/>   <!-- Alertas -->
-          <RowDefinition Height="*"/>      <!-- Tabla de recursos -->
-          <RowDefinition Height="Auto"/>   <!-- Totales strip -->
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+          <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- KPI globales: APU generados / Precio OK / Requieren revisión -->
-        <Border Grid.Row="0" Background="{DynamicResource Brush.Canvas}"
-                BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1"
-                Padding="12,8">
-          <StackPanel>
-            <StackPanel Margin="0,0,0,10">
-              <TextBlock Text="APU de la partida" Style="{StaticResource Text.SectionLabel}" />
-              <TextBlock Text="Lectura rápida del estado de valorización, costos y revisión."
-                         Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" />
-            </StackPanel>
-            <Border Margin="0,0,0,10"
-                    Padding="10,8"
-                    CornerRadius="{StaticResource Radius.Sm}"
-                    Background="{DynamicResource Brush.AmberSoft}"
-                    BorderBrush="{DynamicResource Brush.Amber2}"
-                    BorderThickness="1"
-                    Visibility="{Binding HasTemplateStoreStatus, Converter={StaticResource BoolToVisibility}}">
-              <TextBlock Text="{Binding TemplateStoreStatusText}" TextWrapping="Wrap"
-                         Foreground="{DynamicResource Brush.Amber}" FontSize="12" FontWeight="SemiBold" />
-            </Border>
-            <UniformGrid Rows="1" Columns="3">
-              <Border Style="{StaticResource Card.Summary}" Margin="0,0,6,0">
-                <StackPanel>
-                  <TextBlock Text="APU GENERADOS" Style="{StaticResource SummaryCardLabel}"/>
-                  <TextBlock Text="{Binding KpiApuGenerados}" Style="{StaticResource SummaryCardValue}"/>
-                </StackPanel>
-              </Border>
-              <Border Style="{StaticResource Card.Summary}" Margin="0,0,6,0">
-                <StackPanel>
-                  <TextBlock Text="PRECIO UNITARIO OK" Style="{StaticResource SummaryCardLabel}"/>
-                  <TextBlock Text="{Binding KpiPrecioOk}" Style="{StaticResource SummaryCardValue}" Foreground="{DynamicResource Brush.Green}"/>
-                </StackPanel>
-              </Border>
-              <Border Style="{StaticResource Card.Summary}">
-                <StackPanel>
-                  <TextBlock Text="REQUIEREN REVISIÓN" Style="{StaticResource SummaryCardLabel}"/>
-                  <TextBlock Text="{Binding KpiRequierenRevision}" Style="{StaticResource SummaryCardValue}" Foreground="{DynamicResource Brush.Amber}"/>
-                </StackPanel>
-              </Border>
-            </UniformGrid>
-          </StackPanel>
-        </Border>
-
         <!-- Encabezado de la partida activa -->
-        <Border Grid.Row="1" Background="{DynamicResource Brush.Surface}"
+        <Border Grid.Row="0" Background="{DynamicResource Brush.Surface}"
                 BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1"
                 Padding="16,10">
           <Grid>
@@ -259,61 +193,27 @@
           </Grid>
         </Border>
 
-        <!-- Tarjetas de resumen (4 columnas) -->
-        <Border Grid.Row="2" Background="{DynamicResource Brush.Canvas}"
-                BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1"
-                Padding="12,8">
-          <UniformGrid Rows="1" Columns="5">
-            <!-- Materiales -->
-            <Border Style="{StaticResource Card.Summary}" Margin="0,0,6,0">
-              <StackPanel>
-                <TextBlock Text="Materiales" Style="{StaticResource SummaryCardLabel}"/>
-                <TextBlock Text="{Binding CostoMat, StringFormat='N4 UF'}" Style="{StaticResource SummaryCardValue}"/>
-              </StackPanel>
-            </Border>
-            <!-- Mano de obra -->
-            <Border Style="{StaticResource Card.Summary}" Margin="0,0,6,0">
-              <StackPanel>
-                <TextBlock Text="Mano de obra" Style="{StaticResource SummaryCardLabel}"/>
-                <TextBlock Text="{Binding CostoMo, StringFormat='N4 UF'}" Style="{StaticResource SummaryCardValue}"/>
-              </StackPanel>
-            </Border>
-            <!-- Equipos -->
-            <Border Style="{StaticResource Card.Summary}" Margin="0,0,6,0">
-              <StackPanel>
-                <TextBlock Text="Equipos" Style="{StaticResource SummaryCardLabel}"/>
-                <TextBlock Text="{Binding CostoEquipo, StringFormat='N4 UF'}" Style="{StaticResource SummaryCardValue}"/>
-              </StackPanel>
-            </Border>
-            <!-- Subcontratos -->
-            <Border Style="{StaticResource Card.Summary}" Margin="0,0,6,0">
-              <StackPanel>
-                <TextBlock Text="Subcontratos" Style="{StaticResource SummaryCardLabel}"/>
-                <TextBlock Text="{Binding CostoSc, StringFormat='N4 UF'}" Style="{StaticResource SummaryCardValue}"/>
-              </StackPanel>
-            </Border>
-            <!-- Costo directo -->
-            <Border Style="{StaticResource Card.Summary}" Background="{DynamicResource Brush.BlueSoft}">
-              <StackPanel>
-                <TextBlock Text="Costo directo" Style="{StaticResource SummaryCardLabel}"/>
-                <TextBlock Text="{Binding CostoDirecto, StringFormat='N4 UF'}"
-                           Style="{StaticResource SummaryCardValue}"
-                           Foreground="{DynamicResource Brush.Blue}"/>
-              </StackPanel>
-            </Border>
-          </UniformGrid>
-        </Border>
-
         <!-- Barra de acciones -->
-        <Border Grid.Row="3" Background="{DynamicResource Brush.Surface}"
+        <Border Grid.Row="1" Background="{DynamicResource Brush.Surface}"
                 BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1"
                 Padding="12,6">
-          <DockPanel>
-            <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}"
-                    Content="Guardar" Command="{Binding SaveCommand}"
-                    Margin="4,0,0,0"/>
+          <DockPanel LastChildFill="False">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Style="{StaticResource ActionButton}" Content="⋯" ToolTip="Plantillas, conjuntos y más">
+                <Button.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="Desde plantilla" Command="{Binding AplicarPlantillaCommand}" />
+                    <MenuItem Header="Guardar plantilla" Command="{Binding GuardarComoPlantillaCommand}" />
+                    <MenuItem Header="Crear conjunto" Command="{Binding CrearConjuntoCommand}" />
+                    <Separator />
+                    <MenuItem Header="Generar APU desde cubicación" Command="{Binding GenerarApuCommand}" />
+                    <MenuItem Header="Actualizar precios" Command="{Binding RefrescarPreciosCommand}" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
+            </StackPanel>
             <StackPanel Orientation="Horizontal">
-              <Button Style="{StaticResource ActionButton}" Content="Agregar"
+              <Button Style="{StaticResource PrimaryActionButton}" Content="Agregar"
                       Command="{Binding AddRecursoCommand}"/>
               <Button Style="{StaticResource ActionButton}" Content="Duplicar"
                       Command="{Binding DuplicateRecursoCommand}"
@@ -321,28 +221,12 @@
               <Button Style="{StaticResource ActionButton}" Content="Quitar"
                       Command="{Binding DeleteRecursoCommand}"
                       CommandParameter="{Binding SelectedItem, ElementName=ResourceGrid}"/>
-              <Separator Width="1" Background="{DynamicResource Brush.Line}" Margin="6,0"/>
-              <Button Style="{StaticResource ActionButton}" Content="Generar APU"
-                      Command="{Binding GenerarApuCommand}"
-                      ToolTip="Generar APU desde cubicación valorizada"/>
-              <Button Style="{StaticResource ActionButton}" Content="Actualizar precios"
-                      Command="{Binding RefrescarPreciosCommand}"/>
-              <Separator Width="1" Background="{DynamicResource Brush.Line}" Margin="6,0"/>
-              <Button Style="{StaticResource ActionButton}" Content="Desde plantilla"
-                      Command="{Binding AplicarPlantillaCommand}"
-                      ToolTip="Aplicar recursos desde una plantilla APU guardada"/>
-              <Button Style="{StaticResource ActionButton}" Content="Guardar plantilla"
-                      Command="{Binding GuardarComoPlantillaCommand}"
-                      ToolTip="Guardar los recursos actuales como plantilla reutilizable"/>
-              <Button Style="{StaticResource ActionButton}" Content="Crear conjunto"
-                      Command="{Binding CrearConjuntoCommand}"
-                      ToolTip="Crear conjunto eléctrico reutilizable desde estos recursos"/>
             </StackPanel>
           </DockPanel>
         </Border>
 
         <!-- Alertas -->
-        <Border Grid.Row="4"
+        <Border Grid.Row="2"
                 Background="{DynamicResource Brush.AmberSoft}"
                 BorderBrush="{DynamicResource Brush.Amber}" BorderThickness="0,0,0,1"
                 Padding="12,6"
@@ -352,7 +236,7 @@
         </Border>
 
         <!-- Estado sin APU -->
-        <Grid Grid.Row="5">
+        <Grid Grid.Row="3">
           <!-- Tabla de recursos -->
           <DataGrid x:Name="ResourceGrid"
                     Style="{StaticResource DataGrid.Workspace}"
@@ -489,7 +373,7 @@
         </Grid>
 
         <!-- Totales strip -->
-        <Border Grid.Row="6" Background="{DynamicResource Brush.Canvas}"
+        <Border Grid.Row="4" Background="{DynamicResource Brush.Canvas}"
                 BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,1,0,0"
                 Padding="16,8">
           <DockPanel>

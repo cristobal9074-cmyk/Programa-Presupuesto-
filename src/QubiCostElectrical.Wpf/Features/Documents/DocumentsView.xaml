@@ -20,7 +20,6 @@
         <RowDefinition Height="*" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
       <!-- View header -->
@@ -31,8 +30,7 @@
                      Style="{StaticResource Text.Body}" Margin="0,4,0,0" />
         </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Style="{StaticResource Button.Secondary}" Content="Crear consulta" Command="{Binding AddConsultaCommand}" Margin="0,0,6,0" />
-          <Button Style="{StaticResource Button.Primary}" Content="+ Agregar antecedente" Command="{Binding AddPlanoCommand}" />
+          <Button Style="{StaticResource Button.Primary}" Content="+ Agregar antecedente" Command="{Binding AddAntecedenteCommand}" />
         </StackPanel>
       </DockPanel>
 
@@ -80,13 +78,11 @@
       </Border>
 
       <WrapPanel Grid.Row="3" Margin="0,0,0,8">
-        <Button Style="{StaticResource Button.Secondary}" Content="Agregar plano" Command="{Binding AddPlanoCommand}" Margin="0,0,6,6" />
-        <Button Style="{StaticResource Button.Secondary}" Content="Addenda" Command="{Binding AddAddendaCommand}" Margin="0,0,6,6" />
-        <Button Style="{StaticResource Button.Secondary}" Content="Consulta" Command="{Binding AddConsultaCommand}" Margin="0,0,6,6" />
         <Button Style="{StaticResource Button.Secondary}" Content="Duplicar" Command="{Binding DuplicateCommand}" Margin="0,0,6,6" />
         <Button Style="{StaticResource Button.Secondary}" Content="Quitar" Command="{Binding RemoveCommand}" Margin="0,0,6,6" />
         <Button Style="{StaticResource Button.Secondary}" Content="Marcar vigente" Command="{Binding MarkVigenteCommand}" Margin="0,0,6,6" />
         <Button Style="{StaticResource Button.Secondary}" Content="Adjuntar archivo" Command="{Binding AttachFileCommand}" Margin="0,0,6,6" />
+        <Button Style="{StaticResource Button.Secondary}" Content="Abrir archivo" Command="{Binding OpenAttachedFileCommand}" Margin="0,0,6,6" />
         <Button Style="{StaticResource Button.Secondary}" Content="Sincronizar planos a oferta" Command="{Binding SyncPlanosCommand}" ToolTip="{Binding SyncPlanosHelp}" Margin="0,0,6,6" />
         <Button Style="{StaticResource Button.Ghost}" Content="Incorporar exclusiones" Command="{Binding AppendExclusionsCommand}" ToolTip="{Binding AppendExclusionsHelp}" Margin="0,0,6,6" />
       </WrapPanel>
@@ -95,7 +91,9 @@
                 Style="{StaticResource DataGrid.Workspace}" MinHeight="260" Margin="0,0,0,10"
                 CellEditEnding="OnCellEditEnding">
         <DataGrid.Columns>
-          <DataGridTextColumn Header="Tipo" Binding="{Binding Tipo, UpdateSourceTrigger=PropertyChanged}" Width="110" />
+          <DataGridComboBoxColumn Header="Tipo"
+                                   ItemsSource="{Binding DataContext.TipoChoices, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                   SelectedItemBinding="{Binding Tipo, UpdateSourceTrigger=PropertyChanged}" Width="120" />
           <DataGridTextColumn Header="Código" Binding="{Binding Codigo, UpdateSourceTrigger=PropertyChanged}" Width="90" />
           <DataGridTextColumn Header="Rev." Binding="{Binding Revision, UpdateSourceTrigger=PropertyChanged}" Width="60" />
           <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion, UpdateSourceTrigger=PropertyChanged}" Width="*" />
@@ -103,13 +101,21 @@
           <DataGridTextColumn Header="Estado" Binding="{Binding EstadoLabel, Mode=OneWay}" Width="120" IsReadOnly="True" />
           <DataGridCheckBoxColumn Header="Pend." Binding="{Binding EsPendienteMandante, UpdateSourceTrigger=PropertyChanged}" Width="50" />
           <DataGridCheckBoxColumn Header="Excl." Binding="{Binding EsExclusion, UpdateSourceTrigger=PropertyChanged}" Width="50" />
+          <DataGridCheckBoxColumn Header="Supuesto" Binding="{Binding EsSupuesto, UpdateSourceTrigger=PropertyChanged}" Width="65" />
+          <DataGridCheckBoxColumn Header="Alcance" Binding="{Binding IncluidoEnAlcance, UpdateSourceTrigger=PropertyChanged}" Width="65" />
+          <DataGridTextColumn Header="Archivo" Binding="{Binding RutaArchivoNombre, Mode=OneWay}" Width="150" IsReadOnly="True">
+            <DataGridTextColumn.ElementStyle>
+              <Style TargetType="TextBlock">
+                <Setter Property="ToolTip" Value="{Binding RutaArchivo}" />
+              </Style>
+            </DataGridTextColumn.ElementStyle>
+          </DataGridTextColumn>
         </DataGrid.Columns>
       </DataGrid>
 
-      <TextBlock Grid.Row="5" Text="{Binding ImportHelp}" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,0,8" />
-      <TextBlock Grid.Row="6" Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Amber}" Margin="0,0,0,8" />
+      <TextBlock Grid.Row="5" Text="{Binding StatusMessage}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Amber}" Margin="0,0,0,8" />
 
-      <StackPanel Grid.Row="7" Orientation="Horizontal">
+      <StackPanel Grid.Row="6" Orientation="Horizontal">
         <Button Style="{StaticResource Button.Secondary}" Content="Cancelar" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
         <Button Style="{StaticResource Button.Primary}" Content="Guardar antecedentes" Command="{Binding SaveCommand}" />
       </StackPanel>

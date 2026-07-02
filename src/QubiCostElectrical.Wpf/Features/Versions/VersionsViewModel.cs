@@ -115,11 +115,7 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
 
     public bool HasProject => host.ProjectWorkspace.HasOpenProject;
 
-    public bool ShowEmptyState
-    {
-        get => showEmptyState;
-        private set => SetProperty(ref showEmptyState, value);
-    }
+    public bool ShowEmptyState { get => showEmptyState; private set => SetProperty(ref showEmptyState, value); }
 
     public ObservableCollection<VersionRowVm> Versions => versions;
     public ICollectionView FilteredVersions => versionsView;

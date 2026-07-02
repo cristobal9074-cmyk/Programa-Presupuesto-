@@ -50,4 +50,30 @@ public sealed partial class CubicacionViewModel
         {
         }
     }
+
+    public void RefreshTotals()
+    {
+        if (selectedPartida == null || !selectedPartida.EsPartida)
+        {
+            TotalMateriales = 0; TotalManoObra = 0;
+            TotalCostoDirecto = 0; PrecioUnitario = 0; TotalPartida = 0;
+            return;
+        }
+
+        var totals = cubicacionPresenter.CalculatePartidaTotals(
+            selectedPartida.Id,
+            Rows.Where(IsRowRelevantForTotals).Select(r => r.Source).ToList());
+
+        TotalMateriales = totals.Materiales;
+        TotalManoObra = totals.ManoObra;
+        TotalCostoDirecto = totals.CostoDirecto;
+        PrecioUnitario = totals.PrecioUnitario;
+        TotalPartida = totals.TotalPartida;
+    }
+
+    // Compartido con RefreshTotalsAsync para que ambos caminos calculen sobre el mismo
+    // conjunto de filas y no den totales distintos según cuál se dispare.
+    internal static bool IsRowRelevantForTotals(CubicacionRowVm r) =>
+        !string.IsNullOrWhiteSpace(r.Codigo) || !string.IsNullOrWhiteSpace(r.Descripcion)
+        || r.Cantidad != 0m || r.MatUf != 0m || r.MoUf != 0m;
 }

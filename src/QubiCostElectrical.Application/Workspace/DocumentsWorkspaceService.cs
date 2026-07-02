@@ -10,7 +10,7 @@ public interface IDocumentsWorkspaceService
     IReadOnlyList<AntecedenteTecnicoRow> Filter(string? search, string? tipoFilter);
     AntecedenteTecnicoRow AddNew(string tipo);
     void Remove(AntecedenteTecnicoRow row);
-    void Duplicate(AntecedenteTecnicoRow row);
+    AntecedenteTecnicoRow Duplicate(AntecedenteTecnicoRow row);
     void MarkVigente(AntecedenteTecnicoRow row);
     void SetFechaCorte(DateTime? fecha);
     DateTime? GetFechaCorte();
@@ -88,13 +88,14 @@ public sealed class DocumentsWorkspaceService : IDocumentsWorkspaceService
         WorkingRows.Remove(row);
     }
 
-    public void Duplicate(AntecedenteTecnicoRow row)
+    public AntecedenteTecnicoRow Duplicate(AntecedenteTecnicoRow row)
     {
         session.EnsureWritable("duplicar antecedentes técnicos");
         var copy = CloneRow(row);
         copy.Id = Guid.NewGuid().ToString("N");
         copy.RegistradoEn = AppClock.Now;
         WorkingRows.Add(copy);
+        return copy;
     }
 
     public void MarkVigente(AntecedenteTecnicoRow row)

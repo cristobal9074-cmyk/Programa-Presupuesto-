@@ -53,8 +53,6 @@ public interface IItemizadoService
     ItemizadoMutationResult AddBelow(List<ItemizadoRow> itemizado, int selectedIndex, string desc, string unidad);
     ItemizadoMutationResult AddTitle(List<ItemizadoRow> itemizado);
     ItemizadoMutationResult Move(List<ItemizadoRow> itemizado, int selectedIndex, int direction);
-    [Obsolete("Use Move (Alt+↑/↓) for hierarchical reorder. Drag-and-drop is not implemented.")]
-    ItemizadoMutationResult MoveTo(List<ItemizadoRow> itemizado, int fromIndex, int toIndex);
     ItemizadoMutationResult DuplicateAt(List<ItemizadoRow> itemizado, int selectedIndex);
     ItemizadoMutationResult DeleteAt(List<ItemizadoRow> itemizado, List<CubicacionRow> cubicacion, Dictionary<string, string[]> qtyHeadersByItem, int selectedIndex);
     void Clear(List<ItemizadoRow> itemizado, List<CubicacionRow> cubicacion, Dictionary<string, string[]> qtyHeadersByItem);

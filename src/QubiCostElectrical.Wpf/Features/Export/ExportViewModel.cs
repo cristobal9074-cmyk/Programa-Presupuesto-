@@ -511,6 +511,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
+            AppLog.Error("Export", "Falló la exportación: Exportar PDF", ex);
             WpfDialogService.Error("Exportar PDF", OperationFailureMessages.ToUserMessage(ex));
         }
     }
@@ -567,6 +568,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
+            AppLog.Error("Export", "Falló la exportación: Exportar Excel", ex);
             WpfDialogService.Error("Exportar Excel", OperationFailureMessages.ToUserMessage(ex));
         }
     }
@@ -585,6 +587,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
+            AppLog.Error("Export", "Falló la exportación: Exportar DOCX", ex);
             WpfDialogService.Error("Exportar DOCX", OperationFailureMessages.ToUserMessage(ex));
         }
     }
@@ -603,6 +606,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
+            AppLog.Error("Export", "Falló la exportación: Memoria Excel", ex);
             WpfDialogService.Error("Memoria Excel", OperationFailureMessages.ToUserMessage(ex));
         }
     }
@@ -621,6 +625,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
+            AppLog.Error("Export", "Falló la exportación: Memoria PDF", ex);
             WpfDialogService.Error("Memoria PDF", OperationFailureMessages.ToUserMessage(ex));
         }
     }
@@ -639,6 +644,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
+            AppLog.Error("Export", "Falló la exportación: Reporte tecnico C.SEC", ex);
             WpfDialogService.Error("Reporte tecnico C.SEC", OperationFailureMessages.ToUserMessage(ex));
         }
     }
@@ -658,6 +664,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
+            AppLog.Error("Export", "Falló la exportación: Exportar JSON", ex);
             WpfDialogService.Error("Exportar JSON", OperationFailureMessages.ToUserMessage(ex));
         }
     }
@@ -710,6 +717,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
+            AppLog.Error("Export", "Falló la exportación: Paquete final", ex);
             WpfDialogService.Error("Paquete final", OperationFailureMessages.ToUserMessage(ex));
         }
     }

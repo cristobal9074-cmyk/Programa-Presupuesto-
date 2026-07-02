@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -47,6 +48,40 @@ public static class WpfDialogService
 
     win.Content = panel;
     win.Loaded += (_, _) => { tb.Focus(); tb.SelectAll(); };
+    return win.ShowDialog() == true ? result : null;
+  }
+
+  public static string? PromptChoice(string title, string label, IReadOnlyList<string> options, string? defaultValue = null)
+  {
+    var win = new Window
+    {
+      Title = title, Width = 400, Height = 150,
+      WindowStartupLocation = WindowStartupLocation.CenterOwner,
+      ResizeMode = ResizeMode.NoResize,
+      ShowInTaskbar = false,
+    };
+    if (Application.Current?.MainWindow != null)
+      win.Owner = Application.Current.MainWindow;
+
+    var combo = new ComboBox { ItemsSource = options, Margin = new Thickness(8, 4, 8, 4) };
+    combo.SelectedItem = defaultValue != null && options.Contains(defaultValue) ? defaultValue : options.FirstOrDefault();
+    var ok = new Button { Content = "Aceptar", IsDefault = true, Width = 90, Margin = new Thickness(0, 0, 8, 0) };
+    var cancel = new Button { Content = "Cancelar", IsCancel = true, Width = 90 };
+
+    string? result = null;
+    ok.Click += (_, _) => { result = combo.SelectedItem as string; win.DialogResult = true; };
+    cancel.Click += (_, _) => win.DialogResult = false;
+
+    var btnRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(8) };
+    btnRow.Children.Add(ok); btnRow.Children.Add(cancel);
+
+    var panel = new StackPanel { Margin = new Thickness(8) };
+    panel.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 0, 0, 4) });
+    panel.Children.Add(combo);
+    panel.Children.Add(btnRow);
+
+    win.Content = panel;
+    win.Loaded += (_, _) => combo.Focus();
     return win.ShowDialog() == true ? result : null;
   }
 
@@ -159,9 +194,40 @@ public static class WpfDialogService
   {
     var dialog = new Microsoft.Win32.OpenFileDialog
     {
-      Filter = "Documentos|*.pdf;*.dwg;*.dxf;*.doc;*.docx;*|*.*"
+      Filter = "Documentos (*.pdf;*.dwg;*.dxf;*.doc;*.docx)|*.pdf;*.dwg;*.dxf;*.doc;*.docx|Todos los archivos (*.*)|*.*"
     };
     return dialog.ShowDialog() == true ? dialog.FileName : null;
+  }
+
+  public static string[] PromptOpenDocuments()
+  {
+    var dialog = new Microsoft.Win32.OpenFileDialog
+    {
+      Filter = "Documentos (*.pdf;*.dwg;*.dxf;*.doc;*.docx)|*.pdf;*.dwg;*.dxf;*.doc;*.docx|Todos los archivos (*.*)|*.*",
+      Multiselect = true
+    };
+    return dialog.ShowDialog() == true ? dialog.FileNames : Array.Empty<string>();
+  }
+
+  public static string? PromptSelectFolder(string title)
+  {
+    var dialog = new Microsoft.Win32.OpenFolderDialog { Title = title };
+    return dialog.ShowDialog() == true ? dialog.FolderName : null;
+  }
+
+  public static string[] PromptSelectFilesInFolder(string folderPath, string title)
+  {
+    if (!System.IO.Directory.Exists(folderPath) || System.IO.Directory.GetFiles(folderPath, "*", System.IO.SearchOption.AllDirectories).Length == 0)
+    {
+      InfoModal(title, "La carpeta seleccionada no tiene archivos.");
+      return Array.Empty<string>();
+    }
+
+    var win = new SelectFilesFromFolderDialog(folderPath, title);
+    if (Application.Current?.MainWindow != null)
+      win.Owner = Application.Current.MainWindow;
+
+    return win.ShowDialog() == true ? win.SelectedFiles : Array.Empty<string>();
   }
 
   public static string? PromptOpenExcel()

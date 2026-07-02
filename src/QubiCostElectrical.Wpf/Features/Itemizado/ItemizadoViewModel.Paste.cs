@@ -232,6 +232,7 @@ public sealed partial class ItemizadoViewModel
         }
         catch (Exception ex)
         {
+            AppLog.Error("Itemizado", "Falló la importación de Excel", ex);
             StatusMessage = OperationFailureMessages.ToUserMessage(ex);
             WpfDialogService.Error("Error al importar", StatusMessage);
         }
@@ -286,6 +287,7 @@ public sealed partial class ItemizadoViewModel
         }
         catch (Exception ex)
         {
+            AppLog.Error("Itemizado", "Falló pegar itemizado desde el portapapeles", ex);
             WpfDialogService.Error("Pegar itemizado", OperationFailureMessages.ToUserMessage(ex));
         }
     }

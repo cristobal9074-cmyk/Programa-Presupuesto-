@@ -139,4 +139,21 @@
     </Setter>
   </Style>
 
+  <Style x:Key="Button.ModeTab" TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="FontSize" Value="{StaticResource Font.Size.xs}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding RelativeSource={RelativeSource Self}, Path=Tag}" Value="active">
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
 </ResourceDictionary>

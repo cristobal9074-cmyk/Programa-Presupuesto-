@@ -229,6 +229,7 @@ public sealed partial class ExportViewModel
         }
         catch (Exception ex)
         {
+            AppLog.Error("Export", "Falló el asistente de oferta y exportación", ex);
             WpfDialogService.Error("Oferta y exportación", OperationFailureMessages.ToUserMessage(ex));
         }
         finally

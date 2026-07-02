@@ -96,6 +96,18 @@ public sealed class PriceBankStoreFtsTests : IDisposable
         Assert.Null(ex4);
     }
 
+    [Fact]
+    public void Search_TokenWithParentheses_UsaFts5RealYNoFallback()
+    {
+        // "(" y ")" son sintaxis reservada de FTS5 (agrupación de expresiones). Un término
+        // como "(AWG)" — común al describir calibres, ej. "cable (2x14)" — debe encontrar
+        // coincidencias reales vía FTS5, no solo evitar la excepción.
+        var results = store.Search("cable (AWG)");
+
+        Assert.NotEmpty(results);
+        Assert.Contains(results, r => r.Descripcion.Contains("AWG", StringComparison.OrdinalIgnoreCase));
+    }
+
     // ── After Delete, entry disappears from FTS index ───────────────────────
 
     [Fact]

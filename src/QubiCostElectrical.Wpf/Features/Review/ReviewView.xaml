@@ -24,13 +24,10 @@
           <Border Background="{DynamicResource Brush.BlueSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="12" Margin="0,0,0,12">
             <StackPanel>
               <TextBlock Text="Cierre de calidad" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,4" />
-              <TextBlock Text="Detecta problemas que comprometen precio, trazabilidad y entrega comercial antes de exportar."
+              <TextBlock Text="Detecta bloqueos, faltantes e inconsistencias antes de exportar la oferta."
                          Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
-          <TextBlock Text="Cierre operativo antes de exportar. Muestra bloqueos, faltantes e inconsistencias reales del presupuesto."
-                     Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}"
-                     TextWrapping="Wrap" />
         </StackPanel>
 
         <Border Grid.Row="1" Style="{StaticResource Card.Section}" Padding="10" Margin="0,12,0,10">
@@ -106,30 +103,29 @@
                         </TextBlock.Style>
                       </TextBlock>
 
-                      <Border Grid.Column="2" Margin="0,0,6,0" Padding="6,2" CornerRadius="4"
-                              Visibility="{Binding CanNavigate, Converter={StaticResource BoolToVisibility}}">
-                        <Border.Style>
-                          <Style TargetType="Border">
-                            <Setter Property="Background" Value="{DynamicResource Brush.SuccessDark}" />
-                            <Style.Triggers>
-                              <DataTrigger Binding="{Binding Status}" Value="Warning">
-                                <Setter Property="Background" Value="{DynamicResource Brush.Amber}" />
-                              </DataTrigger>
-                              <DataTrigger Binding="{Binding Status}" Value="Fail">
-                                <Setter Property="Background" Value="{DynamicResource Brush.DangerDark}" />
-                              </DataTrigger>
-                            </Style.Triggers>
-                          </Style>
-                        </Border.Style>
-                        <TextBlock Text="{Binding IssueCount}" Foreground="{DynamicResource Brush.White}"
-                                   FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
-                      </Border>
-
-                      <Button Grid.Column="2" Content="Revisar"
-                              Command="{Binding NavigateCommand}"
-                              Style="{StaticResource Button.Ghost}"
-                              Margin="0,0,6,0"
-                              Visibility="{Binding CanNavigate, Converter={StaticResource BoolToVisibility}}" />
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                                  Visibility="{Binding CanNavigate, Converter={StaticResource BoolToVisibility}}">
+                        <Border Margin="0,0,6,0" Padding="6,2" CornerRadius="4">
+                          <Border.Style>
+                            <Style TargetType="Border">
+                              <Setter Property="Background" Value="{DynamicResource Brush.SuccessDark}" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding Status}" Value="Warning">
+                                  <Setter Property="Background" Value="{DynamicResource Brush.Amber}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Status}" Value="Fail">
+                                  <Setter Property="Background" Value="{DynamicResource Brush.DangerDark}" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </Border.Style>
+                          <TextBlock Text="{Binding IssueCount}" Foreground="{DynamicResource Brush.White}"
+                                     FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                        </Border>
+                        <Button Content="Revisar"
+                                Command="{Binding NavigateCommand}"
+                                Style="{StaticResource Button.Ghost}" />
+                      </StackPanel>
                     </Grid>
                   </Border>
                 </DataTemplate>
@@ -265,50 +261,7 @@
             BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1"
             CornerRadius="{StaticResource Radius.Lg}" Padding="14">
       <StackPanel>
-        <!-- Score ring de confianza -->
-        <Border HorizontalAlignment="Center" Margin="0,8,0,14">
-          <Grid Width="100" Height="100">
-            <Ellipse Width="100" Height="100" Stroke="{DynamicResource Brush.Line2}" StrokeThickness="8" />
-            <Ellipse Width="86" Height="86" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <Ellipse.Style>
-                <Style TargetType="Ellipse">
-                  <Setter Property="Fill" Value="{DynamicResource Brush.GreenSoft}" />
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding ConfidenceLabel}" Value="Confianza media">
-                      <Setter Property="Fill" Value="{DynamicResource Brush.AmberSoft}" />
-                    </DataTrigger>
-                    <DataTrigger Binding="{Binding ConfidenceLabel}" Value="Baja confianza">
-                      <Setter Property="Fill" Value="{DynamicResource Brush.RedSoft}" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </Ellipse.Style>
-            </Ellipse>
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-              <TextBlock Text="{Binding ConfidencePct, StringFormat={}{0:N0}%}"
-                         HorizontalAlignment="Center" FontSize="20" FontWeight="Bold">
-                <TextBlock.Style>
-                  <Style TargetType="TextBlock">
-                    <Setter Property="Foreground" Value="{DynamicResource Brush.Green}" />
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding ConfidenceLabel}" Value="Confianza media">
-                        <Setter Property="Foreground" Value="{DynamicResource Brush.Amber}" />
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding ConfidenceLabel}" Value="Baja confianza">
-                        <Setter Property="Foreground" Value="{DynamicResource Brush.Red}" />
-                      </DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </TextBlock.Style>
-              </TextBlock>
-              <TextBlock Text="{Binding ConfidenceLabel}"
-                         HorizontalAlignment="Center" FontSize="9"
-                         Foreground="{DynamicResource Brush.Muted}" />
-            </StackPanel>
-          </Grid>
-        </Border>
-
-          <TextBlock Text="Resumen ejecutivo" Style="{StaticResource Text.SectionLabel}" />
+        <TextBlock Text="Resumen ejecutivo" Style="{StaticResource Text.SectionLabel}" />
         <TextBlock Text="{Binding SummaryText}" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" Margin="0,6,0,12" />
 
         <Border Background="{DynamicResource Brush.WarningSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="12" Margin="0,0,0,10">

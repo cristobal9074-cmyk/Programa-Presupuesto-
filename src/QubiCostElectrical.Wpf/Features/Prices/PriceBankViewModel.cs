@@ -173,11 +173,7 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         private set => SetProperty(ref isBusy, value);
     }
 
-    public bool ShowEmptyState
-    {
-        get => showEmptyState;
-        private set => SetProperty(ref showEmptyState, value);
-    }
+    public bool ShowEmptyState { get => showEmptyState; private set => SetProperty(ref showEmptyState, value); }
 
     public bool HasProject => host.ProjectWorkspace.HasOpenProject;
 
@@ -220,6 +216,7 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         }
         catch (Exception ex)
         {
+            AppLog.Error("PriceBank", "Falló cargar el banco de precios", ex);
             var userMessage = OperationFailureMessages.ToUserMessage(ex);
             StatusMessage = userMessage;
             WpfDialogService.Error("Banco de precios", userMessage);
@@ -462,6 +459,7 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         }
         catch (Exception ex)
         {
+            AppLog.Error("PriceBank", "Falló: Importar precios", ex);
             var userMessage = OperationFailureMessages.ToUserMessage(ex);
             WpfDialogService.Error("Importar precios", userMessage);
             StatusMessage = userMessage;
@@ -492,6 +490,7 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         }
         catch (Exception ex)
         {
+            AppLog.Error("PriceBank", "Falló: Actualizar banco", ex);
             var userMessage = OperationFailureMessages.ToUserMessage(ex);
             WpfDialogService.Error("Actualizar banco", userMessage);
             StatusMessage = userMessage;
@@ -535,6 +534,7 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         }
         catch (Exception ex)
         {
+            AppLog.Error("PriceBank", "Falló: Aplicar precios", ex);
             var userMessage = OperationFailureMessages.ToUserMessage(ex);
             WpfDialogService.Error("Aplicar precios", userMessage);
             StatusMessage = userMessage;

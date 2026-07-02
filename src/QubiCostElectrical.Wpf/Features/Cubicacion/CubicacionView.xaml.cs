@@ -305,14 +305,22 @@ public partial class CubicacionView : UserControl
     }
 
     private void OnGridSelectionChanged(object sender, SelectionChangedEventArgs e)
+        => SyncGridSelectionFromGrid();
+
+    private void OnGridCurrentCellChanged(object sender, EventArgs e)
+        => SyncGridSelectionFromGrid();
+
+    private void SyncGridSelectionFromGrid()
     {
-        var selected = ResourceGrid.SelectedItems.OfType<CubicacionRowVm>().ToList();
+        var selected = ResourceGrid.SelectedItems.OfType<CubicacionRowVm>().Distinct().ToList();
+        if (selected.Count == 0 && ResourceGrid.CurrentCell.Item is CubicacionRowVm currentFromCell)
+            selected.Add(currentFromCell);
+
         Vm.SyncGridRowSelection(selected);
 
-        if (ResourceGrid.SelectedItem is CubicacionRowVm row)
-            Vm.SelectedRow = row;
-        else
-            Vm.SelectedRow = null;
+        CubicacionRowVm? activeRow = ResourceGrid.SelectedItem as CubicacionRowVm
+            ?? ResourceGrid.CurrentCell.Item as CubicacionRowVm;
+        Vm.SelectedRow = activeRow;
     }
 
     // ── Pegado desde Excel ────────────────────────────────────────────────
@@ -461,9 +469,8 @@ public partial class CubicacionView : UserControl
             editingStyle.Setters.Add(new Setter(TextBox.HorizontalContentAlignmentProperty, HorizontalAlignment.Right));
             editingStyle.Setters.Add(new Setter(TextBox.PaddingProperty, new Thickness(3, 0, 5, 0)));
 
-            var cellStyle = new Style(typeof(DataGridCell));
+            var cellStyle = new Style(typeof(DataGridCell), (Style)FindResource("DataGridCell.Excel"));
             cellStyle.Setters.Add(new Setter(Control.BackgroundProperty, (System.Windows.Media.Brush)FindResource("Brush.Surface2")));
-            cellStyle.Setters.Add(new Setter(Control.BorderBrushProperty, (System.Windows.Media.Brush)FindResource("Brush.Line2")));
 
             var column = new DataGridTextColumn
             {

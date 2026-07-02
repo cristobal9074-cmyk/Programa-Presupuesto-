@@ -66,11 +66,11 @@ public sealed class WpfAppHost
 
   public static FileLogger? Logger { get; private set; }
 
-  public static WpfAppHost Initialize()
+  public static WpfAppHost Initialize(string? logsFolderOverride = null, string? priceBankPathOverride = null, AuthService? authOverride = null)
   {
-    Logger = new FileLogger();
+    Logger = new FileLogger(new LogConfiguration(logsFolderOverride));
     var prefs = UserPreferencesStore.Load();
-    var priceBankPath = ProductPaths.ResolvePriceBankDatabaseFile(prefs.PriceBankDatabasePath);
+    var priceBankPath = priceBankPathOverride ?? ProductPaths.ResolvePriceBankDatabaseFile(prefs.PriceBankDatabasePath);
     var services = new AppServicesBuilder()
         .WithPriceBankStore(new PriceBankStore(priceBankPath))
         .Build();
@@ -91,7 +91,7 @@ public sealed class WpfAppHost
     var itemizadoWorkspace = new ItemizadoWorkspaceService();
     var fileDialog = new WpfFileDialogService();
     var fileOpener = new WpfFileOpenService();
-    var auth = new AuthService();
+    var auth = authOverride ?? new AuthService();
     var permissions = new UserRolePermissionService();
     var projectLock = new ProjectCollaborationLockService();
     var audit = new ProjectAuditRecorder(session);

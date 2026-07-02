@@ -60,7 +60,7 @@
 
   <Style x:Key="Context.Chip" TargetType="Border">
     <Setter Property="Height" Value="28" />
-    <Setter Property="Background" Value="#F7F9FC" />
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface2}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="6" />
@@ -68,7 +68,7 @@
   </Style>
 
   <Style x:Key="Card.LeftPanelHeader" TargetType="Border">
-    <Setter Property="Background" Value="#F7F9FB" />
+    <Setter Property="Background" Value="{DynamicResource Brush.PanelHeader}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
     <Setter Property="Padding" Value="10,8" />
@@ -83,7 +83,7 @@
   </Style>
 
   <Style x:Key="Bar.Formula" TargetType="Border">
-    <Setter Property="Background" Value="{DynamicResource Brush.Surface2}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.WorkspaceBar}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
     <Setter Property="Padding" Value="8,6" />

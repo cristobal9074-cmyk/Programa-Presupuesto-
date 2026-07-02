@@ -82,8 +82,12 @@ public sealed partial class FileLogger : IAppLogger
             var line = JsonSerializer.Serialize(entry, JsonOpts);
             WriteLine(line);
         }
-        catch
+        catch (Exception writeEx)
         {
+            // Si el log en sí no se pudo escribir, el errorId mostrado al usuario queda sin
+            // respaldo en disco. Dejar esto visible en Debug es lo único que podemos hacer
+            // sin arriesgar un loop de fallos (no podemos loguear el fallo del logger).
+            Debug.WriteLine($"[FileLogger] No se pudo escribir entrada de log (errorId={errorId}): {writeEx.Message}");
         }
         return errorId;
     }
@@ -133,7 +137,12 @@ public sealed partial class FileLogger : IAppLogger
                 var dir = Path.GetDirectoryName(path);
                 if (!string.IsNullOrWhiteSpace(dir))
                     Directory.CreateDirectory(dir);
-                currentWriter = new StreamWriter(path, append: true, Encoding.UTF8);
+                // FileShare.ReadWrite: permite que otra instancia de la app (o un proceso de
+                // test) escriba al mismo archivo sin que ambos se bloqueen mutuamente con
+                // IOException. Sin esto, dos instancias corriendo a la vez pueden hacer que
+                // el logueo de errores falle silenciosamente justo cuando más se necesita.
+                var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+                currentWriter = new StreamWriter(stream, Encoding.UTF8);
             }
 
             if (currentWriter.BaseStream.Length >= LogConfiguration.MaxFileSizeBytes)
@@ -145,7 +154,12 @@ public sealed partial class FileLogger : IAppLogger
                 var dir = Path.GetDirectoryName(path);
                 if (!string.IsNullOrWhiteSpace(dir))
                     Directory.CreateDirectory(dir);
-                currentWriter = new StreamWriter(path, append: true, Encoding.UTF8);
+                // FileShare.ReadWrite: permite que otra instancia de la app (o un proceso de
+                // test) escriba al mismo archivo sin que ambos se bloqueen mutuamente con
+                // IOException. Sin esto, dos instancias corriendo a la vez pueden hacer que
+                // el logueo de errores falle silenciosamente justo cuando más se necesita.
+                var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+                currentWriter = new StreamWriter(stream, Encoding.UTF8);
             }
 
             currentWriter.WriteLine(line);

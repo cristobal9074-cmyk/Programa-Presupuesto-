@@ -21,7 +21,6 @@
 
       <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
         <StackPanel DockPanel.Dock="Left">
-          <TextBlock Text="Proyecto" Style="{StaticResource Text.SectionLabel}" />
           <TextBlock Text="Datos generales, condiciones comerciales y responsables del presupuesto."
                      Style="{StaticResource Text.Body}" />
         </StackPanel>
@@ -56,7 +55,8 @@
         </UniformGrid>
       </Border>
 
-      <TextBlock Grid.Row="2" Text="{Binding ValidationSummary}" Foreground="{DynamicResource Brush.Amber}" TextWrapping="Wrap" Margin="0,0,0,10" />
+      <TextBlock Grid.Row="2" Text="{Binding ValidationSummary}" Foreground="{DynamicResource Brush.Amber}" TextWrapping="Wrap" Margin="0,0,0,10"
+                 Visibility="{Binding ValidationSummary, Converter={StaticResource StringNotEmptyToVisibility}}" />
 
       <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <TabControl Style="{StaticResource Form.TabControl}">

@@ -83,7 +83,11 @@ public sealed class PriceBankStore : IPriceBankStore
         foreach (var token in tokens)
         {
             if (parts.Length > 0) parts.Append(' ');
-            bool needsQuote = token.Any(c => "\"*^{}\\-+".Contains(c));
+            // FTS5 trata "(", ")" y ":" como sintaxis reservada (agrupación de expresiones y
+            // filtro de columna). Sin comillas, un token como "(2x14)" produce un error de
+            // sintaxis en vez de buscarse como texto literal — caso común en descripciones
+            // eléctricas ("cable (2x14)", "tubo (20mm)").
+            bool needsQuote = token.Any(c => "\"*^{}\\-+():".Contains(c));
             if (needsQuote)
                 parts.Append('"').Append(token.Replace("\"", "\"\"")).Append('"');
             else

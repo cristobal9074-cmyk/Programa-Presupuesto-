@@ -49,11 +49,18 @@ public sealed class AntecedenteRowVm : ViewModelBase
     public bool EsVigente { get => row.EsVigente; set { row.EsVigente = value; OnPropertyChanged(); OnPropertyChanged(nameof(EstadoLabel)); markDirty?.Invoke(); } }
     public bool EsPendienteMandante { get => row.EsPendienteMandante; set { row.EsPendienteMandante = value; OnPropertyChanged(); OnPropertyChanged(nameof(EstadoLabel)); markDirty?.Invoke(); } }
     public bool EsExclusion { get => row.EsExclusion; set { row.EsExclusion = value; OnPropertyChanged(); markDirty?.Invoke(); } }
+    public bool EsSupuesto { get => row.EsSupuesto; set { row.EsSupuesto = value; OnPropertyChanged(); markDirty?.Invoke(); } }
     public bool IncluidoEnAlcance { get => row.IncluidoEnAlcance; set { row.IncluidoEnAlcance = value; OnPropertyChanged(); markDirty?.Invoke(); } }
 
     public string ResponsableRevision { get => row.ResponsableRevision; set { row.ResponsableRevision = value; OnPropertyChanged(); } }
     public string Notas { get => row.Notas; set { row.Notas = value; OnPropertyChanged(); } }
-    public string RutaArchivo { get => row.RutaArchivo; set { row.RutaArchivo = value; OnPropertyChanged(); } }
+    public string RutaArchivo
+    {
+        get => row.RutaArchivo;
+        set { row.RutaArchivo = value; OnPropertyChanged(); OnPropertyChanged(nameof(RutaArchivoNombre)); }
+    }
+
+    public string RutaArchivoNombre => string.IsNullOrWhiteSpace(row.RutaArchivo) ? "" : System.IO.Path.GetFileName(row.RutaArchivo);
 
     public string EstadoLabel => EsPendienteMandante ? "Pendiente mandante" : (EsVigente ? "Vigente" : "Histórico");
 
@@ -82,13 +89,12 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         FilteredRows = new ObservableCollection<AntecedenteRowVm>();
         TipoOptions = new ObservableCollection<string>(new[] { "Todos" }.Concat(AntecedenteTecnicoTipo.All));
 
-        AddPlanoCommand = new RelayCommand(() => AddNew(AntecedenteTecnicoTipo.Plano), () => !ShowEmptyState && !host.Session.IsReadOnly);
-        AddAddendaCommand = new RelayCommand(() => AddNew(AntecedenteTecnicoTipo.Addenda), () => !ShowEmptyState && !host.Session.IsReadOnly);
-        AddConsultaCommand = new RelayCommand(() => AddNew(AntecedenteTecnicoTipo.Consulta), () => !ShowEmptyState && !host.Session.IsReadOnly);
+        AddAntecedenteCommand = new RelayCommand(AddAntecedenteConTipo, () => !ShowEmptyState && !host.Session.IsReadOnly);
         DuplicateCommand = new RelayCommand(DuplicateSelected, () => SelectedRow != null && !host.Session.IsReadOnly);
         RemoveCommand = new RelayCommand(RemoveSelected, () => SelectedRow != null && !host.Session.IsReadOnly);
         MarkVigenteCommand = new RelayCommand(MarkVigente, () => SelectedRow != null && !host.Session.IsReadOnly);
         AttachFileCommand = new RelayCommand(AttachFile, () => SelectedRow != null && !host.Session.IsReadOnly);
+        OpenAttachedFileCommand = new RelayCommand(OpenAttachedFile, () => SelectedRow != null && !string.IsNullOrWhiteSpace(SelectedRow.RutaArchivo));
         SaveCommand = new RelayCommand(Save, () => HasPendingChanges && !host.Session.IsReadOnly);
         CancelCommand = new RelayCommand(Cancel, () => HasPendingChanges && !host.Session.IsReadOnly);
         SyncPlanosCommand = new RelayCommand(SyncPlanos, () => !ShowEmptyState && !host.Session.IsReadOnly);
@@ -98,6 +104,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
 
     public ObservableCollection<AntecedenteRowVm> FilteredRows { get; }
     public ObservableCollection<string> TipoOptions { get; }
+    public ObservableCollection<string> TipoChoices { get; } = new(AntecedenteTecnicoTipo.All);
 
     public AntecedenteRowVm? SelectedRow
     {
@@ -163,7 +170,12 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
     public bool ShowEmptyState
     {
         get => showEmptyState;
-        private set => SetProperty(ref showEmptyState, value);
+        private set
+        {
+            if (!SetProperty(ref showEmptyState, value))
+                return;
+            RaiseToolbarCommandStates();
+        }
     }
 
     public bool HasPendingChanges => isDirty;
@@ -176,15 +188,13 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
 
     public string SyncPlanosHelp => "Copia planos vigentes al listado de planos de la oferta PDF.";
     public string AppendExclusionsHelp => "Agrega exclusiones marcadas al texto de exclusiones de la oferta.";
-    public string ImportHelp => "Importación masiva desde carpeta: próximamente disponible.";
 
-    public ICommand AddPlanoCommand { get; }
-    public ICommand AddAddendaCommand { get; }
-    public ICommand AddConsultaCommand { get; }
+    public ICommand AddAntecedenteCommand { get; }
     public ICommand DuplicateCommand { get; }
     public ICommand RemoveCommand { get; }
     public ICommand MarkVigenteCommand { get; }
     public ICommand AttachFileCommand { get; }
+    public ICommand OpenAttachedFileCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand SyncPlanosCommand { get; }
@@ -221,10 +231,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         StatusMessage = "";
         ApplyFilter();
         NotifyDirty();
-        OnPropertyChanged(nameof(KpiPlanosCount));
-        OnPropertyChanged(nameof(KpiEspecCount));
-        OnPropertyChanged(nameof(KpiAddendasCount));
-        OnPropertyChanged(nameof(KpiConsultasCount));
+        NotifyKpisChanged();
     }
 
     public bool TryDiscardChanges()
@@ -235,24 +242,95 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         return true;
     }
 
+    private void AddAntecedenteConTipo()
+    {
+        if (host.Session.IsReadOnly)
+            return;
+        var tipo = WpfDialogService.PromptChoice(
+            "Agregar antecedente",
+            "Tipo de antecedente a agregar:",
+            AntecedenteTecnicoTipo.All);
+        if (tipo == null)
+            return;
+        AddNew(tipo);
+    }
+
     private void AddNew(string tipo)
     {
         if (host.Session.IsReadOnly)
             return;
+        var folderPath = WpfDialogService.PromptSelectFolder($"Seleccionar carpeta con archivos de tipo \"{tipo}\"");
+        if (folderPath == null)
+            return;
+
+        var filePaths = WpfDialogService.PromptSelectFilesInFolder(folderPath, "Agregar antecedente");
+        if (filePaths.Length == 0)
+            return;
+
+        var existingCodes = allRows
+            .Where(x => string.Equals(x.Tipo, tipo, StringComparison.OrdinalIgnoreCase))
+            .Select(x => x.Codigo?.Trim() ?? "")
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        AntecedenteRowVm? last = null;
+        int skipped = 0;
+        foreach (var filePath in filePaths)
+        {
+            var codigo = System.IO.Path.GetFileNameWithoutExtension(filePath);
+            if (!string.IsNullOrWhiteSpace(codigo) && existingCodes.Contains(codigo))
+            {
+                skipped++;
+                continue;
+            }
+            last = AddOneRow(tipo, filePath);
+            if (!string.IsNullOrWhiteSpace(codigo))
+                existingCodes.Add(codigo);
+        }
+
+        if (last != null)
+            SelectedRow = last;
+        if (skipped > 0)
+            StatusMessage = $"{skipped} archivo(s) omitido(s) por tener el mismo código que un registro \"{tipo}\" existente.";
+    }
+
+    private AntecedenteRowVm AddOneRow(string tipo, string? filePath)
+    {
         var row = host.Documents.AddNew(tipo);
         var vm = new AntecedenteRowVm(row, OnRowEdited);
+        if (!string.IsNullOrWhiteSpace(filePath))
+        {
+            vm.RutaArchivo = filePath;
+            if (string.IsNullOrWhiteSpace(vm.Codigo))
+                vm.Codigo = System.IO.Path.GetFileNameWithoutExtension(filePath);
+        }
         allRows.Add(vm);
+        EnsureVisibleInFilter(tipo);
         ApplyFilter();
         SelectedRow = vm;
         MarkDirtyLocal();
+        NotifyKpisChanged();
+        return vm;
+    }
+
+    private void EnsureVisibleInFilter(string tipo)
+    {
+        if (!string.Equals(TipoFilter, "Todos", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(TipoFilter, tipo, StringComparison.OrdinalIgnoreCase))
+            TipoFilter = "Todos";
     }
 
     private void DuplicateSelected()
     {
         if (host.Session.IsReadOnly || SelectedRow == null) return;
-        host.Documents.Duplicate(SelectedRow.Model);
-        Load();
+        var copy = host.Documents.Duplicate(SelectedRow.Model);
+        var vm = new AntecedenteRowVm(copy, OnRowEdited);
+        allRows.Add(vm);
+        EnsureVisibleInFilter(copy.Tipo);
+        ApplyFilter();
+        SelectedRow = vm;
         MarkDirtyLocal();
+        NotifyKpisChanged();
     }
 
     private void RemoveSelected()
@@ -265,6 +343,16 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         SelectedRow = null;
         ApplyFilter();
         MarkDirtyLocal();
+        NotifyKpisChanged();
+    }
+
+    private void NotifyKpisChanged()
+    {
+        OnPropertyChanged(nameof(KpiPlanosCount));
+        OnPropertyChanged(nameof(KpiEspecCount));
+        OnPropertyChanged(nameof(KpiAddendasCount));
+        OnPropertyChanged(nameof(KpiConsultasCount));
+        OnPropertyChanged(nameof(HasPendingAddendas));
     }
 
     private void MarkVigente()
@@ -282,7 +370,29 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         var path = WpfDialogService.PromptOpenDocument();
         if (path == null) return;
         SelectedRow.RutaArchivo = path;
+        ((RelayCommand)OpenAttachedFileCommand).RaiseCanExecuteChanged();
         MarkDirtyLocal();
+    }
+
+    private void OpenAttachedFile()
+    {
+        var path = SelectedRow?.RutaArchivo;
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+        if (!System.IO.File.Exists(path))
+        {
+            WpfDialogService.Warning("Abrir archivo", $"El archivo no se encuentra en la ruta guardada:\n{path}");
+            return;
+        }
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Documents", "Falló abrir archivo adjunto de antecedente", ex);
+            WpfDialogService.Error("Abrir archivo", OperationFailureMessages.ToUserMessage(ex));
+        }
     }
 
     private void Save()
@@ -355,7 +465,15 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         OnPropertyChanged(nameof(HasPendingChanges));
         ((RelayCommand)SaveCommand).RaiseCanExecuteChanged();
         ((RelayCommand)CancelCommand).RaiseCanExecuteChanged();
+        RaiseToolbarCommandStates();
         shell.RefreshChrome();
+    }
+
+    private void RaiseToolbarCommandStates()
+    {
+        ((RelayCommand)AddAntecedenteCommand).RaiseCanExecuteChanged();
+        ((RelayCommand)SyncPlanosCommand).RaiseCanExecuteChanged();
+        ((RelayCommand)AppendExclusionsCommand).RaiseCanExecuteChanged();
     }
 
     private void RaiseSelectionCommands()
@@ -364,6 +482,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         ((RelayCommand)RemoveCommand).RaiseCanExecuteChanged();
         ((RelayCommand)MarkVigenteCommand).RaiseCanExecuteChanged();
         ((RelayCommand)AttachFileCommand).RaiseCanExecuteChanged();
+        ((RelayCommand)OpenAttachedFileCommand).RaiseCanExecuteChanged();
     }
 
     public void OnGridEdited() => OnRowEdited();
@@ -371,6 +490,6 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
     private void OnRowEdited()
     {
         MarkDirtyLocal();
-        OnPropertyChanged(nameof(KpiConsultasCount));
+        NotifyKpisChanged();
     }
 }

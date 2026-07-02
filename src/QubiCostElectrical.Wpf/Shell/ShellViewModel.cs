@@ -268,6 +268,24 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
     public bool CanUndo => host.UndoService.CanUndo && !IsReadOnly;
     public bool CanRedo => host.UndoService.CanRedo && !IsReadOnly;
 
+    public string UndoToolTip => CanUndo && !string.IsNullOrWhiteSpace(host.UndoService.LastUndoDescription)
+        ? $"Deshacer: {host.UndoService.LastUndoDescription} (Ctrl+Z)"
+        : "Deshacer (Ctrl+Z)";
+
+    public string RedoToolTip => CanRedo && !string.IsNullOrWhiteSpace(host.UndoService.LastRedoDescription)
+        ? $"Rehacer: {host.UndoService.LastRedoDescription} (Ctrl+Y)"
+        : "Rehacer (Ctrl+Y)";
+
+    public string StatusBarHint => CurrentRoute switch
+    {
+        ShellRoute.Itemized => "Ins agregar partida · Alt+↑↓ mover · Supr eliminar · Ctrl+V pegar en grilla",
+        ShellRoute.Takeoff => "Alt+↑↓ mover filas · Ctrl+V pegar · Tab/Enter navegar celdas · Ctrl+Izq/Der sectores",
+        ShellRoute.Apu => "Enter editar · Supr quitar recurso · Generar APU desde cubicación",
+        ShellRoute.Review => "Clic en alerta para ir al módulo · Actualizar recalcula revisión",
+        ShellRoute.OfferDocuments => "Paso a paso: validar → configurar → vista previa → exportar",
+        _ => "Ctrl+K búsqueda · Ctrl+S guardar · F1 atajos"
+    };
+
     public void Undo()
     {
         if (host.UndoService.Undo(host.Session))
@@ -284,6 +302,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
     {
         OnPropertyChanged(nameof(CanUndo));
         OnPropertyChanged(nameof(CanRedo));
+        OnPropertyChanged(nameof(UndoToolTip));
+        OnPropertyChanged(nameof(RedoToolTip));
     }
 
     public ObservableCollection<QuickSearchItemVm> QuickSearchResults => quickSearchResults;
@@ -311,7 +331,12 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
             OnPropertyChanged(nameof(IsDashboardActive));
             OnPropertyChanged(nameof(IsOfferDocumentsActive));
             OnPropertyChanged(nameof(IsLandingScreen));
+            OnPropertyChanged(nameof(IsWorkstationMode));
+            OnPropertyChanged(nameof(ShowContextBar));
             OnPropertyChanged(nameof(ShowWorkflowStepper));
+            OnPropertyChanged(nameof(ShowContextPageTitle));
+            OnPropertyChanged(nameof(UseCompactPagePadding));
+            OnPropertyChanged(nameof(StatusBarHint));
             RefreshWorkflowSteps();
         }
     }
@@ -391,6 +416,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
         OnPropertyChanged(nameof(ActiveProjectPath));
         OnPropertyChanged(nameof(HasOpenProject));
         OnPropertyChanged(nameof(IsLandingScreen));
+        OnPropertyChanged(nameof(IsWorkstationMode));
+        OnPropertyChanged(nameof(ShowContextBar));
+        OnPropertyChanged(nameof(ShowWorkflowStepper));
         RefreshUserContext();
         RefreshQuickSearchResults();
 

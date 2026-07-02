@@ -355,6 +355,7 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
+            AppLog.Error("Templates", "Falló importar biblioteca de plantillas", ex);
             WpfDialogService.Error("Importar biblioteca", OperationFailureMessages.ToUserMessage(ex));
         }
     }
@@ -386,6 +387,7 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
+            AppLog.Error("Templates", "Falló exportar biblioteca de plantillas", ex);
             WpfDialogService.Error("Exportar biblioteca", OperationFailureMessages.ToUserMessage(ex));
         }
     }

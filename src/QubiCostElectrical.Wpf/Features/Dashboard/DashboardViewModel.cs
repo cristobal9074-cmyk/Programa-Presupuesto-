@@ -162,6 +162,9 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
     private GridLength laborShareWidth = new(0);
     private GridLength otherShareWidth = new(0);
     private bool hasRecentProjects;
+    private readonly RelayCommand continueTakeoffCommand;
+    private readonly RelayCommand goToProjectCommand;
+    private readonly RelayCommand goToReviewCommand;
 
     public DashboardViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
@@ -178,9 +181,9 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
 
         NewProjectCommand = new RelayCommand(() => _ = shell.NewProjectAsync());
         OpenProjectCommand = new RelayCommand(() => _ = shell.OpenProjectAsync());
-        ContinueTakeoffCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Takeoff), () => !ShowEmptyState);
-        GoToProjectCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Project), () => !ShowEmptyState);
-        GoToReviewCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Review), () => !ShowEmptyState);
+        continueTakeoffCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Takeoff), () => !ShowEmptyState);
+        goToProjectCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Project), () => !ShowEmptyState);
+        goToReviewCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Review), () => !ShowEmptyState);
         GoToPriceBankCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Prices));
         GoToTemplatesCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Templates));
         GoToPreferencesCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Preferences));
@@ -203,7 +206,13 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
     public bool ShowEmptyState
     {
         get => showEmptyState;
-        private set => SetProperty(ref showEmptyState, value);
+        private set
+        {
+            if (!SetProperty(ref showEmptyState, value)) return;
+            continueTakeoffCommand.RaiseCanExecuteChanged();
+            goToProjectCommand.RaiseCanExecuteChanged();
+            goToReviewCommand.RaiseCanExecuteChanged();
+        }
     }
 
     public bool IsFirstTimeUser
@@ -273,9 +282,9 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
     }
 
     public ICommand OpenProjectCommand { get; }
-    public ICommand ContinueTakeoffCommand { get; }
-    public ICommand GoToProjectCommand { get; }
-    public ICommand GoToReviewCommand { get; }
+    public ICommand ContinueTakeoffCommand => continueTakeoffCommand;
+    public ICommand GoToProjectCommand => goToProjectCommand;
+    public ICommand GoToReviewCommand => goToReviewCommand;
     public ICommand GoToPriceBankCommand { get; }
     public ICommand GoToTemplatesCommand { get; }
     public ICommand GoToPreferencesCommand { get; }

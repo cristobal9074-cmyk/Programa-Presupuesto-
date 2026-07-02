@@ -94,28 +94,6 @@ public sealed class ItemizadoService : IItemizadoService
     public ItemizadoMutationResult Move(List<ItemizadoRow> itemizado, int selectedIndex, int direction)
         => ItemizadoHierarchyMove.Move(itemizado, selectedIndex, direction);
 
-    [Obsolete("Use Move for hierarchical reorder. Drag-and-drop is not implemented.")]
-    public ItemizadoMutationResult MoveTo(List<ItemizadoRow> itemizado, int fromIndex, int toIndex)
-    {
-        if (itemizado == null || itemizado.Count == 0)
-            return new ItemizadoMutationResult(-1, Array.Empty<string>());
-
-        if (fromIndex < 0 || fromIndex >= itemizado.Count)
-            return new ItemizadoMutationResult(fromIndex, Array.Empty<string>());
-
-        toIndex = Math.Max(0, Math.Min(toIndex, itemizado.Count - 1));
-        if (fromIndex == toIndex)
-            return new ItemizadoMutationResult(toIndex, Array.Empty<string>());
-
-        var row = itemizado[fromIndex];
-        itemizado.RemoveAt(fromIndex);
-        if (toIndex > fromIndex)
-            toIndex--;
-        toIndex = Math.Max(0, Math.Min(toIndex, itemizado.Count));
-        itemizado.Insert(toIndex, row);
-        return new ItemizadoMutationResult(toIndex, Array.Empty<string>());
-    }
-
     public ItemizadoMutationResult DuplicateAt(List<ItemizadoRow> itemizado, int selectedIndex)
     {
         if (itemizado == null || selectedIndex < 0 || selectedIndex >= itemizado.Count)

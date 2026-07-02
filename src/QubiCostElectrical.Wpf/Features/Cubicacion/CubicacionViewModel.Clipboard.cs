@@ -252,4 +252,48 @@ public sealed partial class CubicacionViewModel
 
         return sb.ToString().Normalize(NormalizationForm.FormC);
     }
+
+    public CubicacionClipboardParseResult ParseClipboardText(string text)
+        => CubicacionClipboardService.ParseExcelText(text);
+
+    public void ApplyClipboardRows(IEnumerable<CubicacionClipboardRow> rows)
+    {
+        if (session.IsReadOnly || selectedPartida == null || !selectedPartida.EsPartida) return;
+
+        host.UndoService.PushUndoPoint(session, $"Pegar {rows.Count(r => !r.IsRejected)} recurso(s)");
+
+        foreach (var cr in rows.Where(r => !r.IsRejected))
+        {
+            var row = new CubicacionRow
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                ItemId = selectedPartida.Id,
+                Tipo = "MAT",
+                Area = "General",
+                Codigo = cr.Codigo ?? "",
+                Descripcion = cr.Descripcion ?? "",
+                Unidad = cr.Unidad ?? "",
+                Cantidad = CubicacionClipboardService.ParseCantidad(cr.CantidadRaw)
+            };
+
+            if (!string.IsNullOrWhiteSpace(cr.CantidadRaw) &&
+                QuantityFormulaService.IsFormulaLike(cr.CantidadRaw))
+            {
+                row.TotalExpression = cr.CantidadRaw;
+                row.Cantidad = querySvc.EvaluateStoredExpressions(session, row);
+            }
+
+            session.Cubicacion.Add(row);
+            var vm = new CubicacionRowVm(row);
+            InitializeSectorRow(vm);
+            Rows.Add(vm);
+        }
+
+        MarkDirty();
+        ScheduleRefreshTotals();
+        OnPropertyChanged(nameof(IsEmpty));
+        NotifyCubicacionSummaryChanged();
+        UpdatePartidaCount(selectedPartida);
+        ValidateRows();
+    }
 }

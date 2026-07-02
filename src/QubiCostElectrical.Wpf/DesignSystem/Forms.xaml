@@ -11,7 +11,7 @@
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
     <Setter Property="FontSize" Value="{StaticResource Font.Size.xs}" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="#617286" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}" />
     <Setter Property="Margin" Value="0,0,0,5" />
   </Style>
 
@@ -20,7 +20,7 @@
     <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
     <Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}" />
     <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
-    <Setter Property="BorderBrush" Value="#DCE3EC" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.InputBorder}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="Padding" Value="10,8" />
     <Setter Property="Template">
@@ -35,7 +35,7 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsKeyboardFocused" Value="True">
-              <Setter TargetName="Bd" Property="BorderBrush" Value="#77A5F7" />
+              <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.BlueFocus}" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -54,7 +54,7 @@
     <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
     <Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}" />
     <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
-    <Setter Property="BorderBrush" Value="#DCE3EC" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.InputBorder}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="Padding" Value="8,6" />
     <Setter Property="MinHeight" Value="36" />
@@ -62,7 +62,7 @@
     <Setter Property="SnapsToDevicePixels" Value="True" />
     <Style.Triggers>
       <Trigger Property="IsKeyboardFocusWithin" Value="True">
-        <Setter Property="BorderBrush" Value="#77A5F7" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.BlueFocus}" />
       </Trigger>
     </Style.Triggers>
   </Style>

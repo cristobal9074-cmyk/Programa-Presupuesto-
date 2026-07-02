@@ -113,23 +113,6 @@ public sealed class ItemizadoServiceTests
     }
 
     [Fact]
-    public void MoveTo_Reorders()
-    {
-        var items = new List<ItemizadoRow>
-        {
-            Item("1.1", "1.1", "A"),
-            Item("1.2", "1.2", "B"),
-            Item("1.3", "1.3", "C")
-        };
-#pragma warning disable CS0618
-        var result = _service.MoveTo(items, 2, 0);
-#pragma warning restore CS0618
-        Assert.Equal("C", items[0].Descripcion);
-        Assert.Equal("A", items[1].Descripcion);
-        Assert.Equal("B", items[2].Descripcion);
-    }
-
-    [Fact]
     public void DeleteAt_RemovesPartidaAndCubicacion()
     {
         var items = new List<ItemizadoRow> { Item("1.1", "1.1", "Partida") };

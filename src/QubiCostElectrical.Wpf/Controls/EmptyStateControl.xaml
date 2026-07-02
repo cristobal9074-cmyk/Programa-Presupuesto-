@@ -6,7 +6,8 @@
     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
       <TextBlock Text="{Binding IconText, RelativeSource={RelativeSource AncestorType=UserControl}}"
                  FontSize="32" HorizontalAlignment="Center" Margin="0,0,0,6"
-                 Foreground="{DynamicResource Brush.Muted}" />
+                 Foreground="{DynamicResource Brush.Muted}"
+                 Visibility="{Binding IconText, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource StringNotEmptyToVisibility}}" />
       <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=UserControl}}"
                  Style="{StaticResource Text.ViewTitle}" HorizontalAlignment="Center" Margin="0,0,0,8" />
       <TextBlock Text="{Binding Description, RelativeSource={RelativeSource AncestorType=UserControl}}"

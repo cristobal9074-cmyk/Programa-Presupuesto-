@@ -96,11 +96,15 @@ public sealed partial class AppMessageDialog : Window, INotifyPropertyChanged
 
         if (isError)
         {
+            // El banner ya muestra el mensaje completo con énfasis visual; mostrarlo también
+            // en MessageText duplica el texto completo en pantalla (ver AppMessageDialog.xaml).
+            MessageText.Visibility = Visibility.Collapsed;
             ErrorBanner.Visibility = Visibility.Visible;
             ErrorBannerText.Text = message;
         }
         else if (isWarning)
         {
+            MessageText.Visibility = Visibility.Collapsed;
             WarningBanner.Visibility = Visibility.Visible;
             WarningBannerText.Text = message;
         }

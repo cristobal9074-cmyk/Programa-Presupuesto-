@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Configuration = "Release",
     [string]$Runtime = "win-x64",
     [switch]$Sign
@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
-$publishDir = Join-Path $root "publish" $Runtime
+$publishDir = Join-Path (Join-Path $root "publish") $Runtime
 $artifactsDir = Join-Path $root "artifacts"
 
 Write-Host "═══════════════════════════════════════════════" -ForegroundColor Cyan

@@ -46,16 +46,6 @@ public sealed class ItemizadoPresenter
             _session.Apus,
             _session.Itemizado);
 
-    /// <summary>
-    /// Reservado para integraciones WinForms/legacy. La UI WPF edita <see cref="ItemizadoRow"/> en sesión directamente.
-    /// </summary>
-    [Obsolete("La UI WPF no usa SyncFromView; editar filas en sesión vía ItemizadoRowVm.")]
-    public void SyncFromView(IReadOnlyList<ItemizadoEditableCell> cells)
-    {
-        _session.EnsureWritable("editar el itemizado");
-        _services.Itemizado.SyncEditableRows(_session.Itemizado, cells);
-    }
-
     public IReadOnlyList<IReadOnlyList<string>> ReadExcelTable(string filePath)
     {
         return _services.ItemizadoSpreadsheet.ReadFirstWorksheet(filePath);
@@ -165,17 +155,6 @@ public sealed class ItemizadoPresenter
     {
         _session.EnsureWritable("mover filas del itemizado");
         var result = _services.Itemizado.Move(_session.Itemizado, selectedIndex, direction);
-        _session.MarkDirty("itemizado");
-        return result;
-    }
-
-    [Obsolete("Use Move for hierarchical reorder. Drag-and-drop is not implemented.")]
-    public ItemizadoMutationResult MoveTo(int fromIndex, int toIndex)
-    {
-        _session.EnsureWritable("reordenar el itemizado");
-#pragma warning disable CS0618
-        var result = _services.Itemizado.MoveTo(_session.Itemizado, fromIndex, toIndex);
-#pragma warning restore CS0618
         _session.MarkDirty("itemizado");
         return result;
     }

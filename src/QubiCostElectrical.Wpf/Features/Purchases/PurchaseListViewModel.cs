@@ -118,11 +118,7 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
         private set => SetProperty(ref projectSummary, value);
     }
 
-    public bool ShowEmptyState
-    {
-        get => showEmptyState;
-        private set => SetProperty(ref showEmptyState, value);
-    }
+    public bool ShowEmptyState { get => showEmptyState; private set => SetProperty(ref showEmptyState, value); }
 
     public CompraMaterialViewModel? SelectedRow
     {
@@ -264,6 +260,7 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
+            AppLog.Error("Purchases", "Falló exportar lista de compra", ex);
             var userMessage = OperationFailureMessages.ToUserMessage(ex);
             StatusMessage = userMessage;
             WpfDialogService.Error("Exportar lista de compra", userMessage);

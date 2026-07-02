@@ -12,5 +12,6 @@
     <ResourceDictionary Source="Converters.xaml" />
     <ResourceDictionary Source="Dialogs.xaml" />
     <ResourceDictionary Source="ScrollBars.xaml" />
+    <ResourceDictionary Source="StatusBar.xaml" />
   </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

@@ -184,11 +184,7 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
         private set => SetProperty(ref projectSummary, value);
     }
 
-    public bool ShowEmptyState
-    {
-        get => showEmptyState;
-        private set => SetProperty(ref showEmptyState, value);
-    }
+    public bool ShowEmptyState { get => showEmptyState; private set => SetProperty(ref showEmptyState, value); }
 
     public QuoteComparisonRowVm? SelectedComparisonRow
     {
@@ -450,6 +446,7 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
         }
         catch (Exception ex)
         {
+            AppLog.Error("Quotes", "Falló importar cotización", ex);
             WpfDialogService.Error("Importar cotización", OperationFailureMessages.ToUserMessage(ex));
         }
     }

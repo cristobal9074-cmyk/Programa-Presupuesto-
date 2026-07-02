@@ -44,14 +44,6 @@ public partial class ShellWindow : Window
             new NavDropdownItem { Label = "Datos del proyecto", Route = ShellRoute.Project },
             new NavDropdownItem { Label = "Antecedentes", Route = ShellRoute.Documents }
         ];
-        NavBudgetGroup.Items =
-        [
-            new NavDropdownItem { Label = "Itemizado", Route = ShellRoute.Itemized },
-            new NavDropdownItem { Label = "Cubicación", Route = ShellRoute.Takeoff },
-            new NavDropdownItem { Label = "Cubicación SC", Route = ShellRoute.CubicacionSc },
-            new NavDropdownItem { Label = "APU", Route = ShellRoute.Apu },
-            new NavDropdownItem { Label = "Plantillas", Route = ShellRoute.Templates }
-        ];
         NavPricesGroup.Items =
         [
             new NavDropdownItem { Label = "Banco de precios", Route = ShellRoute.Prices },
@@ -74,9 +66,19 @@ public partial class ShellWindow : Window
         var route = _viewModel.CurrentRoute;
         NavigationVisuals.SetIsActive(DashboardButton, route == ShellRoute.Dashboard);
         NavProjectGroup.SetActiveState(ShellRouteNavigation.IsProjectRoute(route));
-        NavBudgetGroup.SetActiveState(ShellRouteNavigation.IsBudgetRoute(route));
+        NavigationVisuals.SetIsActive(NavItemizadoTab, route == ShellRoute.Itemized);
+        NavigationVisuals.SetIsActive(NavTakeoffTab, route == ShellRoute.Takeoff);
+        NavigationVisuals.SetIsActive(NavCubicacionScTab, route == ShellRoute.CubicacionSc);
+        NavigationVisuals.SetIsActive(NavApuTab, route == ShellRoute.Apu);
+        NavigationVisuals.SetIsActive(NavTemplatesTab, route == ShellRoute.Templates);
         NavPricesGroup.SetActiveState(ShellRouteNavigation.IsPricesRoute(route));
         NavCloseGroup.SetActiveState(ShellRouteNavigation.IsCloseRoute(route));
+    }
+
+    private void OnBudgetTabClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: ShellRoute route })
+            _viewModel.Navigate(route);
     }
 
     // ─── Window controls ──────────────────────────────────────────────────
@@ -215,6 +217,13 @@ public partial class ShellWindow : Window
             return;
         }
 
+        if (e.Key == Key.F1)
+        {
+            KeyboardShortcutsDialog.Show(this);
+            e.Handled = true;
+            return;
+        }
+
         if (!textBoxHasFocus && !_viewModel.IsSearchPaletteOpen && TryNavigateAltShortcut(e))
         {
             e.Handled = true;
@@ -335,7 +344,6 @@ public partial class ShellWindow : Window
     private void CloseAllDropdowns()
     {
         NavProjectGroup.ClosePopup();
-        NavBudgetGroup.ClosePopup();
         NavPricesGroup.ClosePopup();
         NavCloseGroup.ClosePopup();
     }

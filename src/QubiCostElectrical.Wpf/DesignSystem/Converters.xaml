@@ -6,6 +6,7 @@
   <infra:BoolToFontWeightConverter x:Key="BoolToFontWeight" />
   <infra:NullToVisibilityConverter x:Key="NullToVisibility" />
   <infra:StringNotEmptyToBoolConverter x:Key="StringNotEmptyToBool" />
+  <infra:StringNotEmptyToVisibilityConverter x:Key="StringNotEmptyToVisibility" />
   <infra:RowIndexConverter x:Key="RowIndexConverter" />
 
 </ResourceDictionary>

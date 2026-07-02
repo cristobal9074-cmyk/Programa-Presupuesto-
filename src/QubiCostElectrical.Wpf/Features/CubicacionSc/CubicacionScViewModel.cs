@@ -146,11 +146,7 @@ public sealed class CubicacionScViewModel : ViewModelBase, IRefreshablePage, IPa
         set => SetProperty(ref selectedCircuito, value);
     }
 
-    public bool ShowEmptyState
-    {
-        get => showEmptyState;
-        private set => SetProperty(ref showEmptyState, value);
-    }
+    public bool ShowEmptyState { get => showEmptyState; private set => SetProperty(ref showEmptyState, value); }
 
     public string StatusMessage
     {

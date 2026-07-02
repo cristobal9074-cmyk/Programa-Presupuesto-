@@ -86,6 +86,7 @@ partial class ShellViewModel
             }
             catch (Exception ex)
             {
+                AppLog.Error("ProjectWorkspace", "Falló la creación de un proyecto nuevo", ex);
                 WpfDialogService.Error("Nuevo proyecto", OperationFailureMessages.ToUserMessage(ex));
             }
         }
@@ -118,6 +119,7 @@ partial class ShellViewModel
                     }
                     catch (Exception ex)
                     {
+                        AppLog.Error("ProjectWorkspace", "Falló el guardado al cerrar el proyecto", ex);
                         WpfDialogService.Error("Guardar proyecto", $"{OperationFailureMessages.ToUserMessage(ex)}\n\nEl cierre fue cancelado.");
                         return false;
                     }
@@ -298,6 +300,7 @@ partial class ShellViewModel
         }
         catch (Exception ex)
         {
+            AppLog.Error("ProjectWorkspace", $"Falló la apertura del proyecto '{path}'", ex);
             WpfDialogService.Error("Abrir proyecto", OperationFailureMessages.ToUserMessage(ex));
         }
     }
@@ -331,6 +334,7 @@ partial class ShellViewModel
         }
         catch (Exception ex)
         {
+            AppLog.Error("ProjectWorkspace", "Falló el guardado del proyecto", ex);
             WpfDialogService.Error("Guardar proyecto", OperationFailureMessages.ToUserMessage(ex));
         }
     }
@@ -384,6 +388,7 @@ partial class ShellViewModel
         }
         catch (Exception ex)
         {
+            AppLog.Error("ProjectWorkspace", "Falló 'Guardar como'", ex);
             WpfDialogService.Error("Guardar como", OperationFailureMessages.ToUserMessage(ex));
         }
     }

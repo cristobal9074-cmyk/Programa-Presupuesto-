@@ -30,7 +30,7 @@
                            FontSize="{TemplateBinding FontSize}"
                            FontWeight="{TemplateBinding FontWeight}"
                            VerticalAlignment="Center" />
-                <TextBlock Text="▼" FontSize="9" Margin="6,0,0,0" Foreground="#7990A9" />
+                <TextBlock Text="▼" FontSize="9" Margin="6,0,0,0" Foreground="{DynamicResource Brush.HeaderNav}" />
               </StackPanel>
               <Border x:Name="ActiveLine" Height="2" VerticalAlignment="Bottom" Margin="10,0"
                       Background="{DynamicResource Brush.HeaderNavActive}" Visibility="Collapsed" />
@@ -38,7 +38,7 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Bd" Property="Background" Value="#0DFFFFFF" />
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.White8}" />
               <Setter Property="Foreground" Value="{DynamicResource Brush.White}" />
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
@@ -67,7 +67,7 @@
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
     <Setter Property="FontSize" Value="7" />
     <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="Foreground" Value="#8A97A8" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.HeaderLabel}" />
     <Setter Property="Margin" Value="8,5,8,6" />
     <Setter Property="Text" Value="SECCIÓN" />
   </Style>
@@ -78,7 +78,7 @@
     <Setter Property="Padding" Value="8,0" />
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
     <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
-    <Setter Property="Foreground" Value="#41566D" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink7}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Cursor" Value="Hand" />
@@ -91,8 +91,8 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Bd" Property="Background" Value="#F1F5FA" />
-              <Setter Property="Foreground" Value="#17304B" />
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.DropdownHover}" />
+              <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -101,18 +101,32 @@
   </Style>
 
   <Style x:Key="ListBoxItem.Partida" TargetType="ListBoxItem">
-    <Setter Property="Padding" Value="8,6" />
+    <Setter Property="Padding" Value="0" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Cursor" Value="Hand" />
-    <Style.Triggers>
-      <Trigger Property="IsMouseOver" Value="True">
-        <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
-      </Trigger>
-      <Trigger Property="IsSelected" Value="True">
-        <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
-      </Trigger>
-    </Style.Triggers>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="0,1">
+            <Grid>
+              <Border x:Name="Accent" Width="3" HorizontalAlignment="Left" Background="Transparent" />
+              <ContentPresenter Margin="8,5,8,5" />
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.BlueHover}" />
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
+              <Setter TargetName="Accent" Property="Background" Value="{DynamicResource Brush.Blue}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 
 </ResourceDictionary>

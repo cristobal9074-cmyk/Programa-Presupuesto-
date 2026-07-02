@@ -6,6 +6,22 @@ namespace QubiCostElectrical.Tests.Workspace;
 public sealed class DocumentsWorkspaceServiceTests
 {
     [Fact]
+    public void Duplicate_ReturnsNewRowAddedToWorkingCopy()
+    {
+        var session = new BudgetProjectSession();
+        session.NewProject("tester");
+        var service = new DocumentsWorkspaceService(session);
+        var original = service.AddNew(AntecedenteTecnicoTipo.Plano);
+        original.Codigo = "E-01";
+
+        var copy = service.Duplicate(original);
+
+        Assert.NotEqual(original.Id, copy.Id);
+        Assert.Equal("E-01", copy.Codigo);
+        Assert.Equal(2, service.GetRows().Count);
+    }
+
+    [Fact]
     public void Filter_BySearchAndTipo()
     {
         var session = new BudgetProjectSession();

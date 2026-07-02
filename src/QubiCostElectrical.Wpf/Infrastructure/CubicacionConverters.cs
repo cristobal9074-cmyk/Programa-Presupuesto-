@@ -86,6 +86,18 @@ public sealed class StringNotEmptyToBoolConverter : IValueConverter
         => DependencyProperty.UnsetValue;
 }
 
+/// <summary>
+/// Cadena vacía/blanca/null → Collapsed. Cualquier otra cadena → Visible.
+/// </summary>
+public sealed class StringNotEmptyToVisibilityConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is string s && !string.IsNullOrWhiteSpace(s) ? Visibility.Visible : Visibility.Collapsed;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => DependencyProperty.UnsetValue;
+}
+
 public sealed class MaterialAutocompleteMatchReasonConverter : IMultiValueConverter
 {
     public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture)

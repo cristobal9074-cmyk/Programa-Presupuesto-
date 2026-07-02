@@ -104,7 +104,7 @@
       </ctrl:EmptyStateControl.Actions>
     </ctrl:EmptyStateControl>
 
-    <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+    <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}" Margin="12,8,12,0">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
@@ -114,16 +114,7 @@
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
-        <StackPanel DockPanel.Dock="Left">
-          <TextBlock Text="Itemizado" Style="{StaticResource Text.SectionLabel}" />
-          <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-            <TextBlock Text="{Binding HeaderSubtitle}" Style="{StaticResource Text.Body}" Margin="0,0,12,0" />
-            <Border Background="{DynamicResource Brush.Line2}" CornerRadius="8" Padding="8,3" Margin="0,0,8,0">
-              <TextBlock Text="{Binding SaveStateLabel}" Style="{StaticResource Text.Caption}" />
-            </Border>
-          </StackPanel>
-        </StackPanel>
+      <DockPanel Grid.Row="0" Margin="0,0,0,8" LastChildFill="False">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
           <Button Style="{StaticResource Button.Secondary}" Content="Importar Excel" Command="{Binding ImportExcelCommand}" Margin="0,0,6,0"
                   ToolTip="Importar itemizado desde archivo Excel (.xlsx)"
@@ -135,6 +126,7 @@
                   ToolTip="Insertar una nueva partida bajo la fila seleccionada (Ins)"
                   AutomationProperties.Name="Agregar partida" />
         </StackPanel>
+        <TextBlock DockPanel.Dock="Left" Text="{Binding HeaderSubtitle}" Style="{StaticResource Text.Body}" VerticalAlignment="Center" />
       </DockPanel>
 
       <ctrl:EmptyStateControl Grid.Row="1" Grid.RowSpan="2" Margin="0,0,0,10"
@@ -223,17 +215,20 @@
             <Button Style="{StaticResource Button.Secondary}" Content="{Binding CubicarButtonLabel}" Command="{Binding CubicarCommand}" Margin="0,0,6,6"
                     ToolTip="Abre cubicación de la primera partida marcada (checkbox). Si hay varias, solo navega a la primera."
                     AutomationProperties.Name="Cubicar partida" />
-            <Menu Margin="0,0,6,6" VerticalAlignment="Center" ToolTip="Duplicar, mover (Alt+↑/↓), eliminar (Supr) o vaciar filas"
-                  AutomationProperties.Name="Más acciones itemizado">
-              <MenuItem Header="Más acciones ▾">
-                <MenuItem Header="Duplicar" Command="{Binding DuplicateCommand}" ToolTip="Duplicar partida seleccionada" />
-                <MenuItem Header="Subir" Command="{Binding MoveUpCommand}" ToolTip="Mover fila hacia arriba (Alt+↑)" />
-                <MenuItem Header="Bajar" Command="{Binding MoveDownCommand}" ToolTip="Mover fila hacia abajo (Alt+↓)" />
-                <Separator />
-                <MenuItem Header="Eliminar" Command="{Binding DeleteCommand}" ToolTip="Eliminar fila o capítulo (Supr)" />
-                <MenuItem Header="Vaciar itemizado" Command="{Binding ClearAllCommand}" />
-              </MenuItem>
-            </Menu>
+            <Button Style="{StaticResource Button.Ghost}" Content="⋯" Margin="0,0,6,6" VerticalAlignment="Center"
+                    ToolTip="Duplicar, mover, eliminar o vaciar itemizado"
+                    AutomationProperties.Name="Más acciones itemizado">
+              <Button.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="Duplicar" Command="{Binding DuplicateCommand}" />
+                  <MenuItem Header="Subir" Command="{Binding MoveUpCommand}" />
+                  <MenuItem Header="Bajar" Command="{Binding MoveDownCommand}" />
+                  <Separator />
+                  <MenuItem Header="Eliminar" Command="{Binding DeleteCommand}" />
+                  <MenuItem Header="Vaciar itemizado" Command="{Binding ClearAllCommand}" />
+                </ContextMenu>
+              </Button.ContextMenu>
+            </Button>
             <TextBox Width="240" Style="{StaticResource Form.SearchBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,6"
                      ToolTip="Buscar por ítem, descripción o unidad" />
             <Button Style="{StaticResource Button.Ghost}" Content="Limpiar" Command="{Binding ClearSearchCommand}" Margin="0,0,0,6"

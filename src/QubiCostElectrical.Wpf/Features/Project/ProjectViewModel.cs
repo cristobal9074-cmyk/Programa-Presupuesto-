@@ -51,7 +51,12 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
     public bool ShowEmptyState
     {
         get => showEmptyState;
-        private set => SetProperty(ref showEmptyState, value);
+        private set
+        {
+            if (!SetProperty(ref showEmptyState, value)) return;
+            ((RelayCommand)SaveCommand).RaiseCanExecuteChanged();
+            ((RelayCommand)CancelCommand).RaiseCanExecuteChanged();
+        }
     }
 
     public string Nombre { get => snapshot.Nombre; set { snapshot.Nombre = value; OnPropertyChanged(); NotifyDirty(); } }

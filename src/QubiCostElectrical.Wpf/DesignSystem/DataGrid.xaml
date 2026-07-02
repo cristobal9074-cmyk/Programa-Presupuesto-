@@ -29,8 +29,8 @@
   </Style>
 
   <Style x:Key="DataGridColumnHeader.Prototype" TargetType="DataGridColumnHeader">
-    <Setter Property="Background" Value="#F7F9FB" />
-    <Setter Property="Foreground" Value="#6F7D8E" />
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface2}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}" />
     <Setter Property="FontSize" Value="{StaticResource Font.Size.2xs}" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Padding" Value="11,9" />
@@ -56,13 +56,51 @@
   </Style>
 
   <Style x:Key="DataGridRow.Prototype" TargetType="DataGridRow">
-    <!-- Removido efecto hover sobre la fila para emulación fiel de Excel (solo se resalta al hacer clic/teclado) -->
+    <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="Background" Value="{DynamicResource Brush.BlueHover}" />
+      </Trigger>
+    </Style.Triggers>
   </Style>
 
   <Style x:Key="DataGrid.Workspace" TargetType="DataGrid" BasedOn="{StaticResource DataGrid.Prototype}">
     <Setter Property="ColumnHeaderStyle" Value="{StaticResource DataGridColumnHeader.Prototype}" />
     <Setter Property="CellStyle" Value="{StaticResource DataGridCell.Prototype}" />
     <Setter Property="RowStyle" Value="{StaticResource DataGridRow.Prototype}" />
+  </Style>
+
+  <!-- Foco por celda estilo Excel (cubicación y grillas de trabajo) -->
+  <Style x:Key="DataGridCell.Excel" TargetType="DataGridCell">
+    <Setter Property="Padding" Value="6,0" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Style.Triggers>
+      <Trigger Property="IsSelected" Value="True">
+        <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Blue}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
+      </Trigger>
+      <Trigger Property="IsKeyboardFocusWithin" Value="True">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Blue}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="DataGridRow.Excel" TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Prototype}">
+    <Style.Triggers>
+      <Trigger Property="IsSelected" Value="True">
+        <Setter Property="Background" Value="Transparent" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="DataGrid.Workspace.Excel" TargetType="DataGrid" BasedOn="{StaticResource DataGrid.Prototype}">
+    <Setter Property="SelectionUnit" Value="Cell" />
+    <Setter Property="SelectionMode" Value="Extended" />
+    <Setter Property="ColumnHeaderStyle" Value="{StaticResource DataGridColumnHeader.Prototype}" />
+    <Setter Property="CellStyle" Value="{StaticResource DataGridCell.Excel}" />
+    <Setter Property="RowStyle" Value="{StaticResource DataGridRow.Excel}" />
   </Style>
 
   <Style x:Key="DataGrid.CellTextBlock" TargetType="TextBlock">

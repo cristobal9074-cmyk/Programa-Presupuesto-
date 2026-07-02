@@ -11,7 +11,53 @@ partial class ShellViewModel
 
     public ObservableCollection<ShellWorkflowStepVm> WorkflowSteps => workflowSteps;
 
-    public bool ShowWorkflowStepper => HasOpenProject && !IsLandingScreen;
+    /// <summary>Módulos de trabajo a pantalla completa (sin context bar ni stepper global).</summary>
+    public bool IsWorkstationMode => CurrentRoute switch
+    {
+        ShellRoute.Itemized => true,
+        ShellRoute.Takeoff => true,
+        ShellRoute.CubicacionSc => true,
+        ShellRoute.Apu => true,
+        _ => false
+    };
+
+    public bool ShowContextBar => HasOpenProject && !IsLandingScreen && !IsWorkstationMode;
+
+    public bool ShowWorkflowStepper =>
+        HasOpenProject && !IsLandingScreen && !IsWorkstationMode && IsWorkflowFlowRoute(CurrentRoute);
+
+    public bool ShowContextPageTitle => CurrentRoute switch
+    {
+        ShellRoute.Itemized => false,
+        ShellRoute.Takeoff => false,
+        ShellRoute.Apu => false,
+        ShellRoute.Review => false,
+        ShellRoute.OfferDocuments => false,
+        ShellRoute.Project => false,
+        _ => true
+    };
+
+    public bool UseCompactPagePadding => CurrentRoute switch
+    {
+        ShellRoute.Itemized => true,
+        ShellRoute.Takeoff => true,
+        ShellRoute.Apu => true,
+        _ => false
+    };
+
+    private static bool IsWorkflowFlowRoute(ShellRoute route) => route switch
+    {
+        ShellRoute.Project => true,
+        ShellRoute.Itemized => true,
+        ShellRoute.Takeoff => true,
+        ShellRoute.CubicacionSc => true,
+        ShellRoute.Apu => true,
+        ShellRoute.Quotes => true,
+        ShellRoute.Purchases => true,
+        ShellRoute.Review => true,
+        ShellRoute.OfferDocuments => true,
+        _ => false
+    };
 
     private void RefreshWorkflowSteps()
     {
@@ -20,6 +66,7 @@ partial class ShellViewModel
         if (!host.ProjectWorkspace.HasOpenProject)
         {
             OnPropertyChanged(nameof(ShowWorkflowStepper));
+            OnPropertyChanged(nameof(ShowContextBar));
             return;
         }
 
@@ -47,5 +94,6 @@ partial class ShellViewModel
         }
 
         OnPropertyChanged(nameof(ShowWorkflowStepper));
+        OnPropertyChanged(nameof(ShowContextBar));
     }
 }

@@ -41,8 +41,18 @@ public sealed class WpfPhase2GateTests
     {
         var xaml = ReadSource("Shell/ShellWindow.xaml");
         Assert.Contains("ShellWorkflowStepper", xaml, StringComparison.Ordinal);
-        Assert.Contains("Línea de producción", xaml, StringComparison.Ordinal);
         Assert.Contains("ShowWorkflowStepper", xaml, StringComparison.Ordinal);
+        Assert.Contains("ShowContextBar", xaml, StringComparison.Ordinal);
+        Assert.Contains("BudgetNavTabs", xaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ShellViewModel_WorkstationMode_HidesChromeOnTakeoffRoutes()
+    {
+        var workflowSource = ReadSource("Shell/ShellViewModel.Workflow.cs");
+        Assert.Contains("IsWorkstationMode", workflowSource, StringComparison.Ordinal);
+        Assert.Contains("ShellRoute.Takeoff", workflowSource, StringComparison.Ordinal);
+        Assert.Contains("!IsWorkstationMode", workflowSource, StringComparison.Ordinal);
     }
 
     [Theory]
