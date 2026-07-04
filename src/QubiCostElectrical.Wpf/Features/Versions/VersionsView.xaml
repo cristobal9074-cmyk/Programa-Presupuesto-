@@ -125,11 +125,67 @@
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
+              <DataGridTemplateColumn Header="Rev." Width="70" SortMemberPath="Codigo">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <!-- Badge cuadrado de revisión; acento cuando es la versión activa -->
+                    <Border Width="34" Height="34" CornerRadius="10" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,3">
+                      <Border.Style>
+                        <Style TargetType="Border">
+                          <Setter Property="Background" Value="{DynamicResource Brush.InfoBg}" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                              <Setter Property="Background" Value="{DynamicResource Brush.Blue}" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Border.Style>
+                      <TextBlock Text="{Binding RevBadge}" FontSize="11" FontWeight="Bold"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Info}" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource Brush.White}" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </Border>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
               <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="100" />
               <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*" MinWidth="220" />
               <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="130" />
-              <DataGridTextColumn Header="Venta UF" Binding="{Binding MontoVentaUf, StringFormat={}{0:N3}}" Width="110" />
-              <DataGridTextColumn Header="Delta UF" Binding="{Binding DeltaText}" Width="110" />
+              <DataGridTextColumn Header="Venta UF" Binding="{Binding MontoVentaUf, StringFormat={}{0:N3}}" Width="110">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="TextAlignment" Value="Right" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Delta UF" Binding="{Binding DeltaText}" Width="110">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+                    <Setter Property="TextAlignment" Value="Right" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink5}" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding DeltaKind}" Value="Aumenta">
+                        <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding DeltaKind}" Value="Reduce">
+                        <Setter Property="Foreground" Value="{DynamicResource Brush.Success}" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
               <DataGridTextColumn Header="Creada" Binding="{Binding FechaCreacion, StringFormat={}{0:dd/MM/yyyy HH:mm}}" Width="150" />
               <DataGridTextColumn Header="Por" Binding="{Binding CreadoPor}" Width="120" />
             </DataGrid.Columns>

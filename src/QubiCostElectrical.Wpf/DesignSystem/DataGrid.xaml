@@ -26,6 +26,8 @@
     <Setter Property="SelectionUnit" Value="FullRow" />
     <Setter Property="EnableRowVirtualization" Value="True" />
     <Setter Property="EnableColumnVirtualization" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Contained" />
   </Style>
 
   <Style x:Key="DataGridColumnHeader.Prototype" TargetType="DataGridColumnHeader">
@@ -58,7 +60,7 @@
   <Style x:Key="DataGridRow.Prototype" TargetType="DataGridRow">
     <Style.Triggers>
       <Trigger Property="IsMouseOver" Value="True">
-        <Setter Property="Background" Value="{DynamicResource Brush.BlueHover}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.RowHover}" />
       </Trigger>
     </Style.Triggers>
   </Style>

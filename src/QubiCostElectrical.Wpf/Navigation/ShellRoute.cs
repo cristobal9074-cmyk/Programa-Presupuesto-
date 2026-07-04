@@ -43,12 +43,12 @@ public static class ShellRouteCatalog
           [ShellRoute.Prices] = new(ShellRoute.Prices, "Precios", "Banco de precios"),
           [ShellRoute.Quotes] = new(ShellRoute.Quotes, "Precios", "Cotizaciones de proveedores"),
           [ShellRoute.Purchases] = new(ShellRoute.Purchases, "Precios", "Lista de compra"),
-          [ShellRoute.Review] = new(ShellRoute.Review, "Cierre", "Revisión final"),
-          [ShellRoute.Versions] = new(ShellRoute.Versions, "Cierre", "Versiones"),
+          [ShellRoute.Review] = new(ShellRoute.Review, "Cierre y oferta", "Revisión final"),
+          [ShellRoute.Versions] = new(ShellRoute.Versions, "Cierre y oferta", "Versiones"),
           [ShellRoute.OfferDocuments] = new(ShellRoute.OfferDocuments, "Oferta", "Oferta y exportación"),
           [ShellRoute.Currency] = new(ShellRoute.Currency, "Proyecto", "Monedas e indicadores"),
           [ShellRoute.Preferences] = new(ShellRoute.Preferences, "Configuración", "Preferencias globales"),
-          [ShellRoute.ChangeOrders] = new(ShellRoute.ChangeOrders, "Cierre", "Órdenes de cambio")
+          [ShellRoute.ChangeOrders] = new(ShellRoute.ChangeOrders, "Cierre y oferta", "Órdenes de cambio")
       };
 
   public static ShellRouteInfo Get(ShellRoute route) => Routes[route];

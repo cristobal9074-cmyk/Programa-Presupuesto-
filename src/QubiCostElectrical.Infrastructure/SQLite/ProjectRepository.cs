@@ -94,6 +94,11 @@ public sealed class ProjectRepository : IProjectRepository
         return SQLiteProjectStore.GetLastSavedAt(databasePath);
     }
 
+    public string? PeekSQLiteEstadoPresupuesto(string databasePath)
+    {
+        return SQLiteProjectStore.PeekEstadoPresupuesto(databasePath);
+    }
+
     public string CreateNumberedSQLiteBackup(string databasePath, int slots, string reason)
     {
         return SQLiteProjectBackup.CreateNumberedBackup(databasePath, slots, reason);

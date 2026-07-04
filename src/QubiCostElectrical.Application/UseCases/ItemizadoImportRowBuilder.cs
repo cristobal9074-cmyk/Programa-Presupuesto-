@@ -45,7 +45,8 @@ internal static class ItemizadoImportRowBuilder
             NivelJerarquico = esTitulo ? 1 : 2,
             Descripcion = desc,
             Unidad = unidad,
-            Cantidad = esTitulo ? 0m : ItemizadoHierarchyRules.NormalizePartidaQuantity(cant),
+            CantidadOriginal = esTitulo ? 0m : ItemizadoHierarchyRules.NormalizePartidaQuantity(cant),
+            Cantidad = 0m,
             EsTitulo = esTitulo
         });
     }

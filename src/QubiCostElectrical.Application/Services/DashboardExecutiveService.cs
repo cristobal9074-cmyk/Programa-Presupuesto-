@@ -41,7 +41,7 @@ public sealed class DashboardExecutiveService
                 $"Confianza {review.ConfidencePct:N0}%",
                 "Partidas listas según revisión final: sin vacíos críticos y con APU cuando corresponde. Corrige pendientes en Revisión final.",
                 false,
-                DashboardExecutiveKpiAccent.Blue,
+                ProgressAccent(listas, totalPartidas),
                 DashboardExecutiveKpiValueKind.Text,
                 null,
                 totalPartidas > 0 ? $"{listas:N0}/{totalPartidas:N0}" : "0/0"),
@@ -171,6 +171,16 @@ public sealed class DashboardExecutiveService
         "MEDIO" => DashboardExecutiveKpiAccent.RiskMedium,
         _ => DashboardExecutiveKpiAccent.RiskLow
     };
+
+    private static DashboardExecutiveKpiAccent ProgressAccent(int listas, int totalPartidas)
+    {
+        if (totalPartidas <= 0) return DashboardExecutiveKpiAccent.Orange;
+
+        decimal pct = (decimal)listas / totalPartidas;
+        if (pct >= 1m) return DashboardExecutiveKpiAccent.RiskLow;
+        if (pct >= 0.8m) return DashboardExecutiveKpiAccent.RiskMedium;
+        return DashboardExecutiveKpiAccent.RiskHigh;
+    }
 
     private static string NormalizeCurrencyLabel(string currencyLabel)
     {

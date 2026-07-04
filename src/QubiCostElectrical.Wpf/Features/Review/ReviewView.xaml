@@ -148,6 +148,7 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,10">
@@ -254,6 +255,12 @@
             </DataGrid.Columns>
           </DataGrid>
         </Border>
+
+        <!-- CTA final del flujo de revisión -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+          <Button Style="{StaticResource Button.Secondary}" Content="Volver al presupuesto" Command="{Binding GoToBudgetCommand}" Margin="0,0,10,0" />
+          <Button Style="{StaticResource Button.Primary}" Content="Generar oferta y exportar →" Command="{Binding GoToExportCommand}" />
+        </StackPanel>
       </Grid>
     </Border>
 

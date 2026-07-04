@@ -21,9 +21,31 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     private readonly IProjectRepository repo;
     private readonly IShellNavigationHost shell;
     private readonly IMaterialSearchService materialSearch;
+    private readonly IPriceBankStore priceBankStore;
     private readonly WpfAppHost host;
     private readonly CubicacionPresenter cubicacionPresenter;
     private readonly ConjuntoElectricoService conjuntoService;
+
+    // MarkDirty("cubicacion") dispara session.Changed de forma SÍNCRONA, y este mismo
+    // ViewModel escucha ese evento para recargar Rows/Partidas desde session (necesario
+    // cuando el cambio viene de OTRA pantalla, p. ej. CubicacionSc). El problema: cualquier
+    // edición hecha AQUÍ (tipear un código, aplicar material, pegar) ya actualiza Rows en
+    // memoria, así que ese recargo es un eco de su propio cambio — antes pasaba invisible
+    // en el mismo tick de UI, pero forzaba un ciclo completo de Partidas+Rows en cada
+    // pulsación de tecla. Este contador suprime el eco sin afectar recargas genuinas
+    // originadas fuera de esta instancia (Undo/Redo, importación, otra pantalla).
+    private int suppressSessionReload;
+
+    internal IDisposable SuppressSessionReload()
+    {
+        suppressSessionReload++;
+        return new RelayDisposable(() => suppressSessionReload = Math.Max(0, suppressSessionReload - 1));
+    }
+
+    private sealed class RelayDisposable(Action onDispose) : IDisposable
+    {
+        public void Dispose() => onDispose();
+    }
 
     private PartidaListItemVm? selectedPartida;
     private string partidaFilter = "";
@@ -53,6 +75,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         querySvc = host.Services.CubicacionTakeoffQuery;
         repo = host.Services.ProjectRepository;
         materialSearch = host.Services.MaterialSearch;
+        priceBankStore = host.Services.PriceBankStore;
         conjuntoService = new ConjuntoElectricoService();
 
         RightPanel = new CubicacionRightPanelVm(session, this);
@@ -61,6 +84,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         FilteredPartidas = new ObservableCollection<PartidaListItemVm>();
 
         AddRowCommand = new RelayCommand(() => AddRow(), () => CanEdit && SelectedPartida?.EsPartida == true);
+        InsertRowCommand = new RelayCommand(() => InsertRow(), () => CanEdit && SelectedPartida?.EsPartida == true);
         DeleteRowCommand = new RelayCommand(() => DeleteSelectedRows(), () => CanEdit && (Rows.Any(r => r.IsSelected) || SelectedRow != null));
         DuplicateRowCommand = new RelayCommand(() => DuplicateSelectedRow(), () => CanEdit && (Rows.Any(r => r.IsSelected) || SelectedRow != null));
         SaveCommand = new RelayCommand(async () => await SaveAsync(), () => !session.IsReadOnly);
@@ -70,6 +94,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         MoveRowUpCommand = new RelayCommand(() => MoveSelectedRow(-1), () => CanEdit && CanMoveRow(-1));
         MoveRowDownCommand = new RelayCommand(() => MoveSelectedRow(1), () => CanEdit && CanMoveRow(1));
         AplicarConjuntoCommand = new RelayCommand(AplicarConjunto, () => CanEdit && SelectedPartida?.EsPartida == true && session.ConjuntosElectricos.Count > 0);
+        RefreshPricesCommand = new RelayCommand(RefreshPricesForSelectedRows, () => CanEdit && (Rows.Any(r => r.IsSelected) || SelectedRow != null));
 
         InitializeSectorMatrix();
         LoadPartidas();
@@ -108,6 +133,10 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         set
         {
             if (ReferenceEquals(selectedPartida, value)) return;
+            // El binding TwoWay del ListBox de partidas empuja aquí cualquier ítem que el
+            // usuario clickee, incluidos los títulos de sección. Un título nunca debe
+            // reemplazar la partida activa ni vaciar la grilla — se ignora la asignación.
+            if (value != null && !value.EsPartida) return;
             if (selectedPartida != null) selectedPartida.IsActiva = false;
             selectedPartida = value;
             if (selectedPartida != null) selectedPartida.IsActiva = true;
@@ -115,6 +144,8 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             OnPropertyChanged(nameof(PartidaCodigo));
             OnPropertyChanged(nameof(PartidaDescripcion));
             OnPropertyChanged(nameof(PartidaUnidad));
+            OnPropertyChanged(nameof(PartidaPositionText));
+            OnPropertyChanged(nameof(PartidaCantidadText));
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(HasPartida));
             OnPropertyChanged(nameof(IsReadOnly));
@@ -145,6 +176,36 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             if (SetProperty(ref partidaFilter, value))
                 ApplyFilter();
         }
+    }
+
+    private string resourceSearchText = "";
+
+    // No oculta filas (rompería los índices que usa el pegado desde Excel): busca y
+    // selecciona la siguiente coincidencia, con ciclo al llegar al final de la lista.
+    public string ResourceSearchText
+    {
+        get => resourceSearchText;
+        set => SetProperty(ref resourceSearchText, value);
+    }
+
+    public CubicacionRowVm? FindNextResource()
+    {
+        var needle = resourceSearchText.Trim();
+        if (string.IsNullOrEmpty(needle) || Rows.Count == 0)
+            return null;
+
+        int startIndex = SelectedRow != null ? Rows.IndexOf(SelectedRow) + 1 : 0;
+        for (int i = 0; i < Rows.Count; i++)
+        {
+            var row = Rows[(startIndex + i) % Rows.Count];
+            if (row.Codigo.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                || row.Descripcion.Contains(needle, StringComparison.OrdinalIgnoreCase))
+            {
+                SelectedRow = row;
+                return row;
+            }
+        }
+        return null;
     }
 
     public bool IsLeftPanelCollapsed
@@ -201,6 +262,65 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     public string PartidaDescripcion => selectedPartida?.Descripcion ?? "";
     public string PartidaUnidad => selectedPartida?.Unidad ?? "";
 
+    public string PartidaPositionText
+    {
+        get
+        {
+            if (selectedPartida == null) return "";
+            var partidas = FilteredPartidas.Where(p => p.EsPartida).ToList();
+            int idx = partidas.IndexOf(selectedPartida);
+            return idx >= 0 ? $"Partida {idx + 1}/{partidas.Count}" : "";
+        }
+    }
+
+    public string PartidaCantidadText
+    {
+        get
+        {
+            if (selectedPartida == null) return "";
+            return selectedPartida.Cantidad.ToString("N2", System.Globalization.CultureInfo.CurrentCulture);
+        }
+        set
+        {
+            if (selectedPartida == null) return;
+            string clean = (value ?? "").Trim();
+            decimal parsed;
+            bool success;
+            if (string.IsNullOrEmpty(clean))
+            {
+                parsed = 0m;
+                success = true;
+            }
+            else
+            {
+                success = decimal.TryParse(clean, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out parsed);
+            }
+
+            if (success)
+            {
+                if (selectedPartida.Cantidad != parsed)
+                {
+                    host.UndoService.PushUndoPoint(session, $"Cambiar cantidad partida {selectedPartida.Codigo}");
+
+                    var item = session.Itemizado.FirstOrDefault(x => string.Equals(x.Id, selectedPartida.Id, StringComparison.OrdinalIgnoreCase));
+                    if (item != null)
+                    {
+                        item.Cantidad = parsed;
+                    }
+
+                    selectedPartida.Cantidad = parsed;
+                    OnPropertyChanged(nameof(PartidaCantidadText));
+                    MarkDirty();
+                    ScheduleRefreshTotals();
+                }
+            }
+            else
+            {
+                OnPropertyChanged(nameof(PartidaCantidadText));
+            }
+        }
+    }
+
     // Totales
     public decimal TotalMateriales { get => totalMateriales; private set => SetProperty(ref totalMateriales, value); }
     public decimal TotalManoObra { get => totalManoObra; private set => SetProperty(ref totalManoObra, value); }
@@ -210,6 +330,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
 
     // Comandos
     public ICommand AddRowCommand { get; }
+    public ICommand InsertRowCommand { get; }
     public ICommand DeleteRowCommand { get; }
     public ICommand DuplicateRowCommand { get; }
     public ICommand SaveCommand { get; }
@@ -219,22 +340,23 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     public ICommand MoveRowUpCommand { get; }
     public ICommand MoveRowDownCommand { get; }
     public ICommand AplicarConjuntoCommand { get; }
+    public ICommand RefreshPricesCommand { get; private set; } = null!;
 
     // IRefreshablePage
     public void Refresh()
     {
-        LoadPartidas();
         var prev = selectedPartida;
-        _ = System.Windows.Application.Current?.Dispatcher.InvokeAsync(() =>
+        LoadPartidas();
+
+        // Re-seleccionar la partida en el mismo tick (síncrono) para evitar que WPF pinte
+        // el estado intermedio con la grilla vacía — que era la causa del parpadeo en Ctrl+Z.
+        if (prev != null)
         {
-            if (prev != null)
-            {
-                var still = Partidas.FirstOrDefault(p => p.Id == prev.Id);
-                if (still != null) { selectedPartida = null; SelectedPartida = still; }
-                else SelectFirstPartida();
-            }
+            var still = Partidas.FirstOrDefault(p => p.Id == prev.Id);
+            if (still != null) { selectedPartida = null; SelectedPartida = still; }
             else SelectFirstPartida();
-        }, System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+        else SelectFirstPartida();
     }
 
     // IPageWithPendingChanges

@@ -60,10 +60,10 @@ public sealed class ItemizadoImportPreviewRow
             IsRejected = false;
             RejectionReason = "Sin código — se importará igual";
         }
-        else if (Cantidad <= 0)
+        else if (Cantidad < 0)
         {
             IsRejected = true;
-            RejectionReason = "Cantidad debe ser > 0";
+            RejectionReason = "Cantidad no puede ser < 0";
         }
         else
         {
@@ -81,8 +81,8 @@ public sealed class ItemizadoImportPreviewRow
 
     public void FixQuantity()
     {
-        if (Cantidad <= 0)
-            Cantidad = 1;
+        if (Cantidad < 0)
+            Cantidad = 0;
         Revalidate();
     }
 

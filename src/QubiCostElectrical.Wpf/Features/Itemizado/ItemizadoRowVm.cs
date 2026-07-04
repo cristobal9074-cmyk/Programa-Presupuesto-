@@ -8,7 +8,7 @@ namespace QubiCostElectrical.Wpf.Features.Itemizado;
 
 public sealed class ItemizadoRowVm : ViewModelBase, IGridCellValidationSource
 {
-    private readonly ItemizadoRow model;
+    private ItemizadoRow model;
     private int rowNumber;
     private PartidaCompletionState completionState;
     private decimal completionPct;
@@ -21,6 +21,12 @@ public sealed class ItemizadoRowVm : ViewModelBase, IGridCellValidationSource
     private string? itemEditSnapshot;
 
     public ItemizadoRowVm(ItemizadoRow model) => this.model = model;
+
+    public void UpdateModel(ItemizadoRow newModel)
+    {
+        model = newModel ?? throw new ArgumentNullException(nameof(newModel));
+        OnPropertyChanged(string.Empty);
+    }
 
     public event Action<ItemizadoRowVm, string>? FieldCommitted;
 
@@ -77,7 +83,21 @@ public sealed class ItemizadoRowVm : ViewModelBase, IGridCellValidationSource
         }
     }
 
-    public bool EsTitulo => model.EsTitulo;
+    public bool EsTitulo
+    {
+        get => model.EsTitulo;
+        set
+        {
+            if (model.EsTitulo == value)
+                return;
+            model.EsTitulo = value;
+            IsTitleRow = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsPartidaEditable));
+            ValidateEditableCells();
+            FieldCommitted?.Invoke(this, "EsTitulo");
+        }
+    }
 
     public bool IsTitleRow
     {

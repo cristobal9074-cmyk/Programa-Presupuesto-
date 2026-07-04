@@ -127,9 +127,9 @@ public sealed class ApuRecursoVm : ViewModelBase
     public bool HasPrecio => Source.PrecioBaseUf > 0m;
     public string EstadoColor => Source.Estado switch
     {
-        "OK" => "#15803D",
-        "Falta precio" => "#C24141",
-        _ => "#B45309"
+        "OK" => "#1E7A4B",
+        "Falta precio" => "#B23434",
+        _ => "#9A6A10"
     };
 
     public string PrecioFormatted => $"{Source.PrecioBaseUf:N4} UF";

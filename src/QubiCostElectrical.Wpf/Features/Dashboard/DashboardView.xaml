@@ -478,223 +478,216 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,8">
-                <Grid>
-                  <Grid.RowDefinitions>
-                    <RowDefinition Height="6" />
-                    <RowDefinition Height="*" />
-                  </Grid.RowDefinitions>
-                  <Border Grid.Row="0" Background="{Binding AccentBrush}" CornerRadius="3" />
-                  <StackPanel Grid.Row="1" Margin="0,10,0,0">
-                    <DockPanel Margin="0,0,0,8">
-                      <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Caption}" />
-                      <Border DockPanel.Dock="Right" Background="{Binding AccentSoftBrush}" CornerRadius="6" Padding="6,2">
-                        <TextBlock Text="{Binding AccentLabel}" FontSize="9" FontWeight="SemiBold" Foreground="{Binding AccentBrush}" />
-                      </Border>
-                    </DockPanel>
-                    <TextBlock Text="{Binding Value}" Style="{StaticResource Text.KpiValue}" Foreground="{Binding AccentBrush}" />
-                    <TextBlock Text="{Binding Caption}" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Muted}" Margin="0,6,0,0" />
-                  </StackPanel>
-                </Grid>
+                <StackPanel>
+                  <TextBlock Text="{Binding Title}" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,10" />
+                  <TextBlock Text="{Binding Value}" Style="{StaticResource Text.KpiValue}" Foreground="{DynamicResource Brush.Ink}" />
+                  <TextBlock Text="{Binding Caption}" Style="{StaticResource Text.Caption}" Foreground="{Binding AccentBrush}" Margin="0,6,0,0" />
+                </StackPanel>
               </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <Border Style="{StaticResource Card.Section}" Margin="0,0,0,14" Padding="16">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,14">
-              <TextBlock DockPanel.Dock="Left" Text="Flujo de trabajo" Style="{StaticResource Text.SectionLabel}" FontSize="11" />
-              <TextBlock DockPanel.Dock="Right" Text="El sistema guía y bloquea la emisión cuando faltan datos críticos"
-                         Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
-            </DockPanel>
-            <ItemsControl Grid.Row="1" ItemsSource="{Binding WorkflowSteps}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <UniformGrid Columns="5" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Button Command="{Binding NavigateCommand}" Background="Transparent" BorderThickness="0" Padding="0"
-                          Cursor="Hand" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
-                    <StackPanel Margin="0,0,8,0">
-                      <Border Width="22" Height="22" CornerRadius="11" HorizontalAlignment="Left" Margin="10,0,0,6">
-                        <Border.Style>
-                          <Style TargetType="Border">
-                            <Setter Property="Background" Value="{DynamicResource Brush.Surface2}" />
-                            <Style.Triggers>
-                              <DataTrigger Binding="{Binding IsComplete}" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource Brush.Blue}" />
-                              </DataTrigger>
-                              <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
-                                <Setter Property="BorderBrush" Value="{DynamicResource Brush.Blue}" />
-                                <Setter Property="BorderThickness" Value="2" />
-                              </DataTrigger>
-                            </Style.Triggers>
-                          </Style>
-                        </Border.Style>
-                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" FontWeight="Bold">
-                          <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                              <Setter Property="Text" Value="·" />
-                              <Setter Property="Foreground" Value="{DynamicResource Brush.Ink4}" />
-                              <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsComplete}" Value="True">
-                                  <Setter Property="Text" Value="✓" />
-                                  <Setter Property="Foreground" Value="White" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                  <Setter Property="Text" Value="▶" />
-                                  <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
-                                </DataTrigger>
-                              </Style.Triggers>
-                            </Style>
-                          </TextBlock.Style>
-                        </TextBlock>
-                      </Border>
-                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="10" Foreground="{DynamicResource Brush.Ink}" />
-                      <TextBlock Text="{Binding Detail}" FontSize="9" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                    </StackPanel>
-                  </Button>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </Grid>
-        </Border>
-
         <Grid Margin="0,0,0,14">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="3*" />
-            <ColumnDefinition Width="2*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="340" />
           </Grid.ColumnDefinitions>
 
-          <Border Grid.Column="0" Style="{StaticResource Card.Section}" Margin="0,0,8,0" Padding="14">
+          <Border Grid.Column="0" Style="{StaticResource Card.Section}" Margin="0,0,10,0" Padding="14">
             <StackPanel>
-              <DockPanel Margin="0,0,0,10">
-                <StackPanel DockPanel.Dock="Left">
-                  <TextBlock Text="Distribución del costo directo" Style="{StaticResource Text.SectionLabel}" FontSize="11" />
-                  <TextBlock Text="{Binding CostDirect}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" Margin="0,4,0,0" />
-                </StackPanel>
-                <TextBlock DockPanel.Dock="Right" Text="{Binding CostTotal}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+              <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                <TextBlock DockPanel.Dock="Left" Text="Partidas principales" Style="{StaticResource Text.SectionLabel}" FontSize="11" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource Button.Link}" Content="Ver itemizado completo →" Command="{Binding GoToItemizadoCommand}" Padding="0" />
               </DockPanel>
-
-              <Grid Height="20" Margin="0,4,0,12">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="{Binding MaterialShareWidth}" />
-                  <ColumnDefinition Width="{Binding LaborShareWidth}" />
-                  <ColumnDefinition Width="{Binding OtherShareWidth}" />
-                </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Background="{DynamicResource Brush.Blue}" CornerRadius="10,0,0,10" />
-                <Border Grid.Column="1" Background="{DynamicResource Brush.Success}" />
-                <Border Grid.Column="2" Background="{DynamicResource Brush.Amber}" CornerRadius="0,10,10,0" />
-              </Grid>
-
-              <ItemsControl ItemsSource="{Binding CostShares}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <UniformGrid Columns="3" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border Background="{DynamicResource Brush.Canvas}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1"
-                            CornerRadius="{StaticResource Radius.Sm}" Padding="10" Margin="0,0,8,8">
-                      <StackPanel>
-                        <DockPanel Margin="0,0,0,8">
-                          <Border Width="10" Height="10" CornerRadius="5" Background="{Binding AccentBrush}" Margin="0,3,8,0" />
-                          <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
-                        </DockPanel>
-                        <TextBlock Text="{Binding AmountLabel}" FontWeight="Bold" FontSize="14" Foreground="{Binding AccentBrush}" />
-                        <TextBlock Text="{Binding PercentageLabel}" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Muted}" Margin="0,4,0,0" />
-                      </StackPanel>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <DataGrid ItemsSource="{Binding TopPartidas}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                        Style="{StaticResource DataGrid.Workspace}" CanUserAddRows="False">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="Ítem" Binding="{Binding Item}" Width="70" />
+                  <DataGridTextColumn Header="Partida" Binding="{Binding Partida}" Width="*" />
+                  <DataGridTemplateColumn Header="Avance" Width="90">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <Grid Width="56" Height="4" HorizontalAlignment="Left">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{Binding FillWidth}" />
+                            <ColumnDefinition Width="{Binding RemainderWidth}" />
+                          </Grid.ColumnDefinitions>
+                          <Border Grid.Column="0" Background="{DynamicResource Brush.Blue}" CornerRadius="2" />
+                          <Border Grid.Column="1" Background="{DynamicResource Brush.Line2}" CornerRadius="2" />
+                        </Grid>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTextColumn Header="Costo directo" Binding="{Binding TotalLabel}" Width="120" />
+                  <DataGridTextColumn Header="%" Binding="{Binding PercentLabel}" Width="60" />
+                </DataGrid.Columns>
+              </DataGrid>
             </StackPanel>
           </Border>
 
-          <Border Grid.Column="1" Style="{StaticResource Card.Section}" Padding="14">
-            <StackPanel>
-              <DockPanel LastChildFill="False" Margin="0,0,0,10">
-                <TextBlock DockPanel.Dock="Left" Text="Atención requerida" Style="{StaticResource Text.SectionLabel}" FontSize="11" />
-                <TextBlock DockPanel.Dock="Right" Text="{Binding Alerts.Count, StringFormat={}{0} hallazgos}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
-              </DockPanel>
-              <ItemsControl ItemsSource="{Binding Alerts}" MaxHeight="240">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border Margin="0,0,0,1" Padding="10,8" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,0,1">
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="28" />
-                          <ColumnDefinition Width="*" />
-                          <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Width="24" Height="24" CornerRadius="6" VerticalAlignment="Center">
-                          <Border.Style>
-                            <Style TargetType="Border">
-                              <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
-                              <Style.Triggers>
-                                <DataTrigger Binding="{Binding SeverityLabel}" Value="Bloqueante">
-                                  <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding SeverityLabel}" Value="Crítico">
-                                  <Setter Property="Background" Value="{DynamicResource Brush.AmberSoft}" />
-                                </DataTrigger>
-                              </Style.Triggers>
-                            </Style>
-                          </Border.Style>
-                          <TextBlock Text="!" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="11">
-                            <TextBlock.Style>
-                              <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
+          <StackPanel Grid.Column="1">
+            <Border Style="{StaticResource Card.Section}" Padding="14" Margin="0,0,0,14">
+              <StackPanel>
+                <TextBlock Text="Avance del flujo" Style="{StaticResource Text.SectionLabel}" FontSize="11" Margin="0,0,0,12" />
+                <ItemsControl ItemsSource="{Binding WorkflowSteps}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Button Command="{Binding NavigateCommand}" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,0,4"
+                              Cursor="Hand" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
+                        <DockPanel LastChildFill="True">
+                          <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="11" Margin="0,0,10,0" VerticalAlignment="Center">
+                            <Border.Style>
+                              <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource Brush.Surface2}" />
                                 <Style.Triggers>
-                                  <DataTrigger Binding="{Binding SeverityLabel}" Value="Bloqueante">
-                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Red}" />
+                                  <DataTrigger Binding="{Binding IsComplete}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource Brush.Blue}" />
                                   </DataTrigger>
-                                  <DataTrigger Binding="{Binding SeverityLabel}" Value="Crítico">
-                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Amber}" />
+                                  <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Blue}" />
+                                    <Setter Property="BorderThickness" Value="2" />
                                   </DataTrigger>
                                 </Style.Triggers>
                               </Style>
-                            </TextBlock.Style>
-                          </TextBlock>
+                            </Border.Style>
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" FontWeight="Bold">
+                              <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                  <Setter Property="Text" Value="·" />
+                                  <Setter Property="Foreground" Value="{DynamicResource Brush.Ink4}" />
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsComplete}" Value="True">
+                                      <Setter Property="Text" Value="✓" />
+                                      <Setter Property="Foreground" Value="White" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                      <Setter Property="Text" Value="▶" />
+                                      <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </TextBlock.Style>
+                            </TextBlock>
+                          </Border>
+                          <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" FontSize="10" Foreground="{DynamicResource Brush.Ink5}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                          <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center" />
+                        </DockPanel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card.Section}" Padding="14">
+              <StackPanel>
+                <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                  <TextBlock DockPanel.Dock="Left" Text="Alertas de revisión" Style="{StaticResource Text.SectionLabel}" FontSize="11" />
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Alerts.Count, StringFormat={}{0} hallazgos}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+                </DockPanel>
+                <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                  <ItemsControl ItemsSource="{Binding Alerts}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Margin="0,0,0,1" Padding="10,8" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,0,1">
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="28" />
+                              <ColumnDefinition Width="*" />
+                              <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Width="24" Height="24" CornerRadius="6" VerticalAlignment="Center">
+                              <Border.Style>
+                                <Style TargetType="Border">
+                                  <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SeverityLabel}" Value="Bloqueante">
+                                      <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding SeverityLabel}" Value="Crítico">
+                                      <Setter Property="Background" Value="{DynamicResource Brush.AmberSoft}" />
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </Border.Style>
+                              <TextBlock Text="!" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="11">
+                                <TextBlock.Style>
+                                  <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
+                                    <Style.Triggers>
+                                      <DataTrigger Binding="{Binding SeverityLabel}" Value="Bloqueante">
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Red}" />
+                                      </DataTrigger>
+                                      <DataTrigger Binding="{Binding SeverityLabel}" Value="Crítico">
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Amber}" />
+                                      </DataTrigger>
+                                    </Style.Triggers>
+                                  </Style>
+                                </TextBlock.Style>
+                              </TextBlock>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="10" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Ink}" />
+                              <TextBlock Text="{Binding Detail}" FontSize="9" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="2" Style="{StaticResource Button.Link}" Content="Ir" Command="{Binding NavigateCommand}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                          </Grid>
                         </Border>
-                        <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="10" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Ink}" />
-                          <TextBlock Text="{Binding Detail}" FontSize="9" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                        </StackPanel>
-                        <Button Grid.Column="2" Style="{StaticResource Button.Link}" Content="Ir" Command="{Binding NavigateCommand}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                      </Grid>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-              <Button Style="{StaticResource Button.Secondary}" Content="Revisión final" Command="{Binding GoToReviewCommand}" Margin="0,8,0,0" HorizontalAlignment="Left" />
-            </StackPanel>
-          </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+                <Button Style="{StaticResource Button.Secondary}" Content="Revisión final" Command="{Binding GoToReviewCommand}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
         </Grid>
 
         <Border Style="{StaticResource Card.Section}" Padding="14">
           <StackPanel>
-            <DockPanel LastChildFill="False" Margin="0,0,0,10">
-              <TextBlock DockPanel.Dock="Left" Text="Partidas con mayor impacto" Style="{StaticResource Text.SectionLabel}" FontSize="11" />
-              <TextBlock DockPanel.Dock="Right" Text="Ordenadas por costo total" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+            <DockPanel Margin="0,0,0,10">
+              <StackPanel DockPanel.Dock="Left">
+                <TextBlock Text="Distribución del costo directo" Style="{StaticResource Text.SectionLabel}" FontSize="11" />
+                <TextBlock Text="{Binding CostDirect}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" Margin="0,4,0,0" />
+              </StackPanel>
+              <TextBlock DockPanel.Dock="Right" Text="{Binding CostTotal}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
             </DockPanel>
-            <DataGrid ItemsSource="{Binding TopPartidas}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                      Style="{StaticResource DataGrid.Workspace}" CanUserAddRows="False">
-              <DataGrid.Columns>
-                <DataGridTextColumn Header="Ítem" Binding="{Binding Item}" Width="80" />
-                <DataGridTextColumn Header="Partida" Binding="{Binding Partida}" Width="*" />
-                <DataGridTextColumn Header="Total" Binding="{Binding TotalLabel}" Width="140" />
-              </DataGrid.Columns>
-            </DataGrid>
+
+            <Grid Height="20" Margin="0,4,0,12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{Binding MaterialShareWidth}" />
+                <ColumnDefinition Width="{Binding LaborShareWidth}" />
+                <ColumnDefinition Width="{Binding OtherShareWidth}" />
+              </Grid.ColumnDefinitions>
+              <Border Grid.Column="0" Background="{DynamicResource Brush.Blue}" CornerRadius="10,0,0,10" />
+              <Border Grid.Column="1" Background="{DynamicResource Brush.Success}" />
+              <Border Grid.Column="2" Background="{DynamicResource Brush.Amber}" CornerRadius="0,10,10,0" />
+            </Grid>
+
+            <ItemsControl ItemsSource="{Binding CostShares}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="3" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{DynamicResource Brush.Canvas}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1"
+                          CornerRadius="{StaticResource Radius.Sm}" Padding="10" Margin="0,0,8,8">
+                    <StackPanel>
+                      <DockPanel Margin="0,0,0,8">
+                        <Border Width="10" Height="10" CornerRadius="5" Background="{Binding AccentBrush}" Margin="0,3,8,0" />
+                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                      </DockPanel>
+                      <TextBlock Text="{Binding AmountLabel}" FontWeight="Bold" FontSize="14" Foreground="{Binding AccentBrush}" />
+                      <TextBlock Text="{Binding PercentageLabel}" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Muted}" Margin="0,4,0,0" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
         </Border>
       </StackPanel>

@@ -126,11 +126,12 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Bd" Property="Background" Value="#0DFFFFFF" />
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.White9}" />
               <Setter Property="Foreground" Value="{DynamicResource Brush.White}" />
             </Trigger>
             <DataTrigger Binding="{Binding Path=(shell:NavigationVisuals.IsActive), RelativeSource={RelativeSource Self}}" Value="True">
               <Setter Property="Foreground" Value="{DynamicResource Brush.White}" />
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.White14}" />
               <Setter TargetName="ActiveLine" Property="Visibility" Value="Visible" />
             </DataTrigger>
           </ControlTemplate.Triggers>

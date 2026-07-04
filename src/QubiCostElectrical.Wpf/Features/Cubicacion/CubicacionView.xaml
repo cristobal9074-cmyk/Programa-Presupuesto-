@@ -149,19 +149,33 @@
               </Button.ContextMenu>
             </Button>
           </StackPanel>
-          <StackPanel VerticalAlignment="Center">
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-              <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}"
-                         Text="PARTIDA ACTIVA  ·" Margin="0,0,4,0" />
-              <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}"
-                         Text="{Binding PartidaCodigo}" />
-              <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}"
-                         Text=" · UNIDAD:" Margin="4,0,4,0" />
-              <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}"
-                         Text="{Binding PartidaUnidad}" />
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}"
+                           Text="PARTIDA ACTIVA  ·" Margin="0,0,4,0" />
+                <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}"
+                           Text="{Binding PartidaCodigo}" />
+                <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}"
+                           Text=" · UNIDAD:" Margin="4,0,4,0" />
+                <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}"
+                           Text="{Binding PartidaUnidad}" />
+                <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}"
+                           Text=" · " Margin="4,0,4,0" />
+                <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}"
+                           Text="{Binding PartidaPositionText}" />
+              </StackPanel>
+              <TextBlock Style="{StaticResource Text.ViewTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Brush.Navy}"
+                         Text="{Binding PartidaDescripcion}" TextTrimming="CharacterEllipsis" MaxWidth="400" />
             </StackPanel>
-            <TextBlock Style="{StaticResource Text.ViewTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Brush.Navy}"
-                       Text="{Binding PartidaDescripcion}" TextTrimming="CharacterEllipsis" />
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+              <TextBlock Text="CANTIDAD:" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+              <TextBox x:Name="txtCantidadOficial" Width="80" Height="28" FontSize="13" FontWeight="Bold"
+                       Text="{Binding PartidaCantidadText, UpdateSourceTrigger=LostFocus}"
+                       Style="{StaticResource Form.TextBox}"
+                       PreviewKeyDown="OnTxtCantidadOficialPreviewKeyDown" />
+            </StackPanel>
           </StackPanel>
         </DockPanel>
       </Border>
@@ -170,6 +184,9 @@
       <Border Grid.Row="1" Style="{StaticResource Bar.Formula}" Padding="10,5">
         <DockPanel LastChildFill="True">
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Style="{StaticResource Button.Secondary}" Content="Zonas…" Height="28"
+                    Command="{Binding ManageZonasCommand}" Margin="0,0,8,0"
+                    ToolTip="Definir las zonas del proyecto (nombres, orden y estado de los sectores)" />
             <Button Style="{StaticResource Button.Secondary}" Content="‹" Height="28" Width="32"
                     Command="{Binding PreviousSectorWindowCommand}" Margin="0,0,4,0"
                     ToolTip="Ventana anterior de sectores (Ctrl+Izquierda)" />
@@ -210,6 +227,19 @@
 
           <TextBlock DockPanel.Dock="Left" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}"
                      Text="{Binding SectorWindowLabel}" VerticalAlignment="Center" Margin="0,0,12,0" />
+
+          <!-- Buscador de recursos -->
+          <Border x:Name="ResourceSearchBorder" Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,8,0" Width="150" DockPanel.Dock="Left">
+            <TextBox x:Name="ResourceSearchBox"
+                     Text="{Binding ResourceSearchText, UpdateSourceTrigger=PropertyChanged}"
+                     FontSize="12" BorderThickness="0" Background="Transparent"
+                     VerticalAlignment="Center" Tag="Buscar recurso…" KeyDown="OnResourceSearchKeyDown" />
+          </Border>
+
+          <!-- Salto a sector -->
+          <TextBox x:Name="SectorJumpBox" Width="60" Height="28" Margin="0,0,8,0" DockPanel.Dock="Left"
+                   KeyDown="OnSectorJumpKeyDown" Style="{StaticResource Form.TextBox}"
+                   Tag="Ir a sec…" />
 
           <Border DockPanel.Dock="Right" CornerRadius="5" Padding="8,3" Margin="8,0,0,0"
                   MinWidth="90" VerticalAlignment="Center">
@@ -257,27 +287,10 @@
         </DockPanel>
       </Border>
 
-      <!-- Estado vacío -->
-      <ctrl:EmptyStateControl Grid.Row="2" Margin="16"
-                              Title="Esta partida no tiene recursos todavía"
-                              Description="Agregue materiales manualmente, busque en el catálogo o pegue desde Excel."
-                              Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
-        <ctrl:EmptyStateControl.Actions>
-          <WrapPanel HorizontalAlignment="Center">
-            <Button Style="{StaticResource Button.Secondary}" Content="Pegar desde Excel"
-                    Click="OnPasteToolbarClick" Margin="4" ToolTip="Ctrl+V pega directo en la grilla" />
-            <Button Style="{StaticResource Button.Secondary}" Content="Nuevo material"
-                    Click="OnCreateMaterialClick" Margin="4"
-                    IsEnabled="{Binding CanCreateMaterial}" />
-          </WrapPanel>
-        </ctrl:EmptyStateControl.Actions>
-      </ctrl:EmptyStateControl>
-
       <!-- DataGrid de recursos -->
       <DataGrid Grid.Row="2" x:Name="ResourceGrid"
                 Style="{StaticResource DataGrid.Workspace.Excel}"
                 ItemsSource="{Binding Rows}"
-                SelectedItem="{Binding SelectedRow}"
                 IsReadOnly="{Binding IsReadOnly}"
                 CanUserAddRows="False" CanUserDeleteRows="False"
                 AutoGenerateColumns="False"
@@ -291,20 +304,18 @@
                 CellEditEnding="OnGridCellEditEnding"
                 PreviewKeyDown="OnGridPreviewKeyDown"
                 SelectionChanged="OnGridSelectionChanged"
-                CurrentCellChanged="OnGridCurrentCellChanged"
-                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+                CurrentCellChanged="OnGridCurrentCellChanged">
         <DataGrid.Columns>
           <!-- # / indicador error -->
           <DataGridTemplateColumn Header="#" Width="36" CanUserResize="False" CanUserSort="False">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
                 <Grid>
-                  <!-- Índice normal -->
+                  <!-- Índice correlativo — asignado por el VM, siempre en orden -->
                   <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center"
                              FontSize="11" Foreground="{DynamicResource Brush.Muted}"
                              Margin="0,0,4,0"
-                             Text="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow},
-                                            Converter={StaticResource RowIndexConverter}}">
+                             Text="{Binding RowNumberDisplay}">
                     <TextBlock.Style>
                       <Style TargetType="TextBlock">
                         <Style.Triggers>
@@ -916,45 +927,50 @@
     <!-- Popup autocompletado -->
     <Popup x:Name="AutocompletePopup" StaysOpen="False"
            IsOpen="{Binding AutocompleteVisible}"
-           PlacementTarget="{Binding ElementName=ResourceGrid}"
-           Placement="Mouse">
+           Placement="Bottom">
       <Border Background="{DynamicResource Brush.Surface}"
               BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1"
               CornerRadius="6" MaxHeight="320" MinWidth="360">
-        <StackPanel>
-        <ListBox x:Name="AutocompleteList"
-                 ItemsSource="{Binding AutocompleteResults}"
-                 BorderThickness="0" Background="Transparent"
-                 MouseDoubleClick="OnAutocompleteMaterialSelected"
-                 KeyDown="OnAutocompleteKeyDown">
-          <ListBox.ItemTemplate>
-            <DataTemplate DataType="{x:Type domain:MaterialRow}">
-              <StackPanel Margin="8,4">
-                <DockPanel LastChildFill="True">
-                  <TextBlock DockPanel.Dock="Right" Text="{Binding MatUf, StringFormat='UF {0:N4}'}"
-                             FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Blue}"
-                             VerticalAlignment="Center" Margin="6,0,0,0" />
-                  <TextBlock Text="{Binding Codigo}" FontSize="12" FontWeight="SemiBold"
-                             Foreground="{DynamicResource Brush.Ink}" />
-                </DockPanel>
-                <DockPanel LastChildFill="True">
-                  <TextBlock DockPanel.Dock="Right" Text="{Binding Unidad}"
-                             FontSize="11" Foreground="{DynamicResource Brush.Muted}" />
-                  <TextBlock Text="{Binding Descripcion}" FontSize="11"
-                             Foreground="{DynamicResource Brush.Ink2}" TextTrimming="CharacterEllipsis" />
-                </DockPanel>
-                <TextBlock Text="{Binding Proveedor}" FontSize="10"
-                           Foreground="{DynamicResource Brush.Muted}" />
-              </StackPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-        <Border BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,1,0,0" Padding="6,4">
-          <Button Style="{StaticResource Button.Ghost}" HorizontalAlignment="Stretch"
-                  Content="Crear material nuevo…" Click="OnCreateMaterialClick"
-                  IsEnabled="{Binding CanCreateMaterial}" />
-        </Border>
-        </StackPanel>
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+
+          <ListBox x:Name="AutocompleteList" Grid.Row="0"
+                   ItemsSource="{Binding AutocompleteResults}"
+                   BorderThickness="0" Background="Transparent"
+                   MouseDoubleClick="OnAutocompleteMaterialSelected"
+                   KeyDown="OnAutocompleteKeyDown">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="{x:Type local:AutocompleteSuggestionVm}">
+                <StackPanel Margin="8,4">
+                  <DockPanel LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding MatUf, StringFormat='UF {0:N4}'}"
+                               FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Blue}"
+                               VerticalAlignment="Center" Margin="6,0,0,0" />
+                    <TextBlock Text="{Binding Codigo}" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource Brush.Ink}" />
+                  </DockPanel>
+                  <DockPanel LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Unidad}"
+                               FontSize="11" Foreground="{DynamicResource Brush.Muted}" />
+                    <TextBlock Text="{Binding Descripcion}" FontSize="11"
+                               Foreground="{DynamicResource Brush.Ink2}" TextTrimming="CharacterEllipsis" />
+                  </DockPanel>
+                  <TextBlock Text="{Binding Proveedor}" FontSize="10"
+                             Foreground="{DynamicResource Brush.Muted}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <Border Grid.Row="1" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,1,0,0" Padding="6,4">
+            <Button Style="{StaticResource Button.Ghost}" HorizontalAlignment="Stretch"
+                    Content="Crear material nuevo…" Click="OnCreateMaterialClick"
+                    IsEnabled="{Binding CanCreateMaterial}" />
+          </Border>
+        </Grid>
       </Border>
     </Popup>
   </Grid>

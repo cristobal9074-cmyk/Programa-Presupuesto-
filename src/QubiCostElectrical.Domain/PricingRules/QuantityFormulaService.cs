@@ -84,9 +84,16 @@ public static class QuantityFormulaService
 
     private sealed class Parser
     {
+        // Límite defensivo: el parser es recursivo-descendente (paréntesis, signos unarios y
+        // potencias encadenadas recursan). Sin este límite, una fórmula pegada con miles de
+        // paréntesis/signos anidados agota el stack con StackOverflowException, que en .NET
+        // NO se puede capturar con try/catch y mata el proceso completo sin aviso.
+        private const int MaxRecursionDepth = 200;
+
         private readonly string text;
         private readonly IReadOnlyDictionary<string, decimal> variables;
         private int pos;
+        private int depth;
 
         public Parser(string text, IReadOnlyDictionary<string, decimal> variables)
         {
@@ -105,15 +112,23 @@ public static class QuantityFormulaService
 
         public decimal ParseExpression()
         {
-            decimal value = ParseTerm();
-            while (true)
+            EnterRecursion();
+            try
             {
-                SkipWhiteSpace();
-                if (Match('+')) value += ParseTerm();
-                else if (Match('-')) value -= ParseTerm();
-                else break;
+                decimal value = ParseTerm();
+                while (true)
+                {
+                    SkipWhiteSpace();
+                    if (Match('+')) value += ParseTerm();
+                    else if (Match('-')) value -= ParseTerm();
+                    else break;
+                }
+                return value;
             }
-            return value;
+            finally
+            {
+                depth--;
+            }
         }
 
         private decimal ParseTerm()
@@ -140,11 +155,19 @@ public static class QuantityFormulaService
             SkipWhiteSpace();
             if (Match('^'))
             {
-                decimal exponent = ParsePower();
-                double pow = Math.Pow((double)value, (double)exponent);
-                if (double.IsNaN(pow) || double.IsInfinity(pow))
-                    throw new FormulaException("Resultado inválido en potencia.");
-                value = Convert.ToDecimal(pow);
+                EnterRecursion();
+                try
+                {
+                    decimal exponent = ParsePower();
+                    double pow = Math.Pow((double)value, (double)exponent);
+                    if (double.IsNaN(pow) || double.IsInfinity(pow))
+                        throw new FormulaException("Resultado inválido en potencia.");
+                    value = Convert.ToDecimal(pow);
+                }
+                finally
+                {
+                    depth--;
+                }
             }
             return value;
         }
@@ -152,8 +175,20 @@ public static class QuantityFormulaService
         private decimal ParseUnary()
         {
             SkipWhiteSpace();
-            if (Match('+')) return ParseUnary();
-            if (Match('-')) return -ParseUnary();
+            if (Match('+') || Match('-'))
+            {
+                bool negate = text[pos - 1] == '-';
+                EnterRecursion();
+                try
+                {
+                    decimal value = ParseUnary();
+                    return negate ? -value : value;
+                }
+                finally
+                {
+                    depth--;
+                }
+            }
             return ParsePrimary();
         }
 
@@ -172,6 +207,13 @@ public static class QuantityFormulaService
                 return ParseVariable();
 
             return ParseNumber();
+        }
+
+        private void EnterRecursion()
+        {
+            depth++;
+            if (depth > MaxRecursionDepth)
+                throw new FormulaException("Fórmula demasiado anidada o compleja.");
         }
 
         private decimal ParseVariable()

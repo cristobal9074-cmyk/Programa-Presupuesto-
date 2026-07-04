@@ -150,8 +150,28 @@ public sealed class PriceBankEntryVm : ViewModelBase
             source.FechaPrecio = value == default ? DateTime.Today : value;
             MarkChanged();
             OnPropertyChanged();
+            OnPropertyChanged(nameof(VigenciaLabel));
+            OnPropertyChanged(nameof(VigenciaKind));
         }
     }
+
+    // Vigencia de la cotización: > 60 días se considera vencida (umbral del flujo de revisión).
+    private const int VigenciaDias = 60;
+    private const int VigenciaAvisoDias = 15;
+
+    private int EdadDias => source.FechaPrecio == default ? 0 : Math.Max(0, (int)(DateTime.Today - source.FechaPrecio.Date).TotalDays);
+
+    public string VigenciaKind =>
+        EdadDias > VigenciaDias ? "Vencido"
+        : EdadDias > VigenciaDias - VigenciaAvisoDias ? "PorVencer"
+        : "Vigente";
+
+    public string VigenciaLabel => VigenciaKind switch
+    {
+        "Vencido" => "Vencido",
+        "PorVencer" => $"Vence {VigenciaDias - EdadDias} d",
+        _ => "Vigente",
+    };
 
     public string OrigenPrecio
     {

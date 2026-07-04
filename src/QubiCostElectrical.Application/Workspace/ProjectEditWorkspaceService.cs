@@ -14,6 +14,7 @@ public sealed class ProjectEditSnapshot
     public decimal TipoCambioUsdClp { get; set; }
     public decimal GastosGeneralesPct { get; set; }
     public decimal UtilidadPct { get; set; }
+    public decimal IvaPct { get; set; }
     public decimal MetrosCuadrados { get; set; }
     public string ScopeText { get; set; } = "";
     public string ExclusionsText { get; set; } = "";
@@ -33,6 +34,7 @@ public sealed class ProjectEditSnapshot
         TipoCambioUsdClp = TipoCambioUsdClp,
         GastosGeneralesPct = GastosGeneralesPct,
         UtilidadPct = UtilidadPct,
+        IvaPct = IvaPct,
         MetrosCuadrados = MetrosCuadrados,
         ScopeText = ScopeText,
         ExclusionsText = ExclusionsText,
@@ -46,6 +48,7 @@ public sealed class ProjectEditSnapshot
         && MonedaPresupuesto == other.MonedaPresupuesto && EstadoPresupuesto == other.EstadoPresupuesto
         && ValorUfClp == other.ValorUfClp && TipoCambioUsdClp == other.TipoCambioUsdClp
         && GastosGeneralesPct == other.GastosGeneralesPct && UtilidadPct == other.UtilidadPct
+        && IvaPct == other.IvaPct
         && MetrosCuadrados == other.MetrosCuadrados && ScopeText == other.ScopeText
         && ExclusionsText == other.ExclusionsText && ValidityDays == other.ValidityDays;
 }
@@ -95,6 +98,8 @@ public sealed class ProjectEditWorkspaceService : IProjectEditWorkspaceService
             errors.Add("Gastos generales %: debe estar entre 0 y 100.");
         if (snapshot.UtilidadPct < 0 || snapshot.UtilidadPct > 100)
             errors.Add("Utilidad %: debe estar entre 0 y 100.");
+        if (snapshot.IvaPct < 0 || snapshot.IvaPct > 100)
+            errors.Add("IVA %: debe estar entre 0 y 100.");
         if (snapshot.MetrosCuadrados < 0)
             errors.Add("Metros cuadrados: no puede ser negativo.");
         if (snapshot.ValidityDays < 1 || snapshot.ValidityDays > 365)
@@ -123,6 +128,7 @@ public sealed class ProjectEditWorkspaceService : IProjectEditWorkspaceService
         project.TipoCambioUsdClp = snapshot.TipoCambioUsdClp;
         project.GastosGeneralesPct = snapshot.GastosGeneralesPct;
         project.UtilidadPct = snapshot.UtilidadPct;
+        project.IvaPct = snapshot.IvaPct;
         project.MetrosCuadrados = snapshot.MetrosCuadrados;
         project.FechaModificacion = AppClock.Now;
         project.OfertaPdf ??= new OfferPdfSettings();
@@ -159,6 +165,7 @@ public sealed class ProjectEditWorkspaceService : IProjectEditWorkspaceService
             TipoCambioUsdClp = project.TipoCambioUsdClp,
             GastosGeneralesPct = project.GastosGeneralesPct,
             UtilidadPct = project.UtilidadPct,
+            IvaPct = project.IvaPct,
             MetrosCuadrados = project.MetrosCuadrados,
             ScopeText = project.OfertaPdf.ScopeText,
             ExclusionsText = project.OfertaPdf.ExclusionsText,

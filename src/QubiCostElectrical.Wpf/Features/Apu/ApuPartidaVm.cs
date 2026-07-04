@@ -52,10 +52,10 @@ public sealed class ApuPartidaVm : ViewModelBase
 
     public string EstadoColor => Estado switch
     {
-        "OK" => "#15803D",
-        "Falta precio" => "#C24141",
-        "Revisar rendimiento" => "#B45309",
-        _ => "#66758A"
+        "OK" => "#1E7A4B",
+        "Falta precio" => "#B23434",
+        "Revisar rendimiento" => "#9A6A10",
+        _ => "#5C6A7C"
     };
 
     public bool IsSelected

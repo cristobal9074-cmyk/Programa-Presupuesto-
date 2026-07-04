@@ -12,7 +12,7 @@
   <sys:Double x:Key="Space.8">20</sys:Double>
   <sys:Double x:Key="Space.9">22</sys:Double>
 
-  <sys:Double x:Key="Layout.TopBarHeight">64</sys:Double>
+  <sys:Double x:Key="Layout.TopBarHeight">58</sys:Double>
   <sys:Double x:Key="Layout.NavBarHeight">44</sys:Double>
   <sys:Double x:Key="Layout.ContextBarHeight">56</sys:Double>
   <GridLength x:Key="Layout.ContextBarRowHeight">56</GridLength>
@@ -23,6 +23,8 @@
   <CornerRadius x:Key="Radius.Md">14</CornerRadius>
   <CornerRadius x:Key="Radius.Lg">14</CornerRadius>
   <CornerRadius x:Key="Radius.Brand">10</CornerRadius>
+  <CornerRadius x:Key="Radius.Chip">6</CornerRadius>
+  <CornerRadius x:Key="Radius.Dropdown">12</CornerRadius>
 
   <Thickness x:Key="Padding.Page">22,20,22,40</Thickness>
   <Thickness x:Key="Padding.Card">16</Thickness>

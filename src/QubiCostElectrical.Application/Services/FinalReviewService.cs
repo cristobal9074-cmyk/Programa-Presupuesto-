@@ -371,7 +371,7 @@ public sealed class FinalReviewService : IFinalReviewService
     private static bool IsIncompleteCubicacionLine(CubicacionRow row)
     {
         if (!HasAnyInput(row)) return false;
-        return string.IsNullOrWhiteSpace(row.Codigo) || row.Cantidad <= 0m;
+        return string.IsNullOrWhiteSpace(row.Codigo) || row.Cantidad < 0m;
     }
 
     private static int SeveritySort(FinalReviewSeverity severity) => severity switch

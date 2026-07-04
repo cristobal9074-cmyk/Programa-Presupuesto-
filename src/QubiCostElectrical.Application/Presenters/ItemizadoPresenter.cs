@@ -143,10 +143,10 @@ public sealed class ItemizadoPresenter
         return result;
     }
 
-    public ItemizadoMutationResult AddTitle()
+    public ItemizadoMutationResult AddTitle(int selectedIndex = -1)
     {
         _session.EnsureWritable("agregar un título al itemizado");
-        var result = _services.Itemizado.AddTitle(_session.Itemizado);
+        var result = _services.Itemizado.AddTitle(_session.Itemizado, selectedIndex);
         _session.MarkDirty("itemizado");
         return result;
     }

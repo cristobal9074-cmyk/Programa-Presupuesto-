@@ -49,7 +49,6 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
-            if (File.Exists(path)) File.Delete(path);
 
             using var wb = new XLWorkbook();
             wb.Style.Font.FontName = "Segoe UI";
@@ -70,6 +69,11 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
             foreach (var ws in wb.Worksheets)
                 ClosedXmlExportStyler.FinalizeClosedXmlWorksheet(ws);
 
+            // El archivo destino solo se borra justo antes de escribir el reemplazo, una vez
+            // que armar el libro (las 11 hojas de arriba) ya tuvo éxito. Antes se borraba al
+            // principio: si algo fallaba a mitad de camino (ClosedXML, datos corruptos), el
+            // usuario se quedaba sin el archivo anterior Y sin uno nuevo.
+            if (File.Exists(path)) File.Delete(path);
             wb.SaveAs(path);
         }
         catch (ProjectOperationException)

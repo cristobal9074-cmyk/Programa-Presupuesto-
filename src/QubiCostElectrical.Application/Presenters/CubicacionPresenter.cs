@@ -16,7 +16,8 @@ public sealed record CubicacionRowValidation(
     string? CantidadError,
     IReadOnlyList<string> Errors,
     bool HasError,
-    string ErrorMessage);
+    string ErrorMessage,
+    bool PrecioVencido = false);
 
 public sealed class CubicacionPresenterServices
 {
@@ -66,34 +67,67 @@ public sealed class CubicacionPresenter
             cost.CostoDirectoUf);
     }
 
-    public CubicacionRowValidation ValidateRow(CubicacionRow row)
+    // Un catálogo corporativo real crece con los años (miles de materiales). ValidateRow se
+    // llama por CADA fila de la partida después de CADA edición (tipear un código, aplicar
+    // material, pegar, mover fila...) — con un .Any()/.FirstOrDefault() lineal por fila, una
+    // partida de 300 filas contra un catálogo de 10.000 materiales medía ~180ms POR EDICIÓN
+    // (medido con QubiCostElectrical.Tests.Application.CubicacionValidationPerformanceTests),
+    // suficiente para sentirse "pesado" tecleando. BuildMaterialesIndex() se arma UNA vez por
+    // pasada de validación (no por fila) y baja el costo total a O(n+m).
+    public IReadOnlyDictionary<string, MaterialRow> BuildMaterialesIndex()
+    {
+        var index = new Dictionary<string, MaterialRow>(StringComparer.OrdinalIgnoreCase);
+        foreach (var m in _session.Materiales)
+        {
+            // TryAdd conserva el primer material con ese código, igual que el .FirstOrDefault()
+            // que reemplaza, para no cambiar cuál material "gana" si el catálogo tiene códigos
+            // duplicados (dato sucio, pero no es este método el que debe decidir cuál es correcto).
+            if (!string.IsNullOrWhiteSpace(m.Codigo))
+                index.TryAdd(m.Codigo, m);
+        }
+        return index;
+    }
+
+    public CubicacionRowValidation ValidateRow(CubicacionRow row) => ValidateRow(row, BuildMaterialesIndex());
+
+    public CubicacionRowValidation ValidateRow(CubicacionRow row, IReadOnlyDictionary<string, MaterialRow> materialesPorCodigo)
     {
         var errors = new List<string>();
         string? codigoError = null;
         string? cantidadError = null;
 
-        if (!string.IsNullOrWhiteSpace(row.Codigo) && !_session.Materiales.Any(m =>
-                string.Equals(m.Codigo, row.Codigo, StringComparison.OrdinalIgnoreCase)))
+        MaterialRow? material = null;
+        bool tieneCodigo = !string.IsNullOrWhiteSpace(row.Codigo);
+        if (tieneCodigo)
+            materialesPorCodigo.TryGetValue(row.Codigo, out material);
+
+        if (tieneCodigo && material == null)
             codigoError = $"Código '{row.Codigo}' no existe en el catálogo.";
 
         if (!string.IsNullOrWhiteSpace(codigoError))
             errors.Add(codigoError);
 
-        if (row.Cantidad == 0m && !HasFormula(row) && !string.IsNullOrWhiteSpace(row.Codigo))
+        if (row.Cantidad == 0m && !HasFormula(row) && tieneCodigo)
         {
             cantidadError = "Cantidad es cero.";
             errors.Add(cantidadError);
         }
 
-        if (row.MatUf == 0m && row.MoUf == 0m && !string.IsNullOrWhiteSpace(row.Codigo))
+        if (row.MatUf == 0m && row.MoUf == 0m && tieneCodigo)
             errors.Add("Precio unitario es cero.");
+
+        // Antes esta alerta solo aparecía si se abría el panel derecho → Recurso → Datos
+        // secundarios de la fila seleccionada; en una grilla de 50 filas era invisible
+        // hasta revisarlas una por una.
+        bool precioVencido = material != null && material.FechaPrecio < DateTime.Today.AddDays(-180);
 
         return new CubicacionRowValidation(
             codigoError,
             cantidadError,
             errors,
             errors.Count > 0,
-            string.Join("\n", errors));
+            string.Join("\n", errors),
+            precioVencido);
     }
 
     public void AfterRowEdited(CubicacionRow row)

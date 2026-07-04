@@ -11,7 +11,11 @@ public sealed class ItemizadoRow
     public int NivelJerarquico { get; set; }
     public string Descripcion { get; set; } = "";
     public string Unidad { get; set; } = Unidades.GL;
-    public decimal Cantidad { get; set; } = 1;
+    [System.Text.Json.Serialization.JsonPropertyName("Cantidad")]
+    public decimal CantidadOriginal { get; set; } = 1;
+
+    [System.Text.Json.Serialization.JsonPropertyName("CantidadCubicada")]
+    public decimal Cantidad { get; set; } = 0;
     public bool EsTitulo { get; set; }
     public bool ExcluidoCubicacion { get; set; }
     public string Observaciones { get; set; } = "";

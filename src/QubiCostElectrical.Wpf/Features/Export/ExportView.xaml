@@ -524,6 +524,30 @@
         </ItemsControl>
         <Button Content="Exportar documentos seleccionados" Command="{Binding DeliverPackageCommand}" Style="{StaticResource Button.Primary}" Margin="0,12,0,0" HorizontalAlignment="Left" />
         </StackPanel>
+
+        <!-- Banner de precios congelados + total oferta (prototipo) -->
+        <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1"
+                CornerRadius="{StaticResource Radius.Md}" Padding="20,16" Margin="0,16,0,0">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="{Binding FreezeBannerTitle}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}" />
+              <TextBlock Text="{Binding FreezeBannerDetail}" FontSize="11" Foreground="{DynamicResource Brush.Muted}"
+                         TextWrapping="Wrap" Margin="0,2,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="20,0">
+              <TextBlock Text="TOTAL OFERTA (NETO)" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}" HorizontalAlignment="Right" />
+              <TextBlock Text="{Binding TotalOfertaDisplay}" FontFamily="{StaticResource Font.Mono}" FontSize="22" FontWeight="Bold"
+                         Foreground="{DynamicResource Brush.Ink}" HorizontalAlignment="Right" />
+            </StackPanel>
+            <Button Grid.Column="2" Style="{StaticResource Button.Primary}" Content="Generar oferta →"
+                    Command="{Binding ExportOfferPdfCommand}" VerticalAlignment="Center" Padding="20,10" />
+          </Grid>
+        </Border>
       </StackPanel>
       </ScrollViewer>
     </Border>

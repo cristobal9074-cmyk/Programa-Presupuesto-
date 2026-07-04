@@ -86,6 +86,24 @@ public sealed class ItemizadoServiceTests
     }
 
     [Fact]
+    public void AddTitle_WithSelectedIndex_InsertsBelowClickedRow()
+    {
+        var items = new List<ItemizadoRow>
+        {
+            Item("1.0", "1", "Título 1", true),
+            Item("1.1", "1.1", "Partida"),
+            Item("2.0", "2", "Título 2", true)
+        };
+        var result = _service.AddTitle(items, selectedIndex: 1);
+        Assert.Equal(4, items.Count);
+        Assert.Equal(2, result.SelectedIndex);
+        Assert.True(items[2].EsTitulo);
+        Assert.Equal("3,0", items[2].Item);
+        // El título original que estaba al final se mantiene después del nuevo.
+        Assert.Equal("Título 2", items[3].Descripcion);
+    }
+
+    [Fact]
     public void Move_Up_SwapsWithPrevious()
     {
         var items = new List<ItemizadoRow> { Item("1.1", "1.1", "A"), Item("1.2", "1.2", "B") };

@@ -68,20 +68,12 @@ public sealed class WpfPhase2GateTests
     }
 
     [Theory]
-    [InlineData("Features/Project/ProjectView.xaml")]
     [InlineData("Features/Templates/PlantillasView.xaml")]
     [InlineData("Features/Prices/PriceBankView.xaml")]
     public void CoreFlowViews_UseFormTabControl(string relativePath)
     {
         var xaml = ReadSource(relativePath);
         Assert.Contains("Form.TabControl", xaml, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void ItemizadoView_UsesFormProgressBar()
-    {
-        var xaml = ReadSource("Features/Itemizado/ItemizadoView.xaml");
-        Assert.Contains("Form.ProgressBar", xaml, StringComparison.Ordinal);
     }
 
     [Theory]

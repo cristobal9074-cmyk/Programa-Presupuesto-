@@ -3,7 +3,8 @@
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
     <!-- ── Core navy / brand background ─────────────────────────────────── -->
-    <Color x:Key="Color.Navy">#0E1B2C</Color>
+    <Color x:Key="Color.Navy">#101C30</Color>
+    <Color x:Key="Color.NavyEnd">#0C1626</Color>
     <Color x:Key="Color.Navy2">#14263C</Color>
     <Color x:Key="Color.Navy3">#1C324C</Color>
 
@@ -15,7 +16,7 @@
 
     <!-- ── Blue spectrum ─────────────────────────────────────────────────── -->
     <Color x:Key="Color.BlueDark">#1D4ED8</Color>
-    <Color x:Key="Color.Blue">#2563EB</Color>
+    <Color x:Key="Color.Blue">#2563B0</Color>
     <Color x:Key="Color.Blue2">#3B82F6</Color>
     <Color x:Key="Color.Blue3">#4B8DF7</Color>
     <Color x:Key="Color.BlueFocus">#77A5F7</Color>
@@ -36,33 +37,38 @@
     <Color x:Key="Color.Cyan">#0891B2</Color>
     <Color x:Key="Color.Green">#15803D</Color>
     <Color x:Key="Color.GreenSoft">#EAF8EF</Color>
-    <Color x:Key="Color.Success">#16A34A</Color>
+    <Color x:Key="Color.Success">#1E7A4B</Color>
     <Color x:Key="Color.SuccessBright">#22C55E</Color>
     <Color x:Key="Color.SuccessDark">#166534</Color>
-    <Color x:Key="Color.SuccessBg">#F0FDF4</Color>
+    <Color x:Key="Color.SuccessBg">#E3F3EA</Color>
     <Color x:Key="Color.SuccessBorder">#BBF7D0</Color>
-    <Color x:Key="Color.Amber">#B45309</Color>
-    <Color x:Key="Color.AmberSoft">#FFF5DD</Color>
+    <Color x:Key="Color.Amber">#9A6A10</Color>
+    <Color x:Key="Color.AmberSoft">#FBF1DD</Color>
     <Color x:Key="Color.Amber2">#FFCE76</Color>
-    <Color x:Key="Color.AmberRisk">#D97706</Color>
+    <Color x:Key="Color.AmberRisk">#C98A1B</Color>
     <Color x:Key="Color.Red">#C24141</Color>
     <Color x:Key="Color.RedSoft">#FFF0F0</Color>
-    <Color x:Key="Color.Danger">#DC2626</Color>
-    <Color x:Key="Color.Danger2">#EF4444</Color>
+    <Color x:Key="Color.Danger">#B23434</Color>
+    <Color x:Key="Color.Danger2">#D64545</Color>
     <Color x:Key="Color.DangerDark">#B91C1C</Color>
-    <Color x:Key="Color.DangerBg">#FEF2F2</Color>
+    <Color x:Key="Color.DangerBg">#FDECEC</Color>
     <Color x:Key="Color.DangerBorder">#FECACA</Color>
 
-    <!-- ── Ink (text) spectrum ──────────────────────────────────────────── -->
-    <Color x:Key="Color.Ink">#162235</Color>
-    <Color x:Key="Color.Ink2">#31465E</Color>
-    <Color x:Key="Color.Ink3">#66758A</Color>
-    <Color x:Key="Color.Ink4">#74889B</Color>
-    <Color x:Key="Color.Ink5">#8EA8C2</Color>
+    <!-- ── Info / Purple (recurso MO) ──────────────────────────────────────── -->
+    <Color x:Key="Color.Info">#2B5AA0</Color>
+    <Color x:Key="Color.InfoBg">#E8EFFA</Color>
+    <Color x:Key="Color.Purple">#6B4FA8</Color>
+    <Color x:Key="Color.PurpleSoft">#EFEAFA</Color>
+
+    <!-- ── Ink (text) spectrum: títulos/cuerpo/secundario/muted/deshabilitado ── -->
+    <Color x:Key="Color.Ink">#101A26</Color>
+    <Color x:Key="Color.Ink2">#3C4A5C</Color>
+    <Color x:Key="Color.Ink3">#5C6A7C</Color>
+    <Color x:Key="Color.Ink4">#7B8798</Color>
+    <Color x:Key="Color.Ink5">#94A1B0</Color>
     <Color x:Key="Color.Ink6">#56708A</Color>
     <Color x:Key="Color.Ink7">#41566D</Color>
-    <!-- Color.Muted eliminado: era idéntico a Color.Ink3 (#66758A) en claro y oscuro.
-         Brush.Muted ahora referencia Color.Ink3 directamente. -->
+    <!-- Brush.Muted referencia Color.Ink4 (nivel "muted" del handoff); Ink3 es "secundario". -->
 
     <!-- ── Slate (neutral gray-blue) ─────────────────────────────────────── -->
     <Color x:Key="Color.Slate">#64748B</Color>
@@ -72,23 +78,27 @@
 
     <!-- ── Surface / canvas ──────────────────────────────────────────────── -->
     <Color x:Key="Color.Surface">#FFFFFF</Color>
-    <Color x:Key="Color.Surface2">#F7F9FB</Color>
-    <Color x:Key="Color.Canvas">#F3F5F8</Color>
+    <Color x:Key="Color.Surface2">#FAFBFD</Color>
+    <Color x:Key="Color.Canvas">#EEF1F5</Color>
     <Color x:Key="Color.WorkspaceBar">#F8FAFC</Color>
-    <Color x:Key="Color.PanelHeader">#F7F9FB</Color>
+    <Color x:Key="Color.PanelHeader">#FAFBFD</Color>
     <Color x:Key="Color.PanelSidebar">#FAFBFD</Color>
     <Color x:Key="Color.InputBorder">#DCE3EC</Color>
     <Color x:Key="Color.DropdownHover">#F1F5FA</Color>
+    <Color x:Key="Color.RowHover">#F6F9FC</Color>
+    <Color x:Key="Color.ChipBg">#F1F4F8</Color>
+    <Color x:Key="Color.ChapterRowBg">#F4F7FB</Color>
+    <Color x:Key="Color.ActiveRowBg">#EEF3FA</Color>
     <Color x:Key="Color.White">#FFFFFF</Color>
 
     <!-- ── Borders / lines ───────────────────────────────────────────────── -->
-    <Color x:Key="Color.Line">#DFE5EE</Color>
-    <Color x:Key="Color.Line2">#EDF0F5</Color>
+    <Color x:Key="Color.Line">#DDE3EA</Color>
+    <Color x:Key="Color.Line2">#EEF2F6</Color>
 
     <!-- ── Header text / icons ───────────────────────────────────────────── -->
     <Color x:Key="Color.HeaderInk">#EEF4FB</Color>
     <Color x:Key="Color.HeaderMuted">#9EB1C8</Color>
-    <Color x:Key="Color.HeaderNav">#AEBED0</Color>
+    <Color x:Key="Color.HeaderNav">#9DB1C9</Color>
     <Color x:Key="Color.HeaderNavActive">#5B91FF</Color>
     <Color x:Key="Color.HeaderLabel">#91A6BD</Color>
     <Color x:Key="Color.HeaderControl">#BFD0E2</Color>
@@ -98,7 +108,9 @@
 
     <!-- ── Misc ──────────────────────────────────────────────────────────── -->
     <Color x:Key="Color.SaveDot">#40C77D</Color>
+    <Color x:Key="Color.AvatarBg">#2E4468</Color>
     <Color x:Key="Color.Shadow">#30000000</Color>
+    <Color x:Key="Color.ShadowDropdown">#38091428</Color>
 
     <!-- ════════════════════════════════════════════════════════════════════
          BRUSHES — solid colors
@@ -155,7 +167,8 @@
     <SolidColorBrush x:Key="Brush.Ink5"         Color="{StaticResource Color.Ink5}" />
     <SolidColorBrush x:Key="Brush.Ink6"         Color="{StaticResource Color.Ink6}" />
     <SolidColorBrush x:Key="Brush.Ink7"         Color="{StaticResource Color.Ink7}" />
-    <SolidColorBrush x:Key="Brush.Muted"        Color="{StaticResource Color.Ink3}" />
+    <SolidColorBrush x:Key="Brush.Muted"        Color="{StaticResource Color.Ink4}" />
+    <SolidColorBrush x:Key="Brush.Disabled"     Color="{StaticResource Color.Ink5}" />
 
     <SolidColorBrush x:Key="Brush.Slate"        Color="{StaticResource Color.Slate}" />
     <SolidColorBrush x:Key="Brush.Slate2"       Color="{StaticResource Color.Slate2}" />
@@ -173,6 +186,15 @@
     <SolidColorBrush x:Key="Brush.White"        Color="{StaticResource Color.White}" />
     <SolidColorBrush x:Key="Brush.Line"         Color="{StaticResource Color.Line}" />
     <SolidColorBrush x:Key="Brush.Line2"        Color="{StaticResource Color.Line2}" />
+    <SolidColorBrush x:Key="Brush.RowHover"     Color="{StaticResource Color.RowHover}" />
+    <SolidColorBrush x:Key="Brush.ChipBg"       Color="{StaticResource Color.ChipBg}" />
+    <SolidColorBrush x:Key="Brush.ChapterRowBg" Color="{StaticResource Color.ChapterRowBg}" />
+    <SolidColorBrush x:Key="Brush.ActiveRowBg"  Color="{StaticResource Color.ActiveRowBg}" />
+
+    <SolidColorBrush x:Key="Brush.Info"         Color="{StaticResource Color.Info}" />
+    <SolidColorBrush x:Key="Brush.InfoBg"       Color="{StaticResource Color.InfoBg}" />
+    <SolidColorBrush x:Key="Brush.Purple"       Color="{StaticResource Color.Purple}" />
+    <SolidColorBrush x:Key="Brush.PurpleSoft"   Color="{StaticResource Color.PurpleSoft}" />
 
     <SolidColorBrush x:Key="Brush.HeaderInk"        Color="{StaticResource Color.HeaderInk}" />
     <SolidColorBrush x:Key="Brush.HeaderMuted"       Color="{StaticResource Color.HeaderMuted}" />
@@ -185,6 +207,7 @@
     <SolidColorBrush x:Key="Brush.HeaderDate"        Color="{StaticResource Color.HeaderDate}" />
 
     <SolidColorBrush x:Key="Brush.SaveDot"      Color="{StaticResource Color.SaveDot}" />
+    <SolidColorBrush x:Key="Brush.AvatarBg"     Color="{StaticResource Color.AvatarBg}" />
 
     <!-- Kept from original for backward compat -->
     <SolidColorBrush x:Key="Brush.WarningSoft"  Color="#FFF0F0" />
@@ -192,7 +215,9 @@
 
     <!-- ── Header overlay brushes (semi-transparent whites over dark bg) ── -->
     <SolidColorBrush x:Key="Brush.White8"        Color="#0DFFFFFF" />
+    <SolidColorBrush x:Key="Brush.White9"        Color="#17FFFFFF" />
     <SolidColorBrush x:Key="Brush.White12"       Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="Brush.White14"       Color="#24FFFFFF" />
     <SolidColorBrush x:Key="Brush.White16"       Color="#1AFFFFFF" />
     <SolidColorBrush x:Key="Brush.White18"       Color="#1CFFFFFF" />
     <SolidColorBrush x:Key="Brush.White25"       Color="#20FFFFFF" />
@@ -204,7 +229,7 @@
 
     <LinearGradientBrush x:Key="Brush.HeaderBackground" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="{StaticResource Color.Navy}" Offset="0" />
-        <GradientStop Color="#0B1726" Offset="1" />
+        <GradientStop Color="{StaticResource Color.NavyEnd}" Offset="1" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="Brush.PrimaryButton" StartPoint="0,0" EndPoint="0,1">

@@ -58,6 +58,7 @@ public sealed partial class ChangeOrdersViewModel : ObservableObject, IDisposabl
     public decimal MontoPendiente  => _host.Session.OrdenesCambio
                                           .Where(x => x.Estado is "Borrador" or "En revisión")
                                           .Sum(x => x.DeltaVentaUf);
+    public string  ImpactoNetoDisplay => $"{MontoAprobado:+0.###;-0.###;0} UF";
 
     private bool HasProject => !string.IsNullOrEmpty(_host.Session.CurrentProjectPath);
     public ChangeOrdersViewModel(WpfAppHost host)
@@ -237,6 +238,7 @@ public sealed partial class ChangeOrdersViewModel : ObservableObject, IDisposabl
         OnPropertyChanged(nameof(TotalRechazado));
         OnPropertyChanged(nameof(MontoAprobado));
         OnPropertyChanged(nameof(MontoPendiente));
+        OnPropertyChanged(nameof(ImpactoNetoDisplay));
         OnPropertyChanged(nameof(HasNoProject));
     }
 
@@ -295,6 +297,7 @@ public sealed class ChangeOrderRowVm
     public string FechaDisplay      => FechaCreacion.ToString("dd/MM/yyyy");
     public string ModificadoDisplay => FechaModificacion.ToString("dd/MM/yyyy");
     public string DeltaDisplay      => $"{DeltaVentaUf:+0.###;-0.###;0} UF";
+    public string DeltaKind         => DeltaVentaUf > 0 ? "Aumenta" : DeltaVentaUf < 0 ? "Reduce" : "Neutro";
     public bool   EsBorrador        => Estado == "Borrador";
     public bool   EsAprobado        => Estado == "Aprobado";
 }

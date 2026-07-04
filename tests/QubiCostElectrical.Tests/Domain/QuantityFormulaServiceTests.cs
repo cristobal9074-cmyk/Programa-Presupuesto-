@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using QubiCostElectrical;
 using Xunit;
@@ -248,5 +249,48 @@ public sealed class QuantityFormulaServiceTests
         var result = QuantityFormulaService.Evaluate("2+3 abc");
         Assert.False(result.Success);
         Assert.Contains("reconocido", result.Error);
+    }
+
+    // Regresión: el parser es recursivo-descendente (paréntesis, signos unarios y potencias
+    // encadenadas recursan). Sin un límite de profundidad, una fórmula pegada desde Excel con
+    // miles de paréntesis/signos anidados agotaba el stack con StackOverflowException — una
+    // excepción que en .NET NO se puede capturar con try/catch y mata el proceso completo sin
+    // aviso ("se cierra inesperadamente"). Estos tests verifican que ahora se devuelve un error
+    // controlado en vez de crashear.
+    [Fact]
+    public void Evaluate_DeeplyNestedParentheses_ReturnsErrorInsteadOfCrashing()
+    {
+        string expr = new string('(', 5000) + "1" + new string(')', 5000);
+        var result = QuantityFormulaService.Evaluate(expr);
+        Assert.False(result.Success);
+        Assert.Contains("anidada", result.Error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Evaluate_ManyChainedUnaryMinus_ReturnsErrorInsteadOfCrashing()
+    {
+        string expr = new string('-', 5000) + "1";
+        var result = QuantityFormulaService.Evaluate(expr);
+        Assert.False(result.Success);
+        Assert.Contains("anidada", result.Error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Evaluate_ManyChainedPowers_ReturnsErrorInsteadOfCrashing()
+    {
+        string expr = string.Join("^", System.Linq.Enumerable.Repeat("1", 5000));
+        var result = QuantityFormulaService.Evaluate(expr);
+        Assert.False(result.Success);
+        Assert.Contains("anidada", result.Error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Evaluate_ModeratelyNestedParentheses_StillSucceeds()
+    {
+        // El límite no debe romper fórmulas reales razonablemente anidadas.
+        string expr = new string('(', 50) + "1" + new string(')', 50);
+        var result = QuantityFormulaService.Evaluate(expr);
+        Assert.True(result.Success);
+        Assert.Equal(1m, result.Value);
     }
 }

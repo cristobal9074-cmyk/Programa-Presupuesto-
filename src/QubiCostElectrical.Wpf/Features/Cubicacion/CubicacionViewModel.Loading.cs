@@ -12,16 +12,33 @@ public sealed partial class CubicacionViewModel
         Partidas.Clear();
         FilteredPartidas.Clear();
 
-        // Precalcular conteos O(n) en vez de O(n*m) para evitar congelamiento en proyectos grandes.
+        // Precalcular conteos e issues O(n+m) en vez de O(n*m) para evitar congelamiento en
+        // proyectos grandes (mismo patrón: un solo recorrido de session.Cubicacion, con un
+        // diccionario de materiales por código para no reescanear el catálogo por fila).
+        var materialesPorCodigo = new Dictionary<string, MaterialRow>(StringComparer.OrdinalIgnoreCase);
+        foreach (var m in session.Materiales)
+            if (!string.IsNullOrWhiteSpace(m.Codigo))
+                materialesPorCodigo[m.Codigo] = m;
+
         var countByItemId = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var issuesByItemId = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var r in session.Cubicacion)
         {
             if (string.IsNullOrWhiteSpace(r.ItemId)) continue;
-            if (!string.IsNullOrWhiteSpace(r.Codigo) || r.Cantidad != 0m)
-            {
-                countByItemId.TryGetValue(r.ItemId, out int current);
-                countByItemId[r.ItemId] = current + 1;
-            }
+            bool hasContent = !string.IsNullOrWhiteSpace(r.Codigo) || r.Cantidad != 0m;
+            if (!hasContent) continue;
+
+            countByItemId.TryGetValue(r.ItemId, out int current);
+            countByItemId[r.ItemId] = current + 1;
+
+            if (issuesByItemId.Contains(r.ItemId)) continue;
+            MaterialRow? material = string.IsNullOrWhiteSpace(r.Codigo)
+                ? null
+                : materialesPorCodigo.GetValueOrDefault(r.Codigo);
+            bool codigoInvalido = !string.IsNullOrWhiteSpace(r.Codigo) && material == null;
+            bool precioCero = material != null && r.MatUf == 0m && r.MoUf == 0m;
+            if (codigoInvalido || precioCero)
+                issuesByItemId.Add(r.ItemId);
         }
 
         foreach (var item in session.Itemizado)
@@ -33,7 +50,8 @@ public sealed partial class CubicacionViewModel
             }
 
             int count = countByItemId.GetValueOrDefault(item.Id ?? "", 0);
-            Partidas.Add(new PartidaListItemVm(item, count));
+            bool hasIssues = issuesByItemId.Contains(item.Id ?? "");
+            Partidas.Add(new PartidaListItemVm(item, count, hasIssues));
         }
         ApplyFilter();
     }
@@ -83,7 +101,18 @@ public sealed partial class CubicacionViewModel
         }
 
         hasPendingUndoForEdit = false;
-        IsLoading = true;
+        int sourceCount = session.Cubicacion.Count(x => string.Equals(x.ItemId, selectedPartida.Id, StringComparison.OrdinalIgnoreCase));
+        bool showLoading = sourceCount > 100;
+
+        if (showLoading)
+        {
+            IsLoading = true;
+            // Forzar un pase de render antes del recálculo síncrono (puede tomar segundos con
+            // miles de filas): sin esto, WPF nunca pinta el overlay "Cargando partida…" porque
+            // el hilo de UI queda bloqueado en el mismo tick en que se puso IsLoading=true.
+            System.Windows.Application.Current?.Dispatcher.Invoke(
+                () => { }, System.Windows.Threading.DispatcherPriority.Render);
+        }
 
         // Recalcular fórmulas solo de esta partida antes de mostrar (RecalculateAll recorría
         // todo el proyecto y podía congelar la UI en proyectos grandes).
@@ -121,5 +150,6 @@ public sealed partial class CubicacionViewModel
         UpdatePartidaCount(selectedPartida);
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         RefreshSectorWindow();
+        RefreshRowNumbers();
     }
 }

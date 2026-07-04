@@ -463,12 +463,16 @@ public sealed partial class PreferencesViewModel : ViewModelBase
         ExperimentalFeaturesEnabled = src.ExperimentalFeaturesEnabled,
         RecentFiles                = new List<string>(src.RecentFiles),
         PriceFeedUrls              = new List<string>(src.PriceFeedUrls),
+        // src.PinSecurity puede llegar null si preferences.json es de una versión anterior a
+        // este campo, o fue editado a mano: LoadFromDraft() ya se defiende con "?." (línea
+        // 435-438) pero este Clone() no lo hacía, y se llama en el constructor de esta pantalla
+        // — un preferences.json así crasheaba con NullReferenceException al abrir Preferencias.
         PinSecurity = new PinSecurityPolicy
         {
-            MinLength = src.PinSecurity.MinLength,
-            MaxLength = src.PinSecurity.MaxLength,
-            BlockSequences = src.PinSecurity.BlockSequences,
-            BlockRepeats = src.PinSecurity.BlockRepeats
+            MinLength = src.PinSecurity?.MinLength ?? 4,
+            MaxLength = src.PinSecurity?.MaxLength ?? 6,
+            BlockSequences = src.PinSecurity?.BlockSequences ?? true,
+            BlockRepeats = src.PinSecurity?.BlockRepeats ?? true
         },
     };
 

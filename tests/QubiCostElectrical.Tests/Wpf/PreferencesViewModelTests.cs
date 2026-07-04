@@ -437,6 +437,66 @@ public sealed class PreferencesViewModelTests
         Assert.Equal("SEC-1234",            vm2.ProfessionalRegistroSec);
     }
 
+    // ─── PIN de seguridad (regresión) ──────────────────────────────────────
+    // Clone() (llamado en el constructor y en Discard()) accedía a src.PinSecurity.MinLength
+    // sin "?." — si preferences.json venía de una versión anterior a este campo (o fue editado
+    // a mano) y PinSecurity quedaba null, la pantalla de Preferencias crasheaba con
+    // NullReferenceException apenas se abría.
+
+    [Fact]
+    public void InitialLoad_WithNullPinSecurity_DoesNotThrowAndUsesDefaults()
+    {
+        var path = TempPath();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
+
+        var prefs = new UserPreferences { PinSecurity = null! };
+        UserPreferencesStore.Save(prefs);
+
+        var ex = Record.Exception(() => new PreferencesViewModel(WpfAppHost.Current));
+
+        Assert.Null(ex);
+    }
+
+    [Fact]
+    public void InitialLoad_WithNullPinSecurity_LoadsDefaultPinValues()
+    {
+        var path = TempPath();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
+
+        var prefs = new UserPreferences { PinSecurity = null! };
+        UserPreferencesStore.Save(prefs);
+
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
+
+        Assert.Equal(4, vm.PinMinLength);
+        Assert.Equal(6, vm.PinMaxLength);
+        Assert.True(vm.PinBlockSequences);
+        Assert.True(vm.PinBlockRepeats);
+    }
+
+    [Fact]
+    public void InitialLoad_WithPinSecurity_PreservesConfiguredValues()
+    {
+        var path = TempPath();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var _ = UserPreferencesStore.UsePreferencesFilePathForTests(path);
+
+        var prefs = new UserPreferences
+        {
+            PinSecurity = new PinSecurityPolicy { MinLength = 5, MaxLength = 8, BlockSequences = false, BlockRepeats = false }
+        };
+        UserPreferencesStore.Save(prefs);
+
+        var vm = new PreferencesViewModel(WpfAppHost.Current);
+
+        Assert.Equal(5, vm.PinMinLength);
+        Assert.Equal(8, vm.PinMaxLength);
+        Assert.False(vm.PinBlockSequences);
+        Assert.False(vm.PinBlockRepeats);
+    }
+
     // ─── Helper ───────────────────────────────────────────────────────────
 
     private sealed class FakeFileOpener(Action<string> onOpenFolder) : IFileOpenService

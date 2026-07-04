@@ -116,4 +116,81 @@ public sealed class DashboardViewModelTests
         Assert.Empty(vm.WorkflowSteps);
         Assert.Equal(0d, vm.MaterialShareWidth.Value);
     }
+
+    // Regresión: la pantalla de Datos del proyecto ahora ofrece "Aprobado" como estado fijo
+    // (antes el campo era texto libre), y el Dashboard debe reconocerlo como "Completo" en
+    // vez de caer al valor por defecto "Borrador" (que era el comportamiento antes de este fix).
+    [Fact]
+    public void Load_WithoutProject_ClassifiesAprobadoAsComplete()
+    {
+        WpfTestHost.EnsureInitialized();
+
+        var prefsPath = Path.Combine(Path.GetTempPath(), $"dashboard-aprobado-{Guid.NewGuid():N}.json");
+        using var prefsScope = UserPreferencesStore.UsePreferencesFilePathForTests(prefsPath);
+
+        var host = WpfAppHost.Current;
+        var repo = host.Services.ProjectRepository;
+
+        var path = Path.Combine(Path.GetTempPath(), $"proyecto-aprobado-{Guid.NewGuid():N}.qce");
+        repo.SaveSQLiteSnapshot(path, new ProjectFileData
+        {
+            Proyecto = new ProjectInfoRow
+            {
+                Nombre = "proyecto-aprobado",
+                Cliente = "Cliente",
+                Ubicacion = "Obra",
+                EstadoPresupuesto = "Aprobado",
+                FechaModificacion = DateTime.UtcNow
+            }
+        });
+
+        var recent = new RecentProjectsService();
+        recent.AddProject(path);
+
+        var vm = new DashboardViewModel(new FakeShell(), host);
+        vm.Load();
+
+        Assert.Equal("Completo", vm.RecentProjects[0].StatusText);
+    }
+
+    // Regresión: el usuario reporta que la app "se queda pegada" o "se cierra inesperadamente"
+    // tras usarla un rato — un patrón típico es abrir y cerrar proyectos repetidamente sin
+    // reiniciar la app, ya que cada cierre vuelve a esta pantalla (Load() se llama de nuevo).
+    // Este test simula 10 ciclos de abrir/cerrar sobre la MISMA instancia de ViewModel (como
+    // pasaría con el cacheo de páginas del shell) y verifica que ninguna colección crezca sin
+    // límite (señal de un Clear() olvidado) y que no se lance ninguna excepción.
+    [Fact]
+    public async Task Load_OpenAndCloseProjectTenTimes_DoesNotThrowOrAccumulateState()
+    {
+        WpfTestHost.EnsureInitialized();
+        var host = WpfAppHost.Current;
+        var vm = new DashboardViewModel(new FakeShell(), host);
+
+        for (int cycle = 0; cycle < 10; cycle++)
+        {
+            host.Session.NewProject($"ciclo-{cycle}");
+            host.Session.ProjectInfo.Nombre = $"Proyecto ciclo {cycle}";
+            host.Session.ProjectInfo.MetrosCuadrados = 100m;
+            host.Session.Itemizado.Add(new ItemizadoRow { Id = $"item-{cycle}", Item = "1", Descripcion = "Partida", Cantidad = 1m });
+            host.Session.Cubicacion.Add(new CubicacionRow { Id = Guid.NewGuid().ToString("N"), ItemId = $"item-{cycle}", Codigo = "MAT-1", Cantidad = 1m, MatUf = 1m });
+
+            var path = Path.Combine(Path.GetTempPath(), $"dashboard-cycle-{cycle}-{Guid.NewGuid():N}.qce");
+            await host.ProjectWorkspace.SaveAsAsync(path);
+
+            vm.Load();
+            Assert.False(vm.ShowEmptyState);
+            Assert.Equal(4, vm.KpiCards.Count);
+            Assert.Equal(3, vm.CostShares.Count);
+            Assert.Equal(6, vm.WorkflowSteps.Count);
+
+            // "Cerrar" el proyecto: NewProject() deja CurrentProjectPath vacío, que es lo
+            // que HasOpenProject usa para decidir si mostrar la pantalla de bienvenida.
+            host.Session.NewProject($"cerrado-{cycle}");
+            vm.Load();
+            Assert.True(vm.ShowEmptyState);
+            Assert.Empty(vm.KpiCards);
+            Assert.Empty(vm.CostShares);
+            Assert.Empty(vm.WorkflowSteps);
+        }
+    }
 }

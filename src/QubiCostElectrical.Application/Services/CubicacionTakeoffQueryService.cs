@@ -17,6 +17,11 @@ public interface ICubicacionTakeoffQueryService
 
 public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryService
 {
+    private static readonly string[] DefaultHeaders300 = Enumerable.Range(1, 300).Select(i => "").ToArray();
+    private static readonly string[] QVarNames = Enumerable.Range(1, 301).Select(i => $"q{i}").ToArray();
+    private static readonly string[] ZonaVarNames = Enumerable.Range(1, 301).Select(i => $"zona{i}").ToArray();
+    private static readonly string[] ZonaUnderlineVarNames = Enumerable.Range(1, 301).Select(i => $"zona_{i}").ToArray();
+
     public Dictionary<string, decimal> BuildFormulaVariables(BudgetProjectSession session, string itemId)
     {
         var variables = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
@@ -54,13 +59,16 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
 
     public decimal EvaluateStoredExpressions(BudgetProjectSession session, CubicacionRow row, int qtyColumnCount = 300)
     {
-        return EvaluateStoredExpressionsCore(session, row, qtyColumnCount, null, null);
+        return EvaluateStoredExpressionsCore(session, row, qtyColumnCount, null, null, null);
     }
 
     public void RecalculateAll(BudgetProjectSession session, int qtyColumnCount = 300)
     {
         var baseVariablesCache = new Dictionary<string, Dictionary<string, decimal>>(StringComparer.OrdinalIgnoreCase);
         var headersCache = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        // Diccionario de trabajo reutilizable: se llena desde baseVariables + zone vars en cada fila,
+        // evitando new Dictionary(..., baseVariables) (copia O(n)) por cada fila con fórmula.
+        var workVars = new Dictionary<string, decimal>(64, StringComparer.OrdinalIgnoreCase);
 
         foreach (var row in session.Cubicacion)
         {
@@ -80,7 +88,7 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
                 headersCache[itemKey] = headers;
             }
 
-            row.Cantidad = EvaluateStoredExpressionsCore(session, row, qtyColumnCount, baseVariables, headers);
+            row.Cantidad = EvaluateStoredExpressionsCore(session, row, qtyColumnCount, baseVariables, headers, workVars);
         }
     }
 
@@ -88,6 +96,7 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
     {
         Dictionary<string, decimal>? baseVariables = null;
         string[]? headers = null;
+        var workVars = new Dictionary<string, decimal>(64, StringComparer.OrdinalIgnoreCase);
 
         foreach (var row in session.Cubicacion)
         {
@@ -99,7 +108,7 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
             baseVariables ??= BuildFormulaVariables(session, itemId);
             headers ??= GetHeaders(session, itemId, qtyColumnCount);
 
-            row.Cantidad = EvaluateStoredExpressionsCore(session, row, qtyColumnCount, baseVariables, headers);
+            row.Cantidad = EvaluateStoredExpressionsCore(session, row, qtyColumnCount, baseVariables, headers, workVars);
         }
     }
 
@@ -133,9 +142,12 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
         for (int i = 0; i < zoneValues.Length; i++)
         {
             decimal value = zoneValues[i];
-            variables[$"q{i + 1}"] = value;
-            variables[$"zona{i + 1}"] = value;
-            variables[$"zona_{i + 1}"] = value;
+            string qVar = i < QVarNames.Length ? QVarNames[i] : $"q{i + 1}";
+            string zVar = i < ZonaVarNames.Length ? ZonaVarNames[i] : $"zona{i + 1}";
+            string zuVar = i < ZonaUnderlineVarNames.Length ? ZonaUnderlineVarNames[i] : $"zona_{i + 1}";
+            variables[qVar] = value;
+            variables[zVar] = value;
+            variables[zuVar] = value;
             string header = i < headers.Length ? headers[i] : string.Empty;
             string key = NormalizeVariableName(header);
             if (QuantityFormulaService.IsValidVariableName(key))
@@ -161,67 +173,107 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
         return !string.IsNullOrWhiteSpace(row.TotalExpression);
     }
 
-    private decimal EvaluateStoredExpressionsCore(BudgetProjectSession session, CubicacionRow row, int qtyColumnCount, Dictionary<string, decimal>? baseVariables, string[]? headers)
+    // Sobrecarga interna que acepta un dict reutilizable para evitar allocaciones O(n) por fila.
+    private decimal EvaluateStoredExpressionsCore(
+        BudgetProjectSession session, CubicacionRow row, int qtyColumnCount,
+        Dictionary<string, decimal>? baseVariables, string[]? headers,
+        Dictionary<string, decimal>? workVars = null)
     {
         if (row == null) return 0m;
 
-        var expressions = NormalizeExpressions(row.QtyExpressions, qtyColumnCount);
+        // Buscar si hay alguna expresión real sin crear el array completo de 300 slots.
+        string[]? srcExpr = row.QtyExpressions;
         bool hasStoredExpressions = false;
-        for (int i = 0; i < expressions.Length; i++)
+        int exprLen = srcExpr?.Length ?? 0;
+        for (int i = 0; i < exprLen; i++)
         {
-            if (!string.IsNullOrWhiteSpace(expressions[i]))
-            {
-                hasStoredExpressions = true;
-                break;
-            }
+            if (!string.IsNullOrWhiteSpace(srcExpr![i]))
+            { hasStoredExpressions = true; break; }
         }
 
         if (!hasStoredExpressions && string.IsNullOrWhiteSpace(row.TotalExpression))
-            return ApplyRounding(row, row.Cantidad);
+            return ApplyRounding(row, 0m);
 
-        var variables = baseVariables != null
-            ? new Dictionary<string, decimal>(baseVariables, StringComparer.OrdinalIgnoreCase)
-            : BuildFormulaVariables(session, row.ItemId);
+        // Reutilizar workVars si se proporcionó; si no, crear uno nuevo (llamada puntual).
+        Dictionary<string, decimal> variables;
+        if (workVars != null)
+        {
+            workVars.Clear();
+            if (baseVariables != null)
+                foreach (var kv in baseVariables) workVars[kv.Key] = kv.Value;
+            else
+                foreach (var kv in BuildFormulaVariables(session, row.ItemId)) workVars[kv.Key] = kv.Value;
+            variables = workVars;
+        }
+        else
+        {
+            variables = baseVariables != null
+                ? new Dictionary<string, decimal>(baseVariables, StringComparer.OrdinalIgnoreCase)
+                : BuildFormulaVariables(session, row.ItemId);
+        }
 
-        var zoneValues = new decimal[expressions.Length];
+        // Usar array pooled de zona en stack si cabe; si no, en heap.
+        decimal[]? zoneHeap = null;
+        Span<decimal> zoneValues = qtyColumnCount <= 512
+            ? stackalloc decimal[qtyColumnCount]
+            : (zoneHeap = new decimal[qtyColumnCount]);
+        zoneValues.Clear();
         decimal total = 0m;
 
-        for (int i = 0; i < expressions.Length; i++)
+        if (hasStoredExpressions)
         {
-            string expression = expressions[i] ?? string.Empty;
-            if (string.IsNullOrWhiteSpace(expression))
+            int limit = Math.Min(exprLen, qtyColumnCount);
+            for (int i = 0; i < limit; i++)
             {
-                zoneValues[i] = 0m;
-                continue;
-            }
+                string? expression = srcExpr![i];
+                if (string.IsNullOrWhiteSpace(expression))
+                    continue;
 
-            var result = EvaluateSafe(expression, variables);
-            if (result.Success)
-            {
-                zoneValues[i] = result.Value;
-                total += result.Value;
+                var result = EvaluateSafe(expression, variables);
+                if (result.Success)
+                {
+                    zoneValues[i] = result.Value;
+                    total += result.Value;
+                }
             }
         }
 
+        // Publicar valores de zona en el dict de variables (para TotalExpression).
         if (headers != null)
         {
-            for (int i = 0; i < zoneValues.Length; i++)
+            for (int i = 0; i < qtyColumnCount; i++)
             {
                 decimal value = zoneValues[i];
-                variables[$"q{i + 1}"] = value;
-                variables[$"zona{i + 1}"] = value;
-                variables[$"zona_{i + 1}"] = value;
+                if (value == 0m && i >= exprLen) continue; // zona vacía fuera del rango: omitir
+                string qVar = i < QVarNames.Length ? QVarNames[i] : $"q{i + 1}";
+                string zVar = i < ZonaVarNames.Length ? ZonaVarNames[i] : $"zona{i + 1}";
+                string zuVar = i < ZonaUnderlineVarNames.Length ? ZonaUnderlineVarNames[i] : $"zona_{i + 1}";
+                variables[qVar] = value;
+                variables[zVar] = value;
+                variables[zuVar] = value;
                 string header = i < headers.Length ? headers[i] : string.Empty;
                 string key = NormalizeVariableName(header);
                 if (QuantityFormulaService.IsValidVariableName(key))
                     variables[key] = value;
             }
-            variables["zonas_total"] = zoneValues.Sum();
-            variables["q_total"] = zoneValues.Sum();
+            variables["zonas_total"] = total;
+            variables["q_total"] = total;
         }
         else
         {
-            AddZoneVariables(session, row.ItemId, variables, zoneValues, qtyColumnCount);
+            // Sin headers externos: publicar al menos las variables de zona indexadas.
+            for (int i = 0; i < Math.Min(exprLen, qtyColumnCount); i++)
+            {
+                decimal value = zoneValues[i];
+                string qVar = i < QVarNames.Length ? QVarNames[i] : $"q{i + 1}";
+                string zVar = i < ZonaVarNames.Length ? ZonaVarNames[i] : $"zona{i + 1}";
+                string zuVar = i < ZonaUnderlineVarNames.Length ? ZonaUnderlineVarNames[i] : $"zona_{i + 1}";
+                variables[qVar] = value;
+                variables[zVar] = value;
+                variables[zuVar] = value;
+            }
+            variables["zonas_total"] = total;
+            variables["q_total"] = total;
         }
 
         string totalFormula = (row.TotalExpression ?? string.Empty).Trim();
@@ -232,6 +284,7 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
                 total = totalResult.Value;
         }
 
+        _ = zoneHeap; // suprimir warning si stackalloc path
         return ApplyRounding(row, total);
     }
 
@@ -241,19 +294,32 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
         {
             var result = new string[count];
             for (int i = 0; i < count; i++)
-                result[i] = stored != null && i < stored.Length ? stored[i] ?? $"Zona {i + 1}" : $"Zona {i + 1}";
+            {
+                result[i] = stored != null && i < stored.Length && stored[i] != null
+                    ? stored[i]
+                    : "";
+            }
             return result;
         }
+
+        if (count == 300)
+            return DefaultHeaders300;
+
         var defaults = new string[count];
-        for (int i = 0; i < count; i++) defaults[i] = $"Zona {i + 1}";
+        for (int i = 0; i < count; i++) 
+            defaults[i] = "";
         return defaults;
     }
 
     private static string NormalizeVariableName(string? label)
     {
-        string raw = (label ?? string.Empty).Trim().ToLowerInvariant();
-        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
-        var chars = new List<char>(raw.Length);
+        if (string.IsNullOrWhiteSpace(label)) return string.Empty;
+        string raw = label.Trim().ToLowerInvariant();
+        if (raw.Length == 0) return string.Empty;
+
+        // Usar Span<char> en stack para strings cortos (evita List<char>+ToArray()).
+        Span<char> buf = raw.Length <= 256 ? stackalloc char[raw.Length + 3] : new char[raw.Length + 3];
+        int len = 0;
         bool lastUnderscore = false;
         foreach (char original in raw)
         {
@@ -267,11 +333,17 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
                 'ñ' => 'n',
                 _ => original
             };
-            if (char.IsLetterOrDigit(ch) || ch == '_') { chars.Add(ch); lastUnderscore = false; }
-            else if (!lastUnderscore) { chars.Add('_'); lastUnderscore = true; }
+            if (char.IsLetterOrDigit(ch) || ch == '_') { buf[len++] = ch; lastUnderscore = false; }
+            else if (!lastUnderscore) { buf[len++] = '_'; lastUnderscore = true; }
         }
-        string key = new string(chars.ToArray()).Trim('_');
-        if (string.IsNullOrWhiteSpace(key)) return string.Empty;
+
+        // Trim underscores desde los extremos sin crear string intermedio.
+        int start = 0, end = len;
+        while (start < end && buf[start] == '_') start++;
+        while (end > start && buf[end - 1] == '_') end--;
+        if (start >= end) return string.Empty;
+
+        string key = new string(buf.Slice(start, end - start));
         if (!(char.IsLetter(key[0]) || key[0] == '_')) key = "z_" + key;
         return key;
     }

@@ -41,6 +41,31 @@ public partial class CubicacionView : UserControl
             {
                 ApplyGridMode();
             }
+
+            if (e.PropertyName == nameof(CubicacionViewModel.SelectedRow))
+            {
+                var rowVm = vm.SelectedRow;
+                if (rowVm != null)
+                {
+                    if (ResourceGrid.CurrentCell.Item != rowVm)
+                    {
+                        int index = ResourceGrid.Items.IndexOf(rowVm);
+                        if (index >= 0)
+                        {
+                            var col = ResourceGrid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible && !c.IsReadOnly)
+                                      ?? ResourceGrid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible);
+                            if (col != null)
+                            {
+                                DataGridExcelNavigation.FocusCell(ResourceGrid, index, col);
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    ResourceGrid.SelectedCells.Clear();
+                }
+            }
         };
     }
 
@@ -48,12 +73,17 @@ public partial class CubicacionView : UserControl
     {
         if (Vm.SelectedPartida != null)
             PartidasList.ScrollIntoView(Vm.SelectedPartida);
+
+        // Sin foco inicial dentro de la vista, ningún atajo de teclado llega
+        // hasta que el usuario hace clic. Enfocar la grilla al entrar.
+        if (!IsKeyboardFocusWithin)
+            ResourceGrid.Focus();
     }
 
     // ── Teclado global ────────────────────────────────────────────────────
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
-        // Escape cierra autocompletado o cancela barra de fórmula
+        // Escape cierra autocompletado o cancela barra de fórmula o devuelve foco a la grilla
         if (e.Key == Key.Escape)
         {
             if (Vm.AutocompleteVisible)
@@ -61,8 +91,31 @@ public partial class CubicacionView : UserControl
                 Vm.AutocompleteVisible = false;
                 _codigoEditor?.Focus();
             }
+            else if (FormulaBox.IsKeyboardFocusWithin || ResourceSearchBox.IsKeyboardFocusWithin || SectorJumpBox.IsKeyboardFocusWithin)
+            {
+                ResourceGrid.Focus();
+            }
             e.Handled = true;
             return;
+        }
+
+        // Con Alt presionado WPF entrega Key.System; la tecla real va en SystemKey.
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+
+        if (e.KeyboardDevice.Modifiers == ModifierKeys.Alt)
+        {
+            if (key == Key.Up)
+            {
+                MoveSelectedPartida(-1);
+                e.Handled = true;
+                return;
+            }
+            if (key == Key.Down)
+            {
+                MoveSelectedPartida(1);
+                e.Handled = true;
+                return;
+            }
         }
 
         if (e.KeyboardDevice.Modifiers == ModifierKeys.Control)
@@ -87,6 +140,60 @@ public partial class CubicacionView : UserControl
                     e.Handled = true;
                     return;
             }
+        }
+    }
+
+    private void FlashSearchBoxNoMatch()
+    {
+        // El TextBox tiene BorderThickness=0, así que se pinta el Border contenedor (fondo +
+        // borde rojos) — visible sin diálogo. Se restaura solo tras 600ms.
+        var originalBg = ResourceSearchBorder.Background;
+        var originalBorder = ResourceSearchBorder.BorderBrush;
+        ResourceSearchBorder.Background = (System.Windows.Media.Brush)FindResource("Brush.RedSoft");
+        ResourceSearchBorder.BorderBrush = (System.Windows.Media.Brush)FindResource("Brush.Red");
+        var timer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(600)
+        };
+        timer.Tick += (_, _) =>
+        {
+            ResourceSearchBorder.Background = originalBg;
+            ResourceSearchBorder.BorderBrush = originalBorder;
+            timer.Stop();
+        };
+        timer.Start();
+    }
+
+    private void OnResourceSearchKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter && e.Key != Key.Return)
+            return;
+
+        var match = Vm.FindNextResource();
+        e.Handled = true;
+        if (match == null)
+        {
+            // Sin coincidencia: antes Enter no hacía nada y el usuario no sabía si el buscador
+            // había funcionado. Un flash rojo breve en el borde comunica "no encontré nada"
+            // sin interrumpir con un diálogo.
+            FlashSearchBoxNoMatch();
+            return;
+        }
+
+        int idx = ResourceGrid.Items.IndexOf(match);
+        if (idx < 0) return;
+        ResourceGrid.ScrollIntoView(ResourceGrid.Items[idx]);
+        Vm.SelectedRow = match;
+    }
+
+    private void OnSectorJumpKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter || e.Key == Key.Return)
+        {
+            if (Vm.GoToSectorCommand.CanExecute(null))
+                Vm.GoToSectorCommand.Execute(null);
+            ResourceGrid.Focus();
+            e.Handled = true;
         }
     }
 
@@ -128,8 +235,17 @@ public partial class CubicacionView : UserControl
             _codigoEditor = tb;
             tb.TextChanged += OnCodigoEditorTextChanged;
             tb.PreviewKeyDown += OnCodigoEditorPreviewKeyDown;
-            // Seleccionar todo el texto al entrar en edición
-            tb.SelectAll();
+            
+            // Vincular el popup con la celda activa que se está editando
+            AutocompletePopup.PlacementTarget = tb;
+            
+            // Si la edición empezó tecleando un carácter, ese carácter ya quedó en el
+            // TextBox con el cursor detrás; seleccionar todo aquí lo dejaría marcado y la
+            // siguiente tecla lo borraría en vez de continuar escribiendo el código.
+            if (e.EditingEventArgs is KeyEventArgs or System.Windows.Input.TextCompositionEventArgs)
+                tb.CaretIndex = tb.Text.Length;
+            else
+                tb.SelectAll();
         }
     }
 
@@ -157,23 +273,22 @@ public partial class CubicacionView : UserControl
                 break;
 
             case Key.Enter:
-                if (AutocompleteList.SelectedItem is AutocompleteSuggestionVm currentEnter)
+                var targetEnter = AutocompleteList.SelectedItem as AutocompleteSuggestionVm
+                    ?? Vm.AutocompleteFirstItem;
+                if (targetEnter != null)
                 {
-                    Vm.ApplyMaterialCommand.Execute(currentEnter.Material);
-                    e.Handled = true;
-                }
-                else if (AutocompleteList.Items.Count > 0 && AutocompleteList.Items[0] is AutocompleteSuggestionVm firstItem)
-                {
-                    Vm.ApplyMaterialCommand.Execute(firstItem.Material);
+                    Vm.ApplyMaterialCommand.Execute(targetEnter.Material);
+                    ResourceGrid.CommitEdit(DataGridEditingUnit.Cell, true);
                     e.Handled = true;
                 }
                 break;
 
             case Key.Tab:
-                // Tab con autocompletado abierto → aplica el primero si hay selección
+                // Tab con autocompletado abierto → aplica el seleccionado explícitamente,
+                // o el primero solo si es coincidencia exacta (ver Key.Enter arriba).
                 if (AutocompleteList.SelectedItem is AutocompleteSuggestionVm first)
                     Vm.ApplyMaterialCommand.Execute(first.Material);
-                else if (AutocompleteList.Items.Count > 0 && AutocompleteList.Items[0] is AutocompleteSuggestionVm fallback)
+                else if (Vm.AutocompleteFirstItemIsExactMatch && Vm.AutocompleteFirstItem is { } fallback)
                     Vm.ApplyMaterialCommand.Execute(fallback.Material);
                 // No marcar Handled para que Tab avance a la siguiente celda
                 break;
@@ -204,6 +319,7 @@ public partial class CubicacionView : UserControl
             tb.PreviewKeyDown -= OnCodigoEditorPreviewKeyDown;
             if (ReferenceEquals(_codigoEditor, tb))
                 _codigoEditor = null;
+            AutocompletePopup.PlacementTarget = null;
             Vm.AutocompleteVisible = false;
         }
 
@@ -222,9 +338,11 @@ public partial class CubicacionView : UserControl
 
         bool editing = IsGridEditing();
         var modifiers = e.KeyboardDevice.Modifiers;
+        // Con Alt presionado WPF entrega Key.System; la tecla real va en SystemKey.
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
 
-        // Insert → agregar nueva fila
-        if (e.Key == Key.Insert && modifiers == ModifierKeys.None && !editing)
+        // Insert o Ctrl+N → agregar nueva fila
+        if ((e.Key == Key.Insert && modifiers == ModifierKeys.None && !editing) || (e.Key == Key.N && modifiers == ModifierKeys.Control && !editing))
         {
             if (Vm.AddRowCommand.CanExecute(null))
                 Vm.AddRowCommand.Execute(null);
@@ -241,6 +359,47 @@ public partial class CubicacionView : UserControl
             return;
         }
 
+        // Ctrl+D → duplicar fila seleccionada
+        if (e.Key == Key.D && modifiers == ModifierKeys.Control && !editing)
+        {
+            if (Vm.DuplicateRowCommand.CanExecute(null))
+                Vm.DuplicateRowCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        // Ctrl + (OEM Plus o Add del numpad) → insertar fila en la posición actual
+        if (modifiers == ModifierKeys.Control && (key == Key.OemPlus || key == Key.Add))
+        {
+            if (Vm.InsertRowCommand.CanExecute(null))
+            {
+                if (editing)
+                {
+                    ResourceGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+                    ResourceGrid.CommitEdit(DataGridEditingUnit.Row, true);
+                }
+                Vm.InsertRowCommand.Execute(null);
+            }
+            e.Handled = true;
+            return;
+        }
+
+        // Ctrl - (OEM Minus o Subtract del numpad) → eliminar fila(s) activa(s)
+        if (modifiers == ModifierKeys.Control && (key == Key.OemMinus || key == Key.Subtract))
+        {
+            if (Vm.DeleteRowCommand.CanExecute(null))
+            {
+                if (editing)
+                {
+                    ResourceGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+                    ResourceGrid.CommitEdit(DataGridEditingUnit.Row, true);
+                }
+                Vm.DeleteRowCommand.Execute(null);
+            }
+            e.Handled = true;
+            return;
+        }
+
         // F2 → foco a barra de fórmula
         if (e.Key == Key.F2 && !editing)
         {
@@ -250,35 +409,45 @@ public partial class CubicacionView : UserControl
             return;
         }
 
-        // Alt+Arriba/Abajo → reordenar fila
+        // Alt+Arriba/Abajo → navegar entre partidas (incluso editando)
         if (modifiers == ModifierKeys.Alt)
         {
-            if (e.Key == Key.Up && Vm.MoveRowUpCommand.CanExecute(null))
+            if (key == Key.Up)
             {
-                Vm.MoveRowUpCommand.Execute(null);
+                if (editing)
+                {
+                    ResourceGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+                    ResourceGrid.CommitEdit(DataGridEditingUnit.Row, true);
+                }
+                NavigatePartida(-1);
                 e.Handled = true;
                 return;
             }
-            if (e.Key == Key.Down && Vm.MoveRowDownCommand.CanExecute(null))
+            if (key == Key.Down)
             {
-                Vm.MoveRowDownCommand.Execute(null);
+                if (editing)
+                {
+                    ResourceGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+                    ResourceGrid.CommitEdit(DataGridEditingUnit.Row, true);
+                }
+                NavigatePartida(1);
                 e.Handled = true;
                 return;
             }
         }
 
-        // Ctrl+Arriba/Abajo → navegar entre partidas
-        if (modifiers == ModifierKeys.Control && !editing)
+        // Alt+Shift+Arriba/Abajo → reordenar fila
+        if (modifiers == (ModifierKeys.Alt | ModifierKeys.Shift) && !editing)
         {
-            if (e.Key == Key.Up)
+            if (key == Key.Up && Vm.MoveRowUpCommand.CanExecute(null))
             {
-                NavigatePartida(-1);
+                Vm.MoveRowUpCommand.Execute(null);
                 e.Handled = true;
                 return;
             }
-            if (e.Key == Key.Down)
+            if (key == Key.Down && Vm.MoveRowDownCommand.CanExecute(null))
             {
-                NavigatePartida(+1);
+                Vm.MoveRowDownCommand.Execute(null);
                 e.Handled = true;
                 return;
             }
@@ -287,21 +456,7 @@ public partial class CubicacionView : UserControl
 
     private void NavigatePartida(int delta)
     {
-        var partidas = Vm.FilteredPartidas;
-        if (partidas.Count == 0) return;
-
-        int current = Vm.SelectedPartida != null ? partidas.IndexOf(Vm.SelectedPartida) : -1;
-        // Buscar la siguiente partida real (no título)
-        int next = current + delta;
-        while (next >= 0 && next < partidas.Count && !partidas[next].EsPartida)
-            next += delta;
-
-        if (next >= 0 && next < partidas.Count && partidas[next].EsPartida)
-        {
-            Vm.SelectedPartida = partidas[next];
-            PartidasList.SelectedItem = partidas[next];
-            PartidasList.ScrollIntoView(partidas[next]);
-        }
+        MoveSelectedPartida(delta);
     }
 
     private void OnGridSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -312,15 +467,18 @@ public partial class CubicacionView : UserControl
 
     private void SyncGridSelectionFromGrid()
     {
-        var selected = ResourceGrid.SelectedItems.OfType<CubicacionRowVm>().Distinct().ToList();
+        var selected = ResourceGrid.SelectedCells.Select(c => c.Item).OfType<CubicacionRowVm>().Distinct().ToList();
         if (selected.Count == 0 && ResourceGrid.CurrentCell.Item is CubicacionRowVm currentFromCell)
             selected.Add(currentFromCell);
 
         Vm.SyncGridRowSelection(selected);
 
-        CubicacionRowVm? activeRow = ResourceGrid.SelectedItem as CubicacionRowVm
-            ?? ResourceGrid.CurrentCell.Item as CubicacionRowVm;
+        CubicacionRowVm? activeRow = ResourceGrid.CurrentCell.Item as CubicacionRowVm
+            ?? ResourceGrid.SelectedItem as CubicacionRowVm;
         Vm.SelectedRow = activeRow;
+
+        // Al cambiar de celda activa, cerrar el autocompletado para evitar molestias visuales
+        Vm.AutocompleteVisible = false;
     }
 
     // ── Pegado desde Excel ────────────────────────────────────────────────
@@ -348,6 +506,22 @@ public partial class CubicacionView : UserControl
     private void OnCreateMaterialClick(object sender, RoutedEventArgs e)
         => Vm.BeginQuickAddMaterial();
 
+    private void OnTipoSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // SelectionChanged también se dispara cuando el BINDING actualiza el combo al cambiar
+        // de fila seleccionada (no solo cuando el usuario elige un tipo). Sin este guard, el
+        // solo hecho de recorrer filas marcaba el proyecto como "Cambios sin guardar" y
+        // empujaba puntos de undo espurios. El teclado/mouse del usuario siempre deja el
+        // foco dentro del combo; las actualizaciones programáticas del binding, no.
+        if (sender is not ComboBox combo || !combo.IsKeyboardFocusWithin)
+            return;
+
+        // El combo de Tipo bindea directo a SelectedRow.Tipo (no pasa por RightPanelVm), así
+        // que hay que avisar al ViewModel para que recalcule totales y marque cambios pendientes.
+        if (Vm.SelectedRow != null)
+            Vm.OnRowEdited(Vm.SelectedRow);
+    }
+
     // ── Autocompletado (clic con ratón) ───────────────────────────────────
     private void OnAutocompleteMaterialSelected(object sender, MouseButtonEventArgs e)
     {
@@ -371,13 +545,22 @@ public partial class CubicacionView : UserControl
                 e.Handled = true;
                 break;
             case Key.Enter:
+                var targetListEnter = AutocompleteList.SelectedItem as AutocompleteSuggestionVm
+                    ?? Vm.AutocompleteFirstItem;
+                if (targetListEnter != null)
+                {
+                    Vm.ApplyMaterialCommand.Execute(targetListEnter.Material);
+                    ResourceGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+                    e.Handled = true;
+                }
+                break;
             case Key.Tab:
                 if (AutocompleteList.SelectedItem is AutocompleteSuggestionVm material)
                 {
                     Vm.ApplyMaterialCommand.Execute(material.Material);
                     e.Handled = true;
                 }
-                else if (AutocompleteList.Items.Count > 0 && AutocompleteList.Items[0] is AutocompleteSuggestionVm first)
+                else if (Vm.AutocompleteFirstItemIsExactMatch && Vm.AutocompleteFirstItem is { } first)
                 {
                     Vm.ApplyMaterialCommand.Execute(first.Material);
                     e.Handled = true;
@@ -397,24 +580,95 @@ public partial class CubicacionView : UserControl
     // ── Selección de partida desde la lista ───────────────────────────────
     private void OnPartidaSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (PartidasList.SelectedItem is PartidaListItemVm partida && partida.EsPartida)
+        if (PartidasList.SelectedItem is not PartidaListItemVm partida)
+            return;
+
+        if (!partida.EsPartida)
         {
-            Vm.SelectedPartida = partida;
-            // Scroll a la primera fila de la grilla al cambiar partida
-            if (ResourceGrid.Items.Count > 0)
-                ResourceGrid.ScrollIntoView(ResourceGrid.Items[0]);
+            // Los títulos de sección no son seleccionables: el ViewModel ya ignoró la
+            // asignación, pero el ListBox (binding TwoWay) igual marca el título como
+            // "seleccionado" visualmente. Reponer la selección en la partida activa real.
+            PartidasList.SelectedItem = Vm.SelectedPartida;
+            return;
+        }
+
+        Vm.SelectedPartida = partida;
+        // Scroll a la primera fila de la grilla al cambiar partida
+        if (ResourceGrid.Items.Count > 0)
+            ResourceGrid.ScrollIntoView(ResourceGrid.Items[0]);
+    }
+
+    private void OnPartidasListPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Vm.SelectedPartida == null || !Vm.SelectedPartida.EsPartida) return;
+
+        // Start typing a number or press Enter to edit the quantity directly
+        if (e.Key == Key.Enter || e.Key == Key.Return)
+        {
+            txtCantidadOficial.Focus();
+            txtCantidadOficial.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key >= Key.D0 && e.Key <= Key.D9)
+        {
+            txtCantidadOficial.Focus();
+            txtCantidadOficial.Text = (e.Key - Key.D0).ToString();
+            txtCantidadOficial.CaretIndex = 1;
+            e.Handled = true;
+        }
+        else if (e.Key >= Key.NumPad0 && e.Key <= Key.NumPad9)
+        {
+            txtCantidadOficial.Focus();
+            txtCantidadOficial.Text = (e.Key - Key.NumPad0).ToString();
+            txtCantidadOficial.CaretIndex = 1;
+            e.Handled = true;
+        }
+    }
+
+    private void OnTxtCantidadOficialPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter || e.Key == Key.Return)
+        {
+            // Force the binding to update
+            var binding = BindingOperations.GetBindingExpression(txtCantidadOficial, TextBox.TextProperty);
+            binding?.UpdateSource();
+            
+            // Move to the next partida and focus the list again
+            MoveSelectedPartida(1);
+            
+            // Refocus the ListBox item
+            var item = PartidasList.ItemContainerGenerator.ContainerFromItem(PartidasList.SelectedItem) as ListBoxItem;
+            item?.Focus();
+            
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            var binding = BindingOperations.GetBindingExpression(txtCantidadOficial, TextBox.TextProperty);
+            binding?.UpdateTarget(); // Revert
+            var item = PartidasList.ItemContainerGenerator.ContainerFromItem(PartidasList.SelectedItem) as ListBoxItem;
+            item?.Focus();
+            e.Handled = true;
         }
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────
     private bool IsGridEditing()
     {
-        foreach (var item in ResourceGrid.Items)
+        // Solo puede haber una fila en edición a la vez; verificar el elemento con foco
+        // es O(1) en vez de iterar todos los contenedores del DataGrid.
+        return Keyboard.FocusedElement is TextBox tb && FindParent<DataGridCell>(tb) != null;
+    }
+
+    private static T? FindParent<T>(DependencyObject child) where T : DependencyObject
+    {
+        var parent = System.Windows.Media.VisualTreeHelper.GetParent(child);
+        while (parent != null)
         {
-            var row = ResourceGrid.ItemContainerGenerator.ContainerFromItem(item) as DataGridRow;
-            if (row?.IsEditing == true) return true;
+            if (parent is T found) return found;
+            parent = System.Windows.Media.VisualTreeHelper.GetParent(parent);
         }
-        return false;
+        return null;
     }
 
     private void ApplyGridMode()
@@ -423,34 +677,40 @@ public partial class CubicacionView : UserControl
             ResourceGrid.Columns.Remove(column);
         _sectorColumns.Clear();
 
-        bool matrixMode = Vm.IsSectorMatrixMode;
-        MaterialPriceColumn.Visibility = matrixMode ? Visibility.Collapsed : Visibility.Visible;
-        LaborPriceColumn.Visibility = matrixMode ? Visibility.Collapsed : Visibility.Visible;
-        TotalPriceColumn.Visibility = matrixMode ? Visibility.Collapsed : Visibility.Visible;
-        AreaColumn.Visibility = matrixMode ? Visibility.Collapsed : Visibility.Visible;
-
-        if (!matrixMode)
+        if (!Vm.IsSectorMatrixMode)
+        {
+            // Modo Detalle: mostrar MAT UF / MO UF / TOTAL UF / ÁREA
+            if (!ResourceGrid.Columns.Contains(MaterialPriceColumn)) ResourceGrid.Columns.Insert(5, MaterialPriceColumn);
+            if (!ResourceGrid.Columns.Contains(LaborPriceColumn)) ResourceGrid.Columns.Insert(6, LaborPriceColumn);
+            if (!ResourceGrid.Columns.Contains(TotalPriceColumn)) ResourceGrid.Columns.Insert(7, TotalPriceColumn);
+            if (!ResourceGrid.Columns.Contains(AreaColumn)) ResourceGrid.Columns.Insert(8, AreaColumn);
+            MaterialPriceColumn.Visibility = Visibility.Visible;
+            LaborPriceColumn.Visibility = Visibility.Visible;
+            TotalPriceColumn.Visibility = Visibility.Visible;
+            AreaColumn.Visibility = Visibility.Visible;
+            ResourceGrid.FrozenColumnCount = 5;
             return;
+        }
+
+        // Modo Casillas: ocultar MAT UF / MO UF / TOTAL UF / ÁREA para dar más espacio a sectores
+        ResourceGrid.Columns.Remove(MaterialPriceColumn);
+        ResourceGrid.Columns.Remove(LaborPriceColumn);
+        ResourceGrid.Columns.Remove(TotalPriceColumn);
+        ResourceGrid.Columns.Remove(AreaColumn);
+        ResourceGrid.FrozenColumnCount = 5;
 
         for (int slot = 0; slot < CubicacionViewModel.SectorWindowSize; slot++)
         {
             int absoluteOffset = Vm.GetAbsoluteSectorOffset(slot);
             string headerText = slot < Vm.VisibleSectorHeaders.Count
                 ? Vm.VisibleSectorHeaders[slot]
-                : $"Sector {absoluteOffset + 1:000}";
+                : "";
 
             var header = new StackPanel
             {
                 ToolTip = headerText,
                 HorizontalAlignment = HorizontalAlignment.Center
             };
-            header.Children.Add(new TextBlock
-            {
-                Text = $"S{absoluteOffset + 1:000}",
-                FontSize = 9,
-                Foreground = (System.Windows.Media.Brush)FindResource("Brush.Muted"),
-                HorizontalAlignment = HorizontalAlignment.Center
-            });
             header.Children.Add(new TextBlock
             {
                 Text = headerText,
@@ -529,6 +789,22 @@ public partial class CubicacionView : UserControl
 
         if (modifiers == ModifierKeys.Control && e.Key is Key.Left or Key.Right)
         {
+            // Ctrl+Izquierda en el primer sector visible → volver a la columna Código
+            if (e.Key == Key.Left && currentSlot == 0)
+            {
+                FocusCodigoColumn();
+                e.Handled = true;
+                return true;
+            }
+
+            // Ctrl+Derecha desde la columna Código → ir al primer sector visible
+            if (e.Key == Key.Right && ReferenceEquals(ResourceGrid.CurrentCell.Column, CodigoColumn))
+            {
+                FocusSectorColumn(0);
+                e.Handled = true;
+                return true;
+            }
+
             int delta = e.Key == Key.Right
                 ? CubicacionViewModel.SectorWindowSize
                 : -CubicacionViewModel.SectorWindowSize;
@@ -560,6 +836,21 @@ public partial class CubicacionView : UserControl
         return false;
     }
 
+    private void FocusCodigoColumn()
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (ResourceGrid.CurrentItem == null)
+                return;
+
+            int rowIndex = ResourceGrid.Items.IndexOf(ResourceGrid.CurrentItem);
+            if (rowIndex >= 0)
+            {
+                DataGridExcelNavigation.FocusCell(ResourceGrid, rowIndex, CodigoColumn);
+            }
+        }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
     private void FocusSectorColumn(int slot)
     {
         Dispatcher.BeginInvoke(() =>
@@ -568,9 +859,46 @@ public partial class CubicacionView : UserControl
                 return;
 
             var column = _sectorColumns[slot];
-            ResourceGrid.CurrentCell = new DataGridCellInfo(ResourceGrid.CurrentItem, column);
-            ResourceGrid.ScrollIntoView(ResourceGrid.CurrentItem, column);
-            ResourceGrid.Focus();
+            int rowIndex = ResourceGrid.Items.IndexOf(ResourceGrid.CurrentItem);
+            if (rowIndex >= 0)
+            {
+                DataGridExcelNavigation.FocusCell(ResourceGrid, rowIndex, column);
+            }
         }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    private void MoveSelectedPartida(int offset)
+    {
+        if (Vm == null || Vm.FilteredPartidas == null || Vm.FilteredPartidas.Count <= 1)
+            return;
+
+        int currentIndex = Vm.SelectedPartida != null ? Vm.FilteredPartidas.IndexOf(Vm.SelectedPartida) : -1;
+        int targetIndex = currentIndex + offset;
+
+        while (targetIndex >= 0 && targetIndex < Vm.FilteredPartidas.Count)
+        {
+            var candidate = Vm.FilteredPartidas[targetIndex];
+            if (candidate.EsPartida)
+            {
+                Vm.SelectedPartida = candidate;
+                PartidasList.ScrollIntoView(candidate);
+
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (ResourceGrid.Items.Count > 0)
+                    {
+                        var firstItem = ResourceGrid.Items[0];
+                        var firstCol = ResourceGrid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible && !c.IsReadOnly)
+                                       ?? ResourceGrid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible);
+                        if (firstCol != null)
+                        {
+                            DataGridExcelNavigation.FocusCell(ResourceGrid, 0, firstCol);
+                        }
+                    }
+                }), System.Windows.Threading.DispatcherPriority.Loaded);
+                break;
+            }
+            targetIndex += offset;
+        }
     }
 }

@@ -15,7 +15,7 @@ public sealed class ItemizadoImportRowVmTests
             Id = "1.0.00001",
             Item = "1,1",
             Descripcion = "Partida",
-            Cantidad = 0m
+            Cantidad = -1m
         });
 
         Assert.True(row.IsRejected);

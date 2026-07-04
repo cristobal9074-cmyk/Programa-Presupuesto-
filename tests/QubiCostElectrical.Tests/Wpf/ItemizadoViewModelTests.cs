@@ -215,8 +215,10 @@ public sealed class ItemizadoViewModelTests
     }
 
     [Fact]
-    public async Task CubicarButtonLabel_reflects_multiple_selection()
+    public async Task CubicarCommand_uses_grid_selection_when_no_row_is_marked()
     {
+        // La columna de checkbox se quitó de la grilla; Cubicar ahora opera sobre la fila
+        // resaltada (SelectedRow), no sobre IsSelected.
         var host = WpfAppHost.Current;
         var path = Path.Combine(Path.GetTempPath(), $"itemizado-cubicar-{Guid.NewGuid():N}.qce");
         host.Session.NewProject("itemizado-cubicar-label");
@@ -225,10 +227,13 @@ public sealed class ItemizadoViewModelTests
         await host.ProjectWorkspace.SaveAsAsync(path);
 
         var vm = new ItemizadoViewModel(new FakeShell(), host);
-        foreach (var row in vm.Rows)
-            row.IsSelected = true;
 
-        Assert.Contains("2 marcadas", vm.CubicarButtonLabel);
+        Assert.Equal("Cubicar partida", vm.CubicarButtonLabel);
+        Assert.False(vm.CubicarCommand.CanExecute(null));
+
+        vm.SelectedRow = vm.Rows.First(r => !r.EsTitulo);
+
+        Assert.True(vm.CubicarCommand.CanExecute(null));
         vm.Dispose();
     }
 

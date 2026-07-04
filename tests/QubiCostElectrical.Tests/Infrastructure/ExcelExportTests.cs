@@ -167,4 +167,41 @@ public sealed class ExcelExportTests : IDisposable
             return (decimal)d;
         return 0m;
     }
+
+    // Regresión: Export() borraba el archivo destino ANTES de construir el libro nuevo. Si
+    // algo fallaba a mitad de camino (ClosedXML, datos corruptos, budgetCalculation lanzando),
+    // el usuario perdía el archivo anterior sin que se generara un reemplazo — quedaba sin
+    // ningún archivo. Ahora el borrado ocurre recién después de que las 11 hojas se construyen
+    // con éxito, justo antes de escribir.
+    [Fact]
+    public void Export_FallaAMitadDeCamino_PreservaArchivoAnterior()
+    {
+        File.WriteAllText(_outputPath, "contenido previo válido");
+
+        var exporter = new ExcelExportInfrastructure(
+            new ThrowingBudgetCalculationService(),
+            new FinalReviewService(),
+            new PriceTraceabilityService(),
+            new CurrencyConversionService());
+
+        Assert.Throws<InvalidOperationException>(() => exporter.Export(MinimalContext(), _outputPath));
+
+        Assert.True(File.Exists(_outputPath), "El archivo anterior no debería desaparecer si la exportación falla.");
+        Assert.Equal("contenido previo válido", File.ReadAllText(_outputPath));
+    }
+
+    private sealed class ThrowingBudgetCalculationService : IBudgetCalculationService
+    {
+        public void MarkDirtyItem(string? itemId) { }
+        public void MarkDirtyItems(IEnumerable<string>? itemIds) { }
+        public void ResetIncrementalCache() { }
+        public CostBreakdown CalculateBudget(IEnumerable<CubicacionRow> cubicacion, BudgetSettings settings, IEnumerable<ApuRow>? apus = null, IEnumerable<ItemizadoRow>? itemizado = null, IEnumerable<ChangeOrderRow>? changeOrders = null)
+            => throw new InvalidOperationException("Fallo simulado a mitad de la construcción del libro.");
+        public (decimal Material, decimal ManoObra, decimal Total) GetProjectTotals(IEnumerable<CubicacionRow> cubicacion) => (0m, 0m, 0m);
+        public (decimal Material, decimal ManoObra, decimal Total) GetDirectCostTotals(IEnumerable<CubicacionRow> rows) => (0m, 0m, 0m);
+        public List<(string Area, decimal Material, decimal ManoObra, decimal Total)> GetAreaCostBreakdown(IEnumerable<CubicacionRow> cubicacion) => new();
+        public (decimal Directo, decimal GastosGenerales, decimal Subtotal, decimal Utilidad, decimal Venta, decimal UfM2) GetCostBreakdown(IEnumerable<CubicacionRow> cubicacion, decimal gastosGeneralesPct, decimal utilidadPct, decimal metrosCuadrados) => (0m, 0m, 0m, 0m, 0m, 0m);
+        public List<(string Area, decimal Total)> GetAreaTotals(IEnumerable<CubicacionRow> cubicacion) => new();
+        public List<(string Codigo, string Descripcion, string Unidad, decimal Cantidad, decimal Total)> GetMaterialTotals(IEnumerable<CubicacionRow> cubicacion) => new();
+    }
 }

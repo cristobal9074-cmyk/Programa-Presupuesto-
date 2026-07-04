@@ -43,10 +43,27 @@ public sealed partial class CubicacionViewModel
     public bool AutocompleteVisible
     {
         get => autocompleteVisible;
-        set => SetProperty(ref autocompleteVisible, value);
+        set
+        {
+            if (SetProperty(ref autocompleteVisible, value))
+            {
+                if (!value)
+                {
+                    autocompleteCts?.Cancel();
+                }
+            }
+        }
     }
 
     public AutocompleteSuggestionVm? AutocompleteFirstItem => autocompleteResults.Count > 0 ? autocompleteResults[0] : null;
+
+    // Tab/Enter sin selección explícita solo deben autoaplicar cuando la primera
+    // sugerencia es una coincidencia exacta del código escrito/pegado. Aplicar la
+    // mejor coincidencia difusa "a ciegas" reemplazaba en silencio un código mal
+    // pegado por un material no relacionado, borrando el marcado de error.
+    public bool AutocompleteFirstItemIsExactMatch =>
+        AutocompleteFirstItem != null &&
+        string.Equals(AutocompleteFirstItem.Codigo, AutocompleteQueryText, StringComparison.OrdinalIgnoreCase);
 
     public string AutocompleteStatusText
     {
@@ -80,14 +97,29 @@ public sealed partial class CubicacionViewModel
 
         try
         {
-            var results = await Task.Run(() =>
+            var projectResults = await Task.Run(() =>
                 materialSearch.FindMatches(query, session.Materiales, materialIndex, limit: 12), ct);
+
+            // El Banco de Precios es un catálogo aparte del proyecto: completar con sus
+            // coincidencias para que un código conocido del banco también aparezca aquí,
+            // aunque todavía no se haya usado en este proyecto.
+            var results = new List<MaterialRow>(projectResults);
+            if (!ct.IsCancellationRequested && results.Count < 12)
+            {
+                var bankMatches = await Task.Run(() => priceBankStore.Search(query), ct);
+                foreach (var entry in bankMatches)
+                {
+                    if (results.Count >= 12) break;
+                    if (results.Any(m => CodeHelper.Match(m.Codigo, entry.Codigo))) continue;
+                    results.Add(FromBankEntry(entry));
+                }
+            }
 
             if (!ct.IsCancellationRequested)
             {
                 var trimmed = query.Trim();
                 AutocompleteQueryText = trimmed;
-                var inCatalog = session.Materiales.Any(m =>
+                var inCatalog = results.Any(m =>
                     string.Equals(m.Codigo, trimmed, StringComparison.OrdinalIgnoreCase));
 
                 AutocompleteResults = new ObservableCollection<AutocompleteSuggestionVm>(

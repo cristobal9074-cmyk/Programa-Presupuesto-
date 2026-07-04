@@ -28,9 +28,12 @@ public sealed partial class ItemizadoViewModel
                 ? host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id)
                 : -1;
             var result = presenter.AddBelow(index, "Nueva partida", "GL");
-            pendingSelectionId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
+            string? newId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
+            pendingSelectionId = newId;
             RefreshAfterStructureChange();
             StatusMessage = "Partida agregada.";
+            if (!string.IsNullOrEmpty(newId))
+                RowAdded?.Invoke(newId);
         }
         catch (Exception ex)
         {
@@ -53,10 +56,16 @@ public sealed partial class ItemizadoViewModel
         try
         {
             host.UndoService.PushUndoPoint(host.Session, "Agregar título");
-            var result = presenter.AddTitle();
-            pendingSelectionId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
+            int index = IsSelectionVisible && SelectedRow != null
+                ? host.Session.Itemizado.FindIndex(x => x.Id == SelectedRow.Id)
+                : -1;
+            var result = presenter.AddTitle(index);
+            string? newId = host.Session.Itemizado.ElementAtOrDefault(result.SelectedIndex)?.Id;
+            pendingSelectionId = newId;
             RefreshAfterStructureChange();
             StatusMessage = "Título agregado.";
+            if (!string.IsNullOrEmpty(newId))
+                RowAdded?.Invoke(newId);
         }
         catch (Exception ex)
         {
@@ -145,7 +154,8 @@ public sealed partial class ItemizadoViewModel
         StatusMessage = "Itemizado vaciado.";
     }
 
-    private bool CanCubicar() => !host.Session.IsReadOnly && GetSelectedPartidaIds().Count > 0;
+    private bool CanCubicar() => !host.Session.IsReadOnly
+        && (GetSelectedPartidaIds().Count > 0 || (IsSelectionVisible && SelectedRow != null && !SelectedRow.EsTitulo));
 
     private bool CanDuplicate() => !host.Session.IsReadOnly && IsSelectionVisible && SelectedRow != null && !SelectedRow.EsTitulo && !ShowEmptyState;
 

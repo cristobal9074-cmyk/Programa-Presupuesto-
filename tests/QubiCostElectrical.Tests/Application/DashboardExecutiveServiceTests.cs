@@ -107,4 +107,36 @@ public sealed class DashboardExecutiveServiceTests
         Assert.Equal(3, curve.Count);
         Assert.Contains(curve, p => p.MaterialVariationPct == 0m);
     }
+
+    // Regresión: el accent de "PARTIDAS LISTAS" se calcula acá desde los números crudos
+    // (listas/totalPartidas), no re-derivado por el WPF parseando el texto ya formateado
+    // ("12/15"). Esto verifica que el semáforo (verde/ámbar/rojo) siga siendo correcto.
+    [Theory]
+    [InlineData(0, 0, DashboardExecutiveKpiAccent.Orange)]   // sin partidas: no hay nada que medir
+    [InlineData(10, 10, DashboardExecutiveKpiAccent.RiskLow)]   // 100% listas
+    [InlineData(9, 10, DashboardExecutiveKpiAccent.RiskMedium)] // 90% listas
+    [InlineData(5, 10, DashboardExecutiveKpiAccent.RiskHigh)]   // 50% listas
+    public void BuildViewModel_PartidasListasAccent_ReflectsCompletionRatio(int listasEsperadas, int totalPartidas, DashboardExecutiveKpiAccent expectedAccent)
+    {
+        var itemizado = new List<ItemizadoRow>();
+        for (int i = 0; i < totalPartidas; i++)
+            itemizado.Add(new ItemizadoRow { Id = $"P{i}", Item = $"{i}", Descripcion = $"Partida {i}", EsTitulo = false });
+
+        int pendientes = totalPartidas - listasEsperadas;
+        var review = new FinalReviewSummary
+        {
+            Issues = Enumerable.Range(0, pendientes)
+                .Select(i => new FinalReviewIssue($"E{i}", FinalReviewSeverity.Warning, FinalReviewCategory.EmptyPartida,
+                    $"P{i}", $"{i}", "", "", "", 1, "Partida vacía", "Completar cubicación"))
+                .ToArray()
+        };
+
+        var cost = new CostBreakdown { TotalVentaUf = 100m };
+        var project = new ProjectInfoRow { MonedaPresupuesto = "UF" };
+
+        var vm = _service.BuildViewModel(cost, review, itemizado, project, "UF");
+
+        var partidasListas = vm.Kpis.Single(k => k.Title == "PARTIDAS LISTAS");
+        Assert.Equal(expectedAccent, partidasListas.Accent);
+    }
 }

@@ -21,6 +21,7 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
     private bool isSelected;
     private bool isLoadingSectorWindow;
     private bool isSessionBacked = true;
+    private int rowNumber;
 
     public CubicacionRowVm(CubicacionRow source, bool isSessionBacked = true)
     {
@@ -51,6 +52,24 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
         get => isSessionBacked;
         internal set => SetProperty(ref isSessionBacked, value);
     }
+
+    /// <summary>
+    /// Número correlativo de la fila (1-based). Lo asigna el ViewModel cada vez que
+    /// se agregan, insertan, eliminan o mueven filas. Solo se muestra en filas con contenido
+    /// real (IsSessionBacked); las filas placeholder muestran cadena vacía.
+    /// </summary>
+    public int RowNumber
+    {
+        get => rowNumber;
+        internal set
+        {
+            if (SetProperty(ref rowNumber, value))
+                OnPropertyChanged(nameof(RowNumberDisplay));
+        }
+    }
+
+    /// <summary>Número correlativo para mostrar en la columna #. Siempre visible en todas las filas.</summary>
+    public string RowNumberDisplay => rowNumber > 0 ? rowNumber.ToString() : "";
 
     public bool IsSelected
     {
@@ -167,7 +186,11 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
     public bool HasError
     {
         get => hasError;
-        set => SetProperty(ref hasError, value);
+        set
+        {
+            if (SetProperty(ref hasError, value))
+                OnPropertyChanged(nameof(ShowPrecioVencidoBadge));
+        }
     }
 
     public string ErrorMessage
@@ -175,6 +198,20 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
         get => errorMessage;
         set => SetProperty(ref errorMessage, value);
     }
+
+    private bool precioVencido;
+
+    public bool PrecioVencido
+    {
+        get => precioVencido;
+        set
+        {
+            if (SetProperty(ref precioVencido, value))
+                OnPropertyChanged(nameof(ShowPrecioVencidoBadge));
+        }
+    }
+
+    public bool ShowPrecioVencidoBadge => precioVencido && !hasError;
 
     public string? CodigoCellError { get; private set; }
     public string? DescripcionCellError { get; private set; }

@@ -58,14 +58,20 @@
     <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="0,0,10,10" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Dropdown}" />
     <Setter Property="Padding" Value="6" />
     <Setter Property="Width" Value="260" />
+    <Setter Property="Margin" Value="0,4,0,0" />
+    <Setter Property="Effect">
+      <Setter.Value>
+        <DropShadowEffect BlurRadius="40" ShadowDepth="18" Direction="270" Color="{StaticResource Color.ShadowDropdown}" Opacity="1" />
+      </Setter.Value>
+    </Setter>
   </Style>
 
   <Style x:Key="Menu.DropdownLabel" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
-    <Setter Property="FontSize" Value="7" />
+    <Setter Property="FontSize" Value="{StaticResource Font.Size.2xs}" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Foreground" Value="{DynamicResource Brush.HeaderLabel}" />
     <Setter Property="Margin" Value="8,5,8,6" />
@@ -73,11 +79,12 @@
   </Style>
 
   <Style x:Key="Menu.DropdownItem" TargetType="Button">
-    <Setter Property="Height" Value="32" />
+    <Setter Property="Height" Value="34" />
     <Setter Property="HorizontalContentAlignment" Value="Left" />
     <Setter Property="Padding" Value="8,0" />
     <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
-    <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
+    <Setter Property="FontSize" Value="{StaticResource Font.Size.md}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource Brush.Ink7}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
@@ -120,7 +127,7 @@
               <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.BlueHover}" />
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
-              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.ActiveRowBg}" />
               <Setter TargetName="Accent" Property="Background" Value="{DynamicResource Brush.Blue}" />
             </Trigger>
           </ControlTemplate.Triggers>

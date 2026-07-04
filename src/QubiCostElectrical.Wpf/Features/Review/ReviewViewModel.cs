@@ -102,7 +102,7 @@ public sealed class ChecklistItemVm
     }
 }
 
-public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
+public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage, IDisposable
 {
     private static readonly string[] SeverityOptionsInternal =
     [
@@ -139,6 +139,7 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
     private ReviewIssueVm? selectedIssue;
     private FinalReviewCategory? activeCategoryFilter;
     private string filterLabel = "Todas las categor\u00edas";
+    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionChangedHandler;
 
     public ReviewViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
@@ -149,6 +150,8 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
         refreshCommand = new RelayCommand(Refresh);
         goToIssueCommand = new RelayCommand(GoToSelectedIssue, CanGoToSelectedIssue);
         resetFilterCommand = new RelayCommand(ClearCategoryFilter, () => activeCategoryFilter.HasValue);
+        GoToExportCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.OfferDocuments));
+        GoToBudgetCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Itemized));
 
         issuesView = CollectionViewSource.GetDefaultView(issues);
         issuesView.Filter = FilterIssue;
@@ -156,9 +159,16 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
         issuesView.SortDescriptions.Add(new SortDescription(nameof(ReviewIssueVm.ItemId), ListSortDirection.Ascending));
         issuesView.SortDescriptions.Add(new SortDescription(nameof(ReviewIssueVm.Codigo), ListSortDirection.Ascending));
 
-        host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
+        sessionChangedHandler = (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
+        host.Session.Changed += sessionChangedHandler;
         Refresh();
     }
+
+    // host.Session vive toda la vida de la app (es un singleton de WpfAppHost): sin
+    // desuscribirse acá, cada vez que el usuario cierra/abre un proyecto y esta pantalla se
+    // recrea, la instancia vieja queda retenida para siempre por session.Changed — una fuga
+    // de memoria que crece con cada ciclo de abrir/cerrar proyecto.
+    public void Dispose() => host.Session.Changed -= sessionChangedHandler;
 
     public ObservableCollection<ReviewIssueVm> Issues => issues;
     public ICollectionView FilteredIssues => issuesView;
@@ -260,6 +270,8 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage
     public ICommand RefreshCommand => refreshCommand;
     public ICommand GoToIssueCommand => goToIssueCommand;
     public ICommand ResetFilterCommand => resetFilterCommand;
+    public ICommand GoToExportCommand { get; }
+    public ICommand GoToBudgetCommand { get; }
 
     private void SetCategoryFilter(FinalReviewCategory? category)
     {

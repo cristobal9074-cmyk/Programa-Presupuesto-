@@ -101,8 +101,10 @@ public static class DataGridExcelNavigation
             }
 
             // Teclas con flechas mueven la celda seleccionada (Excel style)
-            if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
+            if ((e.Key is Key.Left or Key.Right or Key.Up or Key.Down) &&
+                (Keyboard.Modifiers & (ModifierKeys.Alt | ModifierKeys.Control)) == ModifierKeys.None)
             {
+                e.Handled = true;
                 var cell = GetCurrentCell(grid);
                 if (cell != null)
                 {
@@ -112,12 +114,28 @@ public static class DataGridExcelNavigation
                     if (offsetCol != 0)
                     {
                         MoveToColumnOffset(grid, cell, offsetCol);
-                        e.Handled = true;
                     }
                     else if (offsetRow != 0)
                     {
                         MoveToRowOffset(grid, cell.Column, offsetRow);
-                        e.Handled = true;
+                    }
+                }
+            }
+
+            // Home / End → primera / última columna visible de la fila
+            if (e.Key is Key.Home or Key.End && Keyboard.Modifiers == ModifierKeys.None)
+            {
+                e.Handled = true;
+                var cell = GetCurrentCell(grid);
+                if (cell != null)
+                {
+                    var visibleColumns = grid.Columns.Where(c => c.Visibility == Visibility.Visible).OrderBy(c => c.DisplayIndex).ToList();
+                    if (visibleColumns.Count > 0)
+                    {
+                        var targetCol = e.Key == Key.Home ? visibleColumns.First() : visibleColumns.Last();
+                        int rowIndex = grid.Items.IndexOf(grid.CurrentCell.Item);
+                        if (rowIndex >= 0)
+                            FocusCell(grid, rowIndex, targetCol);
                     }
                 }
             }
@@ -131,7 +149,17 @@ public static class DataGridExcelNavigation
 
         textBox.PreviewKeyDown -= OnEditorPreviewKeyDown;
         textBox.PreviewKeyDown += OnEditorPreviewKeyDown;
-        textBox.SelectAll();
+
+        // Si la edición empezó tecleando un carácter (no F2 ni doble clic), WPF ya insertó
+        // ese carácter en el TextBox y dejó el cursor detrás. Llamar SelectAll() aquí
+        // seleccionaba ese primer carácter recién tecleado, así que la SIGUIENTE tecla lo
+        // reemplazaba en vez de continuar escribiendo — el bug de "escribo 1, luego 0, y
+        // queda solo 0". Solo se selecciona todo cuando la edición NO vino de una tecla
+        // (F2, doble clic, o inicio programático), donde sí se quiere reemplazar el valor.
+        if (e.EditingEventArgs is KeyEventArgs or TextCompositionEventArgs)
+            textBox.CaretIndex = textBox.Text.Length;
+        else
+            textBox.SelectAll();
     }
 
     private static void OnEditorPreviewKeyDown(object sender, KeyEventArgs e)
@@ -147,7 +175,7 @@ public static class DataGridExcelNavigation
         // Enter: confirmar y mover a la fila de abajo
         if (e.Key is Key.Enter or Key.Return)
         {
-            grid.CommitEdit(DataGridEditingUnit.Cell, true);
+            CommitCellAndRow(grid);
             MoveToRowOffset(grid, cell.Column, 1);
             e.Handled = true;
             return;
@@ -169,11 +197,23 @@ public static class DataGridExcelNavigation
         // Up / Down en edición: confirmar y mover arriba/abajo
         if (e.Key is Key.Up or Key.Down)
         {
-            grid.CommitEdit(DataGridEditingUnit.Cell, true);
+            CommitCellAndRow(grid);
             MoveToRowOffset(grid, cell.Column, e.Key == Key.Down ? 1 : -1);
             e.Handled = true;
             return;
         }
+    }
+
+    // Confirma la celda y, además, la fila. CommitEdit(Cell) por sí solo puede dejar
+    // abierta la transacción de edición a nivel de fila del ICollectionView subyacente
+    // (IEditableCollectionView.IsEditingItem permanece en true), lo que hace fallar
+    // cualquier CollectionView.Refresh() posterior mientras esa fila siga "activa".
+    // Al cambiar de fila (Enter, Flecha arriba/abajo) confirmamos también a nivel de
+    // fila para dejar la transacción completamente cerrada.
+    private static void CommitCellAndRow(DataGrid grid)
+    {
+        grid.CommitEdit(DataGridEditingUnit.Cell, true);
+        grid.CommitEdit(DataGridEditingUnit.Row, true);
     }
 
     private static void MoveToRowOffset(DataGrid grid, DataGridColumn column, int rowOffset)
@@ -226,18 +266,53 @@ public static class DataGridExcelNavigation
         FocusCell(grid, targetRow, columns[targetIndex]);
     }
 
-    private static void FocusCell(DataGrid grid, int rowIndex, DataGridColumn column)
+    public static void FocusCell(DataGrid grid, int rowIndex, DataGridColumn column)
     {
         var item = grid.Items[rowIndex];
-        grid.SelectedItem = item;
+        if (grid.SelectionUnit == DataGridSelectionUnit.FullRow)
+        {
+            grid.SelectedItem = item;
+        }
+        else
+        {
+            grid.SelectedCells.Clear();
+            grid.SelectedCells.Add(new DataGridCellInfo(item, column));
+        }
+
         grid.CurrentCell = new DataGridCellInfo(item, column);
         grid.ScrollIntoView(item, column);
 
-        grid.Dispatcher.BeginInvoke(() =>
+        TryFocus(grid, item, column, 4);
+    }
+
+    private static void TryFocus(DataGrid grid, object item, DataGridColumn column, int retryCount)
+    {
+        grid.Dispatcher.BeginInvoke(new Action(() =>
         {
-            var cell = GetCurrentCell(grid);
-            cell?.Focus();
-        }, DispatcherPriority.Input);
+            var row = grid.ItemContainerGenerator.ContainerFromItem(item) as DataGridRow;
+            if (row != null)
+            {
+                var presenter = FindVisualChild<DataGridCellsPresenter>(row);
+                if (presenter != null)
+                {
+                    int colIndex = grid.Columns.IndexOf(column);
+                    if (colIndex >= 0)
+                    {
+                        var cell = presenter.ItemContainerGenerator.ContainerFromIndex(colIndex) as DataGridCell;
+                        if (cell != null)
+                        {
+                            cell.Focus();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            if (retryCount > 0)
+            {
+                TryFocus(grid, item, column, retryCount - 1);
+            }
+        }), DispatcherPriority.Render);
     }
 
     private static bool IsEditing(DataGrid grid)

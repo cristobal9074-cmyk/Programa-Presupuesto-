@@ -97,8 +97,9 @@
     </UniformGrid>
 
     <!-- ─── Barra de acciones ──────────────────────────────────────────────── -->
-    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,10"
+    <DockPanel Grid.Row="2" Margin="0,0,0,10" LastChildFill="False"
                 Visibility="{Binding HasNoProject, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
       <Button Style="{StaticResource Button.Primary}" Content="+ Nueva OC"
               Click="OnAddClick" Padding="14,0" Height="30"/>
       <Button Style="{StaticResource Button.Secondary}" Content="Editar" Margin="6,0,0,0"
@@ -118,6 +119,12 @@
       <Button Style="{StaticResource Button.Secondary}" Content="↩ Reabrir" Margin="0,0,0,0"
               IsEnabled="{Binding CanReabrir}" Click="OnReabrirClick" Padding="10,0" Height="30"/>
     </StackPanel>
+    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+      <TextBlock Text="Impacto neto acumulado: " FontSize="11" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center"/>
+      <TextBlock Text="{Binding ImpactoNetoDisplay}" FontSize="11" FontWeight="Bold"
+                 FontFamily="{StaticResource Font.Mono}" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center"/>
+    </StackPanel>
+    </DockPanel>
 
     <!-- ─── Búsqueda y filtros ────────────────────────────────────────────── -->
     <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,10"
@@ -177,10 +184,78 @@
           <DataGridTextColumn Header="#"           Binding="{Binding Seq}"            Width="36"/>
           <DataGridTextColumn Header="Número"      Binding="{Binding Numero}"         Width="90"/>
           <DataGridTextColumn Header="Título"      Binding="{Binding Titulo}"         Width="*"/>
-          <DataGridTextColumn Header="Estado"      Binding="{Binding EstadoDisplay}"  Width="120"/>
-          <DataGridTextColumn Header="Fecha"       Binding="{Binding FechaDisplay}"   Width="90"/>
+          <DataGridTemplateColumn Header="Estado" Width="120" SortMemberPath="Estado">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate>
+                <Border CornerRadius="{StaticResource Radius.Chip}" Padding="9,3" Margin="4,2"
+                        HorizontalAlignment="Left" VerticalAlignment="Center">
+                  <Border.Style>
+                    <Style TargetType="Border">
+                      <Setter Property="Background" Value="{DynamicResource Brush.ChipBg}"/>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding Estado}" Value="Aprobado">
+                          <Setter Property="Background" Value="{DynamicResource Brush.SuccessBg}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Estado}" Value="Rechazado">
+                          <Setter Property="Background" Value="{DynamicResource Brush.DangerBg}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Estado}" Value="En revisión">
+                          <Setter Property="Background" Value="{DynamicResource Brush.AmberSoft}"/>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Border.Style>
+                  <TextBlock Text="{Binding Estado}" FontSize="10" FontWeight="SemiBold">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Estado}" Value="Aprobado">
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Success}"/>
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding Estado}" Value="Rechazado">
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}"/>
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding Estado}" Value="En revisión">
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Amber}"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                </Border>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn Header="Fecha"       Binding="{Binding FechaDisplay}"   Width="90">
+            <DataGridTextColumn.ElementStyle>
+              <Style TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource Font.Mono}"/>
+                <Setter Property="TextAlignment" Value="Right"/>
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}"/>
+              </Style>
+            </DataGridTextColumn.ElementStyle>
+          </DataGridTextColumn>
           <DataGridTextColumn Header="Creada por"  Binding="{Binding CreadoPor}"      Width="110"/>
-          <DataGridTextColumn Header="Delta venta" Binding="{Binding DeltaDisplay}"   Width="100"/>
+          <DataGridTextColumn Header="Impacto" Binding="{Binding DeltaDisplay}" Width="100">
+            <DataGridTextColumn.ElementStyle>
+              <Style TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource Font.Mono}"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="TextAlignment" Value="Right"/>
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}"/>
+                <Style.Triggers>
+                  <!-- Rojo aumenta / verde reduce, como el prototipo -->
+                  <DataTrigger Binding="{Binding DeltaKind}" Value="Aumenta">
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}"/>
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding DeltaKind}" Value="Reduce">
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Success}"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </DataGridTextColumn.ElementStyle>
+          </DataGridTextColumn>
           <DataGridTextColumn Header="Nota"        Binding="{Binding Nota}"           Width="140"/>
         </DataGrid.Columns>
 

@@ -2,10 +2,12 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using QubiCostElectrical;
+using QubiCostElectrical.Tests.Wpf;
 using Xunit;
 
 namespace QubiCostElectrical.Tests.Application;
 
+[Collection(WpfHostCollectionDefinition.Name)]
 public sealed class CubicacionPerformanceTests
 {
     [Fact]

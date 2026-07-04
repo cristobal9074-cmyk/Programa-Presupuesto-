@@ -154,10 +154,10 @@ public sealed partial class ItemizadoImportRowVm : ObservableObject
             _legacyIsRejected = false;
             _legacyRejectionReason = "Sin código — se importará igual";
         }
-        else if (Cantidad <= 0)
+        else if (Cantidad < 0)
         {
             _legacyIsRejected = true;
-            _legacyRejectionReason = "Cantidad debe ser > 0";
+            _legacyRejectionReason = "Cantidad no puede ser < 0";
         }
         else
         {
@@ -184,8 +184,8 @@ public sealed partial class ItemizadoImportRowVm : ObservableObject
     {
         if (preview != null)
             preview.FixQuantity();
-        else if (Cantidad <= 0)
-            Cantidad = 1;
+        else if (Cantidad < 0)
+            Cantidad = 0;
         Revalidate();
     }
 

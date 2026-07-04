@@ -28,8 +28,8 @@ public sealed partial class CubicacionViewModel
             return;
 
         string contexto = AutocompleteVisible && !string.IsNullOrWhiteSpace(AutocompleteQueryText)
-            ? $"No hubo una coincidencia clara para '{AutocompleteQueryText}'. Completa el material y quedar? disponible en el cat?logo del proyecto."
-            : "Completa los campos y agrega el material al cat?logo del proyecto.";
+            ? $"No hubo una coincidencia clara para '{AutocompleteQueryText}'. Completa el material y quedará disponible en el catálogo del proyecto."
+            : "Completa los campos y agrega el material al catálogo del proyecto.";
 
         var owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
         var dialog = new QuickAddMaterialDialog(
@@ -57,7 +57,7 @@ public sealed partial class CubicacionViewModel
         {
             ShellNotificationService.Instance.ShowWarning(
                 "Material duplicado",
-                $"El c?digo '{material.Codigo}' ya existe en el cat?logo del proyecto.");
+                $"El código '{material.Codigo}' ya existe en el catálogo del proyecto.");
             return false;
         }
 
@@ -71,7 +71,7 @@ public sealed partial class CubicacionViewModel
         else
             ShellNotificationService.Instance.ShowSuccess(
                 "Material agregado",
-                $"{material.Codigo} qued? disponible en el cat?logo del proyecto.");
+                $"{material.Codigo} quedó disponible en el catálogo del proyecto.");
 
         return true;
     }
@@ -97,9 +97,9 @@ public sealed partial class CubicacionViewModel
         if (startRow < 0)
             return false;
 
-        host.UndoService.PushUndoPoint(session, "Pegar cubicaci?n");
+        host.UndoService.PushUndoPoint(session, "Pegar cubicación");
         // Evita que OnRowEdited() empuje undo points adicionales por cada celda tocada
-        // durante este pegado; ya se registr? uno solo que cubre toda la operaci?n.
+        // durante este pegado; ya se registró uno solo que cubre toda la operación.
         hasPendingUndoForEdit = true;
 
         if (lines.Length == 1 && !lines[0].Contains('\t'))
@@ -144,16 +144,26 @@ public sealed partial class CubicacionViewModel
                 ApplyPastedValue(targetRow, columnIndex, cells[c].Trim());
             }
 
-            OnRowEdited(targetRow);
+            EnsureRowInSession(targetRow);
+            TryAutoResolveFromPriceBank(targetRow);
+            targetRow.RefreshDisplayProperties();
+            cubicacionPresenter.AfterRowEdited(targetRow.Source);
             imported++;
         }
 
         hasPendingUndoForEdit = false;
-        MarkDirty();
-        ScheduleRefreshTotals();
-        ValidateRows();
-        OnPropertyChanged(nameof(IsEmpty));
-        UpdatePartidaCount(selectedPartida);
+        if (imported > 0)
+        {
+            if (SelectedRow != null)
+                RightPanel.LoadRow(SelectedRow);
+            ScheduleRefreshTotals();
+            ValidateRows();
+            UpdatePartidaCount(selectedPartida);
+            NotifyCubicacionSummaryChanged();
+            MarkDirty();
+            OnPropertyChanged(nameof(IsEmpty));
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        }
 
         ShellNotificationService.Instance.ShowSuccess(
             "Pegado",
@@ -187,7 +197,7 @@ public sealed partial class CubicacionViewModel
         {
             ShellNotificationService.Instance.ShowWarning(
                 "Pegado",
-                $"{result.RejectedCount} fila(s) rechazada(s). Revise cantidades y c?digos.");
+                $"{result.RejectedCount} fila(s) rechazada(s). Revise cantidades y códigos.");
             return;
         }
 
@@ -287,6 +297,10 @@ public sealed partial class CubicacionViewModel
             var vm = new CubicacionRowVm(row);
             InitializeSectorRow(vm);
             Rows.Add(vm);
+            // Este camino de pegado (vista previa) no pasaba por OnRowEdited, así que a
+            // diferencia del pegado directo/anclado nunca completaba Descripción/MAT UF/MO
+            // UF desde el catálogo o el Banco de Precios cuando solo se pegaba código+cant.
+            TryAutoResolveFromPriceBank(vm);
         }
 
         MarkDirty();

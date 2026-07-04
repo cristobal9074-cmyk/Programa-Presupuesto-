@@ -77,9 +77,10 @@ public sealed class QuoteComparisonRowVm
     public string Categoria { get; }
 }
 
-public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
+public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage, IDisposable
 {
     private readonly WpfAppHost host;
+    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionChangedHandler;
     private readonly IShellNavigationHost shell;
     private readonly IPriceBankStore store;
     private readonly ObservableCollection<QuoteProviderSummaryVm> providerSummaries = new();
@@ -118,9 +119,14 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage
         providerSummaryView.SortDescriptions.Add(new SortDescription(nameof(QuoteProviderSummaryVm.Materiales), ListSortDirection.Descending));
         providerSummaryView.SortDescriptions.Add(new SortDescription(nameof(QuoteProviderSummaryVm.Proveedor), ListSortDirection.Ascending));
 
-        host.Session.Changed += (_, _) => UpdateProjectSummary();
+        sessionChangedHandler = (_, _) => UpdateProjectSummary();
+        host.Session.Changed += sessionChangedHandler;
         Refresh();
     }
+
+    // host.Session vive toda la vida de la app: sin desuscribirse, cada ciclo de cerrar/abrir
+    // proyecto que recrea esta pantalla deja la instancia vieja retenida para siempre.
+    public void Dispose() => host.Session.Changed -= sessionChangedHandler;
 
     public ObservableCollection<QuoteProviderSummaryVm> ProviderSummaries => providerSummaries;
     public ICollectionView FilteredProviderSummaries => providerSummaryView;

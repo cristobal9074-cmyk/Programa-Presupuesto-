@@ -1,33 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-
-
   <PropertyGroup>
-
     <OutputType>WinExe</OutputType>
-
     <TargetFramework>net10.0-windows</TargetFramework>
-
     <RootNamespace>QubiCostElectrical.Wpf</RootNamespace>
-
     <AssemblyName>QubiCostElectrical</AssemblyName>
-
     <ApplicationManifest>app.manifest</ApplicationManifest>
-
     <ApplicationIcon>Assets\QubiCostElectrical.ico</ApplicationIcon>
-
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-
     <Nullable>enable</Nullable>
-
     <ImplicitUsings>enable</ImplicitUsings>
-
     <UseWPF>true</UseWPF>
-
     <Title>Qubi Cost Electrical</Title>
-
     <StartupObject>QubiCostElectrical.Wpf.Program</StartupObject>
-
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
@@ -35,8 +21,6 @@
     <DebugType>embedded</DebugType>
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
-
-
 
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
@@ -60,15 +44,10 @@
   </ItemGroup>
 
   <ItemGroup>
-
     <ProjectReference Include="..\QubiCostElectrical.Composition\QubiCostElectrical.Composition.csproj" />
-
     <ProjectReference Include="..\QubiCostElectrical.Application\QubiCostElectrical.Application.csproj" />
-
     <ProjectReference Include="..\QubiCostElectrical.Domain\QubiCostElectrical.Domain.csproj" />
-
     <ProjectReference Include="..\QubiCostElectrical.Infrastructure\QubiCostElectrical.Infrastructure.csproj" />
-
   </ItemGroup>
 
   <ItemGroup>
@@ -80,7 +59,4 @@
     <Page Remove="Features\Delivery\DeliveryView.xaml" />
   </ItemGroup>
 
-
-
 </Project>
-

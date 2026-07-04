@@ -32,6 +32,8 @@ public sealed class VersionRowVm
     public DateTime FechaModificacion => Source.FechaModificacion;
     public decimal MontoVentaUf => Source.MontoVentaUf;
     public string DeltaText => DeltaUf == 0m ? "—" : $"{(DeltaUf > 0m ? "+" : string.Empty)}{DeltaUf:N3}";
+    public string DeltaKind => DeltaUf > 0m ? "Aumenta" : DeltaUf < 0m ? "Reduce" : "Neutro";
+    public string RevBadge => string.IsNullOrWhiteSpace(Codigo) ? "—" : Codigo.Length <= 3 ? Codigo : Codigo[^3..];
 }
 
 public sealed class VersionComparisonRowVm
@@ -52,9 +54,10 @@ public sealed class VersionComparisonRowVm
     public string Estado => Source.Estado;
 }
 
-public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
+public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage, IDisposable
 {
     private readonly WpfAppHost host;
+    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionChangedHandler;
     private readonly IShellNavigationHost shell;
     private readonly IVersionComparisonService versionComparison;
     private readonly ObservableCollection<VersionRowVm> versions = new();
@@ -109,7 +112,8 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
         comparisonRowsView.SortDescriptions.Add(new SortDescription(nameof(VersionComparisonRowVm.DeltaUf), ListSortDirection.Descending));
         comparisonRowsView.SortDescriptions.Add(new SortDescription(nameof(VersionComparisonRowVm.Item), ListSortDirection.Ascending));
 
-        host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
+        sessionChangedHandler = (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
+        host.Session.Changed += sessionChangedHandler;
         Refresh();
     }
 
@@ -547,4 +551,10 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage
         nombre = responseNombre;
         return true;
     }
+
+    // host.Session vive toda la vida de la app: sin desuscribirse, cada ciclo de cerrar/abrir
+    // proyecto que recrea esta pantalla deja la instancia vieja retenida para siempre. Este
+    // método ya existía como stub vacío (IDisposable nunca se declaraba en la clase, así que
+    // ClearPageCache() no lo llamaba) — la fuga existía de todas formas.
+    public void Dispose() => host.Session.Changed -= sessionChangedHandler;
 }

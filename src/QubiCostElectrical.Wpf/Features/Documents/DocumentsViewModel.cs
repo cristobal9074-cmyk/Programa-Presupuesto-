@@ -226,7 +226,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         OnPropertyChanged(nameof(SinFechaCorte));
 
         var summary = host.Documents.Summarize();
-        SummaryText = $"{summary.Total} registros · {summary.Planos} planos · {summary.PendientesMandante} pendientes · {summary.Exclusiones} exclusiones";
+        SummaryText = $"{summary.Total} documentos · {summary.Planos} planos · {summary.PendientesMandante} pendientes";
         isDirty = false;
         StatusMessage = "";
         ApplyFilter();

@@ -25,6 +25,8 @@ public partial class ApuView : UserControl
     private void ResourceGrid_RowEditEnding(object? sender, DataGridRowEditEndingEventArgs e)
     {
         if (e.EditAction == DataGridEditAction.Cancel) return;
-        Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Vm.OnRowEdited());
+        // Prioridad Normal: con Background, ediciones seguidas dejaban refrescos
+        // acumulados en cola hasta que algo forzaba al dispatcher a vaciarla.
+        Dispatcher.BeginInvoke(DispatcherPriority.Normal, () => Vm.OnRowEdited());
     }
 }

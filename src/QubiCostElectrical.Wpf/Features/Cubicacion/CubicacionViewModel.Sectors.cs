@@ -14,6 +14,7 @@ public sealed partial class CubicacionViewModel
 
     private int sectorWindowStart;
     private bool isSectorMatrixMode = true;
+    private string sectorJumpText = "";
 
     public ObservableCollection<string> VisibleSectorHeaders { get; } = new();
 
@@ -56,6 +57,16 @@ public sealed partial class CubicacionViewModel
     public ICommand ShowResourceDetailCommand { get; private set; } = null!;
     public ICommand PreviousSectorWindowCommand { get; private set; } = null!;
     public ICommand NextSectorWindowCommand { get; private set; } = null!;
+    public ICommand GoToSectorCommand { get; private set; } = null!;
+    public ICommand ManageZonasCommand { get; private set; } = null!;
+
+    // Navegar 300 sectores de a 15 en 15 con ‹ › es lento (~20 saltos para llegar al final).
+    // Este campo permite saltar directo a un sector escribiendo su número.
+    public string SectorJumpText
+    {
+        get => sectorJumpText;
+        set => SetProperty(ref sectorJumpText, value);
+    }
 
     private void InitializeSectorMatrix()
     {
@@ -67,8 +78,39 @@ public sealed partial class CubicacionViewModel
         NextSectorWindowCommand = new RelayCommand(
             () => MoveSectorWindow(SectorWindowSize),
             () => SectorWindowStart + SectorWindowSize < MaximumSectorCount);
+        GoToSectorCommand = new RelayCommand(GoToSector);
+        ManageZonasCommand = new RelayCommand(ManageZonas, () => !session.IsReadOnly);
 
         RefreshSectorWindow();
+    }
+
+    private void ManageZonas()
+    {
+        if (session.IsReadOnly)
+            return;
+
+        var dialog = new ZonasProyectoDialog(session.ZonasProyecto);
+        if (dialog.ShowDialog() != true)
+            return;
+
+        host.UndoService.PushUndoPoint(session, "Editar zonas del proyecto");
+        session.ZonasProyecto.Clear();
+        session.ZonasProyecto.AddRange(dialog.Zonas);
+
+        RefreshSectorWindow();
+        if (SelectedRow != null)
+            RightPanel.LoadRow(SelectedRow);
+        MarkDirty();
+    }
+
+    private void GoToSector()
+    {
+        if (!int.TryParse(SectorJumpText.Trim(), out int sectorNumber) || sectorNumber < 1)
+            return;
+
+        SectorWindowStart = sectorNumber - 1;
+        IsSectorMatrixMode = true;
+        SectorJumpText = "";
     }
 
     public bool MoveSectorWindow(int delta)
@@ -119,7 +161,7 @@ public sealed partial class CubicacionViewModel
         if (offset < zones.Count && !string.IsNullOrWhiteSpace(zones[offset].Nombre))
             return zones[offset].Nombre.Trim();
 
-        return $"Sector {offset + 1:000}";
+        return "";
     }
 
     private void OnSectorExpressionChanged(CubicacionRowVm row, int visibleSlot, string expression)

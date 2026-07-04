@@ -109,8 +109,8 @@ public sealed class ValidationService : IValidationService
         if (string.IsNullOrWhiteSpace(apu.ItemId))
             result.Add(BudgetValidationSeverity.Warning, "APU", "VAL-APU-001", "APU sin partida asociada.");
 
-        if (apu.CantidadItem <= 0m)
-            result.Add(BudgetValidationSeverity.Error, "APU", "VAL-APU-002", "La cantidad de la partida debe ser mayor que cero.", apu.ItemId);
+        if (apu.CantidadItem < 0m)
+            result.Add(BudgetValidationSeverity.Error, "APU", "VAL-APU-002", "La cantidad de la partida no puede ser negativa.", apu.ItemId);
 
         if (apu.Recursos.Count == 0)
             result.Add(BudgetValidationSeverity.Error, "APU", "VAL-APU-003", "APU sin recursos.", apu.ItemId);
@@ -244,8 +244,8 @@ public sealed class ValidationService : IValidationService
                 if (string.IsNullOrWhiteSpace(item.Unidad))
                     result.Add(BudgetValidationSeverity.Warning, "Itemizado", "VAL-ITM-004", "Partida sin unidad.", reference);
 
-                if (item.Cantidad <= 0m)
-                    result.Add(BudgetValidationSeverity.Warning, "Itemizado", "VAL-ITM-005", "Partida con cantidad cero o negativa.", reference);
+                if (item.Cantidad < 0m)
+                    result.Add(BudgetValidationSeverity.Warning, "Itemizado", "VAL-ITM-005", "Partida con cantidad negativa.", reference);
             }
         }
     }

@@ -8,13 +8,15 @@ namespace QubiCostElectrical.Wpf.Features.Cubicacion;
 public sealed class CubicacionMedicionesVm : ViewModelBase
 {
     private readonly BudgetProjectSession session;
+    private readonly CubicacionViewModel? owner;
     private CubicacionRowVm? currentRow;
     private MedicionLineVm? selectedLine;
     private decimal total;
 
-    public CubicacionMedicionesVm(BudgetProjectSession session)
+    public CubicacionMedicionesVm(BudgetProjectSession session, CubicacionViewModel? owner = null)
     {
         this.session = session;
+        this.owner = owner;
         AgregarCommand = new RelayCommand(Agregar, () => currentRow != null);
         QuitarCommand = new RelayCommand(Quitar, () => selectedLine != null);
     }
@@ -77,6 +79,11 @@ public sealed class CubicacionMedicionesVm : ViewModelBase
     {
         if (currentRow == null) return;
 
+        // Sin esto, agregar una medición a una fila vacía (placeholder, aún no confirmada
+        // en session.Cubicacion) creaba una línea huérfana referenciando un Id que nunca
+        // llegaba a persistirse.
+        owner?.EnsureRowPersisted(currentRow);
+
         var line = new MeasurementLineRow
         {
             CubicacionRowId = currentRow.Source.Id,
@@ -89,7 +96,7 @@ public sealed class CubicacionMedicionesVm : ViewModelBase
         Lines.Add(vm);
         SelectedLine = vm;
         RecalcTotal();
-        session.MarkDirty("cubicacion");
+        MarkDirtySuppressed();
         OnPropertyChanged(nameof(HasLines));
     }
 
@@ -100,14 +107,30 @@ public sealed class CubicacionMedicionesVm : ViewModelBase
         Lines.Remove(selectedLine);
         SelectedLine = Lines.LastOrDefault();
         RecalcTotal();
-        session.MarkDirty("cubicacion");
+        MarkDirtySuppressed();
         OnPropertyChanged(nameof(HasLines));
     }
 
     private void OnLineEdited()
     {
         RecalcTotal();
-        session.MarkDirty("cubicacion");
+        MarkDirtySuppressed();
+    }
+
+    // Rows ya refleja el cambio (RecalcTotal actualiza currentRow.Cantidad en memoria);
+    // sin suprimir el eco, cada edición de una medición recargaba toda la grilla de la
+    // partida y mostraba el parpadeo de "Cargando partida…".
+    private void MarkDirtySuppressed()
+    {
+        using (owner?.SuppressSessionReload() ?? NullDisposable)
+            session.MarkDirty("cubicacion");
+    }
+
+    private static readonly IDisposable NullDisposable = new NoopDisposable();
+
+    private sealed class NoopDisposable : IDisposable
+    {
+        public void Dispose() { }
     }
 
     private void RecalcTotal()

@@ -209,6 +209,6 @@ public sealed class PartidaCompletionService : IPartidaCompletionService
     private static bool IsIncompleteLine(CubicacionRow row)
     {
         if (!HasAnyInput(row)) return false;
-        return string.IsNullOrWhiteSpace(row.Codigo) || row.Cantidad <= 0m;
+        return string.IsNullOrWhiteSpace(row.Codigo) || row.Cantidad < 0m;
     }
 }

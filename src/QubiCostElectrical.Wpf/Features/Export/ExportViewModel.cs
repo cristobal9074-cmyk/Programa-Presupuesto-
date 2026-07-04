@@ -87,11 +87,12 @@ public sealed class ExportPackageItemVm
     public string Description { get; }
 }
 
-public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
+public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage, IDisposable
 {
     private const string ScopeAreaLabel = "\u00c1rea";
 
     private readonly WpfAppHost host;
+    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionChangedHandler;
     private readonly ObservableCollection<ExportActionVm> actions = new();
     private readonly ObservableCollection<ExportPackageItemVm> packageItems = new();
     private readonly ObservableCollection<string> scopeModes = new() { "Completo", "Partida", ScopeAreaLabel };
@@ -147,9 +148,14 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         previewService = new DeliveryPreviewService(host);
         InitializeOfferWizard();
 
-        host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
+        sessionChangedHandler = (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
+        host.Session.Changed += sessionChangedHandler;
         Refresh();
     }
+
+    // host.Session vive toda la vida de la app: sin desuscribirse, cada ciclo de cerrar/abrir
+    // proyecto que recrea esta pantalla deja la instancia vieja retenida para siempre.
+    public void Dispose() => host.Session.Changed -= sessionChangedHandler;
 
     partial void InitializeOfferWizard();
     partial void RefreshOfferWizard();
@@ -306,6 +312,18 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         private set => SetProperty(ref warnings, value);
     }
 
+    public bool PreciosCongelados => host.Session.ProjectInfo.PreciosCongelados;
+
+    public string FreezeBannerTitle => PreciosCongelados
+        ? "Precios congelados para la oferta"
+        : "Precios sin congelar";
+
+    public string FreezeBannerDetail => PreciosCongelados
+        ? $"Congelados el {host.Session.ProjectInfo.FechaCongelamientoPrecios:dd-MM-yyyy} con UF {host.Session.ProjectInfo.ValorUfClpCongelado:N0} · los cambios del banco de precios no afectan esta oferta."
+        : "Los cambios del banco de precios todavía afectan esta oferta. Al exportar se ofrecerá congelarlos.";
+
+    public string TotalOfertaDisplay => $"{TotalUf:N3} UF";
+
     public ICommand RefreshCommand => refreshCommand;
     public ICommand ExportOfferPdfCommand => exportOfferPdfCommand;
     public ICommand ExportExcelCommand => exportExcelCommand;
@@ -330,6 +348,10 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
         StateText = string.IsNullOrWhiteSpace(host.Session.ProjectInfo.EstadoPresupuesto) ? "Borrador" : host.Session.ProjectInfo.EstadoPresupuesto;
         VersionText = host.Session.ProjectInfo.OfertaPdf?.RevisionTag ?? "Rev 0";
         TotalUf = dashboard.Cost.TotalVentaUf;
+        OnPropertyChanged(nameof(PreciosCongelados));
+        OnPropertyChanged(nameof(FreezeBannerTitle));
+        OnPropertyChanged(nameof(FreezeBannerDetail));
+        OnPropertyChanged(nameof(TotalOfertaDisplay));
         ConfidencePct = dashboard.Alerts.ConfidencePct;
         Blockers = dashboard.Alerts.BlockingCount;
         Warnings = dashboard.Alerts.WarningCount;
@@ -681,39 +703,50 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage
             string tempRoot = Path.Combine(Path.GetTempPath(), "QubiCostElectrical", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempRoot);
 
-            var ctx = BuildContext();
-            var baseName = SafeFileName(ProjectTitle, "Proyecto");
-            string offerPdf = Path.Combine(tempRoot, $"{baseName}-Oferta.pdf");
-            string controlXlsx = Path.Combine(tempRoot, $"{baseName}-Control.xlsx");
-            string letterDocx = Path.Combine(tempRoot, $"{baseName}-Carta.docx");
-            string memoriaXlsx = Path.Combine(tempRoot, $"{baseName}-Memoria-Cubicacion.xlsx");
-            string memoriaPdf = Path.Combine(tempRoot, $"{baseName}-Memoria-Cubicacion.pdf");
-            string reporteScXlsx = Path.Combine(tempRoot, $"{baseName}-Reporte-CSEC.xlsx");
-            string snapshotJson = Path.Combine(tempRoot, $"{baseName}.json");
-            string manifestTxt = Path.Combine(tempRoot, "MANIFEST.txt");
+            // La carpeta temporal solo existe para armar el ZIP: sin este try/finally quedaba
+            // huérfana en %TEMP%\QubiCostElectrical\ después de CADA exportación (éxito o
+            // fallo), acumulando una carpeta con 8 archivos por cada "Paquete final" generado.
+            try
+            {
+                var ctx = BuildContext();
+                var baseName = SafeFileName(ProjectTitle, "Proyecto");
+                string offerPdf = Path.Combine(tempRoot, $"{baseName}-Oferta.pdf");
+                string controlXlsx = Path.Combine(tempRoot, $"{baseName}-Control.xlsx");
+                string letterDocx = Path.Combine(tempRoot, $"{baseName}-Carta.docx");
+                string memoriaXlsx = Path.Combine(tempRoot, $"{baseName}-Memoria-Cubicacion.xlsx");
+                string memoriaPdf = Path.Combine(tempRoot, $"{baseName}-Memoria-Cubicacion.pdf");
+                string reporteScXlsx = Path.Combine(tempRoot, $"{baseName}-Reporte-CSEC.xlsx");
+                string snapshotJson = Path.Combine(tempRoot, $"{baseName}.json");
+                string manifestTxt = Path.Combine(tempRoot, "MANIFEST.txt");
 
-            await Task.Run(() => host.Services.PdfExporter.Export(ctx, offerPdf));
-            await Task.Run(() => host.Services.ExcelExporter.Export(ctx, controlXlsx));
-            await Task.Run(() => host.Services.WordLetterExporter.Export(ctx, letterDocx));
-            await Task.Run(() => host.Services.CubicacionReportExcelExporter.Export(ctx, memoriaXlsx));
-            await Task.Run(() => host.Services.CubicacionReportPdfExporter.Export(ctx, memoriaPdf));
-            await Task.Run(() => host.Services.CubicacionSCReportExcelExporter.Export(ctx, reporteScXlsx));
-            await host.Services.ProjectRepository.SaveProjectFileAsync(snapshotJson, ctx.Data, ProjectJsonSerializer.Options);
+                await Task.Run(() => host.Services.PdfExporter.Export(ctx, offerPdf));
+                await Task.Run(() => host.Services.ExcelExporter.Export(ctx, controlXlsx));
+                await Task.Run(() => host.Services.WordLetterExporter.Export(ctx, letterDocx));
+                await Task.Run(() => host.Services.CubicacionReportExcelExporter.Export(ctx, memoriaXlsx));
+                await Task.Run(() => host.Services.CubicacionReportPdfExporter.Export(ctx, memoriaPdf));
+                await Task.Run(() => host.Services.CubicacionSCReportExcelExporter.Export(ctx, reporteScXlsx));
+                await host.Services.ProjectRepository.SaveProjectFileAsync(snapshotJson, ctx.Data, ProjectJsonSerializer.Options);
 
-            await File.WriteAllTextAsync(manifestTxt,
-                $"Proyecto: {ProjectTitle}{Environment.NewLine}" +
-                $"Cliente: {ClientName}{Environment.NewLine}" +
-                $"Estado: {StateText}{Environment.NewLine}" +
-                $"Revisión: {VersionText}{Environment.NewLine}" +
-                $"Total UF: {TotalUf:N3}{Environment.NewLine}" +
-                $"Exportado: {AppClock.Now:yyyy-MM-dd HH:mm:ss}",
-                System.Text.Encoding.UTF8);
+                await File.WriteAllTextAsync(manifestTxt,
+                    $"Proyecto: {ProjectTitle}{Environment.NewLine}" +
+                    $"Cliente: {ClientName}{Environment.NewLine}" +
+                    $"Estado: {StateText}{Environment.NewLine}" +
+                    $"Revisión: {VersionText}{Environment.NewLine}" +
+                    $"Total UF: {TotalUf:N3}{Environment.NewLine}" +
+                    $"Exportado: {AppClock.Now:yyyy-MM-dd HH:mm:ss}",
+                    System.Text.Encoding.UTF8);
 
-            if (File.Exists(path))
-                File.Delete(path);
+                if (File.Exists(path))
+                    File.Delete(path);
 
-            ZipFile.CreateFromDirectory(tempRoot, path, CompressionLevel.Optimal, includeBaseDirectory: false);
-            WpfDialogService.Info("Paquete final", $"ZIP generado en:{Environment.NewLine}{path}");
+                ZipFile.CreateFromDirectory(tempRoot, path, CompressionLevel.Optimal, includeBaseDirectory: false);
+                WpfDialogService.Info("Paquete final", $"ZIP generado en:{Environment.NewLine}{path}");
+            }
+            finally
+            {
+                try { Directory.Delete(tempRoot, recursive: true); }
+                catch (Exception ex) { AppLog.Error("Export", "No se pudo limpiar la carpeta temporal del paquete final", ex); }
+            }
         }
         catch (Exception ex)
         {

@@ -239,7 +239,7 @@ public sealed class CubicacionService : ICubicacionService
                (row.QtyExpressions != null && row.QtyExpressions.Any(v => !string.IsNullOrWhiteSpace(v)));
     }
 
-    public string DefaultQtyHeaderLabel(int index) => $"Zona {index + 1}";
+    public string DefaultQtyHeaderLabel(int index) => "";
 
     public string NormalizeQtyHeaderLabel(int index, string? value)
     {

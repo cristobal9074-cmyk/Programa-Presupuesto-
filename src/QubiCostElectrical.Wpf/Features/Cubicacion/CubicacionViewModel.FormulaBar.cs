@@ -86,33 +86,38 @@ public sealed partial class CubicacionViewModel
 
     public void CommitFormulaBarToSelectedRow()
     {
-        if (!CanEdit || SelectedRow == null || string.IsNullOrWhiteSpace(formulaBarText))
+        if (!CanEdit || SelectedRow == null)
             return;
 
-        string expr = formulaBarText.Trim();
-        bool isFormula = QuantityFormulaService.IsFormulaLike(expr);
-
-        if (isFormula)
+        string expr = (formulaBarText ?? "").Trim();
+        if (string.IsNullOrEmpty(expr))
         {
-            SelectedRow.Source.TotalExpression = expr;
-            // Sincronizar capas normalizadas antes de evaluar: cualquier acceso a session.Data
-            // ejecuta EnsureIntegrity → ComposeLegacyRow y borraría TotalExpression si la
-            // valorización aún no refleja la fórmula recién asignada.
-            cubicacionPresenter.AfterRowEdited(SelectedRow.Source);
-            decimal evaluated = querySvc.EvaluateStoredExpressions(session, SelectedRow.Source);
-            SelectedRow.Cantidad = evaluated;
+            SelectedRow.Source.TotalExpression = "";
+            SelectedRow.Source.QtyExpressions = Array.Empty<string>();
+            SelectedRow.Cantidad = 0m;
         }
         else
         {
-            string normalized = expr.Replace(",", ".");
-            if (decimal.TryParse(normalized, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal v))
+            bool isFormula = QuantityFormulaService.IsFormulaLike(expr);
+            if (isFormula)
             {
-                SelectedRow.Source.TotalExpression = "";
-                SelectedRow.Source.QtyExpressions = Array.Empty<string>();
-                SelectedRow.Cantidad = v;
+                SelectedRow.Source.TotalExpression = expr;
+                cubicacionPresenter.AfterRowEdited(SelectedRow.Source);
+                decimal evaluated = querySvc.EvaluateStoredExpressions(session, SelectedRow.Source);
+                SelectedRow.Cantidad = evaluated;
             }
             else
-                return;
+            {
+                string normalized = expr.Replace(",", ".");
+                if (decimal.TryParse(normalized, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal v))
+                {
+                    SelectedRow.Source.TotalExpression = "";
+                    SelectedRow.Source.QtyExpressions = Array.Empty<string>();
+                    SelectedRow.Cantidad = v;
+                }
+                else
+                    return;
+            }
         }
 
         OnRowEdited(SelectedRow);

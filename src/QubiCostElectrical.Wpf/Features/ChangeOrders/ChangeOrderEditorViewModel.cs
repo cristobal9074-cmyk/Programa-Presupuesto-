@@ -27,7 +27,7 @@ public sealed partial class ChangeOrderEditorViewModel : ObservableObject
     private string _nota = "";
 
     [ObservableProperty]
-    private string? _validationError;
+    private string? _validationErrorMessage;
 
     partial void OnNumeroChanged(string value) => ClearError();
     partial void OnTituloChanged(string value) => ClearError();
@@ -46,7 +46,7 @@ public sealed partial class ChangeOrderEditorViewModel : ObservableObject
         DeltaCostoText = oc.DeltaCostoUf.ToString("N3", CultureInfo.InvariantCulture);
         CostoBaseText  = oc.CostoBaseUf.ToString("N3", CultureInfo.InvariantCulture);
         Nota           = oc.Nota;
-        ValidationError = null;
+        ValidationErrorMessage = null;
     }
 
     public bool TrySave(ChangeOrderRow target)
@@ -56,27 +56,27 @@ public sealed partial class ChangeOrderEditorViewModel : ObservableObject
 
         if (string.IsNullOrWhiteSpace(numero))
         {
-            ValidationError = "El número de orden es obligatorio.";
+            ValidationErrorMessage = "El número de orden es obligatorio.";
             return false;
         }
         if (string.IsNullOrWhiteSpace(titulo))
         {
-            ValidationError = "El título es obligatorio.";
+            ValidationErrorMessage = "El título es obligatorio.";
             return false;
         }
         if (!ParseDecimal(DeltaVentaText, out var deltaVenta))
         {
-            ValidationError = "Delta venta: ingrese un número válido (ej: 12.500).";
+            ValidationErrorMessage = "Delta venta: ingrese un número válido (ej: 12.500).";
             return false;
         }
         if (!ParseDecimal(DeltaCostoText, out var deltaCosto))
         {
-            ValidationError = "Delta costo: ingrese un número válido.";
+            ValidationErrorMessage = "Delta costo: ingrese un número válido.";
             return false;
         }
         if (!ParseDecimal(CostoBaseText, out var costoBase) || costoBase < 0)
         {
-            ValidationError = "Costo base: ingrese un número válido no negativo.";
+            ValidationErrorMessage = "Costo base: ingrese un número válido no negativo.";
             return false;
         }
 
@@ -88,7 +88,7 @@ public sealed partial class ChangeOrderEditorViewModel : ObservableObject
         target.CostoBaseUf  = costoBase;
         target.Nota         = Nota.Trim();
 
-        ValidationError = null;
+        ValidationErrorMessage = null;
         return true;
     }
 
@@ -98,5 +98,5 @@ public sealed partial class ChangeOrderEditorViewModel : ObservableObject
         return decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out value);
     }
 
-    private void ClearError() => ValidationError = null;
+    private void ClearError() => ValidationErrorMessage = null;
 }

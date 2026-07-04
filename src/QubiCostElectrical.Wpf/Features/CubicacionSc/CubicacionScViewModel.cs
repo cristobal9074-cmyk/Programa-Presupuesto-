@@ -98,11 +98,12 @@ public sealed class CuadroScRowVm : ViewModelBase
     public int CircuitosActivos => row.Circuitos.Count(c => c.EsActivo);
 }
 
-public sealed class CubicacionScViewModel : ViewModelBase, IRefreshablePage, IPageWithPendingChanges
+public sealed class CubicacionScViewModel : ViewModelBase, IRefreshablePage, IPageWithPendingChanges, IDisposable
 {
     private readonly IShellNavigationHost shell;
     private readonly WpfAppHost host;
     private readonly BudgetProjectSession session;
+    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionChangedHandler;
     private CuadroScRowVm? selectedCuadro;
     private CircuitoScRowVm? selectedCircuito;
     private bool showEmptyState = true;
@@ -121,9 +122,15 @@ public sealed class CubicacionScViewModel : ViewModelBase, IRefreshablePage, IPa
         ApplyCommand = new RelayCommand(ApplyChanges, () => HasPendingChanges && CanEdit);
         OpenProjectCommand = new RelayCommand(() => _ = shell.OpenProjectAsync());
 
-        session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
+        sessionChangedHandler = (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
+        session.Changed += sessionChangedHandler;
         Refresh();
     }
+
+    // session (host.Session) es un singleton de toda la app: sin desuscribirse, cada ciclo de
+    // cerrar/abrir proyecto que recrea esta pantalla deja la instancia vieja retenida para
+    // siempre por session.Changed.
+    public void Dispose() => session.Changed -= sessionChangedHandler;
 
     public ObservableCollection<CuadroScRowVm> Cuadros { get; } = new();
     public ObservableCollection<CircuitoScRowVm> Circuitos { get; } = new();

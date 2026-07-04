@@ -44,7 +44,8 @@ public sealed class PegarItemizadoUseCaseTests
         Assert.False(result.Rows[1].EsTitulo);
         Assert.Equal("Cableado monofásico", result.Rows[1].Descripcion);
         Assert.Equal("m", result.Rows[1].Unidad);
-        Assert.Equal(120m, result.Rows[1].Cantidad);
+        Assert.Equal(120m, result.Rows[1].CantidadOriginal);
+        Assert.Equal(0m, result.Rows[1].Cantidad);
     }
 
     [Fact]
@@ -173,7 +174,8 @@ public sealed class PegarItemizadoUseCaseTests
         var result = _sut.Execute(text);
 
         Assert.Single(result.Rows);
-        Assert.Equal(1250.50m, result.Rows[0].Cantidad);
+        Assert.Equal(1250.50m, result.Rows[0].CantidadOriginal);
+        Assert.Equal(0m, result.Rows[0].Cantidad);
     }
 
     [Fact]
@@ -183,7 +185,8 @@ public sealed class PegarItemizadoUseCaseTests
         var result = _sut.Execute(text);
 
         Assert.Single(result.Rows);
-        Assert.Equal(1m, result.Rows[0].Cantidad);
+        Assert.Equal(1m, result.Rows[0].CantidadOriginal);
+        Assert.Equal(0m, result.Rows[0].Cantidad);
     }
 
     [Fact]

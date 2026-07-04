@@ -14,12 +14,12 @@
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Brush.Canvas}"
         Loaded="OnLoaded"
-        KeyDown="OnWindowKeyDown">
+        PreviewKeyDown="OnWindowKeyDown">
   <WindowChrome.WindowChrome>
     <WindowChrome GlassFrameThickness="-1"
                   NonClientFrameEdges="None"
                   ResizeBorderThickness="4"
-                  CaptionHeight="64"
+                  CaptionHeight="58"
                   CornerRadius="0" />
   </WindowChrome.WindowChrome>
   <Grid>
@@ -522,8 +522,8 @@
                 </Border>
               </Grid>
             </Button>
-            <Border x:Name="UserAvatar" Width="30" Height="30" CornerRadius="{StaticResource Radius.Sm}" Background="{DynamicResource Brush.BlueIconBg2}" Cursor="Hand" ToolTip="{Binding UserDisplayName, Mode=OneWay}" MouseDown="OnUserAvatarClick">
-              <TextBlock Text="{Binding UserInitials, Mode=OneWay}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.BlueDark}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Border x:Name="UserAvatar" Width="30" Height="30" CornerRadius="{StaticResource Radius.Sm}" Background="{DynamicResource Brush.AvatarBg}" Cursor="Hand" ToolTip="{Binding UserDisplayName, Mode=OneWay}" MouseDown="OnUserAvatarClick">
+              <TextBlock Text="{Binding UserInitials, Mode=OneWay}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.HeaderInk}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
             <Popup x:Name="UserMenuPopup"
                    PlacementTarget="{Binding ElementName=UserAvatar}"
@@ -660,7 +660,7 @@
                     Tag="{x:Static nav:ShellRoute.Templates}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
           </StackPanel>
           <shell:NavDropdownGroup x:Name="NavPricesGroup" GroupTitle="Precios y compras" SectionLabel="Costos y abastecimiento" Margin="3,0,0,0" />
-          <shell:NavDropdownGroup x:Name="NavCloseGroup" GroupTitle="Cierre" SectionLabel="Control, versiones y exportación" Margin="3,0,0,0" />
+          <shell:NavDropdownGroup x:Name="NavCloseGroup" GroupTitle="Cierre y oferta" SectionLabel="Control, versiones y exportación" Margin="3,0,0,0" />
         </DockPanel>
       </StackPanel>
     </Border>
@@ -679,10 +679,16 @@
               <TextBlock Text="{Binding StatusChip, Mode=OneWay}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Navy3}" />
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource Context.Chip}">
+          <Border Style="{StaticResource Context.Chip}" Margin="0,0,6,0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock Text="Versión " FontSize="10" Foreground="{DynamicResource Brush.Ink6}" />
               <TextBlock Text="{Binding VersionChip, Mode=OneWay}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Navy3}" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Context.Chip}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="Moneda " FontSize="10" Foreground="{DynamicResource Brush.Ink6}" />
+              <TextBlock Text="{Binding CurrencyChip, Mode=OneWay}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Navy3}" />
             </StackPanel>
           </Border>
         </StackPanel>
@@ -746,7 +752,13 @@
       <DockPanel LastChildFill="True">
         <TextBlock DockPanel.Dock="Right"
                    Style="{StaticResource Shell.StatusBarText}"
-                   Text="{Binding UserDisplayName, Mode=OneWay}" />
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource Brush.Ink2}"
+                   Text="{Binding UserStatusLabel, Mode=OneWay}" />
+        <TextBlock DockPanel.Dock="Right"
+                   Style="{StaticResource Shell.StatusBarText}"
+                   Margin="0,0,16,0"
+                   Text="{Binding PriceBankSyncLabel, Mode=OneWay}" />
         <TextBlock Style="{StaticResource Shell.StatusBarText}"
                    Text="{Binding StatusBarHint, Mode=OneWay}"
                    TextTrimming="CharacterEllipsis" />

@@ -135,7 +135,8 @@ public sealed class ImportarItemizadoUseCaseTests
 
         var result = _sut.Execute(table);
 
-        Assert.Equal(1250.50m, result.Rows[1].Cantidad);
+        Assert.Equal(1250.50m, result.Rows[1].CantidadOriginal);
+        Assert.Equal(0m, result.Rows[1].Cantidad);
     }
 
     [Fact]
@@ -150,7 +151,8 @@ public sealed class ImportarItemizadoUseCaseTests
 
         var result = _sut.Execute(table);
 
-        Assert.Equal(1m, result.Rows[1].Cantidad);
+        Assert.Equal(1m, result.Rows[1].CantidadOriginal);
+        Assert.Equal(0m, result.Rows[1].Cantidad);
     }
 
     [Fact]
@@ -166,7 +168,8 @@ public sealed class ImportarItemizadoUseCaseTests
         var result = _sut.Execute(table);
 
         Assert.Empty(result.Error);
-        Assert.Equal(1m, result.Rows[1].Cantidad);
+        Assert.Equal(1m, result.Rows[1].CantidadOriginal);
+        Assert.Equal(0m, result.Rows[1].Cantidad);
     }
 
     [Fact]
@@ -268,7 +271,8 @@ public sealed class ImportarItemizadoUseCaseTests
         Assert.Empty(result.Error);
         Assert.Single(result.Rows);
         Assert.Equal("ml", result.Rows[0].Unidad);
-        Assert.Equal(251m, result.Rows[0].Cantidad);
+        Assert.Equal(251m, result.Rows[0].CantidadOriginal);
+        Assert.Equal(0m, result.Rows[0].Cantidad);
     }
 
     [Fact]
@@ -307,6 +311,7 @@ public sealed class ImportarItemizadoUseCaseTests
         Assert.Equal("1.1", result.Rows[0].Item);
         Assert.Equal("Tendido de Bandeja", result.Rows[0].Descripcion);
         Assert.Equal("m", result.Rows[0].Unidad);
-        Assert.Equal(20m, result.Rows[0].Cantidad);
+        Assert.Equal(20m, result.Rows[0].CantidadOriginal);
+        Assert.Equal(0m, result.Rows[0].Cantidad);
     }
 }

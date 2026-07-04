@@ -69,8 +69,8 @@ public partial class ItemizadoImportPreviewDialog : Window
         var pending = new List<(ItemizadoImportRowVm Row, string Trace)>();
         foreach (var row in _rows)
         {
-            if (row.Cantidad <= 0)
-                pending.Add((row, $"{row.Item}: cantidad {row.Cantidad} -> 1"));
+            if (row.Cantidad < 0)
+                pending.Add((row, $"{row.Item}: cantidad {row.Cantidad} -> 0"));
             else if (string.IsNullOrWhiteSpace(row.Item))
                 pending.Add((row, "Sin código: se aplicará '(sin código)'"));
         }
@@ -91,7 +91,7 @@ public partial class ItemizadoImportPreviewDialog : Window
 
         foreach (var (row, _) in pending)
         {
-            if (row.Cantidad <= 0)
+            if (row.Cantidad < 0)
                 row.FixQuantity();
             else if (string.IsNullOrWhiteSpace(row.Item))
                 row.FixEmptyCode();
@@ -156,7 +156,7 @@ public partial class ItemizadoImportPreviewDialog : Window
         }
 
         bool hasFixable = _rows.Any(r =>
-            r.Cantidad <= 0
+            r.Cantidad < 0
             || (string.IsNullOrWhiteSpace(r.Item) && !r.EsTitulo));
         FixButton.Visibility = hasFixable ? Visibility.Visible : Visibility.Collapsed;
     }

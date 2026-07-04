@@ -5,7 +5,6 @@ public sealed record DashboardPageState(
     CostBreakdown Cost,
     FinalReviewSummary Alerts,
     PartidaCompletionSummary Completion,
-    IReadOnlyList<DashboardKpiViewModel> Kpis,
     DashboardExecutiveViewModel Executive,
     bool IsDirty,
     int StateVersion,
@@ -13,7 +12,6 @@ public sealed record DashboardPageState(
 
 public sealed record DashboardPresenterServices(
     IBudgetCalculationService BudgetCalculation,
-    IBudgetKpiService BudgetKpi,
     IPartidaCompletionService PartidaCompletion,
     IFinalReviewService FinalReview,
     DashboardExecutiveService Executive);
@@ -42,13 +40,6 @@ public sealed class DashboardPresenter
         var cost = BuildCost(data);
         var alerts = BuildAlerts(data);
         var completion = services.PartidaCompletion.Build(data.Itemizado, data.Cubicacion);
-        bool hasM2 = data.Proyecto != null && data.Proyecto.MetrosCuadrados > 0m;
-        var kpis = services.BudgetKpi.BuildDashboardKpis(
-            cost.TotalVentaUf,
-            cost.MaterialesUf,
-            cost.ManoObraUf,
-            cost.UfM2,
-            hasM2);
 
         var project = data.Proyecto ?? new ProjectInfoRow();
         string currencyLabel = string.IsNullOrWhiteSpace(project.MonedaPresupuesto) ? "UF" : project.MonedaPresupuesto.Trim();
@@ -59,7 +50,6 @@ public sealed class DashboardPresenter
             cost,
             alerts,
             completion,
-            kpis,
             executive,
             isDirty,
             stateVersion,

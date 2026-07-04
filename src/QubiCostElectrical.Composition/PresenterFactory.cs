@@ -10,7 +10,6 @@ public static class PresenterFactory
     public static ExportPresenter CreateExportPresenter(AppServices services, BudgetProjectSession session)
         => new(new ExportPresenterServices(new DashboardPresenterServices(
             services.BudgetCalculation,
-            services.BudgetKpi,
             services.PartidaCompletion,
             services.FinalReview,
             new DashboardExecutiveService())), session);

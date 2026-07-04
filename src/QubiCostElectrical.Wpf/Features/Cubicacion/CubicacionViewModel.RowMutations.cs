@@ -31,6 +31,7 @@ public sealed partial class CubicacionViewModel
         OnPropertyChanged(nameof(IsEmpty));
         NotifyCubicacionSummaryChanged();
         UpdatePartidaCount(selectedPartida);
+        RefreshRowNumbers();
     }
 
     private void DeleteSelectedRows()
@@ -73,6 +74,7 @@ public sealed partial class CubicacionViewModel
         OnPropertyChanged(nameof(IsEmpty));
         NotifyCubicacionSummaryChanged();
         UpdatePartidaCount(selectedPartida);
+        RefreshRowNumbers();
     }
 
     private void DuplicateSelectedRow()
@@ -81,6 +83,12 @@ public sealed partial class CubicacionViewModel
             return;
         var src = Rows.FirstOrDefault(r => r.IsSelected) ?? SelectedRow;
         if (src == null || selectedPartida == null) return;
+        // Una fila placeholder (casilla vacía, nunca confirmada) no está en
+        // session.Cubicacion: IndexOf devolvía -1 y el clon terminaba insertado en la
+        // posición 0 de TODO el proyecto (no de esta partida) — un recurso fantasma
+        // desubicado. Nada que duplicar si la fila origen está vacía.
+        if (!src.IsSessionBacked)
+            return;
 
         host.UndoService.PushUndoPoint(session, $"Duplicar {src.Codigo}");
 
@@ -98,6 +106,7 @@ public sealed partial class CubicacionViewModel
         ScheduleRefreshTotals();
         NotifyCubicacionSummaryChanged();
         UpdatePartidaCount(selectedPartida);
+        RefreshRowNumbers();
     }
 
     private void MoveSelectedRow(int direction)
@@ -142,6 +151,7 @@ public sealed partial class CubicacionViewModel
         RightPanel.LoadRow(src);
         hasPendingUndoForEdit = false;
         MarkDirty();
+        RefreshRowNumbers();
     }
 
     private bool CanMoveRow(int direction)
@@ -151,10 +161,70 @@ public sealed partial class CubicacionViewModel
         return direction == -1 ? idx > 0 : idx < Rows.Count - 1;
     }
 
+    // Corrige el precio de varias filas de una sola vez (p. ej. tras pegar códigos con un
+    // precio desactualizado): resincroniza MAT UF/MO UF desde el catálogo del proyecto o el
+    // Banco de Precios, usando el código que cada fila YA tiene — nunca cambia el código ni
+    // la descripción, así que es seguro aunque las filas seleccionadas sean de materiales
+    // distintos.
+    private void RefreshPricesForSelectedRows()
+    {
+        if (!CanEdit) return;
+
+        var targets = Rows.Where(r => r.IsSelected && !string.IsNullOrWhiteSpace(r.Codigo)).ToList();
+        if (targets.Count == 0 && SelectedRow != null && !string.IsNullOrWhiteSpace(SelectedRow.Codigo))
+            targets.Add(SelectedRow);
+        if (targets.Count == 0)
+        {
+            // El botón se habilita con solo tener una fila seleccionada, aunque esté vacía;
+            // sin este aviso, clickearlo en una fila sin código no hacía nada visible.
+            ShellNotificationService.Instance.ShowWarning(
+                "Actualizar precio", "La fila seleccionada no tiene código.");
+            return;
+        }
+
+        host.UndoService.PushUndoPoint(session, $"Actualizar precio de {targets.Count} recurso(s)");
+
+        int updated = 0;
+        foreach (var row in targets)
+        {
+            var material = session.Materiales.FirstOrDefault(m => CodeHelper.Match(m.Codigo, row.Codigo))
+                ?? ResolveFromPriceBank(row.Codigo);
+            if (material == null) continue;
+
+            row.MatUf = material.MatUf;
+            row.MoUf = material.MoUf;
+            updated++;
+        }
+
+        if (updated == 0)
+        {
+            ShellNotificationService.Instance.ShowWarning(
+                "Actualizar precio", "Ninguno de los códigos seleccionados se encontró en el catálogo o el banco de precios.");
+            return;
+        }
+
+        ScheduleRefreshTotals();
+        ValidateRows();
+        MarkDirty();
+        NotifyCubicacionSummaryChanged();
+        ShellNotificationService.Instance.ShowSuccess(
+            "Precios actualizados", $"{updated} recurso(s) actualizados desde el catálogo.");
+    }
+
     private void ApplyMaterial(MaterialRow? material)
     {
         if (!CanEdit || material == null || SelectedRow == null) return;
         host.UndoService.PushUndoPoint(session, $"Aplicar material {material.Codigo}");
+        // Si la fila era un placeholder (isSessionBacked=false, típico al aplicar material
+        // en una fila nueva con Enter), antes se confiaba en que un evento posterior de la
+        // grilla la agregara a session.Cubicacion. Con Enter esa confirmación no siempre
+        // llega de inmediato (se suprime el commit nativo para cerrar el autocompletado
+        // sin mover de celda) — asegurarla aquí evita perder el recurso si el usuario
+        // cierra el proyecto antes de que la fila se confirme por otra vía.
+        EnsureRowInSession(SelectedRow);
+        // La sugerencia puede venir del Banco de Precios (no del catálogo del proyecto);
+        // copiarla al proyecto para que quede disponible de aquí en adelante.
+        EnsureMaterialInProjectCatalog(material);
         cubSvc.ApplyMaterial(SelectedRow.Source, material);
         SelectedRow.Codigo = material.Codigo;
         SelectedRow.Descripcion = material.Descripcion;
@@ -170,6 +240,13 @@ public sealed partial class CubicacionViewModel
         NotifyCubicacionSummaryChanged();
     }
 
+    // Expuesto para CubicacionMedicionesVm: agregar una línea de medición a una fila
+    // placeholder (isSessionBacked=false, p. ej. una fila vacía en la que el usuario nunca
+    // escribió código) creaba MeasurementLineRow que referenciaban un CubicacionRow.Id que
+    // jamás llegaba a session.Cubicacion — una medición huérfana silenciosa que se perdía
+    // (o quedaba flotando sin dueño) al cambiar de partida.
+    internal void EnsureRowPersisted(CubicacionRowVm row) => EnsureRowInSession(row);
+
     private void EnsureRowInSession(CubicacionRowVm row)
     {
         if (row.IsSessionBacked)
@@ -179,6 +256,140 @@ public sealed partial class CubicacionViewModel
             session.Cubicacion.Add(row.Source);
 
         row.IsSessionBacked = true;
+    }
+
+    // El Banco de Precios es un catálogo compartido entre proyectos; cada proyecto
+    // mantiene su propia copia en session.Materiales. Un código que existe en el banco
+    // pero nunca se copió a este proyecto se marca "no existe" en la validación aunque
+    // el usuario lo vea a diario en la pantalla Precios. Para que escribir/pegar un
+    // código conocido del banco funcione sin pasos extra, lo copiamos al catálogo del
+    // proyecto en el momento en que se usa por primera vez en esta partida.
+    private void TryAutoResolveFromPriceBank(CubicacionRowVm row)
+    {
+        if (string.IsNullOrWhiteSpace(row.Codigo))
+            return;
+
+        // Antes, si el material YA estaba en el catálogo del proyecto (p. ej. porque otra
+        // fila ya lo trajo del banco antes), el método salía de inmediato sin completar
+        // Descripción/UD/precio de ESTA fila — solo funcionaba la primera vez que se
+        // escribía el código en toda la partida. Ahora se busca primero en el proyecto y
+        // se cae al banco solo si no está, pero SIEMPRE se completa la fila si hay match.
+        var material = session.Materiales.FirstOrDefault(m => CodeHelper.Match(m.Codigo, row.Codigo));
+        if (material == null)
+        {
+            material = ResolveFromPriceBank(row.Codigo);
+            if (material == null)
+                return;
+            EnsureMaterialInProjectCatalog(material);
+        }
+
+        // Solo completar campos que el usuario dejó vacíos/en cero: no pisar datos
+        // que ya haya escrito a mano en la fila.
+        if (string.IsNullOrWhiteSpace(row.Descripcion))
+            row.Descripcion = material.Descripcion;
+        if (string.IsNullOrWhiteSpace(row.Unidad))
+            row.Unidad = material.Unidad;
+        if (row.MatUf == 0m)
+            row.MatUf = material.MatUf;
+        if (row.MoUf == 0m)
+            row.MoUf = material.MoUf;
+    }
+
+    private MaterialRow? ResolveFromPriceBank(string codigo)
+    {
+        var entry = priceBankStore.GetByCodigo(codigo);
+        return entry == null ? null : FromBankEntry(entry);
+    }
+
+    private static MaterialRow FromBankEntry(PriceBankEntry entry) => new()
+    {
+        Codigo = entry.Codigo,
+        Descripcion = entry.Descripcion,
+        Unidad = entry.Unidad,
+        Categoria = entry.Categoria,
+        MatUf = entry.MatUf,
+        MoUf = entry.MoUf,
+        MonedaPrecio = entry.MonedaPrecio,
+        Proveedor = entry.Proveedor,
+        Marca = entry.Marca,
+        OrigenPrecio = entry.OrigenPrecio,
+        FechaPrecio = entry.FechaPrecio
+    };
+
+    private void EnsureMaterialInProjectCatalog(MaterialRow material)
+    {
+        if (session.Materiales.Any(m => CodeHelper.Match(m.Codigo, material.Codigo)))
+            return;
+
+        session.Materiales.Add(material);
+        session.MarkDirty("materiales");
+        materialIndex.Clear();
+    }
+
+    private void InsertRow()
+    {
+        if (!CanEdit || selectedPartida == null || !selectedPartida.EsPartida) return;
+
+        var src = SelectedRow;
+        if (src == null)
+        {
+            AddRow();
+            return;
+        }
+
+        host.UndoService.PushUndoPoint(session, $"Insertar recurso");
+
+        var row = new CubicacionRow
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            ItemId = selectedPartida.Id,
+            Tipo = "MAT",
+            Area = "General"
+        };
+
+        // Encontrar índice en la lista de cubicación del proyecto
+        int sessionIdx = -1;
+        if (src.IsSessionBacked)
+        {
+            sessionIdx = session.Cubicacion.IndexOf(src.Source);
+        }
+        else
+        {
+            // Fila no persistida, insertar después de la última fila activa de esta partida
+            var lastRow = session.Cubicacion.LastOrDefault(x => string.Equals(x.ItemId, selectedPartida.Id, StringComparison.OrdinalIgnoreCase));
+            if (lastRow != null)
+                sessionIdx = session.Cubicacion.IndexOf(lastRow) + 1;
+        }
+
+        if (sessionIdx >= 0 && sessionIdx <= session.Cubicacion.Count)
+        {
+            session.Cubicacion.Insert(sessionIdx, row);
+        }
+        else
+        {
+            session.Cubicacion.Add(row);
+        }
+
+        var vm = new CubicacionRowVm(row, isSessionBacked: true);
+        InitializeSectorRow(vm);
+
+        int vmIdx = Rows.IndexOf(src);
+        if (vmIdx >= 0)
+        {
+            Rows.Insert(vmIdx, vm);
+        }
+        else
+        {
+            Rows.Add(vm);
+        }
+
+        SelectedRow = vm;
+        hasPendingUndoForEdit = false;
+        MarkDirty();
+        OnPropertyChanged(nameof(IsEmpty));
+        NotifyCubicacionSummaryChanged();
+        UpdatePartidaCount(selectedPartida);
+        RefreshRowNumbers();
     }
 
     private void EnsurePaddingRows()
@@ -200,5 +411,18 @@ public sealed partial class CubicacionViewModel
             InitializeSectorRow(vm);
             Rows.Add(vm);
         }
+
+        RefreshRowNumbers();
+    }
+
+    /// <summary>
+    /// Asigna el correlativo 1, 2, 3... a TODAS las filas visibles (reales y placeholder)
+    /// para que la columna # nunca quede en blanco, independientemente de eliminaciones.
+    /// </summary>
+    internal void RefreshRowNumbers()
+    {
+        int counter = 1;
+        foreach (var row in Rows)
+            row.RowNumber = counter++;
     }
 }

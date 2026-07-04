@@ -322,6 +322,22 @@ public static class SQLiteProjectStore
         return DateTime.TryParse(value, out DateTime result) ? result.ToLocalTime() : File.GetLastWriteTime(databasePath);
     }
 
+    /// <summary>
+    /// Lee solo el estado del presupuesto sin cargar itemizado, cubicación, materiales ni APUs.
+    /// Pensado para listados (proyectos recientes) donde cargar el snapshot completo sería costoso.
+    /// </summary>
+    public static string? PeekEstadoPresupuesto(string databasePath)
+    {
+        if (!File.Exists(databasePath)) return null;
+
+        using var connection = Open(databasePath);
+        EnsureSchema(connection);
+
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT estado FROM project_info WHERE id = 1;";
+        return cmd.ExecuteScalar() as string;
+    }
+
     private static SqliteTransaction BeginWriteTransaction(SqliteConnection connection)
     {
         // Hist. CRÍTICO/ALTO:

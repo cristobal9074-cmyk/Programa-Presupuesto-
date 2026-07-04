@@ -14,7 +14,7 @@ using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.Prices;
 
-public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageWithPendingChanges
+public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageWithPendingChanges, IDisposable
 {
     private readonly WpfAppHost host;
     private readonly IPriceBankStore store;
@@ -50,6 +50,7 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
     private string projectSummary = "Sin proyecto abierto.";
     private bool isBusy;
     private bool showEmptyState = true;
+    private System.Windows.Threading.DispatcherTimer? searchDebounceTimer;
 
     public PriceBankViewModel(WpfAppHost host)
     {
@@ -73,6 +74,18 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         host.Session.Changed += OnSessionChanged;
 
         Refresh();
+    }
+
+    // host.Session vive toda la vida de la app: sin desuscribirse, cada ciclo de cerrar/abrir
+    // proyecto que recrea esta pantalla deja la instancia vieja retenida para siempre.
+    public void Dispose()
+    {
+        host.Session.Changed -= OnSessionChanged;
+        if (searchDebounceTimer != null)
+        {
+            searchDebounceTimer.Stop();
+            searchDebounceTimer.Tick -= OnSearchDebounceTick;
+        }
     }
 
     public ObservableCollection<PriceBankEntryVm> Entries => entries;
@@ -102,8 +115,7 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         {
             if (!SetProperty(ref searchText, value))
                 return;
-            entriesView.Refresh();
-            UpdateSummary();
+            ScheduleSearchRefresh();
         }
     }
 
@@ -239,6 +251,30 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
     {
         if (e.Kind is ProjectSessionChangeKind.ProjectInfo or ProjectSessionChangeKind.Materiales or ProjectSessionChangeKind.Reset or ProjectSessionChangeKind.Saved)
             ReloadProjectPreview();
+    }
+
+    // entriesView.Refresh() recorre y refiltra TODO el banco de precios cargado en memoria.
+    // Sin debounce, un banco corporativo grande (miles de códigos) se congela por un instante
+    // en cada tecla al escribir en el buscador. Se agrupan las teclas seguidas en una sola
+    // pasada, 200ms después de la última tecla — mismo patrón que ScheduleRefreshTotals en
+    // Cubicación.
+    private void ScheduleSearchRefresh()
+    {
+        searchDebounceTimer ??= new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(200)
+        };
+        searchDebounceTimer.Stop();
+        searchDebounceTimer.Tick -= OnSearchDebounceTick;
+        searchDebounceTimer.Tick += OnSearchDebounceTick;
+        searchDebounceTimer.Start();
+    }
+
+    private void OnSearchDebounceTick(object? sender, EventArgs e)
+    {
+        searchDebounceTimer?.Stop();
+        entriesView.Refresh();
+        UpdateSummary();
     }
 
     private void BuildFilterOptions()

@@ -49,7 +49,7 @@
   <!-- Root: Left list + Right detail -->
   <Grid>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="220" MinWidth="160"/>
+      <ColumnDefinition Width="320" MinWidth="220"/>
       <ColumnDefinition Width="4"/>
       <ColumnDefinition Width="*"/>
     </Grid.ColumnDefinitions>
@@ -264,11 +264,22 @@
                 <DataGridComboBoxColumn.ElementStyle>
                   <Style TargetType="ComboBox">
                     <Setter Property="IsEditable" Value="False"/>
-                    <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}"/>
                     <Setter Property="FontWeight" Value="SemiBold"/>
                     <Setter Property="FontSize" Value="11"/>
                     <Setter Property="BorderThickness" Value="0"/>
                     <Setter Property="Background" Value="Transparent"/>
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding Tipo}" Value="MAT">
+                        <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding Tipo}" Value="MO">
+                        <Setter Property="Foreground" Value="{DynamicResource Brush.Purple}" />
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding Tipo}" Value="EQ">
+                        <Setter Property="Foreground" Value="{DynamicResource Brush.Amber}" />
+                      </DataTrigger>
+                    </Style.Triggers>
                   </Style>
                 </DataGridComboBoxColumn.ElementStyle>
                 <DataGridComboBoxColumn.EditingElementStyle>

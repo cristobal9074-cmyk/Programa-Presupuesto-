@@ -80,7 +80,6 @@ public sealed class WpfAppHost
     var projectEdit = new ProjectEditWorkspaceService(session);
     var dashboardServices = new DashboardPresenterServices(
         services.BudgetCalculation,
-        services.BudgetKpi,
         services.PartidaCompletion,
         services.FinalReview,
         new DashboardExecutiveService());

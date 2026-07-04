@@ -8,13 +8,69 @@ namespace QubiCostElectrical.Wpf.Features.Itemizado;
 
 public sealed partial class ItemizadoViewModel
 {
+    private bool refreshRetryScheduled;
+    private int refreshRetryCount;
+    private const int MaxRefreshRetries = 25;
+
+    // Refresca la vista de la grilla de forma segura ante cualquier operación
+    // (edición de celda, agregar, eliminar, duplicar, mover...). El DataGrid puede
+    // tener abierta una transacción AddNew/EditItem en OTRA fila en el momento en
+    // que se dispara esta u otra mutación (p. ej. una fila recién agregada que entra
+    // en modo edición automático mientras el usuario elimina otra fila desde el menú
+    // contextual), y CollectionView.Refresh() lanza InvalidOperationException si se
+    // llama mientras esa transacción sigue abierta. En vez de intentar prevenir cada
+    // combinación posible de esta condición de carrera, se captura y reintenta en el
+    // siguiente ciclo del dispatcher, una vez que la transacción se cierra.
+    //
+    // Salvaguardas contra un bucle infinito (esto llegó a "trabar" la app en un caso
+    // real: agregar una partida, borrar la descripción y presionar Enter):
+    //  - refreshRetryScheduled evita que varias llamadas superpuestas (una edición de
+    //    celda puede disparar SafeRefreshView desde 2-3 lugares distintos en la misma
+    //    cadena síncrona) generen cada una su propia cola de reintentos en paralelo;
+    //    se coalescen en un solo reintento pendiente.
+    //  - MaxRefreshRetries pone un techo: si la transacción del DataGrid nunca llega
+    //    a cerrarse (por cualquier causa, conocida o no), se abandona ese refresco
+    //    puntual en vez de reintentar para siempre. El próximo cambio de estado real
+    //    disparará un refresco nuevo de todas formas.
+    private void SafeRefreshView()
+    {
+        if (rowsView == null)
+            return;
+        try
+        {
+            rowsView.Refresh();
+            refreshRetryCount = 0;
+        }
+        catch (InvalidOperationException)
+        {
+            if (refreshRetryScheduled)
+                return;
+
+            if (++refreshRetryCount > MaxRefreshRetries)
+            {
+                AppLog.Warning("Itemizado",
+                    "SafeRefreshView: se abandonó el refresco tras reintentos repetidos " +
+                    "(la transacción de edición del DataGrid no llegó a cerrarse).");
+                refreshRetryCount = 0;
+                return;
+            }
+
+            refreshRetryScheduled = true;
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                refreshRetryScheduled = false;
+                SafeRefreshView();
+            }), System.Windows.Threading.DispatcherPriority.Normal);
+        }
+    }
+
     private void OnSearchDebounceTick(object? sender, EventArgs e)
     {
         searchDebounceTimer?.Stop();
         if (debouncedSearchText == searchText)
             return;
         debouncedSearchText = searchText;
-        rowsView?.Refresh();
+        SafeRefreshView();
         EnsureSelectionVisible();
         UpdateFilterCounts();
     }
@@ -46,7 +102,7 @@ public sealed partial class ItemizadoViewModel
             SyncRowModels();
 
         var state = workspace.BuildPageState(presenter, host.Session);
-        ApplyPresentation(state, includeCosts: true);
+        ApplyPresentation(state, includeCosts: true, refreshView: true);
         ShowEmptyItemizado = host.Session.Itemizado.Count == 0;
         UpdateHeader(state);
         UpdateSaveState();
@@ -76,7 +132,11 @@ public sealed partial class ItemizadoViewModel
         foreach (var row in sessionRows)
         {
             string id = row.Id ?? "";
-            if (!rowsById.ContainsKey(id))
+            if (rowsById.TryGetValue(id, out var existingVm))
+            {
+                existingVm.UpdateModel(row);
+            }
+            else
             {
                 var vm = new ItemizadoRowVm(row);
                 rowsById[id] = vm;
@@ -88,7 +148,7 @@ public sealed partial class ItemizadoViewModel
         foreach (var vm in allRows)
             WireRowVm(vm);
 
-        rowsView?.Refresh();
+        SafeRefreshView();
     }
 
     private void WireRowVm(ItemizadoRowVm vm)
@@ -134,7 +194,6 @@ public sealed partial class ItemizadoViewModel
         {
             row.ValidateEditableCells(host.Session.Itemizado);
             RefreshPresentation(includeCosts: false);
-            rowsView?.Refresh();
         }
     }
 
@@ -177,11 +236,11 @@ public sealed partial class ItemizadoViewModel
             presenter,
             host.Session,
             includeCosts ? null : costTotalsByItem);
-        ApplyPresentation(state, includeCosts);
+        ApplyPresentation(state, includeCosts, refreshView: false);
         UpdateHeader(state);
     }
 
-    private void ApplyPresentation(ItemizadoPageState state, bool includeCosts)
+    private void ApplyPresentation(ItemizadoPageState state, bool includeCosts, bool refreshView = false)
     {
         foreach (var presentation in state.Rows)
         {
@@ -207,7 +266,8 @@ public sealed partial class ItemizadoViewModel
         SummaryStripText =
             $"{state.Summary.TotalPartidas:N0} partidas · {state.Summary.Completas:N0} completas · {pct}% listo · {state.Summary.TotalUfCubicadas:N3} UF cubicadas";
         InvalidateFilterPresentationCache();
-        rowsView?.Refresh();
+        if (refreshView)
+            SafeRefreshView();
         EnsureSelectionVisible();
         UpdateFilterCounts();
     }

@@ -189,13 +189,12 @@ public sealed class PegarItemizadoUseCase
             if (string.IsNullOrWhiteSpace(unidad))
                 unidad = GuessUnit(desc);
 
-            decimal cant = string.IsNullOrWhiteSpace(cantText)
-                ? 1m
-                : ItemizadoImportParser.ParseDecimal(cantText);
-
             bool esTitulo = ItemizadoImportParser.IsImportedTitleCode(itemCode)
                 || (string.IsNullOrWhiteSpace(itemCode) && IsLikelyTitle(desc));
 
+            decimal cant = string.IsNullOrWhiteSpace(cantText)
+                ? 1m
+                : ItemizadoImportParser.ParseDecimal(cantText);
             if (!esTitulo)
                 cant = ItemizadoHierarchyRules.NormalizePartidaQuantity(cant);
 

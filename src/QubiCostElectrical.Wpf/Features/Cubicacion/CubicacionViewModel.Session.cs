@@ -72,6 +72,11 @@ public sealed partial class CubicacionViewModel
 
     private void RefreshCubicacionFromSession()
     {
+        // Eco del propio cambio de esta instancia: Rows ya está al día, recargar solo
+        // produciría el parpadeo de "Cargando partida…" en cada edición.
+        if (suppressSessionReload > 0)
+            return;
+
         if (selectedPartida == null)
         {
             LoadPartidas();

@@ -27,17 +27,6 @@ public sealed class DashboardKpiCardVm
     public bool IsPrimary { get; init; }
     public DashboardExecutiveKpiAccent Accent { get; init; }
 
-    public string AccentLabel => Accent switch
-    {
-        DashboardExecutiveKpiAccent.Primary => "Base",
-        DashboardExecutiveKpiAccent.Blue => "Info",
-        DashboardExecutiveKpiAccent.Orange => "Atención",
-        DashboardExecutiveKpiAccent.RiskHigh => "Crítico",
-        DashboardExecutiveKpiAccent.RiskMedium => "Vigilar",
-        DashboardExecutiveKpiAccent.RiskLow => "OK",
-        _ => "Info"
-    };
-
     public Brush AccentBrush { get; init; } = DashboardKpiBrushes.Blue;
     public Brush AccentSoftBrush { get; init; } = DashboardKpiBrushes.BlueSoft;
 }
@@ -65,6 +54,10 @@ public sealed class DashboardPartidaVm
     public string Item { get; init; } = "";
     public string Partida { get; init; } = "";
     public string TotalLabel { get; init; } = "";
+    public double SharePct { get; init; }
+    public string PercentLabel => $"{SharePct:N1}%";
+    public GridLength FillWidth => new(Math.Max(0.001, SharePct), GridUnitType.Star);
+    public GridLength RemainderWidth => new(Math.Max(0.001, 100 - SharePct), GridUnitType.Star);
 }
 
 public sealed class DashboardMetricVm
@@ -151,7 +144,6 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
     private readonly RecentProjectsService recentProjectsService;
     private readonly ProjectFileFormatDetector formatDetector = new();
     private bool showEmptyState = true;
-    private bool isFirstTimeUser = false;
     private string costMaterials = "—";
     private string costLabor = "—";
     private string costOtherDirect = "—";
@@ -165,6 +157,7 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
     private readonly RelayCommand continueTakeoffCommand;
     private readonly RelayCommand goToProjectCommand;
     private readonly RelayCommand goToReviewCommand;
+    private readonly RelayCommand goToItemizadoCommand;
 
     public DashboardViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
@@ -184,6 +177,7 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
         continueTakeoffCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Takeoff), () => !ShowEmptyState);
         goToProjectCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Project), () => !ShowEmptyState);
         goToReviewCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Review), () => !ShowEmptyState);
+        goToItemizadoCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Itemized), () => !ShowEmptyState);
         GoToPriceBankCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Prices));
         GoToTemplatesCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Templates));
         GoToPreferencesCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Preferences));
@@ -212,13 +206,8 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
             continueTakeoffCommand.RaiseCanExecuteChanged();
             goToProjectCommand.RaiseCanExecuteChanged();
             goToReviewCommand.RaiseCanExecuteChanged();
+            goToItemizadoCommand.RaiseCanExecuteChanged();
         }
-    }
-
-    public bool IsFirstTimeUser
-    {
-        get => isFirstTimeUser;
-        private set => SetProperty(ref isFirstTimeUser, value);
     }
 
     public bool HasRecentProjects
@@ -285,6 +274,7 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
     public ICommand ContinueTakeoffCommand => continueTakeoffCommand;
     public ICommand GoToProjectCommand => goToProjectCommand;
     public ICommand GoToReviewCommand => goToReviewCommand;
+    public ICommand GoToItemizadoCommand => goToItemizadoCommand;
     public ICommand GoToPriceBankCommand { get; }
     public ICommand GoToTemplatesCommand { get; }
     public ICommand GoToPreferencesCommand { get; }
@@ -300,7 +290,6 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
         OnPropertyChanged(nameof(ActiveProjectLabel));
         OnPropertyChanged(nameof(HasOpenProject));
         ShowEmptyState = !host.ProjectWorkspace.HasOpenProject;
-        IsFirstTimeUser = ShowEmptyState && recentProjectsService.GetProjects().Count == 0;
         if (ShowEmptyState)
         {
             KpiCards.Clear();
@@ -331,23 +320,15 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
                 _ => kpi.TextValue ?? ""
             };
 
-            var accent = kpi.Accent;
-            if (kpi.ValueKind == DashboardExecutiveKpiValueKind.ConfigurationHint)
-                accent = DashboardExecutiveKpiAccent.Orange;
-            else if (string.Equals(kpi.Title, "PARTIDAS LISTAS", StringComparison.OrdinalIgnoreCase))
-                accent = DetermineProgressAccent(value);
-            else if (string.Equals(kpi.Title, "RIESGO OFERTA", StringComparison.OrdinalIgnoreCase))
-                accent = DetermineRiskAccent(value);
-
             KpiCards.Add(new DashboardKpiCardVm
             {
                 Title = kpi.Title,
                 Value = value,
                 Caption = kpi.Caption,
                 IsPrimary = kpi.IsPrimary,
-                Accent = accent,
-                AccentBrush = DashboardKpiBrushes.ForAccent(accent),
-                AccentSoftBrush = DashboardKpiBrushes.ForAccentSoft(accent)
+                Accent = kpi.Accent,
+                AccentBrush = DashboardKpiBrushes.ForAccent(kpi.Accent),
+                AccentSoftBrush = DashboardKpiBrushes.ForAccentSoft(kpi.Accent)
             });
         }
 
@@ -369,11 +350,13 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
         TopPartidas.Clear();
         foreach (var row in state.Executive.TopPartidas.Take(8))
         {
+            double sharePct = costDirect > 0m ? (double)(row.TotalUf / costDirect * 100m) : 0;
             TopPartidas.Add(new DashboardPartidaVm
             {
                 Item = row.Item,
                 Partida = row.Partida,
-                TotalLabel = FormatMoney(row.TotalUf)
+                TotalLabel = FormatMoney(row.TotalUf),
+                SharePct = Math.Clamp(sharePct, 0, 100)
             });
         }
     }
@@ -467,18 +450,22 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
         try
         {
             var format = formatDetector.Detect(project.Path);
-            ProjectFileData? data = format switch
+            // Solo se lee el campo "estado" (SQLite) en vez del snapshot completo (itemizado,
+            // cubicación, materiales, APUs) para no bloquear la UI al listar recientes.
+            string? estadoRaw = format switch
             {
-                ProjectFileFormat.Sqlite => host.Services.ProjectRepository.LoadSQLiteSnapshot(project.Path),
-                ProjectFileFormat.LegacyJson => host.Services.ProjectRepository.LoadProjectFile(project.Path, ProjectJsonSerializer.Options),
+                ProjectFileFormat.Sqlite => host.Services.ProjectRepository.PeekSQLiteEstadoPresupuesto(project.Path),
+                ProjectFileFormat.LegacyJson => host.Services.ProjectRepository
+                    .LoadProjectFile(project.Path, ProjectJsonSerializer.Options).Proyecto?.EstadoPresupuesto,
                 _ => null
             };
 
-            var estado = data?.Proyecto.EstadoPresupuesto?.Trim();
+            var estado = estadoRaw?.Trim();
             if (string.IsNullOrWhiteSpace(estado))
                 return DashboardProjectStateKind.Draft;
 
-            if (estado.Contains("complet", StringComparison.OrdinalIgnoreCase))
+            if (estado.Contains("complet", StringComparison.OrdinalIgnoreCase) ||
+                estado.Contains("aprob", StringComparison.OrdinalIgnoreCase))
                 return DashboardProjectStateKind.Complete;
 
             if (estado.Contains("progres", StringComparison.OrdinalIgnoreCase) ||
@@ -501,37 +488,6 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
         {
             return DashboardProjectStateKind.Unknown;
         }
-    }
-
-    private static DashboardExecutiveKpiAccent DetermineProgressAccent(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return DashboardExecutiveKpiAccent.Orange;
-
-        var parts = value.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (parts.Length != 2 ||
-            !decimal.TryParse(parts[0], out var done) ||
-            !decimal.TryParse(parts[1], out var total) ||
-            total <= 0m)
-        {
-            return DashboardExecutiveKpiAccent.Orange;
-        }
-
-        var pct = done / total;
-        if (pct >= 1m) return DashboardExecutiveKpiAccent.RiskLow;
-        if (pct >= 0.8m) return DashboardExecutiveKpiAccent.RiskMedium;
-        return DashboardExecutiveKpiAccent.RiskHigh;
-    }
-
-    private static DashboardExecutiveKpiAccent DetermineRiskAccent(string value)
-    {
-        return value.Trim().ToUpperInvariant() switch
-        {
-            "BAJO" => DashboardExecutiveKpiAccent.RiskLow,
-            "MEDIO" => DashboardExecutiveKpiAccent.RiskMedium,
-            "ALTO" => DashboardExecutiveKpiAccent.RiskHigh,
-            _ => DashboardExecutiveKpiAccent.Blue
-        };
     }
 
     private void UpdateCostDistribution(decimal direct, decimal materials, decimal labor, decimal other)
@@ -585,7 +541,10 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
         bool s2 = totalPartidas > 0;
         bool s3 = review.EmptyPartidas == 0 && totalPartidas > 0;
         bool s4 = review.MissingApus == 0 && totalPartidas > 0;
-        bool s5 = review.ReadyToExport;
+        // "Revisión" exige que el checklist quede realmente limpio (sin bloqueantes ni críticos);
+        // "Exportar" solo depende del gate real de exportación (sin bloqueantes), igual que en
+        // Revisión final / Exportar. Así ambos pasos pueden completarse en momentos distintos.
+        bool s5 = review.BlockingCount == 0 && review.CriticalCount == 0;
         bool s6 = review.ReadyToExport;
 
         var steps = new[]

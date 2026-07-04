@@ -26,7 +26,7 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
     {
         this.session = session;
         this.parent = parent;
-        Mediciones = new CubicacionMedicionesVm(session);
+        Mediciones = new CubicacionMedicionesVm(session, parent);
 
         // Inicializar los 300 ítems una sola vez para alto rendimiento
         var list = new List<ZoneDistributionItem>();
@@ -64,7 +64,10 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
         set
         {
             if (SetProperty(ref comentario, value) && currentRow != null)
+            {
                 SaveComment(currentRow.Source, value);
+                PersistCurrentRowEdit();
+            }
         }
     }
 
@@ -77,6 +80,7 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
             {
                 currentRow.Area = value;
                 OnPropertyChanged(nameof(CurrentRowSubtitle));
+                PersistCurrentRowEdit();
             }
         }
     }
@@ -87,7 +91,10 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
         set
         {
             if (SetProperty(ref redondeoModo, value) && currentRow != null)
+            {
                 currentRow.Source.RedondeoModo = value;
+                PersistCurrentRowEdit();
+            }
         }
     }
 
@@ -97,7 +104,10 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
         set
         {
             if (SetProperty(ref redondeoMultiplo, value) && currentRow != null)
+            {
                 currentRow.Source.RedondeoMultiplo = value;
+                PersistCurrentRowEdit();
+            }
         }
     }
 
@@ -107,7 +117,10 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
         set
         {
             if (SetProperty(ref mermaPctOverride, value) && currentRow != null)
+            {
                 currentRow.Source.MermaPctOverride = value;
+                PersistCurrentRowEdit();
+            }
         }
     }
 
@@ -117,8 +130,21 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
         set
         {
             if (SetProperty(ref herramientasPctOverride, value) && currentRow != null)
+            {
                 currentRow.Source.HerramientasPctOverride = value;
+                PersistCurrentRowEdit();
+            }
         }
+    }
+
+    // Los setters de arriba mutaban currentRow.Source directamente pero nunca avisaban al
+    // ViewModel dueño: el proyecto no quedaba "con cambios sin guardar", los totales no se
+    // recalculaban, y si la fila era un placeholder aún no persistido (isSessionBacked=false)
+    // el cambio se perdía al cambiar de partida. OnRowEdited hace todo eso de una vez.
+    private void PersistCurrentRowEdit()
+    {
+        if (currentRow != null)
+            parent.OnRowEdited(currentRow);
     }
 
     public string MermaPctOverrideDisplay => mermaPctOverride < 0 ? "(hereda proyecto)" : $"{mermaPctOverride:N2}%";
@@ -161,19 +187,23 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
         QtyExpressions = row.Source.QtyExpressions ?? Array.Empty<string>();
         QtyHeaders = GetHeaders(row.ItemId);
 
+        var zonasActivas = session.ZonasProyecto
+            .Where(z => z.Activa && !string.IsNullOrWhiteSpace(z.Nombre))
+            .OrderBy(z => z.Orden)
+            .Select(z => z.Nombre.Trim())
+            .ToList();
+
         // Actualizar los 300 ítems preexistentes en lugar de recrear la lista
         for (int i = 0; i < 300; i++)
         {
             string expr = i < QtyExpressions.Length ? QtyExpressions[i] : "";
-            string headerName = "";
+            string headerName;
             if (i < QtyHeaders.Length && !string.IsNullOrWhiteSpace(QtyHeaders[i]))
-            {
                 headerName = QtyHeaders[i].Trim();
-            }
+            else if (i < zonasActivas.Count)
+                headerName = zonasActivas[i];
             else
-            {
                 headerName = $"Sector {i + 1:000}";
-            }
             ZoneDistribution[i].Update(headerName, expr);
         }
 

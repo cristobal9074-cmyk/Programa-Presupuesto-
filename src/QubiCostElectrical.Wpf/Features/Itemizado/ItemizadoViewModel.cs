@@ -49,6 +49,12 @@ public sealed partial class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     private EventHandler<ProjectSessionChangedEventArgs>? sessionChangedHandler;
     private EventHandler<ProjectSessionChangedEventArgs>? sessionSavedHandler;
 
+    // La vista se suscribe para entrar en modo edición automáticamente sobre la fila
+    // recién agregada (Descripción), sin requerir F2 ni clic manual. Solo se dispara
+    // tras Agregar partida / Agregar título; el resto de los flujos de edición no
+    // se modifica.
+    public event Action<string>? RowAdded;
+
     public ItemizadoViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
         this.shell = shell;
@@ -106,16 +112,7 @@ public sealed partial class ItemizadoViewModel : ViewModelBase, IRefreshablePage
         private set => SetProperty(ref filteredCountLabel, value);
     }
 
-    public string CubicarButtonLabel
-    {
-        get
-        {
-            int count = GetSelectedPartidaIds().Count;
-            return count > 1
-                ? $"Cubicar primera partida ({count} marcadas)"
-                : "Cubicar partida";
-        }
-    }
+    public string CubicarButtonLabel => "Cubicar partida";
 
     public ObservableCollection<ItemizadoRowVm> Rows { get; } = new();
 
@@ -144,7 +141,7 @@ public sealed partial class ItemizadoViewModel : ViewModelBase, IRefreshablePage
             OnPropertyChanged(nameof(IsFilterCompletos));
             OnPropertyChanged(nameof(IsFilterSinCubicar));
             OnPropertyChanged(nameof(IsFilterSinPrecio));
-            rowsView?.Refresh();
+            SafeRefreshView();
             EnsureSelectionVisible();
             UpdateFilterCounts();
             OnPropertyChanged(nameof(CubicarButtonLabel));
@@ -287,16 +284,17 @@ public sealed partial class ItemizadoViewModel : ViewModelBase, IRefreshablePage
 
         bool needsCostRefresh = string.Equals(columnHeader, "Cantidad", StringComparison.OrdinalIgnoreCase);
         if (needsCostRefresh)
+        {
             RefreshPresentation(includeCosts: true);
+        }
         else if (string.Equals(columnHeader, "Descripción", StringComparison.OrdinalIgnoreCase)
                  || string.Equals(columnHeader, "Ud.", StringComparison.OrdinalIgnoreCase)
                  || string.Equals(columnHeader, "Ítem", StringComparison.OrdinalIgnoreCase))
         {
             RefreshPresentation(includeCosts: false);
-            rowsView?.Refresh();
+            if (string.Equals(columnHeader, "Ítem", StringComparison.OrdinalIgnoreCase))
+                SafeRefreshView();
         }
-        else
-            rowsView?.Refresh();
     }
 
     public void HandleDeleteKey()

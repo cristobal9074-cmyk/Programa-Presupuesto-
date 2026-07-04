@@ -118,6 +118,12 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
         set { if (decimal.TryParse(value.Replace(".", "").Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) snapshot.MetrosCuadrados = v; else if (string.IsNullOrWhiteSpace(value)) snapshot.MetrosCuadrados = 0; OnPropertyChanged(); NotifyDirty(); }
     }
 
+    public string IvaPctText
+    {
+        get => snapshot.IvaPct.ToString("N1", CultureInfo.CurrentCulture);
+        set { if (decimal.TryParse(value.Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) snapshot.IvaPct = v; OnPropertyChanged(); NotifyDirty(); }
+    }
+
     public string ScopeText { get => snapshot.ScopeText; set { snapshot.ScopeText = value; OnPropertyChanged(); NotifyDirty(); } }
     public string ExclusionsText { get => snapshot.ExclusionsText; set { snapshot.ExclusionsText = value; OnPropertyChanged(); NotifyDirty(); } }
     public string ValidityDaysText
@@ -131,8 +137,6 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
     public string ArchivoProyectoLabel => string.IsNullOrWhiteSpace(host.Session.CurrentProjectPath)
         ? "Sin archivo guardado"
         : Path.GetFileName(host.Session.CurrentProjectPath);
-    public string MandanteLabel { get; } = "No disponible (use Cliente)";
-
     public string ValidationSummary
     {
         get => validationSummary;
@@ -241,6 +245,7 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
         OnPropertyChanged(nameof(TipoCambioUsdText));
         OnPropertyChanged(nameof(GastosGeneralesText));
         OnPropertyChanged(nameof(UtilidadText));
+        OnPropertyChanged(nameof(IvaPctText));
         OnPropertyChanged(nameof(MetrosCuadradosText));
         OnPropertyChanged(nameof(ScopeText));
         OnPropertyChanged(nameof(ExclusionsText));

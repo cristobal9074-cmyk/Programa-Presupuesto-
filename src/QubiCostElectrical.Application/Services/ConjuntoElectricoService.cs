@@ -34,7 +34,7 @@ public sealed class ConjuntoElectricoService
         var result = new ConjuntoExpansionResult();
         if (conjunto == null || partida == null) return result;
 
-        decimal baseQty = partida.Cantidad <= 0m ? 1m : partida.Cantidad;
+        decimal baseQty = partida.Cantidad < 0m ? 0m : partida.Cantidad;
         var mats = (materiales ?? Enumerable.Empty<MaterialRow>()).ToList();
 
         foreach (var recurso in conjunto.Recursos ?? new List<ConjuntoRecursoRow>())
@@ -79,7 +79,7 @@ public sealed class ConjuntoElectricoService
         if (conjunto == null) throw new ArgumentNullException(nameof(conjunto));
         if (partida == null) throw new ArgumentNullException(nameof(partida));
 
-        decimal baseQty = partida.Cantidad <= 0m ? 1m : partida.Cantidad;
+        decimal baseQty = partida.Cantidad < 0m ? 0m : partida.Cantidad;
         var mats = (materiales ?? Enumerable.Empty<MaterialRow>()).ToList();
         var apu = new ApuRow
         {

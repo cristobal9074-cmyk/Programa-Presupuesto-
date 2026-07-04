@@ -16,9 +16,10 @@ using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.Purchases;
 
-public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
+public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage, IDisposable
 {
     private readonly WpfAppHost host;
+    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionChangedHandler;
     private readonly IShellNavigationHost shell;
     private readonly IPurchaseListService purchaseList;
     private readonly IPurchaseListExcelExporter purchaseListExcel;
@@ -56,9 +57,14 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage
         rowsView.SortDescriptions.Add(new SortDescription(nameof(CompraMaterialViewModel.TotalCompraUf), ListSortDirection.Descending));
         rowsView.SortDescriptions.Add(new SortDescription(nameof(CompraMaterialViewModel.Codigo), ListSortDirection.Ascending));
 
-        host.Session.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
+        sessionChangedHandler = (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
+        host.Session.Changed += sessionChangedHandler;
         Refresh();
     }
+
+    // host.Session vive toda la vida de la app: sin desuscribirse, cada ciclo de cerrar/abrir
+    // proyecto que recrea esta pantalla deja la instancia vieja retenida para siempre.
+    public void Dispose() => host.Session.Changed -= sessionChangedHandler;
 
     public ObservableCollection<CompraMaterialViewModel> Rows => rows;
     public ICollectionView FilteredRows => rowsView;

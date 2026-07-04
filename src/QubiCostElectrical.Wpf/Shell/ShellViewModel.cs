@@ -50,6 +50,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
     private string alertCount = "0";
     private string statusChip = "—";
     private string versionChip = "—";
+    private string currencyChip = "—";
     private string searchText = "";
     private bool isSearchPaletteOpen;
     private bool isProjectPickerOpen;
@@ -182,6 +183,28 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
     public string UserEmail { get; private set; } = "";
     public string UserRoleLabel => host.Permissions.RoleDisplayName;
 
+    public string UserStatusLabel => string.IsNullOrWhiteSpace(UserRoleLabel)
+        ? UserDisplayName
+        : $"{UserDisplayName} · {UserRoleLabel}";
+
+    public string PriceBankSyncLabel
+    {
+        get
+        {
+            try
+            {
+                var count = host.Services.PriceBankStore.Count();
+                return count > 0
+                    ? $"Banco de precios · {count:N0} materiales"
+                    : "Banco de precios vacío";
+            }
+            catch
+            {
+                return "Banco de precios no disponible";
+            }
+        }
+    }
+
     private void SyncReadOnlyFromSession()
     {
         IsReadOnly = host.Session.IsReadOnly;
@@ -237,6 +260,12 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
     {
         get => versionChip;
         private set => SetProperty(ref versionChip, value);
+    }
+
+    public string CurrencyChip
+    {
+        get => currencyChip;
+        private set => SetProperty(ref currencyChip, value);
     }
 
     public string SearchText
@@ -428,6 +457,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
             AlertCount = "0";
             StatusChip = "—";
             VersionChip = "—";
+            CurrencyChip = "—";
             RefreshWorkflowSteps();
             return;
         }
@@ -442,6 +472,12 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
             ? "Borrador"
             : host.Session.ProjectInfo.EstadoPresupuesto;
         VersionChip = host.Session.ProjectInfo.OfertaPdf?.RevisionTag ?? "Rev 0";
+        string moneda = string.IsNullOrWhiteSpace(host.Session.ProjectInfo.MonedaPresupuesto)
+            ? "CLP"
+            : host.Session.ProjectInfo.MonedaPresupuesto;
+        CurrencyChip = host.Session.ProjectInfo.ValorUfClp > 0
+            ? $"{moneda} · UF {host.Session.ProjectInfo.ValorUfClp:N0}"
+            : moneda;
         RefreshContext();
     }
 
@@ -468,6 +504,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
         OnPropertyChanged(nameof(UserDisplayName));
         OnPropertyChanged(nameof(UserEmail));
         OnPropertyChanged(nameof(UserRoleLabel));
+        OnPropertyChanged(nameof(UserStatusLabel));
+        OnPropertyChanged(nameof(PriceBankSyncLabel));
     }
 
     private void RefreshCurrentPage()

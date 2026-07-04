@@ -51,7 +51,7 @@ public interface IItemizadoService
     int CountTitulos(IEnumerable<ItemizadoRow> itemizado);
     string FirstEditableItemId(IEnumerable<ItemizadoRow> itemizado);
     ItemizadoMutationResult AddBelow(List<ItemizadoRow> itemizado, int selectedIndex, string desc, string unidad);
-    ItemizadoMutationResult AddTitle(List<ItemizadoRow> itemizado);
+    ItemizadoMutationResult AddTitle(List<ItemizadoRow> itemizado, int selectedIndex = -1);
     ItemizadoMutationResult Move(List<ItemizadoRow> itemizado, int selectedIndex, int direction);
     ItemizadoMutationResult DuplicateAt(List<ItemizadoRow> itemizado, int selectedIndex);
     ItemizadoMutationResult DeleteAt(List<ItemizadoRow> itemizado, List<CubicacionRow> cubicacion, Dictionary<string, string[]> qtyHeadersByItem, int selectedIndex);
@@ -77,6 +77,7 @@ public interface IProjectRepository
     ProjectFileData LoadSQLiteSnapshot(string databasePath);
     Task<ProjectFileData> LoadSQLiteSnapshotAsync(string databasePath, CancellationToken cancellationToken = default);
     DateTime GetSQLiteLastSavedAt(string databasePath);
+    string? PeekSQLiteEstadoPresupuesto(string databasePath);
     string CreateNumberedSQLiteBackup(string databasePath, int slots, string reason);
     Task<string> CreateNumberedSQLiteBackupAsync(string databasePath, int slots, string reason, CancellationToken cancellationToken = default);
     string GetLatestUsableSQLiteBackup(string databasePath);

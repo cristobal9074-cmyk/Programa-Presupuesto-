@@ -17,7 +17,7 @@ public sealed class ApuEngineTests
         Assert.Equal("I-1", apu.ItemId);
         Assert.Equal("Canalización PVC", apu.Descripcion);
         Assert.Equal("ML", apu.Unidad);
-        Assert.Equal(1m, apu.CantidadPartida);
+        Assert.Equal(0m, apu.CantidadPartida);
     }
 
     [Fact]

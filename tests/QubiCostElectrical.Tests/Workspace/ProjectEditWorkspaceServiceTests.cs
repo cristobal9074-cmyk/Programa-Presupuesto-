@@ -50,4 +50,69 @@ public sealed class ProjectEditWorkspaceServiceTests
         service.Discard();
         Assert.False(service.HasWorkingCopy);
     }
+
+    // Regresión: el IVA % no tenía forma de editarse desde la UI (faltaba en el snapshot
+    // completo: Load/Clone/Validate/Apply/ContentEquals). Este grupo de tests cubre el
+    // recorrido completo del campo, igual que ya estaba cubierto para GG% y Utilidad%.
+    [Fact]
+    public void Load_IncludesCurrentIvaPct()
+    {
+        var session = new BudgetProjectSession();
+        session.NewProject("tester");
+        session.ProjectInfo.IvaPct = 19m;
+        var service = new ProjectEditWorkspaceService(session);
+
+        var snapshot = service.Load();
+
+        Assert.Equal(19m, snapshot.IvaPct);
+    }
+
+    [Fact]
+    public void Apply_PersistsIvaPct()
+    {
+        var session = new BudgetProjectSession();
+        session.NewProject("tester");
+        var service = new ProjectEditWorkspaceService(session);
+        var snapshot = service.Load();
+        snapshot.IvaPct = 0m;
+
+        service.Apply(snapshot);
+
+        Assert.Equal(0m, session.ProjectInfo.IvaPct);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(101)]
+    public void Validate_RejectsIvaPctOutOfRange(decimal invalidIva)
+    {
+        var session = new BudgetProjectSession();
+        session.NewProject("tester");
+        var service = new ProjectEditWorkspaceService(session);
+        var snapshot = service.Load();
+        snapshot.IvaPct = invalidIva;
+
+        var errors = service.Validate(snapshot);
+
+        Assert.Contains(errors, e => e.Contains("IVA", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Clone_CopiesIvaPct()
+    {
+        var snapshot = new ProjectEditSnapshot { IvaPct = 19m };
+        var clone = snapshot.Clone();
+        Assert.Equal(19m, clone.IvaPct);
+    }
+
+    [Fact]
+    public void ContentEquals_DetectsIvaPctChange()
+    {
+        var a = new ProjectEditSnapshot { IvaPct = 19m };
+        var b = a.Clone();
+        Assert.True(a.ContentEquals(b));
+
+        b.IvaPct = 0m;
+        Assert.False(a.ContentEquals(b));
+    }
 }

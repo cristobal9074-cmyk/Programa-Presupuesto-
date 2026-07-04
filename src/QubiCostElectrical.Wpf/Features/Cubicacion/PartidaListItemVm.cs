@@ -8,7 +8,7 @@ public sealed class PartidaListItemVm : ViewModelBase
     private bool isActiva;
     private int recursoCount;
 
-    public PartidaListItemVm(ItemizadoRow row, int recursoCount = 0)
+    public PartidaListItemVm(ItemizadoRow row, int recursoCount = 0, bool hasIssues = false)
     {
         Id = row.Id;
         Codigo = row.Item ?? "";
@@ -17,8 +17,11 @@ public sealed class PartidaListItemVm : ViewModelBase
         EsPartida = !row.EsTitulo;
         ExcluidoCubicacion = row.ExcluidoCubicacion;
         RecursoCount = recursoCount;
-        Cantidad = row.Cantidad;
+        cantidad = row.Cantidad;
+        HasIssues = hasIssues;
     }
+
+    private decimal cantidad;
 
     public string Id { get; }
     public string Codigo { get; }
@@ -26,7 +29,11 @@ public sealed class PartidaListItemVm : ViewModelBase
     public string Unidad { get; }
     public bool EsPartida { get; }
     public bool ExcluidoCubicacion { get; }
-    public decimal Cantidad { get; }
+    public decimal Cantidad
+    {
+        get => cantidad;
+        set => SetProperty(ref cantidad, value);
+    }
 
     public int RecursoCount
     {
@@ -39,6 +46,11 @@ public sealed class PartidaListItemVm : ViewModelBase
     }
 
     public bool TieneCubicacion => recursoCount > 0;
+
+    // Código no encontrado en el catálogo, o precio en cero, en al menos un recurso de la
+    // partida. Antes solo se detectaba abriendo la partida y mirando fila por fila; con
+    // proyectos grandes era fácil dejar partidas rotas sin darse cuenta.
+    public bool HasIssues { get; }
 
     public bool IsActiva
     {

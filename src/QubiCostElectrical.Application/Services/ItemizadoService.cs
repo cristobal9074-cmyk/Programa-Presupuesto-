@@ -61,7 +61,7 @@ public sealed class ItemizadoService : IItemizadoService
         return new ItemizadoMutationResult(pos, Array.Empty<string>());
     }
 
-    public ItemizadoMutationResult AddTitle(List<ItemizadoRow> itemizado)
+    public ItemizadoMutationResult AddTitle(List<ItemizadoRow> itemizado, int selectedIndex = -1)
     {
         int nextTitle = 1;
         foreach (var item in itemizado.Where(x => x.EsTitulo))
@@ -87,8 +87,17 @@ public sealed class ItemizadoService : IItemizadoService
             ParentId = ""
         };
 
-        itemizado.Add(row);
-        return new ItemizadoMutationResult(itemizado.Count - 1, Array.Empty<string>());
+        // Sin fila de referencia: se agrega al final (comportamiento previo).
+        if (selectedIndex < 0 || selectedIndex >= itemizado.Count)
+        {
+            itemizado.Add(row);
+            return new ItemizadoMutationResult(itemizado.Count - 1, Array.Empty<string>());
+        }
+
+        // Con fila de referencia: se inserta justo debajo de donde el usuario hizo clic.
+        int pos = Math.Min(selectedIndex + 1, itemizado.Count);
+        itemizado.Insert(pos, row);
+        return new ItemizadoMutationResult(pos, Array.Empty<string>());
     }
 
     public ItemizadoMutationResult Move(List<ItemizadoRow> itemizado, int selectedIndex, int direction)

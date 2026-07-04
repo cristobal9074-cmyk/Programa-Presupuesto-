@@ -679,8 +679,8 @@ public sealed class ChangeOrdersViewModelTests
         vm.Titulo = "";
         var result = vm.TrySave(new ChangeOrderRow());
         Assert.False(result);
-        Assert.NotNull(vm.ValidationError);
-        Assert.Contains("título", vm.ValidationError, StringComparison.OrdinalIgnoreCase);
+        Assert.NotNull(vm.ValidationErrorMessage);
+        Assert.Contains("título", vm.ValidationErrorMessage, StringComparison.OrdinalIgnoreCase);
     }
 
     // CA-2. Número vacío rechazado por ChangeOrderEditorViewModel
@@ -691,8 +691,8 @@ public sealed class ChangeOrdersViewModelTests
         vm.LoadFrom(new ChangeOrderRow { Numero = "", Titulo = "Título OK" });
         var result = vm.TrySave(new ChangeOrderRow());
         Assert.False(result);
-        Assert.NotNull(vm.ValidationError);
-        Assert.Contains("número", vm.ValidationError, StringComparison.OrdinalIgnoreCase);
+        Assert.NotNull(vm.ValidationErrorMessage);
+        Assert.Contains("número", vm.ValidationErrorMessage, StringComparison.OrdinalIgnoreCase);
     }
 
     // CA-3. Monto inválido rechazado por ChangeOrderEditorViewModel
@@ -704,8 +704,8 @@ public sealed class ChangeOrdersViewModelTests
         vm.DeltaVentaText = "abc_no_es_numero";
         var result = vm.TrySave(new ChangeOrderRow());
         Assert.False(result);
-        Assert.NotNull(vm.ValidationError);
-        Assert.Contains("Delta venta", vm.ValidationError, StringComparison.OrdinalIgnoreCase);
+        Assert.NotNull(vm.ValidationErrorMessage);
+        Assert.Contains("Delta venta", vm.ValidationErrorMessage, StringComparison.OrdinalIgnoreCase);
     }
 
     // CA-4. Costo base negativo rechazado
@@ -717,8 +717,8 @@ public sealed class ChangeOrdersViewModelTests
         vm.CostoBaseText = "-500";
         var result = vm.TrySave(new ChangeOrderRow());
         Assert.False(result);
-        Assert.NotNull(vm.ValidationError);
-        Assert.Contains("Costo base", vm.ValidationError, StringComparison.OrdinalIgnoreCase);
+        Assert.NotNull(vm.ValidationErrorMessage);
+        Assert.Contains("Costo base", vm.ValidationErrorMessage, StringComparison.OrdinalIgnoreCase);
     }
 
     // CA-5. Datos válidos — TrySave escribe en target y devuelve true
@@ -736,7 +736,7 @@ public sealed class ChangeOrdersViewModelTests
         var result = vm.TrySave(target);
 
         Assert.True(result);
-        Assert.Null(vm.ValidationError);
+        Assert.Null(vm.ValidationErrorMessage);
         Assert.Equal("OC-007", target.Numero);
         Assert.Equal("Obra extra", target.Titulo);
         Assert.Equal(250.5m, target.DeltaVentaUf);

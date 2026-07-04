@@ -39,13 +39,14 @@ public sealed partial class CubicacionViewModel
         HasPendingChanges = true;
         SaveStatusText = "Cambios sin guardar";
         NotifyCubicacionSummaryChanged();
-        session.MarkDirty("cubicacion");
+        using (SuppressSessionReload())
+            session.MarkDirty("cubicacion");
     }
 
     private void MarkClean()
     {
         HasPendingChanges = false;
-        SaveStatusText = "Guardado";
+        SaveStatusText = $"Guardado a las {AppClock.Now:HH:mm}";
         NotifyCubicacionSummaryChanged();
     }
 
@@ -64,12 +65,16 @@ public sealed partial class CubicacionViewModel
 
     public void ValidateRows()
     {
+        // Armar el índice de materiales UNA vez por pasada (no por fila) es lo que baja el
+        // costo de O(n×m) a O(n+m); ver el comentario en CubicacionPresenter.BuildMaterialesIndex.
+        var materialesPorCodigo = cubicacionPresenter.BuildMaterialesIndex();
         foreach (var row in Rows)
         {
-            var validation = cubicacionPresenter.ValidateRow(row.Source);
+            var validation = cubicacionPresenter.ValidateRow(row.Source, materialesPorCodigo);
             row.ApplyCellValidation(validation.CodigoError, null, validation.CantidadError, null, null);
             row.HasError = validation.HasError;
             row.ErrorMessage = validation.ErrorMessage;
+            row.PrecioVencido = validation.PrecioVencido;
         }
     }
 
@@ -78,6 +83,7 @@ public sealed partial class CubicacionViewModel
         if (session.IsReadOnly)
             return;
         EnsureRowInSession(row);
+        TryAutoResolveFromPriceBank(row);
         if (!hasPendingUndoForEdit)
         {
             host.UndoService.PushUndoPoint(session, $"Editar {row.Codigo}");
@@ -125,7 +131,10 @@ public sealed partial class CubicacionViewModel
         foreach (var row in result.Rows)
             session.Cubicacion.Add(row);
 
-        session.MarkDirty("cubicacion");
+        // Se cambia la composición de filas (borrar+agregar), así que el reload explícito de
+        // abajo es necesario; se suprime solo el eco automático que dispararía MarkDirty.
+        using (SuppressSessionReload())
+            session.MarkDirty("cubicacion");
         LoadCubicacionRows();
 
         if (result.Warnings.Count > 0)

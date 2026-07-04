@@ -45,7 +45,7 @@ public static class ApuFromCubicacionService
         ArgumentNullException.ThrowIfNull(apuService);
 
         var nuevo = apuService.CrearDesdeItem(item);
-        nuevo.CantidadPartida = item.Cantidad <= 0m ? 1m : item.Cantidad;
+        nuevo.CantidadPartida = item.Cantidad < 0m ? 0m : item.Cantidad;
         nuevo.FuentePrecio = "Cubicacion valorizada";
         nuevo.FechaPrecio = DateTime.Today;
         nuevo.Recursos.Clear();

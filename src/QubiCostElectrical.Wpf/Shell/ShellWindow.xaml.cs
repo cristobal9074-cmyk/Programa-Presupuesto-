@@ -1,7 +1,9 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media.Animation;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
@@ -16,6 +18,7 @@ public partial class ShellWindow : Window
     public ShellWindow(WpfAppHost host)
     {
         InitializeComponent();
+        SourceInitialized += ShellWindow_SourceInitialized;
         Closing += (_, _) => Application.Current.Shutdown();
         _viewModel = new ShellViewModel(host);
         DataContext = _viewModel;
@@ -100,8 +103,19 @@ public partial class ShellWindow : Window
     private void OnReviewClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Review);
     private void OnSaveClick(object sender, RoutedEventArgs e) => _ = _viewModel.SaveProjectAsync();
     private void OnSaveAsClick(object sender, RoutedEventArgs e) => _ = _viewModel.SaveProjectAsAsync();
-    private void OnUndoClick(object sender, RoutedEventArgs e) => _viewModel.Undo();
-    private void OnRedoClick(object sender, RoutedEventArgs e) => _viewModel.Redo();
+    private void OnUndoClick(object sender, RoutedEventArgs e)
+    {
+        CancelActiveDataGridEdit();
+        _viewModel.Undo();
+        RestoreDataGridFocus();
+    }
+
+    private void OnRedoClick(object sender, RoutedEventArgs e)
+    {
+        CancelActiveDataGridEdit();
+        _viewModel.Redo();
+        RestoreDataGridFocus();
+    }
 
     // ─── Project Picker ────────────────────────────────────────────────────
 
@@ -186,24 +200,149 @@ public partial class ShellWindow : Window
         _viewModel.RemoveRecentProject(path);
     }
 
-    // ─── Quick Search ───────────────────────────────────────────────────────
+    private static T? FindVisualChild<T>(DependencyObject obj) where T : DependencyObject
+    {
+        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(obj); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(obj, i);
+            if (child is T match)
+                return match;
+            var childOfChild = FindVisualChild<T>(child);
+            if (childOfChild != null)
+                return childOfChild;
+        }
+        return null;
+    }
+
+    private void CancelActiveDataGridEdit()
+    {
+        try
+        {
+            var grid = FindVisualChild<System.Windows.Controls.DataGrid>(this);
+            if (grid != null)
+            {
+                grid.CancelEdit(System.Windows.Controls.DataGridEditingUnit.Cell);
+                grid.CancelEdit(System.Windows.Controls.DataGridEditingUnit.Row);
+            }
+        }
+        catch
+        {
+            // Evitar que fallos al cancelar edición impidan la ejecución del Undo/Redo
+        }
+    }
+
+    private void RestoreDataGridFocus()
+    {
+        try
+        {
+            var grid = FindVisualChild<System.Windows.Controls.DataGrid>(this);
+            if (grid != null && grid.Items.Count > 0)
+            {
+                grid.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    grid.Focus();
+                    if (grid.SelectedItem != null &&
+                        grid.ItemContainerGenerator.ContainerFromItem(grid.SelectedItem) is System.Windows.Controls.DataGridRow row)
+                    {
+                        row.Focus();
+
+                        if (grid.CurrentCell.IsValid)
+                        {
+                            var cellInfo = grid.CurrentCell;
+                            grid.ScrollIntoView(cellInfo.Item, cellInfo.Column);
+                            var presenter = FindVisualChild<System.Windows.Controls.Primitives.DataGridCellsPresenter>(row);
+                            if (presenter != null)
+                            {
+                                int colIndex = grid.Columns.IndexOf(cellInfo.Column);
+                                if (colIndex >= 0)
+                                {
+                                    var cell = presenter.ItemContainerGenerator.ContainerFromIndex(colIndex) as System.Windows.Controls.DataGridCell;
+                                    cell?.Focus();
+                                }
+                            }
+                        }
+                    }
+                }), System.Windows.Threading.DispatcherPriority.Input);
+            }
+        }
+        catch
+        {
+            // Evitar que fallos al enfocar detengan el flujo
+        }
+    }
+
+    private static bool IsElementInsideDataGrid(DependencyObject element)
+    {
+        DependencyObject parent = element;
+        while (parent != null)
+        {
+            if (parent is System.Windows.Controls.DataGrid)
+                return true;
+            parent = System.Windows.Media.VisualTreeHelper.GetParent(parent);
+        }
+        return false;
+    }
 
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
-        // Ctrl+Z y Ctrl+Y se delegan al historial solo si no hay un TextBox/RichTextBox activo
-        // (los controles de texto tienen su propio Undo/Redo local no confirmado)
         bool textBoxHasFocus = Keyboard.FocusedElement is System.Windows.Controls.TextBox or System.Windows.Controls.RichTextBox;
 
-        if (!textBoxHasFocus && e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control)
+        if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control)
         {
-            _viewModel.Undo();
+            bool handledLocally = false;
+            if (Keyboard.FocusedElement is System.Windows.Controls.TextBox tb && !IsElementInsideDataGrid(tb))
+            {
+                if (tb.CanUndo)
+                {
+                    tb.Undo();
+                    handledLocally = true;
+                }
+            }
+            else if (Keyboard.FocusedElement is System.Windows.Controls.RichTextBox rtb && !IsElementInsideDataGrid(rtb))
+            {
+                if (rtb.CanUndo)
+                {
+                    rtb.Undo();
+                    handledLocally = true;
+                }
+            }
+
+            if (!handledLocally)
+            {
+                CancelActiveDataGridEdit();
+                _viewModel.Undo();
+                RestoreDataGridFocus();
+            }
             e.Handled = true;
             return;
         }
 
-        if (!textBoxHasFocus && e.Key == Key.Y && Keyboard.Modifiers == ModifierKeys.Control)
+        if (e.Key == Key.Y && Keyboard.Modifiers == ModifierKeys.Control)
         {
-            _viewModel.Redo();
+            bool handledLocally = false;
+            if (Keyboard.FocusedElement is System.Windows.Controls.TextBox tb && !IsElementInsideDataGrid(tb))
+            {
+                if (tb.CanRedo)
+                {
+                    tb.Redo();
+                    handledLocally = true;
+                }
+            }
+            else if (Keyboard.FocusedElement is System.Windows.Controls.RichTextBox rtb && !IsElementInsideDataGrid(rtb))
+            {
+                if (rtb.CanRedo)
+                {
+                    rtb.Redo();
+                    handledLocally = true;
+                }
+            }
+
+            if (!handledLocally)
+            {
+                CancelActiveDataGridEdit();
+                _viewModel.Redo();
+                RestoreDataGridFocus();
+            }
             e.Handled = true;
             return;
         }
@@ -379,5 +518,71 @@ public partial class ShellWindow : Window
 
         _viewModel.Navigate(route.Value);
         return true;
+    }
+    // ─── Maximizar sin cubrir la barra de tareas ──────────────────────────
+
+    private void ShellWindow_SourceInitialized(object? sender, EventArgs e)
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        HwndSource.FromHwnd(handle)?.AddHook(WndProc);
+    }
+
+    private const int WM_GETMINMAXINFO = 0x0024;
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT { public int X; public int Y; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MINMAXINFO
+    {
+        public POINT ptReserved;
+        public POINT ptMaxSize;
+        public POINT ptMaxPosition;
+        public POINT ptMinTrackSize;
+        public POINT ptMaxTrackSize;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    private struct MONITORINFO
+    {
+        public int cbSize;
+        public RECT rcMonitor;
+        public RECT rcWork;
+        public uint dwFlags;
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WM_GETMINMAXINFO)
+        {
+            var monitor = MonitorFromWindow(hwnd, 0x00000002 /* MONITOR_DEFAULTTONEAREST */);
+            if (monitor != IntPtr.Zero)
+            {
+                var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+                GetMonitorInfo(monitor, ref mi);
+
+                var workArea = mi.rcWork;
+                var monitorArea = mi.rcMonitor;
+
+                var mmi = Marshal.PtrToStructure<MINMAXINFO>(lParam);
+                mmi.ptMaxPosition.X = workArea.Left - monitorArea.Left;
+                mmi.ptMaxPosition.Y = workArea.Top - monitorArea.Top;
+                mmi.ptMaxSize.X = workArea.Right - workArea.Left;
+                mmi.ptMaxSize.Y = workArea.Bottom - workArea.Top;
+                Marshal.StructureToPtr(mmi, lParam, true);
+            }
+            handled = true;
+        }
+        return IntPtr.Zero;
     }
 }
