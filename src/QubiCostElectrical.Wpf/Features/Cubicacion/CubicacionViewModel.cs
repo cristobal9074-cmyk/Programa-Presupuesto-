@@ -27,6 +27,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     private readonly ConjuntoElectricoService conjuntoService;
     private readonly CubicacionTotalsCalculator totalsCalculator;
     private readonly CubicacionAutocompleteService autocompleteService;
+    private readonly CubicacionSessionCoordinator sessionCoordinator;
 
     // MarkDirty("cubicacion") dispara session.Changed de forma SÍNCRONA, y este mismo
     // ViewModel escucha ese evento para recargar Rows/Partidas desde session (necesario
@@ -85,6 +86,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         conjuntoService = new ConjuntoElectricoService();
         totalsCalculator = new CubicacionTotalsCalculator(this, cubicacionPresenter);
         autocompleteService = new CubicacionAutocompleteService(this, session, materialSearch, priceBankStore);
+        sessionCoordinator = new CubicacionSessionCoordinator(this, session);
 
         RightPanel = new CubicacionRightPanelVm(session, this);
         Partidas = new ObservableCollection<PartidaListItemVm>();
@@ -254,7 +256,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     public string SaveStatusText
     {
         get => saveStatusText;
-        private set => SetProperty(ref saveStatusText, value);
+        internal set => SetProperty(ref saveStatusText, value);
     }
 
     public string PartidaEstadoText => !HasPartida

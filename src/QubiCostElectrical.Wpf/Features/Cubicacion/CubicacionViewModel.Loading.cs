@@ -7,7 +7,7 @@ namespace QubiCostElectrical.Wpf.Features.Cubicacion;
 
 public sealed partial class CubicacionViewModel
 {
-    private void LoadPartidas()
+    internal void LoadPartidas()
     {
         Partidas.Clear();
         FilteredPartidas.Clear();
@@ -69,7 +69,7 @@ public sealed partial class CubicacionViewModel
         }
     }
 
-    private void SelectFirstPartida()
+    internal void SelectFirstPartida()
     {
         var first = Partidas.FirstOrDefault(p => p.EsPartida && !p.ExcluidoCubicacion)
             ?? Partidas.FirstOrDefault(p => p.EsPartida);
@@ -151,5 +151,11 @@ public sealed partial class CubicacionViewModel
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         RefreshSectorWindow();
         RefreshRowNumbers();
+
+        // Sin esto, el panel Detalle queda en blanco ("Seleccione un recurso…") cada vez que
+        // se cambia de partida, aunque la partida tenga recursos reales — obliga a un clic
+        // extra innecesario. Se preselecciona el primer recurso con datos (no una casilla
+        // visual vacía) para que el panel muestre contenido útil de entrada.
+        SelectedRow = Rows.FirstOrDefault(r => r.IsSessionBacked);
     }
 }
