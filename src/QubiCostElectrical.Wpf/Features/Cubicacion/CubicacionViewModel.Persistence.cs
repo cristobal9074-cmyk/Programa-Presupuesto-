@@ -11,9 +11,9 @@ public sealed partial class CubicacionViewModel
     // ya conocen, sin cambiar ninguna firma.
     public Task SaveAsync() => persistenceService.SaveAsync();
 
-    private void MarkDirty() => persistenceService.MarkDirty();
+    internal void MarkDirty() => persistenceService.MarkDirty();
 
-    private void MarkClean() => persistenceService.MarkClean();
+    internal void MarkClean() => persistenceService.MarkClean();
 
     internal void NotifyCubicacionSummaryChanged()
     {
