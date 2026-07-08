@@ -68,7 +68,7 @@ public sealed partial class CubicacionViewModel
         validationMaterialesIndex = null;
 
         if (applyToSelectedRow && SelectedRow != null)
-            ApplyMaterial(material);
+            rowMutationService.ApplyMaterial(material);
         else
             ShellNotificationService.Instance.ShowSuccess(
                 "Material agregado",

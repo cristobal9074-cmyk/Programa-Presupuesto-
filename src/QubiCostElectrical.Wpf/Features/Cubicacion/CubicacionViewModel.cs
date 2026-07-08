@@ -31,6 +31,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     private readonly CubicacionPersistenceService persistenceService;
     private readonly CubicacionLoadingService loadingService;
     private readonly CubicacionSectorService sectorService;
+    private readonly CubicacionRowMutationService rowMutationService;
 
     // MarkDirty("cubicacion") dispara session.Changed de forma SÍNCRONA, y este mismo
     // ViewModel escucha ese evento para recargar Rows/Partidas desde session (necesario
@@ -93,24 +94,25 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         persistenceService = new CubicacionPersistenceService(this, session, host, shell, cubicacionPresenter, conjuntoService);
         loadingService = new CubicacionLoadingService(this, session, querySvc, cubSvc);
         sectorService = new CubicacionSectorService(this, session, host, querySvc, cubicacionPresenter);
+        rowMutationService = new CubicacionRowMutationService(this, session, host, cubSvc, cubicacionPresenter, priceBankStore);
 
         RightPanel = new CubicacionRightPanelVm(session, this);
         Partidas = new ObservableCollection<PartidaListItemVm>();
         Rows = new ObservableCollection<CubicacionRowVm>();
         FilteredPartidas = new ObservableCollection<PartidaListItemVm>();
 
-        AddRowCommand = new RelayCommand(() => AddRow(), () => CanEdit && SelectedPartida?.EsPartida == true);
-        InsertRowCommand = new RelayCommand(() => InsertRow(), () => CanEdit && SelectedPartida?.EsPartida == true);
-        DeleteRowCommand = new RelayCommand(() => DeleteSelectedRows(), () => CanEdit && (Rows.Any(r => r.IsSelected) || SelectedRow != null));
-        DuplicateRowCommand = new RelayCommand(() => DuplicateSelectedRow(), () => CanEdit && (Rows.Any(r => r.IsSelected) || SelectedRow != null));
+        AddRowCommand = new RelayCommand(() => rowMutationService.AddRow(), () => CanEdit && SelectedPartida?.EsPartida == true);
+        InsertRowCommand = new RelayCommand(() => rowMutationService.InsertRow(), () => CanEdit && SelectedPartida?.EsPartida == true);
+        DeleteRowCommand = new RelayCommand(() => rowMutationService.DeleteSelectedRows(), () => CanEdit && (Rows.Any(r => r.IsSelected) || SelectedRow != null));
+        DuplicateRowCommand = new RelayCommand(() => rowMutationService.DuplicateSelectedRow(), () => CanEdit && (Rows.Any(r => r.IsSelected) || SelectedRow != null));
         SaveCommand = new RelayCommand(async () => await SaveAsync(), () => !session.IsReadOnly);
         CollapseLeftPanelCommand = new RelayCommand(() => IsLeftPanelCollapsed = !IsLeftPanelCollapsed);
         CollapseRightPanelCommand = new RelayCommand(() => IsRightPanelCollapsed = !IsRightPanelCollapsed);
-        ApplyMaterialCommand = new RelayCommand<MaterialRow>(m => ApplyMaterial(m), m => m != null && CanEdit && SelectedPartida?.EsPartida == true);
-        MoveRowUpCommand = new RelayCommand(() => MoveSelectedRow(-1), () => CanEdit && CanMoveRow(-1));
-        MoveRowDownCommand = new RelayCommand(() => MoveSelectedRow(1), () => CanEdit && CanMoveRow(1));
+        ApplyMaterialCommand = new RelayCommand<MaterialRow>(m => rowMutationService.ApplyMaterial(m), m => m != null && CanEdit && SelectedPartida?.EsPartida == true);
+        MoveRowUpCommand = new RelayCommand(() => rowMutationService.MoveSelectedRow(-1), () => CanEdit && rowMutationService.CanMoveRow(-1));
+        MoveRowDownCommand = new RelayCommand(() => rowMutationService.MoveSelectedRow(1), () => CanEdit && rowMutationService.CanMoveRow(1));
         AplicarConjuntoCommand = new RelayCommand(AplicarConjunto, () => CanEdit && SelectedPartida?.EsPartida == true && session.ConjuntosElectricos.Count > 0);
-        RefreshPricesCommand = new RelayCommand(RefreshPricesForSelectedRows, () => CanEdit && (Rows.Any(r => r.IsSelected) || SelectedRow != null));
+        RefreshPricesCommand = new RelayCommand(() => rowMutationService.RefreshPricesForSelectedRows(), () => CanEdit && (Rows.Any(r => r.IsSelected) || SelectedRow != null));
 
         InitializeSectorMatrix();
         LoadPartidas();
@@ -251,7 +253,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     public bool HasPartida => SelectedPartida?.EsPartida == true;
     public bool IsReadOnly => session.IsReadOnly || SelectedPartida?.ExcluidoCubicacion == true;
 
-    private bool CanEdit => !session.IsReadOnly && SelectedPartida?.ExcluidoCubicacion != true;
+    internal bool CanEdit => !session.IsReadOnly && SelectedPartida?.ExcluidoCubicacion != true;
 
     public bool HasPendingChanges
     {
