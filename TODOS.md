@@ -110,11 +110,6 @@ de recalcularlos en cada refiltrado.
 - [ ] **`ApuWorkspaceVm.ApplyFilter`** (`Clear()` + `foreach Add()` completo por tecla) —
   volumen bajo hoy (cientos de partidas, no miles), quedó fuera de esta ronda a propósito.
   Vigilar si crece.
-- [ ] **Bug de búsqueda preexistente encontrado de paso (no corregido, fuera de alcance):**
-  `ApuTemplateStore.Search` usa `UPPER()` de SQLite para el `LIKE`, que no mayusculiza
-  correctamente caracteres acentuados sin la extensión ICU — buscar "tuberias" no encuentra
-  "Tuberías" en el filtro de Plantillas. Bug de búsqueda, no de rendimiento; investigar si
-  otros `Search()` del proyecto (banco de precios, materiales) tienen el mismo problema.
 - [ ] **Fase 4 — descomposición de archivos grandes (pendiente, requiere su propio
   `/plan-eng-review`):** `CubicacionView.xaml.cs` (1682 líneas) y
   `DataGridExcelNavigation.cs` (1094 líneas) son los más urgentes. Otros 17 archivos >500
@@ -127,6 +122,47 @@ de recalcularlos en cada refiltrado.
   `CubicacionCompositionService.cs` 533, `DocumentsViewModel.cs` 507). No proponer su
   descomposición sin releer el código real de cada uno primero — mismo error que ya se
   cometió una vez con un mapeo heredado sin verificar.
+
+## Bugs preexistentes — búsqueda y fix ✅ RESUELTO
+
+A pedido explícito del usuario tras la auditoría de mejora: buscar y corregir bugs
+preexistentes en toda la app (no solo rendimiento/limpieza). Investigado con `/investigate`
++ 2 agentes Explore en paralelo (Infrastructure/SQL, capa WPF/ViewModels), cada hallazgo
+verificado leyendo el código real antes de tocar nada, siguiendo la Ley de Hierro (causa
+raíz confirmada antes de escribir cualquier fix).
+
+- [x] **CRÍTICO — `CubicacionLoadingService.LoadCubicacionRows` async roto.** Una reescritura
+  sin commitear (`Task.Run(...).ContinueWith(...)` + `Application.Current?.Dispatcher.
+  InvokeAsync(...)`) rompía el contrato síncrono del método; con `Application.Current == null`
+  (tests, posible shutdown) la continuación completa nunca corría — filas vacías para siempre.
+  Revertido a la versión síncrona con `Dispatcher.Invoke(Render)` ya commiteada, que ya
+  resolvía el objetivo (percepción de UI no congelada) sin ese riesgo. 34 tests que fallaban
+  ahora pasan.
+- [x] **CRÍTICO — "Cerrar sesión" cerraba TODA la aplicación en vez de volver al login.**
+  `ShellWindow.Closing` llama `Application.Current.Shutdown()` incondicionalmente
+  (`ShutdownMode="OnExplicitShutdown"` en `App.xaml`); `ShellViewModel.Logout()` reutilizaba
+  `Window.Close()` sobre esa misma ventana para destruirla antes de mostrar el login, disparando
+  ese shutdown antes de que `login.ShowDialog()` corriera. Fix: `ShellWindow.
+  SuppressShutdownOnClose` (bandera que solo `Logout()` activa). De paso: `ShellViewModel` no
+  implementaba `IDisposable` pese a 5 suscripciones de larga vida + un `AutoSaveService` propio
+  con `Timer` interno nunca liberado — mismo patrón de leak ya corregido en otras 8 pantallas
+  (`SessionChangedSubscriptionLeakTests.cs`). Cada ciclo login/logout habría acumulado un
+  `ShellViewModel`+`Timer` fantasma más. 2 tests de regresión nuevos.
+- [x] **Búsqueda no encontraba texto con acentos.** `ApuTemplateStore.Search` y el fallback de
+  `PriceBankStore.Search` (cuando FTS5 lanza excepción) usaban `UPPER()` de SQLite — ASCII-only
+  sin extensión ICU, "tuberias" no encontraba "Tuberías". Fix: `SearchTextNormalizer` (nueva,
+  compartida) filtra en memoria con la misma técnica de normalización Unicode ya usada en
+  `DataGridExcelNavigation.NormalizePasteHeader`.
+- [x] **Fechas de autenticación se corrían por zona horaria al leer.** `SqliteAuthStore` guarda
+  fechas con `ToString("O")` (round-trip UTC) pero las leía con `DateTime.Parse(string)` sin
+  `DateTimeStyles.RoundtripKind` — el "Z" (UTC) se convertía a hora local del equipo en cada
+  lectura, corriendo `CreatedAt`/`LastLoginAt`/`LockedUntil`. Más grave de lo que parecía a
+  primera vista (no solo un edge case de calendario no gregoriano). No existía ninguna
+  cobertura de test para esta clase; se agregó `SqliteAuthStoreTests.cs`.
+- [x] **Catch silencioso en export PDF.** Si el logo/firma de la oferta existía pero fallaba al
+  leerse (bloqueado, corrupto, permisos), el error se tragaba sin rastro. Ahora se loggea con
+  `AppLog.Warning` antes de continuar sin la imagen (mismo comportamiento de fallback, solo
+  agrega diagnóstico).
 
 ## Completados (histórico)
 
