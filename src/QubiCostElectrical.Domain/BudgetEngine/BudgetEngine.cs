@@ -82,6 +82,8 @@ public sealed class BudgetEngine
             .Where(x => !string.IsNullOrWhiteSpace(x.ItemId))
             .GroupBy(x => x.ItemId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+        var itemizadoById = BuildItemizadoIndex(itemList);
+        var areaByItemId = BuildAreaIndex(rows);
         var result = new DirectCostResult();
 
         foreach (var origin in previous.Origenes ?? new List<CostOriginBreakdown>())
@@ -125,7 +127,7 @@ public sealed class BudgetEngine
                     if (!hasValuedCubicacion)
                     {
                         foreach (var apu in itemApus)
-                            AddApuRow(result, apu, GetItemQuantity(itemList, itemId, result), fullApu: true, area: InferArea(rows, itemId));
+                            AddApuRow(result, apu, GetItemQuantity(itemizadoById, itemId, result), fullApu: true, area: InferArea(areaByItemId, itemId));
                     }
                     break;
 
@@ -133,7 +135,7 @@ public sealed class BudgetEngine
                     if (itemApus.Count > 0)
                     {
                         foreach (var apu in itemApus)
-                            AddApuRow(result, apu, GetItemQuantity(itemList, itemId, result), fullApu: true, area: InferArea(rows, itemId));
+                            AddApuRow(result, apu, GetItemQuantity(itemizadoById, itemId, result), fullApu: true, area: InferArea(areaByItemId, itemId));
                     }
                     else
                     {
@@ -153,7 +155,7 @@ public sealed class BudgetEngine
                     }
 
                     foreach (var apu in itemApus)
-                        AddApuRow(result, apu, GetItemQuantity(itemList, itemId, result), fullApu: !hasValuedCubicacion, area: InferArea(rows, itemId));
+                        AddApuRow(result, apu, GetItemQuantity(itemizadoById, itemId, result), fullApu: !hasValuedCubicacion, area: InferArea(areaByItemId, itemId));
                     break;
             }
         }
@@ -276,6 +278,9 @@ public sealed class BudgetEngine
             .Select(x => x.ItemId)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        var itemizadoById = BuildItemizadoIndex(itemList);
+        var areaByItemId = BuildAreaIndex(rows);
+
         bool includeCubicacion = settings.ApuMode != BudgetApuMode.ApuManda;
         foreach (var row in rows)
         {
@@ -291,12 +296,12 @@ public sealed class BudgetEngine
         {
             case BudgetApuMode.CubicacionManda:
                 foreach (var apu in apuList.Where(a => !itemsWithValuedCubicacion.Contains(a.ItemId)))
-                    AddApuRow(result, apu, GetItemQuantity(itemList, apu.ItemId, result), fullApu: true, area: InferArea(rows, apu.ItemId));
+                    AddApuRow(result, apu, GetItemQuantity(itemizadoById, apu.ItemId, result), fullApu: true, area: InferArea(areaByItemId, apu.ItemId));
                 break;
 
             case BudgetApuMode.ApuManda:
                 foreach (var apu in apuList)
-                    AddApuRow(result, apu, GetItemQuantity(itemList, apu.ItemId, result), fullApu: true, area: InferArea(rows, apu.ItemId));
+                    AddApuRow(result, apu, GetItemQuantity(itemizadoById, apu.ItemId, result), fullApu: true, area: InferArea(areaByItemId, apu.ItemId));
                 foreach (var row in rows.Where(x => string.IsNullOrWhiteSpace(x.ItemId) || !itemsWithApu.Contains(x.ItemId)))
                     AddCubicacionRow(result, row);
                 break;
@@ -305,7 +310,7 @@ public sealed class BudgetEngine
                 foreach (var apu in apuList)
                 {
                     bool hasCubicacion = !string.IsNullOrWhiteSpace(apu.ItemId) && itemsWithValuedCubicacion.Contains(apu.ItemId);
-                    AddApuRow(result, apu, GetItemQuantity(itemList, apu.ItemId, result), fullApu: !hasCubicacion, area: InferArea(rows, apu.ItemId));
+                    AddApuRow(result, apu, GetItemQuantity(itemizadoById, apu.ItemId, result), fullApu: !hasCubicacion, area: InferArea(areaByItemId, apu.ItemId));
                 }
                 break;
         }
@@ -558,11 +563,13 @@ public sealed class BudgetEngine
 
     private static decimal RowTotalUf(CubicacionRow row) => row.Cantidad * (row.MatUf + row.MoUf);
 
-    private static decimal GetItemQuantity(IEnumerable<ItemizadoRow> itemizado, string? itemId, DirectCostResult result)
+    // itemizadoById/areaByItemId se precomputan UNA vez por cálculo (ver
+    // BuildItemizadoIndex/BuildAreaIndex) en vez de escanear itemizado/rows completos por cada
+    // APU — con N partidas con APU y M filas/ítems, el escaneo lineal por llamada era O(N×M).
+    private static decimal GetItemQuantity(IReadOnlyDictionary<string, ItemizadoRow> itemizadoById, string? itemId, DirectCostResult result)
     {
         if (string.IsNullOrWhiteSpace(itemId)) return 1m;
-        var item = itemizado.FirstOrDefault(x => string.Equals(x.Id, itemId, StringComparison.OrdinalIgnoreCase));
-        if (item == null) return 1m;
+        if (!itemizadoById.TryGetValue(itemId, out var item)) return 1m;
         if (item.Cantidad == 0m)
         {
             result.Inconsistencias.Add(new BudgetInconsistencia
@@ -577,11 +584,26 @@ public sealed class BudgetEngine
         return item.Cantidad;
     }
 
-    private static string InferArea(IEnumerable<CubicacionRow> rows, string? itemId)
+    private static string InferArea(IReadOnlyDictionary<string, string> areaByItemId, string? itemId)
     {
         if (string.IsNullOrWhiteSpace(itemId)) return "General";
-        return rows.FirstOrDefault(x => string.Equals(x.ItemId, itemId, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(x.Area))?.Area ?? "General";
+        return areaByItemId.TryGetValue(itemId, out var area) ? area : "General";
     }
+
+    // GroupBy conserva el orden relativo original dentro de cada grupo, así que g.First() aquí
+    // es exactamente el mismo elemento que devolvía el FirstOrDefault(...) anterior para ese
+    // itemId — mismo resultado, sin reescanear la lista completa por cada partida con APU.
+    private static IReadOnlyDictionary<string, ItemizadoRow> BuildItemizadoIndex(List<ItemizadoRow> itemList)
+        => itemList
+            .Where(x => !string.IsNullOrWhiteSpace(x.Id))
+            .GroupBy(x => x.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+    private static IReadOnlyDictionary<string, string> BuildAreaIndex(List<CubicacionRow> rows)
+        => rows
+            .Where(x => !string.IsNullOrWhiteSpace(x.ItemId) && !string.IsNullOrWhiteSpace(x.Area))
+            .GroupBy(x => x.ItemId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().Area, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Devuelve los ItemId que tienen TANTO cubicación valorizada COMO APU con materiales o MO,

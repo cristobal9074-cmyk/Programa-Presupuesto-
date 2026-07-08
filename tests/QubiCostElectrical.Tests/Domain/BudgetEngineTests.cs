@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using QubiCostElectrical;
 using Xunit;
 
@@ -356,5 +357,132 @@ public sealed class BudgetEngineTests
             }
         };
         Assert.Equal(0m, apu.TotalPartidaUf);
+    }
+
+    // Regresión para la Fase 2 del plan de auditoría (~/.claude/plans/glittery-stargazing-hippo.md):
+    // GetItemQuantity/InferArea pasaron de escanear itemizado/rows completos por cada APU (O(N×M))
+    // a un índice precomputado (BuildItemizadoIndex/BuildAreaIndex). Estos tests fijan el mismo
+    // comportamiento que tenía el FirstOrDefault original, incluyendo sus casos límite.
+    [Fact]
+    public void InferArea_UsesFirstRowWithNonEmptyArea_WhenMultipleRowsShareItemId()
+    {
+        var engine = new BudgetEngine();
+        var rows = new[]
+        {
+            // La primera fila de "P1" tiene Area explícitamente vacía (el default del modelo es
+            // "General", no ""); InferArea debe saltarla y usar la siguiente fila con Area no
+            // vacía, no la primera fila del ItemId a secas.
+            new CubicacionRow { ItemId = "P1", Codigo = "A", Descripcion = "A", Unidad = "UN", Cantidad = 0m, Area = "" },
+            new CubicacionRow { ItemId = "P1", Codigo = "B", Descripcion = "B", Unidad = "UN", Cantidad = 0m, Area = "Subestación" },
+            new CubicacionRow { ItemId = "P1", Codigo = "C", Descripcion = "C", Unidad = "UN", Cantidad = 0m, Area = "Sala eléctrica" }
+        };
+        var apus = new[]
+        {
+            new ApuRow { ItemId = "P1", Descripcion = "APU P1", Recursos = new List<ApuRecursoRow>
+            {
+                new() { CodigoMaterial = "MAT1", Descripcion = "Material", PrecioUf = 1m, Rendimiento = 1m, Tipo = ApuTipoRecurso.MAT }
+            }}
+        };
+        var items = new[] { new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Partida", Cantidad = 1m } };
+        var settings = BudgetSettings.FromValues(0m, 0m, 0m);
+        settings.ApuMode = BudgetApuMode.ApuManda;
+
+        var result = engine.Calculate(rows, settings, apus, items, null);
+
+        var apuOrigin = Assert.Single(result.Origenes, o => o.Origen == BudgetCostOrigin.Apu);
+        Assert.Equal("Subestación", apuOrigin.Area);
+    }
+
+    [Fact]
+    public void GetItemQuantity_UsesFirstItemizadoRow_WhenIdIsDuplicated()
+    {
+        var engine = new BudgetEngine();
+        var rows = new[]
+        {
+            new CubicacionRow { ItemId = "P1", Codigo = "A", Descripcion = "A", Unidad = "UN", Cantidad = 0m }
+        };
+        var apus = new[]
+        {
+            new ApuRow { ItemId = "P1", Descripcion = "APU P1", Recursos = new List<ApuRecursoRow>
+            {
+                new() { CodigoMaterial = "MAT1", Descripcion = "Material", PrecioUf = 1m, Rendimiento = 1m, Tipo = ApuTipoRecurso.MAT }
+            }}
+        };
+        // Id duplicado (no debería pasar en datos reales, pero el índice debe imitar el
+        // comportamiento previo del FirstOrDefault: se queda con la PRIMERA coincidencia).
+        var items = new[]
+        {
+            new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Primera", Cantidad = 3m },
+            new ItemizadoRow { Id = "P1", Item = "1.1-dup", Descripcion = "Segunda", Cantidad = 99m }
+        };
+        var settings = BudgetSettings.FromValues(0m, 0m, 0m);
+        settings.ApuMode = BudgetApuMode.ApuManda;
+
+        var result = engine.Calculate(rows, settings, apus, items, null);
+
+        var apuOrigin = Assert.Single(result.Origenes, o => o.Origen == BudgetCostOrigin.Apu);
+        // PrecioUf=1 * Rendimiento=1 * CantidadPartida(3, de la primera fila) = 3
+        Assert.Equal(3m, apuOrigin.MaterialesUf);
+    }
+
+    [Fact]
+    public void Calculate_ManyPartidasWithApuAndCubicacion_MatchesFullAndIncrementalTotals()
+    {
+        // Stress de escala moderada (50 partidas × 20 filas de cubicación) para la Fase 2:
+        // confirma que el índice precomputado da el mismo resultado que el cálculo completo,
+        // y que la ruta incremental (que reusa el mismo índice) coincide con Calculate().
+        const int partidaCount = 50;
+        const int rowsPerPartida = 20;
+        var engine = new BudgetEngine();
+        var rows = new List<CubicacionRow>();
+        var items = new List<ItemizadoRow>();
+        var apus = new List<ApuRow>();
+
+        for (int p = 0; p < partidaCount; p++)
+        {
+            string itemId = $"P{p}";
+            items.Add(new ItemizadoRow { Id = itemId, Item = $"1.{p}", Descripcion = $"Partida {p}", Cantidad = 2m });
+            for (int r = 0; r < rowsPerPartida; r++)
+            {
+                rows.Add(new CubicacionRow
+                {
+                    ItemId = itemId,
+                    Codigo = $"MAT{p}-{r}",
+                    Descripcion = $"Material {p}-{r}",
+                    Unidad = "UN",
+                    Cantidad = 1m,
+                    MatUf = 0.5m,
+                    MoUf = 0.1m,
+                    Area = r == 0 ? $"Área {p}" : ""
+                });
+            }
+            // Cada 3ra partida también tiene APU, para ejercitar GetItemQuantity/InferArea.
+            if (p % 3 == 0)
+            {
+                apus.Add(new ApuRow { ItemId = itemId, Descripcion = $"APU {p}", Recursos = new List<ApuRecursoRow>
+                {
+                    new() { CodigoMaterial = $"APUMAT{p}", Descripcion = "Material APU", PrecioUf = 2m, Rendimiento = 1m, Tipo = ApuTipoRecurso.MAT }
+                }});
+            }
+        }
+
+        var settings = BudgetSettings.FromValues(0m, 0m, 0m);
+        settings.ApuMode = BudgetApuMode.CubicacionMasApuComplementarios;
+
+        var full = engine.Calculate(rows, settings, apus, items, null);
+
+        // Editar una sola partida y recalcular incremental debe dar el mismo total que un
+        // Calculate() completo desde cero.
+        rows[0].Cantidad = 5m;
+        engine.MarkDirtyItem("P0");
+        var incremental = engine.CalculateIncremental(rows, settings, apus, items, null, full);
+        var fullAfterEdit = engine.Calculate(rows, settings, apus, items, null);
+
+        Assert.Equal(fullAfterEdit.CostoDirectoUf, incremental.CostoDirectoUf);
+        Assert.Equal(fullAfterEdit.TotalVentaUf, incremental.TotalVentaUf);
+        Assert.Equal(fullAfterEdit.Origenes.Count, incremental.Origenes.Count);
+        // Cada partida con APU debe conservar el Area de su primera fila con Area no vacía.
+        var apuOriginForP0 = incremental.Origenes.Single(o => o.Origen == BudgetCostOrigin.Apu && o.ItemId == "P0");
+        Assert.Equal("Área 0", apuOriginForP0.Area);
     }
 }
