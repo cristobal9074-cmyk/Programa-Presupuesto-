@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace QubiCostElectrical;
@@ -237,7 +238,7 @@ public sealed class SqliteAuthStore : IDisposable
         {
             entries.Add(new AuthAdminAuditEntry(
                 Guid.Parse(reader["id"].ToString()!),
-                DateTime.Parse(reader["occurred_at"].ToString()!),
+                ParseStoredDate(reader["occurred_at"].ToString()!),
                 reader["actor_email"].ToString() ?? "",
                 reader["action"].ToString() ?? "",
                 reader["target_email"].ToString() ?? "",
@@ -246,6 +247,15 @@ public sealed class SqliteAuthStore : IDisposable
 
         return entries;
     }
+
+    // Las fechas se guardan con ToString("O") (round-trip UTC, ej. "...T10:30:00.0000000Z").
+    // DateTime.Parse(string) sin DateTimeStyles.RoundtripKind convierte el "Z" a hora LOCAL en
+    // vez de preservar Kind=Utc — CreatedAt/LastLoginAt/LockedUntil quedaban desplazados por el
+    // huso horario del equipo (verificado con un test que compara antes/después del fix).
+    // CultureInfo.InvariantCulture además evita cualquier ambigüedad de calendario no gregoriano
+    // del sistema (ej. th-TH budista) al parsear el string ISO.
+    private static DateTime ParseStoredDate(string value) =>
+        DateTime.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
 
     private SqliteConnection CreateConnection()
     {
@@ -265,10 +275,10 @@ public sealed class SqliteAuthStore : IDisposable
             DisplayName = reader["display_name"].ToString()!,
             Role = Enum.Parse<UserRole>(reader["role"].ToString()!),
             IsActive = Convert.ToInt32(reader["is_active"]) == 1,
-            CreatedAt = DateTime.Parse(reader["created_at"].ToString()!),
-            LastLoginAt = reader["last_login_at"] is string lastLogin ? DateTime.Parse(lastLogin) : null,
+            CreatedAt = ParseStoredDate(reader["created_at"].ToString()!),
+            LastLoginAt = reader["last_login_at"] is string lastLogin ? ParseStoredDate(lastLogin) : null,
             FailedAttempts = Convert.ToInt32(reader["failed_attempts"]),
-            LockedUntil = lockedUntilStr is { Length: > 0 } ? DateTime.Parse(lockedUntilStr) : null
+            LockedUntil = lockedUntilStr is { Length: > 0 } ? ParseStoredDate(lockedUntilStr) : null
         };
     }
 
