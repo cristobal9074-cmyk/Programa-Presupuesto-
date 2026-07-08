@@ -247,7 +247,7 @@ public sealed partial class CubicacionViewModel
     // (o quedaba flotando sin dueño) al cambiar de partida.
     internal void EnsureRowPersisted(CubicacionRowVm row) => EnsureRowInSession(row);
 
-    private void EnsureRowInSession(CubicacionRowVm row)
+    internal void EnsureRowInSession(CubicacionRowVm row)
     {
         if (row.IsSessionBacked)
             return;
@@ -287,7 +287,7 @@ public sealed partial class CubicacionViewModel
     // el usuario lo vea a diario en la pantalla Precios. Para que escribir/pegar un
     // código conocido del banco funcione sin pasos extra, lo copiamos al catálogo del
     // proyecto en el momento en que se usa por primera vez en esta partida.
-    private void TryAutoResolveFromPriceBank(CubicacionRowVm row)
+    internal void TryAutoResolveFromPriceBank(CubicacionRowVm row)
     {
         if (string.IsNullOrWhiteSpace(row.Codigo))
             return;

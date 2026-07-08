@@ -86,7 +86,7 @@ public sealed partial class CubicacionViewModel
         }
     }
 
-    private void LoadCubicacionRows()
+    internal void LoadCubicacionRows()
     {
         Rows.Clear();
         SelectedRow = null;
