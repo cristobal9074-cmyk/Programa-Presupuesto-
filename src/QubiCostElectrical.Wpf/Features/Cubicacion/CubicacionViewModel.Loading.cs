@@ -1,161 +1,18 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using QubiCostElectrical;
-
 namespace QubiCostElectrical.Wpf.Features.Cubicacion;
 
 public sealed partial class CubicacionViewModel
 {
-    internal void LoadPartidas()
-    {
-        Partidas.Clear();
-        FilteredPartidas.Clear();
+    // Lógica movida a CubicacionLoadingService (ver
+    // ~/.claude/plans/glittery-stargazing-hippo.md) — este archivo queda como el punto de
+    // contacto público que el constructor, CubicacionView.xaml.cs y el resto de los partials
+    // ya conocen, sin cambiar ninguna firma.
+    internal void LoadPartidas() => loadingService.LoadPartidas();
 
-        // Precalcular conteos e issues O(n+m) en vez de O(n*m) para evitar congelamiento en
-        // proyectos grandes (mismo patrón: un solo recorrido de session.Cubicacion, con un
-        // diccionario de materiales por código para no reescanear el catálogo por fila).
-        var materialesPorCodigo = new Dictionary<string, MaterialRow>(StringComparer.OrdinalIgnoreCase);
-        foreach (var m in session.Materiales)
-            if (!string.IsNullOrWhiteSpace(m.Codigo))
-                materialesPorCodigo[m.Codigo] = m;
+    private void ApplyFilter() => loadingService.ApplyFilter();
 
-        var countByItemId = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var issuesByItemId = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var r in session.Cubicacion)
-        {
-            if (string.IsNullOrWhiteSpace(r.ItemId)) continue;
-            bool hasContent = !string.IsNullOrWhiteSpace(r.Codigo) || r.Cantidad != 0m;
-            if (!hasContent) continue;
+    internal void SelectFirstPartida() => loadingService.SelectFirstPartida();
 
-            countByItemId.TryGetValue(r.ItemId, out int current);
-            countByItemId[r.ItemId] = current + 1;
+    public void SelectPartida(PartidaListItemVm partida) => loadingService.SelectPartida(partida);
 
-            if (issuesByItemId.Contains(r.ItemId)) continue;
-            MaterialRow? material = string.IsNullOrWhiteSpace(r.Codigo)
-                ? null
-                : materialesPorCodigo.GetValueOrDefault(r.Codigo);
-            bool codigoInvalido = !string.IsNullOrWhiteSpace(r.Codigo) && material == null;
-            bool precioCero = material != null && r.MatUf == 0m && r.MoUf == 0m;
-            if (codigoInvalido || precioCero)
-                issuesByItemId.Add(r.ItemId);
-        }
-
-        foreach (var item in session.Itemizado)
-        {
-            if (item.EsTitulo)
-            {
-                Partidas.Add(new PartidaListItemVm(item, 0));
-                continue;
-            }
-
-            int count = countByItemId.GetValueOrDefault(item.Id ?? "", 0);
-            bool hasIssues = issuesByItemId.Contains(item.Id ?? "");
-            Partidas.Add(new PartidaListItemVm(item, count, hasIssues));
-        }
-        ApplyFilter();
-    }
-
-    private void ApplyFilter()
-    {
-        FilteredPartidas.Clear();
-        string f = (partidaFilter ?? "").Trim().ToLowerInvariant();
-        foreach (var p in Partidas)
-        {
-            bool match = string.IsNullOrEmpty(f)
-                || p.Descripcion.Contains(f, StringComparison.OrdinalIgnoreCase)
-                || p.Codigo.Contains(f, StringComparison.OrdinalIgnoreCase);
-            if (match) FilteredPartidas.Add(p);
-        }
-    }
-
-    internal void SelectFirstPartida()
-    {
-        var first = Partidas.FirstOrDefault(p => p.EsPartida && !p.ExcluidoCubicacion)
-            ?? Partidas.FirstOrDefault(p => p.EsPartida);
-        if (first != null) SelectPartida(first);
-    }
-
-    public void SelectPartida(PartidaListItemVm partida)
-    {
-        SelectedPartida = partida;
-        if (session.PendingTakeoffNavigation != null
-            && string.Equals(session.PendingTakeoffNavigation.ItemId, partida.Id, StringComparison.OrdinalIgnoreCase))
-        {
-            session.PendingTakeoffNavigation = null;
-        }
-    }
-
-    internal void LoadCubicacionRows()
-    {
-        Rows.Clear();
-        SelectedRow = null;
-        FormulaBarText = "";
-        NotifyCubicacionSummaryChanged();
-
-        if (selectedPartida == null || !selectedPartida.EsPartida)
-        {
-            OnPropertyChanged(nameof(IsEmpty));
-            ScheduleRefreshTotals();
-            return;
-        }
-
-        hasPendingUndoForEdit = false;
-        int sourceCount = session.Cubicacion.Count(x => string.Equals(x.ItemId, selectedPartida.Id, StringComparison.OrdinalIgnoreCase));
-        bool showLoading = sourceCount > 100;
-
-        if (showLoading)
-        {
-            IsLoading = true;
-            // Forzar un pase de render antes del recálculo síncrono (puede tomar segundos con
-            // miles de filas): sin esto, WPF nunca pinta el overlay "Cargando partida…" porque
-            // el hilo de UI queda bloqueado en el mismo tick en que se puso IsLoading=true.
-            System.Windows.Application.Current?.Dispatcher.Invoke(
-                () => { }, System.Windows.Threading.DispatcherPriority.Render);
-        }
-
-        // Recalcular fórmulas solo de esta partida antes de mostrar (RecalculateAll recorría
-        // todo el proyecto y podía congelar la UI en proyectos grandes).
-        querySvc.RecalculateForItem(session, selectedPartida.Id);
-
-        var sourceRows = cubSvc.GetRowsForItem(session.Cubicacion, selectedPartida.Id);
-        foreach (var r in sourceRows)
-        {
-            var vm = new CubicacionRowVm(r);
-            InitializeSectorRow(vm);
-            Rows.Add(vm);
-        }
-
-        // Casillas visuales estilo Excel — no persistir en sesión hasta que el usuario edite.
-        while (Rows.Count < MinVisibleRows)
-        {
-            var row = new CubicacionRow
-            {
-                Id = Guid.NewGuid().ToString("N"),
-                ItemId = selectedPartida.Id,
-                Tipo = "MAT",
-                Area = "General"
-            };
-
-            var vm = new CubicacionRowVm(row, isSessionBacked: false);
-            InitializeSectorRow(vm);
-            Rows.Add(vm);
-        }
-
-        ValidateRows();
-        IsLoading = false;
-        OnPropertyChanged(nameof(IsEmpty));
-        NotifyCubicacionSummaryChanged();
-        ScheduleRefreshTotals();
-        UpdatePartidaCount(selectedPartida);
-        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
-        RefreshSectorWindow();
-        RefreshRowNumbers();
-
-        // Sin esto, el panel Detalle queda en blanco ("Seleccione un recurso…") cada vez que
-        // se cambia de partida, aunque la partida tenga recursos reales — obliga a un clic
-        // extra innecesario. Se preselecciona el primer recurso con datos (no una casilla
-        // visual vacía) para que el panel muestre contenido útil de entrada.
-        SelectedRow = Rows.FirstOrDefault(r => r.IsSessionBacked);
-    }
+    internal void LoadCubicacionRows() => loadingService.LoadCubicacionRows();
 }

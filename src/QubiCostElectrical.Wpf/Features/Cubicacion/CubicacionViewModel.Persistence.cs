@@ -29,7 +29,7 @@ public sealed partial class CubicacionViewModel
         set => validationMaterialesIndex = value;
     }
 
-    private void UpdatePartidaCount(PartidaListItemVm? partida) => persistenceService.UpdatePartidaCount(partida);
+    internal void UpdatePartidaCount(PartidaListItemVm? partida) => persistenceService.UpdatePartidaCount(partida);
 
     public void ValidateRows() => persistenceService.ValidateRows();
 
