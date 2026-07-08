@@ -20,6 +20,8 @@ public sealed partial class CubicacionViewModel
 
     internal void TryAutoResolveFromPriceBank(CubicacionRowVm row) => rowMutationService.TryAutoResolveFromPriceBank(row);
 
+    internal void ApplyMaterial(MaterialRow material) => rowMutationService.ApplyMaterial(material);
+
     internal static MaterialRow FromBankEntry(PriceBankEntry entry) => new()
     {
         Codigo = entry.Codigo,

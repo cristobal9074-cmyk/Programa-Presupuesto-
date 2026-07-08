@@ -32,6 +32,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     private readonly CubicacionLoadingService loadingService;
     private readonly CubicacionSectorService sectorService;
     private readonly CubicacionRowMutationService rowMutationService;
+    private readonly CubicacionClipboardCoordinator clipboardCoordinator;
 
     // MarkDirty("cubicacion") dispara session.Changed de forma SÍNCRONA, y este mismo
     // ViewModel escucha ese evento para recargar Rows/Partidas desde session (necesario
@@ -95,6 +96,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         loadingService = new CubicacionLoadingService(this, session, querySvc, cubSvc);
         sectorService = new CubicacionSectorService(this, session, host, querySvc, cubicacionPresenter);
         rowMutationService = new CubicacionRowMutationService(this, session, host, cubSvc, cubicacionPresenter, priceBankStore);
+        clipboardCoordinator = new CubicacionClipboardCoordinator(this, session, host, cubicacionPresenter, querySvc);
 
         RightPanel = new CubicacionRightPanelVm(session, this);
         Partidas = new ObservableCollection<PartidaListItemVm>();
