@@ -21,14 +21,6 @@ public static class EstadoPartida
     public const string Ofertado   = "Ofertado";
 }
 
-public static class EstadoWorkflowStep
-{
-    public const string Pendiente  = "Pendiente";
-    public const string EnCurso    = "En curso";
-    public const string Completado = "Completado";
-    public const string Bloqueado  = "Bloqueado";
-}
-
 public static class ModoRedondeo
 {
     public const string Ninguno = "Ninguno";

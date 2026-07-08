@@ -1,14 +1,5 @@
 namespace QubiCostElectrical;
 
-public sealed class WorkflowStepStatusRow
-{
-    public string Step { get; set; } = "";
-    public string Status { get; set; } = EstadoWorkflowStep.Pendiente;
-    public string Detail { get; set; } = "";
-    public bool IsBlocked { get; set; }
-    public string NavPage { get; set; } = "";
-}
-
 public sealed class CubicacionCellCommentRow
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
