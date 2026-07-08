@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 
 namespace QubiCostElectrical;
@@ -47,11 +48,15 @@ public sealed class ApuTemplateStore : IApuTemplateStore
     {
         string q = (text ?? "").Trim();
         if (string.IsNullOrEmpty(q)) return GetAll();
-        using var cn = Open();
-        using var cmd = cn.CreateCommand();
-        cmd.CommandText = "SELECT id, nombre, categoria, descripcion, unidad, json_recursos, creado_en, actualizado_en FROM apu_templates WHERE UPPER(nombre) LIKE $q OR UPPER(categoria) LIKE $q OR UPPER(descripcion) LIKE $q ORDER BY categoria, nombre;";
-        cmd.Parameters.AddWithValue("$q", "%" + q.ToUpperInvariant() + "%");
-        return ReadAll(cmd);
+
+        // Filtrado en memoria con SearchTextNormalizer en vez de SQL UPPER()/LIKE — UPPER()
+        // nativo de SQLite es ASCII-only, "tuberias" no encontraba "Tuberías".
+        string normalizedQuery = SearchTextNormalizer.Normalize(q);
+        return GetAll()
+            .Where(t => SearchTextNormalizer.Normalize(t.Nombre).Contains(normalizedQuery)
+                     || SearchTextNormalizer.Normalize(t.Categoria).Contains(normalizedQuery)
+                     || SearchTextNormalizer.Normalize(t.Descripcion).Contains(normalizedQuery))
+            .ToList();
     }
 
     public void Save(ApuTemplateRow t)

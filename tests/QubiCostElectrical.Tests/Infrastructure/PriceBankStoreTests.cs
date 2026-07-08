@@ -37,6 +37,23 @@ public sealed class PriceBankStoreTests
         Assert.False(deleted);
     }
 
+    // Regresión de bug encontrado en esta sesión: el fallback de Search() (cuando FTS5 lanza
+    // SqliteException) usaba SQL UPPER()/LIKE — ASCII-only sin extensión ICU, no encontraba
+    // texto acentuado. Se extrajo a FilterByNormalizedText (internal) para poder testearlo sin
+    // forzar una SqliteException real desde FTS5.
+    [Fact]
+    public void FilterByNormalizedText_MatchesAccentedText_RegardlessOfAccentsInQuery()
+    {
+        var entries = new[]
+        {
+            new PriceBankEntry { Codigo = "COND-1", Descripcion = "Canalización eléctrica", Categoria = "Tuberías" }
+        };
+
+        Assert.Single(PriceBankStore.FilterByNormalizedText(entries, "tuberias"));
+        Assert.Single(PriceBankStore.FilterByNormalizedText(entries, "CANALIZACIÓN"));
+        Assert.Empty(PriceBankStore.FilterByNormalizedText(entries, "no-existe"));
+    }
+
     private static PriceBankStore StoreEnMemoria()
     {
         string tempDb = Path.Combine(Path.GetTempPath(), $"test_pricebank_delete_{Guid.NewGuid():N}.db");

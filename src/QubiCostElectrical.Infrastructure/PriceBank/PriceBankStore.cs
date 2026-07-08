@@ -69,11 +69,22 @@ public sealed class PriceBankStore : IPriceBankStore
         catch (SqliteException ex)
         {
             AppLog.Warning("BancoPrecios", $"FTS5 search failed for '{q}'; falling back to LIKE scan", ex);
-            using var cmd = cn.CreateCommand();
-            cmd.CommandText = "SELECT codigo, descripcion, unidad, categoria, mat_uf, mo_uf, moneda, proveedor, marca, fecha_precio, origen_precio, proyecto_origen, actualizado_en FROM price_bank WHERE codigo LIKE $q OR UPPER(descripcion) LIKE $q OR UPPER(categoria) LIKE $q ORDER BY codigo;";
-            cmd.Parameters.AddWithValue("$q", "%" + q.ToUpperInvariant() + "%");
-            return ReadAll(cmd);
+            return FilterByNormalizedText(GetAll(), q);
         }
+    }
+
+    // Filtrado en memoria con SearchTextNormalizer en vez de SQL UPPER()/LIKE — UPPER() nativo
+    // de SQLite es ASCII-only, "proveedores" no encontraba "Proveedores especializados S.A." si
+    // el texto tenía tildes. Extraído como método propio (en vez de inline en el catch) para
+    // poder testearlo sin depender de forzar una SqliteException real desde FTS5.
+    internal static List<PriceBankEntry> FilterByNormalizedText(IEnumerable<PriceBankEntry> entries, string query)
+    {
+        string normalizedQuery = SearchTextNormalizer.Normalize(query);
+        return entries
+            .Where(e => SearchTextNormalizer.Normalize(e.Codigo).Contains(normalizedQuery)
+                     || SearchTextNormalizer.Normalize(e.Descripcion).Contains(normalizedQuery)
+                     || SearchTextNormalizer.Normalize(e.Categoria).Contains(normalizedQuery))
+            .ToList();
     }
 
     private static string BuildFtsQuery(string input)

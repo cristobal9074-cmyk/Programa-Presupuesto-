@@ -37,12 +37,25 @@ public sealed class ApuTemplateStoreTests
         store.Save(new ApuTemplateRow { Nombre = "Bandeja metalica", Categoria = "Bandejas", Descripcion = "Perforada", Unidad = "ML", JsonRecursos = "[]" });
 
         // Simula varias teclas del filtro: cada llamada abre y cierra su propia conexión.
-        // Sin acentos a propósito: SQLite UPPER() no mayusculiza correctamente caracteres no
-        // ASCII sin la extensión ICU, algo preexistente y ajeno a este cambio.
         Assert.Single(store.Search("canaliz"));
         Assert.Single(store.Search("TUBERIAS"));
         Assert.Single(store.Search("perforada"));
         Assert.Equal(2, store.Search("").Count);
+    }
+
+    // Regresión de bug encontrado en esta sesión: Search() usaba SQL UPPER()/LIKE, y UPPER()
+    // nativo de SQLite es ASCII-only sin la extensión ICU — buscar sin tilde no encontraba una
+    // plantilla guardada CON tilde. Ahora filtra en memoria con SearchTextNormalizer.
+    [Fact]
+    public void Search_MatchesAccentedText_RegardlessOfAccentsInQuery()
+    {
+        var store = StoreEnMemoria();
+        store.Save(new ApuTemplateRow { Nombre = "Canalización eléctrica", Categoria = "Tuberías", Descripcion = "Instalación estándar", Unidad = "ML", JsonRecursos = "[]" });
+
+        Assert.Single(store.Search("tuberias"));
+        Assert.Single(store.Search("TUBERÍAS"));
+        Assert.Single(store.Search("canalizacion"));
+        Assert.Single(store.Search("estandar"));
     }
 
     [Fact]
