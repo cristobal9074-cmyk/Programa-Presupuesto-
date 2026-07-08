@@ -1,3 +1,4 @@
+using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
@@ -8,11 +9,46 @@ using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.CubicacionSc;
 
+public sealed class ArtefactoScRowVm : ViewModelBase
+{
+    internal ArtefactoSCRow Source { get; }
+
+    public ArtefactoScRowVm(ArtefactoSCRow row) => Source = row;
+
+    public string Nombre
+    {
+        get => Source.Nombre;
+        set { Source.Nombre = value; OnPropertyChanged(); }
+    }
+
+    public string Categoria
+    {
+        get => Source.Categoria;
+        set { Source.Categoria = value; OnPropertyChanged(); }
+    }
+
+    public decimal Cantidad
+    {
+        get => Source.Cantidad;
+        set { Source.Cantidad = value; OnPropertyChanged(); }
+    }
+}
+
 public sealed class CircuitoScRowVm : ViewModelBase
 {
-    private readonly CircuitoSCRow row;
+    internal CircuitoSCRow Source { get; }
+    private readonly CubicacionScConfig config;
+    private readonly Action? onEstadoChanged;
 
-    public CircuitoScRowVm(CircuitoSCRow row) => this.row = row;
+    public CircuitoScRowVm(CircuitoSCRow row, CubicacionScConfig config, Action? onEstadoChanged = null)
+    {
+        Source = row;
+        this.config = config;
+        this.onEstadoChanged = onEstadoChanged;
+        Artefactos = new ObservableCollection<ArtefactoScRowVm>(row.Artefactos.Select(a => new ArtefactoScRowVm(a)));
+    }
+
+    private CircuitoSCRow row => Source;
 
     public string Id => row.Id;
 
@@ -22,6 +58,7 @@ public sealed class CircuitoScRowVm : ViewModelBase
         set { row.Numero = value; OnPropertyChanged(); }
     }
 
+    // "Tipo" = sistema de uso (Alumbrado, Enchufe, Clima, Computación, Emergencia).
     public string Tipo
     {
         get => row.Tipo;
@@ -37,7 +74,7 @@ public sealed class CircuitoScRowVm : ViewModelBase
     public string Estado
     {
         get => row.Estado;
-        set { row.Estado = value; OnPropertyChanged(); OnPropertyChanged(nameof(LargoDerivacion)); OnPropertyChanged(nameof(LargoDistribucion)); }
+        set { row.Estado = value; OnPropertyChanged(); OnPropertyChanged(nameof(LargoDerivacion)); OnPropertyChanged(nameof(LargoDistribucion)); onEstadoChanged?.Invoke(); }
     }
 
     public decimal DistanciaTablero
@@ -49,8 +86,44 @@ public sealed class CircuitoScRowVm : ViewModelBase
     public decimal LargoCircuito
     {
         get => row.LargoCircuito;
-        set { row.LargoCircuito = value; OnPropertyChanged(); OnPropertyChanged(nameof(LargoDistribucion)); OnPropertyChanged(nameof(LargoTuberia)); }
+        set { row.LargoCircuito = value; OnPropertyChanged(); OnPropertyChanged(nameof(LargoDistribucion)); OnPropertyChanged(nameof(LargoTuberia)); OnPropertyChanged(nameof(LargoBandeja)); }
     }
+
+    // "Sistema" (campo del dominio) = FASE de alimentación (Monofásico/Trifásico). Al elegir
+    // una fase se aplica la configuración del proyecto (N° conductores y merma por defecto)
+    // vía CubicacionSCEngine.ApplySistema, igual que ya hacía este campo antes de exponerse
+    // en la UI con este nombre.
+    public string Fase
+    {
+        get => row.Sistema;
+        set
+        {
+            if (string.Equals(row.Sistema, value, StringComparison.Ordinal)) return;
+            CubicacionSCEngine.ApplySistema(row, value, config);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(NumConductores));
+            OnPropertyChanged(nameof(MermaPct));
+            OnPropertyChanged(nameof(LargoDerivacion));
+            OnPropertyChanged(nameof(LargoDistribucion));
+        }
+    }
+
+    public string TipoRecorrido
+    {
+        get => row.TipoRecorrido;
+        set
+        {
+            row.TipoRecorrido = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(EsPorTuberia));
+            OnPropertyChanged(nameof(EsPorBandeja));
+            OnPropertyChanged(nameof(LargoTuberia));
+            OnPropertyChanged(nameof(LargoBandeja));
+        }
+    }
+
+    public bool EsPorTuberia => !row.EsPorBandeja;
+    public bool EsPorBandeja => row.EsPorBandeja;
 
     public string TipoTuberia
     {
@@ -64,9 +137,94 @@ public sealed class CircuitoScRowVm : ViewModelBase
         set { row.SeccionTuberia = value; OnPropertyChanged(); }
     }
 
+    public string TipoBandeja
+    {
+        get => row.TipoBandeja;
+        set { row.TipoBandeja = value; OnPropertyChanged(); }
+    }
+
+    public decimal AnchoBandeja
+    {
+        get => row.AnchoBandeja;
+        set { row.AnchoBandeja = value; OnPropertyChanged(); }
+    }
+
+    public string ConductorDerivacion
+    {
+        get => row.ConductorDerivacion;
+        set { row.ConductorDerivacion = value; OnPropertyChanged(); }
+    }
+
+    public string SeccionDerivacion
+    {
+        get => row.SeccionDerivacion;
+        set { row.SeccionDerivacion = value; OnPropertyChanged(); }
+    }
+
+    public string ConductorDistribucion
+    {
+        get => row.ConductorDistribucion;
+        set { row.ConductorDistribucion = value; OnPropertyChanged(); }
+    }
+
+    public string SeccionDistribucion
+    {
+        get => row.SeccionDistribucion;
+        set { row.SeccionDistribucion = value; OnPropertyChanged(); }
+    }
+
+    public decimal NumConductores
+    {
+        get => row.NumConductores;
+        set { row.NumConductores = value; OnPropertyChanged(); OnPropertyChanged(nameof(LargoDerivacion)); OnPropertyChanged(nameof(LargoDistribucion)); }
+    }
+
+    public decimal MermaPct
+    {
+        get => row.MermaPct;
+        set { row.MermaPct = value; OnPropertyChanged(); OnPropertyChanged(nameof(LargoDerivacion)); OnPropertyChanged(nameof(LargoDistribucion)); }
+    }
+
+    public decimal Cajas58
+    {
+        get => row.Cajas58;
+        set { row.Cajas58 = value; OnPropertyChanged(); OnPropertyChanged(nameof(TotalCajas)); }
+    }
+
+    public decimal Cajas100x100
+    {
+        get => row.Cajas100x100;
+        set { row.Cajas100x100 = value; OnPropertyChanged(); OnPropertyChanged(nameof(TotalCajas)); }
+    }
+
+    public decimal Cajas100x65
+    {
+        get => row.Cajas100x65;
+        set { row.Cajas100x65 = value; OnPropertyChanged(); OnPropertyChanged(nameof(TotalCajas)); }
+    }
+
+    public int TotalCajas => row.TotalCajas;
+
     public decimal LargoDerivacion => row.LargoDerivacion;
     public decimal LargoDistribucion => row.LargoDistribucion;
     public decimal LargoTuberia => row.LargoTuberia;
+    public decimal LargoBandeja => row.LargoBandeja;
+
+    public ObservableCollection<ArtefactoScRowVm> Artefactos { get; }
+
+    public void AddArtefacto(string nombre, string categoria, decimal cantidad)
+    {
+        if (string.IsNullOrWhiteSpace(nombre)) return;
+        var artefacto = new ArtefactoSCRow { Nombre = nombre.Trim(), Categoria = categoria, Cantidad = cantidad <= 0 ? 1 : cantidad };
+        row.Artefactos.Add(artefacto);
+        Artefactos.Add(new ArtefactoScRowVm(artefacto));
+    }
+
+    public void RemoveArtefacto(ArtefactoScRowVm vm)
+    {
+        row.Artefactos.Remove(vm.Source);
+        Artefactos.Remove(vm);
+    }
 }
 
 public sealed class CuadroScRowVm : ViewModelBase
@@ -96,20 +254,23 @@ public sealed class CuadroScRowVm : ViewModelBase
     }
 
     public int CircuitosActivos => row.Circuitos.Count(c => c.EsActivo);
+
+    public void NotifyCircuitosActivosChanged() => OnPropertyChanged(nameof(CircuitosActivos));
 }
 
-public sealed class CubicacionScViewModel : ViewModelBase, IRefreshablePage, IPageWithPendingChanges, IDisposable
+public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefreshablePage, IPageWithPendingChanges
 {
     private readonly IShellNavigationHost shell;
     private readonly WpfAppHost host;
     private readonly BudgetProjectSession session;
-    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionChangedHandler;
     private CuadroScRowVm? selectedCuadro;
     private CircuitoScRowVm? selectedCircuito;
     private bool showEmptyState = true;
     private string statusMessage = "";
+    private string nuevoArtefactoNombre = "";
+    private decimal nuevoArtefactoCantidad = 1;
 
-    public CubicacionScViewModel(IShellNavigationHost shell, WpfAppHost host)
+    public CubicacionScViewModel(IShellNavigationHost shell, WpfAppHost host) : base(host)
     {
         this.shell = shell;
         this.host = host;
@@ -119,18 +280,96 @@ public sealed class CubicacionScViewModel : ViewModelBase, IRefreshablePage, IPa
         RemoveCuadroCommand = new RelayCommand(RemoveCuadro, () => selectedCuadro != null && CanEdit);
         AddCircuitoCommand = new RelayCommand(AddCircuito, () => selectedCuadro != null && CanEdit);
         RemoveCircuitoCommand = new RelayCommand(RemoveCircuito, () => selectedCircuito != null && CanEdit);
+        AddArtefactoCommand = new RelayCommand(AddArtefacto, () => selectedCircuito != null && CanEdit && !string.IsNullOrWhiteSpace(NuevoArtefactoNombre));
+        RemoveArtefactoCommand = new RelayCommand<ArtefactoScRowVm>(RemoveArtefacto, a => a != null && CanEdit);
         ApplyCommand = new RelayCommand(ApplyChanges, () => HasPendingChanges && CanEdit);
         OpenProjectCommand = new RelayCommand(() => _ = shell.OpenProjectAsync());
 
-        sessionChangedHandler = (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
-        session.Changed += sessionChangedHandler;
         Refresh();
     }
 
-    // session (host.Session) es un singleton de toda la app: sin desuscribirse, cada ciclo de
-    // cerrar/abrir proyecto que recrea esta pantalla deja la instancia vieja retenida para
-    // siempre por session.Changed.
-    public void Dispose() => session.Changed -= sessionChangedHandler;
+    protected override void OnSessionChanged(object? sender, ProjectSessionChangedEventArgs e) =>
+        System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
+
+    private CubicacionScConfig Config => session.CubicacionScConfig;
+
+    // Antes cada propiedad reconstruía un ObservableCollection nuevo en cada acceso — y al
+    // estar bindeadas dentro de la plantilla de fila/celda del DataGrid (ver
+    // CubicacionScView.xaml), WPF las releía por cada fila virtualizada. Ahora son colecciones
+    // estables que se repueblan solo cuando cambia Config (RefreshCatalogCollections, llamado
+    // desde Refresh()) o cuando se agrega un artefacto nuevo al catálogo.
+    private readonly ObservableCollection<string> tipos = new();
+    private readonly ObservableCollection<string> fases = new();
+    private readonly ObservableCollection<string> tiposRecorrido = new();
+    private readonly ObservableCollection<string> tiposBandeja = new();
+    private readonly ObservableCollection<string> tiposTuberia = new();
+    private readonly ObservableCollection<string> diametrosTuberia = new();
+    private readonly ObservableCollection<string> tiposConductor = new();
+    private readonly ObservableCollection<string> seccionesConductor = new();
+    private readonly ObservableCollection<string> artefactosCatalogo = new();
+
+    public ObservableCollection<string> Tipos => tipos;
+    public ObservableCollection<string> Fases => fases;
+    public ObservableCollection<string> TiposRecorrido => tiposRecorrido;
+    public ObservableCollection<string> TiposBandeja => tiposBandeja;
+    public ObservableCollection<string> TiposTuberia => tiposTuberia;
+    public ObservableCollection<string> DiametrosTuberia => diametrosTuberia;
+    public ObservableCollection<string> TiposConductor => tiposConductor;
+    public ObservableCollection<string> SeccionesConductor => seccionesConductor;
+    public ObservableCollection<string> ArtefactosCatalogo => artefactosCatalogo;
+
+    private void RefreshCatalogCollections()
+    {
+        ReplaceContents(tipos, Config.Tipos);
+        ReplaceContents(fases, Config.Sistemas.Select(s => s.Nombre));
+        ReplaceContents(tiposRecorrido, Config.TiposRecorrido);
+        ReplaceContents(tiposBandeja, Config.TiposBandeja);
+        ReplaceContents(tiposTuberia, Config.TiposTuberia);
+        ReplaceContents(diametrosTuberia, Config.DiametrosTuberia);
+        ReplaceContents(tiposConductor, Config.TiposConductor);
+        ReplaceContents(seccionesConductor, Config.SeccionesConductor);
+        ReplaceContents(artefactosCatalogo, Config.Artefactos.Select(a => a.Nombre));
+    }
+
+    private static void ReplaceContents(ObservableCollection<string> target, IEnumerable<string> source)
+    {
+        target.Clear();
+        foreach (var item in source)
+            target.Add(item);
+    }
+
+    // Autocompleta la categoría al elegir/crear un artefacto: si el nombre ya existe en el
+    // catálogo del proyecto se hereda su categoría; si es nuevo, va a "Otro" y el catálogo se
+    // amplía con él para la próxima vez (mismo patrón que el catálogo de materiales en
+    // Cubicación: primero se busca, si no existe se crea al vuelo).
+    private string ResolveCategoriaYRegistrar(string nombre)
+    {
+        var existente = Config.Artefactos.FirstOrDefault(a =>
+            string.Equals(a.Nombre, nombre, StringComparison.OrdinalIgnoreCase));
+        if (existente != null)
+            return existente.Categoria;
+
+        Config.Artefactos.Add(new ArtefactoCatalogoItem { Nombre = nombre, Categoria = "Otro" });
+        artefactosCatalogo.Add(nombre);
+        return "Otro";
+    }
+
+    public string NuevoArtefactoNombre
+    {
+        get => nuevoArtefactoNombre;
+        set
+        {
+            if (!SetProperty(ref nuevoArtefactoNombre, value)) return;
+            ((RelayCommand)AddArtefactoCommand).RaiseCanExecuteChanged();
+        }
+    }
+
+    public decimal NuevoArtefactoCantidad
+    {
+        get => nuevoArtefactoCantidad;
+        set => SetProperty(ref nuevoArtefactoCantidad, value);
+    }
+
 
     public ObservableCollection<CuadroScRowVm> Cuadros { get; } = new();
     public ObservableCollection<CircuitoScRowVm> Circuitos { get; } = new();
@@ -169,11 +408,14 @@ public sealed class CubicacionScViewModel : ViewModelBase, IRefreshablePage, IPa
     public ICommand RemoveCuadroCommand { get; }
     public ICommand AddCircuitoCommand { get; }
     public ICommand RemoveCircuitoCommand { get; }
+    public ICommand AddArtefactoCommand { get; }
+    public ICommand RemoveArtefactoCommand { get; }
     public ICommand ApplyCommand { get; }
     public ICommand OpenProjectCommand { get; }
 
     public void Refresh()
     {
+        RefreshCatalogCollections();
         ShowEmptyState = !host.ProjectWorkspace.HasOpenProject;
         if (ShowEmptyState)
         {
@@ -229,7 +471,7 @@ public sealed class CubicacionScViewModel : ViewModelBase, IRefreshablePage, IPa
             return;
 
         foreach (var circuito in cuadro.Circuitos.OrderBy(c => c.Numero))
-            Circuitos.Add(new CircuitoScRowVm(circuito));
+            Circuitos.Add(new CircuitoScRowVm(circuito, Config, selectedCuadro.NotifyCircuitosActivosChanged));
     }
 
     private void AddCuadro()
@@ -271,9 +513,33 @@ public sealed class CubicacionScViewModel : ViewModelBase, IRefreshablePage, IPa
             Descripcion = "Circuito nuevo"
         };
         cuadro.Circuitos.Add(circuito);
-        var vm = new CircuitoScRowVm(circuito);
+        var vm = new CircuitoScRowVm(circuito, Config, selectedCuadro.NotifyCircuitosActivosChanged);
         Circuitos.Add(vm);
         SelectedCircuito = vm;
+        selectedCuadro.NotifyCircuitosActivosChanged();
+        MarkDirty();
+    }
+
+    private void AddArtefacto()
+    {
+        if (selectedCircuito == null || string.IsNullOrWhiteSpace(NuevoArtefactoNombre))
+            return;
+
+        string nombre = NuevoArtefactoNombre.Trim();
+        string categoria = ResolveCategoriaYRegistrar(nombre);
+        selectedCircuito.AddArtefacto(nombre, categoria, NuevoArtefactoCantidad);
+
+        NuevoArtefactoNombre = "";
+        NuevoArtefactoCantidad = 1;
+        MarkDirty();
+    }
+
+    private void RemoveArtefacto(ArtefactoScRowVm? artefacto)
+    {
+        if (selectedCircuito == null || artefacto == null)
+            return;
+
+        selectedCircuito.RemoveArtefacto(artefacto);
         MarkDirty();
     }
 
@@ -289,6 +555,7 @@ public sealed class CubicacionScViewModel : ViewModelBase, IRefreshablePage, IPa
 
         Circuitos.Remove(selectedCircuito);
         SelectedCircuito = Circuitos.FirstOrDefault();
+        selectedCuadro.NotifyCircuitosActivosChanged();
         MarkDirty();
     }
 
