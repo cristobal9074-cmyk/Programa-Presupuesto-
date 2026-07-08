@@ -114,7 +114,6 @@ internal sealed class CubicacionLoadingService
     {
         parent.Rows.Clear();
         parent.SelectedRow = null;
-        parent.FormulaBarText = "";
         parent.NotifyCubicacionSummaryChanged();
 
         var selectedPartida = parent.SelectedPartida;
