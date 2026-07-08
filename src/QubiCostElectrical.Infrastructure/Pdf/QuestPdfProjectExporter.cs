@@ -75,14 +75,25 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
         if (!string.IsNullOrWhiteSpace(offer.LogoPath) && File.Exists(offer.LogoPath))
         {
             try { logoBytes = File.ReadAllBytes(offer.LogoPath); }
-            catch { logoBytes = null; }
+            catch (Exception ex)
+            {
+                // El archivo existe (ya se filtró con File.Exists) pero no se pudo leer — bloqueado,
+                // corrupto, permisos, etc. Antes esto se tragaba en silencio y el PDF salía sin
+                // logo sin ningún aviso; ahora al menos queda en el log para poder diagnosticarlo.
+                AppLog.Warning("Pdf", $"No se pudo leer el logo '{offer.LogoPath}' para la oferta", ex);
+                logoBytes = null;
+            }
         }
 
         byte[]? signatureBytes = null;
         if (!string.IsNullOrWhiteSpace(offer.SignatureImagePath) && File.Exists(offer.SignatureImagePath))
         {
             try { signatureBytes = File.ReadAllBytes(offer.SignatureImagePath); }
-            catch { signatureBytes = null; }
+            catch (Exception ex)
+            {
+                AppLog.Warning("Pdf", $"No se pudo leer la firma '{offer.SignatureImagePath}' para la oferta", ex);
+                signatureBytes = null;
+            }
         }
         // Table cell helpers
         // These helpers decorate an IContainer and add text.
@@ -354,7 +365,19 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
                             {
                                 string bg = alt ? CRowAlt : CWhite;
                                 TD(table.Cell().Background(bg).PaddingHorizontal(5).PaddingVertical(3), r.Item);
-                                TD(table.Cell().Background(bg).PaddingHorizontal(5).PaddingVertical(3), r.Descripcion);
+                                var descCell = table.Cell().Background(bg).PaddingHorizontal(5).PaddingVertical(3);
+                                if (string.IsNullOrWhiteSpace(r.Observaciones))
+                                {
+                                    descCell.Text(t => t.Span(r.Descripcion).FontSize(8).FontColor(CText));
+                                }
+                                else
+                                {
+                                    descCell.Column(dc =>
+                                    {
+                                        dc.Item().Text(t => t.Span(r.Descripcion).FontSize(8).FontColor(CText));
+                                        dc.Item().Text(t => t.Span("Obs: " + r.Observaciones).FontSize(7).Italic().FontColor(CMuted));
+                                    });
+                                }
                                 TD(table.Cell().Background(bg).PaddingHorizontal(5).PaddingVertical(3), r.Unidad);
                                 TD(table.Cell().Background(bg).PaddingHorizontal(5).PaddingVertical(3), N(r.Cantidad), right: true);
                                 TD(table.Cell().Background(bg).PaddingHorizontal(5).PaddingVertical(3), r.TotalUf > 0m ? UF(r.TotalUf) : "",   right: true);
@@ -812,7 +835,8 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
                 Unidad = r.Unidad,
                 Cantidad = r.Cantidad,
                 TotalUf = r.TotalUf,
-                EsTitulo = r.EsTitulo
+                EsTitulo = r.EsTitulo,
+                Observaciones = r.Observaciones
             })
             .ToList();
     }
@@ -864,5 +888,6 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
         public decimal Cantidad    { get; set; }
         public decimal TotalUf     { get; set; }
         public bool    EsTitulo    { get; set; }
+        public string  Observaciones { get; set; } = "";
     }
 }
