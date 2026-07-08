@@ -225,6 +225,10 @@ internal sealed class CubicacionRowMutationService
 
             row.MatUf = material.MatUf;
             row.MoUf = material.MoUf;
+            // Ver comentario en CubicacionRowMutationService.ApplyMaterial: sin sincronizar, el
+            // próximo CreateSnapshot() revertiría este precio actualizado usando la composición
+            // normalizada vieja.
+            session.SyncCubicacionRowComposition(row.Source);
             updated++;
         }
 
@@ -270,6 +274,12 @@ internal sealed class CubicacionRowMutationService
         parent.ValidateRow(parent.SelectedRow);
         parent.MarkDirty();
         parent.NotifyCubicacionSummaryChanged();
+        // Ver comentario en CubicacionPersistenceService.OnRowEdited: sin esto, aplicar un
+        // material por autocompletado solo vive en la fila legacy — el próximo CreateSnapshot()
+        // (Undo o Guardar) la revierte usando la composición normalizada vieja. Bug reportado
+        // por el usuario: agregar un código (vía autocompletado), cambiar de ítem, y al volver
+        // el código había desaparecido.
+        session.SyncCubicacionRowComposition(parent.SelectedRow.Source);
     }
 
     public void EnsureRowInSession(CubicacionRowVm row)

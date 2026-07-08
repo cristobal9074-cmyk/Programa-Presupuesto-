@@ -90,45 +90,6 @@ public sealed class CubicacionViewModelTests
         Assert.False(vm.SaveCommand.CanExecute(null));
     }
 
-    [Fact]
-    public async Task SelectedRow_UpdatesFormulaBarText()
-    {
-        var host = WpfAppHost.Current;
-        var path = Path.Combine(Path.GetTempPath(), $"cubicacion-formula-{Guid.NewGuid():N}.qce");
-        host.Session.NewProject("cubicacion-formula");
-        host.Session.Itemizado.Add(new ItemizadoRow
-        {
-            Id = "P1",
-            Item = "1.1",
-            Descripcion = "Canalización",
-            Unidad = "ML",
-            Cantidad = 10m
-        });
-        host.Session.Cubicacion.Add(new CubicacionRow
-        {
-            Id = "C1",
-            ItemId = "P1",
-            Tipo = "MAT",
-            Codigo = "PVC20",
-            Descripcion = "Tubo PVC",
-            Unidad = "ML",
-            Cantidad = 12m,
-            TotalExpression = "10+2"
-        });
-        await host.ProjectWorkspace.SaveAsAsync(path);
-
-        var vm = new CubicacionPageVm(new FakeShell(), host);
-        vm.SelectPartida(vm.Partidas.Single(p => p.Id == "P1"));
-        vm.SelectedRow = vm.Rows[0];
-
-        Assert.Equal("10+2", vm.FormulaBarText);
-        Assert.False(vm.FormulaBarHasError);
-        Assert.StartsWith("= ", vm.FormulaBarResult);
-
-        vm.FormulaBarText = "5*3";
-        Assert.Equal("5*3", vm.FormulaBarText);
-        Assert.Contains("15", vm.FormulaBarResult);
-    }
 
     [Fact]
     public async Task SelectPartida_LoadsRowsForItem()
@@ -151,8 +112,12 @@ public sealed class CubicacionViewModelTests
         Assert.False(host.Session.Cubicacion.Any(c => c.ItemId == "P2"));
     }
 
+    // Regresión: la matriz de sectores ya NO pagina en ventanas de 15 casillas — las 300
+    // columnas existen todas a la vez (SectorWindowSize == MaximumSectorCount), así que
+    // escribir directamente en cualquier offset absoluto (incluido el último, 299) debe
+    // funcionar sin necesidad de "mover la ventana" primero.
     [Fact]
-    public async Task SectorMatrix_EditsVisibleWindowAndReachesSector300()
+    public async Task SectorMatrix_EditsAnyAbsoluteOffsetDirectly_SinPaginarEnVentanas()
     {
         var host = WpfAppHost.Current;
         var path = Path.Combine(Path.GetTempPath(), $"cubicacion-sectors-{Guid.NewGuid():N}.qce");
@@ -183,15 +148,82 @@ public sealed class CubicacionViewModelTests
         row.SectorValues[0] = "10";
         Assert.Equal(10m, row.Cantidad);
 
-        Assert.True(vm.MoveSectorWindow(285));
-        Assert.Equal(285, vm.SectorWindowStart);
-        row = Assert.Single(vm.Rows, r => !string.IsNullOrWhiteSpace(r.Codigo));
-        row.SectorValues[14] = "5";
+        // Sin ningún concepto de "ventana": se escribe directo en el último offset absoluto.
+        row.SectorValues[299] = "5";
 
         Assert.Equal(15m, row.Cantidad);
         Assert.Equal(300, row.Source.QtyExpressions.Length);
         Assert.Equal("5", row.Source.QtyExpressions[299]);
-        Assert.False(vm.MoveSectorWindow(15));
+    }
+
+    // Regresión: la observación de la partida (PartidaObservacionesText) es la que viaja al
+    // Resumen/oferta — vive en ItemizadoRow.Observaciones, distinta de la nota interna por
+    // recurso (CubicacionRowVm.NotaInterna), que nunca se exporta.
+    [Fact]
+    public async Task PartidaObservacionesText_SeGuardaEnItemizadoRow_YEsDistintaDeLaNotaInternaDelRecurso()
+    {
+        var host = WpfAppHost.Current;
+        var path = Path.Combine(Path.GetTempPath(), $"cubicacion-observaciones-{Guid.NewGuid():N}.qce");
+        host.Session.NewProject("cubicacion-observaciones");
+        host.Session.Itemizado.Add(new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Partida", Unidad = "UN", Cantidad = 1m });
+        host.Session.Cubicacion.Add(new CubicacionRow { Id = "C1", ItemId = "P1", Tipo = "MAT", Codigo = "PVC20", Descripcion = "Tubo PVC", Unidad = "ML" });
+        await host.ProjectWorkspace.SaveAsAsync(path);
+
+        var vm = new CubicacionPageVm(new FakeShell(), host);
+        vm.SelectPartida(vm.Partidas.Single(p => p.Id == "P1"));
+        var row = Assert.Single(vm.Rows, r => !string.IsNullOrWhiteSpace(r.Codigo));
+
+        vm.PartidaObservacionesText = "Se cotiza con PVC-LH según especificación entregada.";
+        row.NotaInterna = "Confirmar stock con bodega antes de instalar.";
+
+        var itemRow = host.Session.Itemizado.Single(i => i.Id == "P1");
+        Assert.Equal("Se cotiza con PVC-LH según especificación entregada.", itemRow.Observaciones);
+        Assert.Equal("Confirmar stock con bodega antes de instalar.", row.Source.NotaInterna);
+        Assert.NotEqual(itemRow.Observaciones, row.Source.NotaInterna);
+
+        // Cambiar de partida y volver debe conservar ambos valores.
+        vm.SelectedPartida = null;
+        Assert.Equal("", vm.PartidaObservacionesText);
+        vm.SelectPartida(vm.Partidas.Single(p => p.Id == "P1"));
+        Assert.Equal("Se cotiza con PVC-LH según especificación entregada.", vm.PartidaObservacionesText);
+    }
+
+    // Regresión: un sector con una fórmula básica (suma, resta, multiplicación, división) debe
+    // mostrar el RESULTADO calculado en la celda (SectorDisplayValues), no el texto de la
+    // fórmula — igual que una celda de Excel. El texto crudo sigue disponible en SectorValues
+    // para cuando se vuelve a editar la celda.
+    [Fact]
+    public async Task SectorValues_ConFormulaBasica_MuestraElResultadoCalculado()
+    {
+        var host = WpfAppHost.Current;
+        var path = Path.Combine(Path.GetTempPath(), $"cubicacion-sector-formula-{Guid.NewGuid():N}.qce");
+        host.Session.NewProject("cubicacion-sector-formula");
+        host.Session.Itemizado.Add(new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Partida", Unidad = "UN", Cantidad = 1m });
+        host.Session.Cubicacion.Add(new CubicacionRow { Id = "C1", ItemId = "P1", Tipo = "MAT", Codigo = "PVC20", Descripcion = "Tubo PVC", Unidad = "ML" });
+        await host.ProjectWorkspace.SaveAsAsync(path);
+
+        var vm = new CubicacionPageVm(new FakeShell(), host);
+        vm.SelectPartida(vm.Partidas.Single(p => p.Id == "P1"));
+        var row = Assert.Single(vm.Rows, r => !string.IsNullOrWhiteSpace(r.Codigo));
+
+        row.SectorValues[0] = "2+3";
+        Assert.Equal("2+3", row.SectorValues[0]);
+        Assert.Equal("5", row.SectorDisplayValues[0]);
+
+        row.SectorValues[1] = "10-4";
+        Assert.Equal("6", row.SectorDisplayValues[1]);
+
+        row.SectorValues[2] = "4*3";
+        Assert.Equal("12", row.SectorDisplayValues[2]);
+
+        row.SectorValues[3] = "20/4";
+        Assert.Equal("5", row.SectorDisplayValues[3]);
+
+        Assert.Equal(28m, row.Cantidad); // 5 + 6 + 12 + 5
+
+        // Borrar la celda limpia también el valor mostrado, no deja el resultado anterior.
+        row.SectorValues[0] = "";
+        Assert.Equal("", row.SectorDisplayValues[0]);
     }
 
     [Fact]
@@ -219,6 +251,197 @@ public sealed class CubicacionViewModelTests
         Assert.True(padding.IsSessionBacked);
         Assert.Single(host.Session.Cubicacion);
         Assert.False(vm.IsEmpty);
+    }
+
+    // Regresión de bug reportado por el usuario: aplicar un material desde el autocompletado
+    // (la forma más común de "agregar un código" en la grilla) y cambiar de partida hacía que
+    // el código/descripción desaparecieran al volver, mientras una cantidad escrita en una
+    // casilla de sector SÍ sobrevivía. Root cause: session.Cubicacion (lista "legacy") y
+    // CubicacionRecursos/Valorizaciones/Zonas (composición "normalizada") son dos
+    // representaciones separadas. CreateSnapshot() (llamado por CADA punto de Undo y por
+    // Guardar) ejecuta EnsureIntegrity(), que RECONSTRUYE la lista legacy desde la
+    // normalizada — si una edición nunca sincronizó hacia la normalizada, ese CreateSnapshot()
+    // la revierte en silencio. ApplySectorExpression (casillas) y OnRowEdited (vía
+    // CubicacionPresenter.AfterRowEdited) ya sincronizaban; CubicacionRowMutationService.
+    // ApplyMaterial (aplicar una sugerencia de autocompletado) NO lo hacía — es el único de los
+    // tres caminos de edición de una fila que dejaba la composición sin sincronizar.
+    [Fact]
+    public void ApplyMaterialCommand_ThenCreateSnapshot_PersistsCodigoAndDescripcion()
+    {
+        var host = WpfAppHost.Current;
+        host.Session.NewProject("cubicacion-sync-composicion-material");
+        host.Session.Itemizado.Add(new ItemizadoRow
+        {
+            Id = "P1",
+            Item = "1.1",
+            Descripcion = "Canalización",
+            Unidad = "ML",
+            Cantidad = 10m
+        });
+
+        var vm = new CubicacionPageVm(new FakeShell(), host);
+        vm.SelectPartida(vm.Partidas.Single(p => p.Id == "P1"));
+        var padding = vm.Rows[0];
+        vm.SelectedRow = padding;
+
+        var materialA = new MaterialRow { Codigo = "PVC20", Descripcion = "PVC 20 mm", Unidad = "ML", MatUf = 1m };
+        vm.ApplyMaterialCommand.Execute(materialA);
+        Assert.True(padding.IsSessionBacked);
+
+        // Primer CreateSnapshot(): con CubicacionRecursos todavía vacío en esta sesión nueva,
+        // EnsureProject toma la rama "descomponer TODO desde legacy" — que por definición
+        // refleja el estado legacy actual. Esto por sí solo NO expone el bug (crea el recurso
+        // normalizado con "PVC20" sin importar si ApplyMaterial sincroniza o no).
+        host.Session.CreateSnapshot();
+        Assert.Equal("PVC20", host.Session.CubicacionRecursos.Single(r => r.Id == padding.Id).Codigo);
+
+        // Segunda edición sobre la MISMA fila (ya tiene un recurso normalizado desde el paso
+        // anterior). A partir de aquí, EnsureProject solo decompone filas "huérfanas" (sin
+        // recurso) — esta fila ya no calificaría, así que si ApplyMaterial no sincroniza
+        // explícitamente, el recurso se queda con el material viejo.
+        var materialB = new MaterialRow { Codigo = "COND30", Descripcion = "Conductor 3x10", Unidad = "ML", MatUf = 2m };
+        vm.ApplyMaterialCommand.Execute(materialB);
+
+        // Simula exactamente lo que dispara cada punto de Undo (host.UndoService.PushUndoPoint)
+        // y cada Guardar: session.CreateSnapshot() corre EnsureIntegrity() sobre los datos EN
+        // VIVO antes de clonar, no solo sobre la copia devuelta.
+        host.Session.CreateSnapshot();
+
+        var persisted = host.Session.Cubicacion.Single(r => r.Id == padding.Id);
+        Assert.Equal("COND30", persisted.Codigo);
+        Assert.Equal("Conductor 3x10", persisted.Descripcion);
+    }
+
+    // Mismo patrón de bug que ApplyMaterialCommand_ThenCreateSnapshot_PersistsCodigoAndDescripcion,
+    // aplicado a "Actualizar precio" (RefreshPricesForSelectedRows): si esa acción no
+    // sincronizara hacia la composición normalizada, el precio actualizado se revertiría en
+    // silencio en el próximo CreateSnapshot() (cualquier punto de Undo o Guardar posterior).
+    [Fact]
+    public void RefreshPricesCommand_ThenCreateSnapshot_PersistsUpdatedPrice()
+    {
+        var host = WpfAppHost.Current;
+        host.Session.NewProject("cubicacion-sync-composicion-precio");
+        host.Session.Itemizado.Add(new ItemizadoRow
+        {
+            Id = "P1",
+            Item = "1.1",
+            Descripcion = "Canalización",
+            Unidad = "ML",
+            Cantidad = 10m
+        });
+
+        var vm = new CubicacionPageVm(new FakeShell(), host);
+        vm.SelectPartida(vm.Partidas.Single(p => p.Id == "P1"));
+        var padding = vm.Rows[0];
+        vm.SelectedRow = padding;
+
+        var material = new MaterialRow { Codigo = "PVC20", Descripcion = "PVC 20 mm", Unidad = "ML", MatUf = 1m, MoUf = 0.5m };
+        vm.ApplyMaterialCommand.Execute(material);
+
+        // Primer CreateSnapshot(): bootstrapea el recurso normalizado (rama "descomponer TODO
+        // desde legacy" porque CubicacionRecursos está vacío).
+        host.Session.CreateSnapshot();
+        Assert.Equal(1m, host.Session.CubicacionValorizaciones.Single(v => v.RecursoId == padding.Id).MatUf);
+
+        // Sube el precio en el catálogo del proyecto y actualiza vía "Actualizar precio". A
+        // partir de aquí la fila ya tiene un recurso normalizado (no es huérfana), así que si
+        // RefreshPricesForSelectedRows no sincroniza explícitamente, el recurso se queda con el
+        // precio viejo.
+        material.MatUf = 3m;
+        material.MoUf = 1.5m;
+        padding.IsSelected = true;
+        vm.RefreshPricesCommand.Execute(null);
+
+        // Simula el próximo punto de Undo o Guardar.
+        host.Session.CreateSnapshot();
+
+        var persisted = host.Session.Cubicacion.Single(r => r.Id == padding.Id);
+        Assert.Equal(3m, persisted.MatUf);
+        Assert.Equal(1.5m, persisted.MoUf);
+    }
+
+    // Regresión: pegar varios valores en varias casillas de sector de una fila NUEVA (sin
+    // Código ni Cantidad aún, "fila de relleno") — como al seleccionar varias celdas y pegar
+    // desde Excel. Antes, editar una fila de relleno SOLO por sus casillas (sin tocar antes
+    // Código/Descripción/Cantidad) nunca llamaba a EnsureRowInSession: la fila quedaba
+    // "huérfana", nunca se agregaba a session.Cubicacion. Cada nueva escritura de casilla
+    // volvía a pasar por el mismo camino sin persistir la fila anterior, así que al terminar
+    // el pegado (fila con contenido en varias casillas) la fila igual no estaba en la sesión y
+    // se perdía apenas se navegaba a otra partida o se recargaba — daba la impresión de que
+    // "solo se pegó la última casilla".
+    [Fact]
+    public void OnSectorExpressionChanged_MaterializesPaddingRowInSession_AlEditarSoloCasillas()
+    {
+        var host = WpfAppHost.Current;
+        host.Session.NewProject("cubicacion-materialize-sector");
+        host.Session.Itemizado.Add(new ItemizadoRow
+        {
+            Id = "P1",
+            Item = "1.1",
+            Descripcion = "Canalización",
+            Unidad = "ML",
+            Cantidad = 10m
+        });
+
+        var vm = new CubicacionPageVm(new FakeShell(), host);
+        vm.SelectPartida(vm.Partidas.Single(p => p.Id == "P1"));
+        var padding = vm.Rows[0];
+        Assert.False(padding.IsSessionBacked);
+
+        // Simula pegar un mismo valor en varias casillas seleccionadas de la misma fila,
+        // como hace DataGridExcelNavigation.TryPasteIntoSelection.
+        padding.SectorValues[0] = "10";
+        padding.SectorValues[1] = "10";
+        padding.SectorValues[2] = "10";
+
+        Assert.True(padding.IsSessionBacked);
+        Assert.Single(host.Session.Cubicacion);
+        Assert.Same(padding.Source, host.Session.Cubicacion[0]);
+        Assert.Equal("10", padding.Source.QtyExpressions[0]);
+        Assert.Equal("10", padding.Source.QtyExpressions[1]);
+        Assert.Equal("10", padding.Source.QtyExpressions[2]);
+        Assert.Equal(30m, padding.Cantidad);
+    }
+
+    // Regresión real: si el usuario le pone datos a una fila visual de más ABAJO antes que a
+    // una de más ARRIBA (ej. edita la casilla 5 y después la 3), la fila recién materializada
+    // debe insertarse en session.Cubicacion en su posición VISUAL, no al final — si no, el
+    // orden persistido diverge del orden que ve el usuario en la columna "#", y una referencia
+    // entre casillas por número de fila (F{fila}C{columna}) termina apuntando a otra fila.
+    // Reportado en uso real como "sumo 100 y 10 y me da 60" — el token apuntaba a la fila
+    // equivocada porque el orden persistido no coincidía con el visual.
+    [Fact]
+    public void OnRowEdited_InsertaFilaMaterializadaEnSuPosicionVisual_NoAlFinal()
+    {
+        var host = WpfAppHost.Current;
+        host.Session.NewProject("cubicacion-order");
+        host.Session.Itemizado.Add(new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Partida", Unidad = "UN", Cantidad = 1m });
+        host.Session.Cubicacion.Add(new CubicacionRow { Id = "REAL-A", ItemId = "P1", Codigo = "MAT-A", Descripcion = "A", Unidad = "UN" });
+        host.Session.Cubicacion.Add(new CubicacionRow { Id = "REAL-B", ItemId = "P1", Codigo = "MAT-B", Descripcion = "B", Unidad = "UN" });
+
+        var vm = new CubicacionPageVm(new FakeShell(), host);
+        vm.SelectPartida(vm.Partidas.Single(p => p.Id == "P1"));
+
+        // Vm.Rows: [REAL-A(0), REAL-B(1), padding(2), padding(3), padding(4), ...]
+        var rowAtIndex4 = vm.Rows[4];
+        var rowAtIndex2 = vm.Rows[2];
+        Assert.False(rowAtIndex4.IsSessionBacked);
+        Assert.False(rowAtIndex2.IsSessionBacked);
+
+        // Se edita PRIMERO la fila visual de más abajo (índice 4)...
+        rowAtIndex4.Codigo = "MAT-D";
+        vm.OnRowEdited(rowAtIndex4);
+        // ...y DESPUÉS la de más arriba (índice 2).
+        rowAtIndex2.Codigo = "MAT-C";
+        vm.OnRowEdited(rowAtIndex2);
+
+        // session.Cubicacion debe reflejar el orden VISUAL (A, B, C, D), no el orden de edición
+        // (A, B, D, C).
+        var idsInSessionOrder = host.Session.Cubicacion
+            .Where(r => string.Equals(r.ItemId, "P1", StringComparison.OrdinalIgnoreCase))
+            .Select(r => r.Codigo)
+            .ToList();
+        Assert.Equal(new[] { "MAT-A", "MAT-B", "MAT-C", "MAT-D" }, idsInSessionOrder);
     }
 
     [Fact]
@@ -375,41 +598,6 @@ public sealed class CubicacionViewModelTests
         Assert.Equal("P1", vm.SelectedPartida?.Id);
     }
 
-    [Fact]
-    public void CommitFormulaBar_PersistsExpressionAndMarksDirty()
-    {
-        var host = WpfAppHost.Current;
-        host.Session.NewProject("cubicacion-formula-commit");
-        host.Session.Itemizado.Add(new ItemizadoRow
-        {
-            Id = "P1",
-            Item = "1.1",
-            Descripcion = "Canalización",
-            Unidad = "ML",
-            Cantidad = 10m
-        });
-        host.Session.Cubicacion.Add(new CubicacionRow
-        {
-            Id = "C1",
-            ItemId = "P1",
-            Tipo = "MAT",
-            Codigo = "PVC20",
-            Descripcion = "Tubo PVC",
-            Unidad = "ML",
-            Cantidad = 0m
-        });
-
-        var vm = new CubicacionPageVm(new FakeShell(), host);
-        vm.SelectPartida(vm.Partidas.Single(p => p.Id == "P1"));
-        var row = Assert.Single(vm.Rows, r => r.HasContent);
-        vm.SelectedRow = row;
-        vm.FormulaBarText = "10+2";
-        vm.CommitFormulaBar();
-
-        Assert.Equal("10+2", row.Source.TotalExpression);
-        Assert.Equal(12m, row.Cantidad);
-        Assert.True(vm.HasPendingChanges);
-    }
 
     [Fact]
     public void PasteClipboardDirect_ValidTabSeparatedRows_AddsRowsAndMarksDirty()

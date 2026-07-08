@@ -314,6 +314,11 @@ internal sealed class CubicacionClipboardCoordinator
             // diferencia del pegado directo/anclado nunca completaba Descripción/MAT UF/MO
             // UF desde el catálogo o el Banco de Precios cuando solo se pegaba código+cant.
             parent.TryAutoResolveFromPriceBank(vm);
+            // Ver comentario en CubicacionRowMutationService.ApplyMaterial: este camino (pegado
+            // con vista previa) crea la fila directo en session.Cubicacion sin pasar por
+            // OnRowEdited/AfterRowEdited, así que sin esto la fila también quedaría sin
+            // sincronizar hacia la composición normalizada.
+            session.SyncCubicacionRowComposition(row);
         }
 
         parent.MarkDirty();

@@ -163,6 +163,25 @@ raíz confirmada antes de escribir cualquier fix).
   leerse (bloqueado, corrupto, permisos), el error se tragaba sin rastro. Ahora se loggea con
   `AppLog.Warning` antes de continuar sin la imagen (mismo comportamiento de fallback, solo
   agrega diagnóstico).
+- [x] **Reportado por el usuario — un código aplicado por autocompletado desaparecía al volver
+  a la partida.** Investigado con `/investigate`. Causa raíz: `session.Cubicacion` (lista
+  "legacy", lo que edita la grilla) y `CubicacionRecursos`/`Valorizaciones`/`ZonaCantidades`
+  (composición "normalizada", usada por Zonas/Mediciones) son dos representaciones separadas
+  del mismo dato; `session.CreateSnapshot()` (disparado por CADA punto de Undo y por Guardar)
+  reconstruye la lista legacy desde la normalizada — si una edición no sincroniza hacia la
+  normalizada primero, ese `CreateSnapshot()` la revierte en silencio. Las casillas de sector
+  (`CubicacionSectorService`) y la edición de celda normal (`CubicacionPersistenceService.
+  OnRowEdited` vía `CubicacionPresenter.AfterRowEdited`) ya sincronizaban.
+  `CubicacionRowMutationService.ApplyMaterial` (aplicar una sugerencia del autocompletado — la
+  forma más común de "agregar un código") NO lo hacía: al aplicar un SEGUNDO material sobre una
+  fila que ya tenía un recurso normalizado, el recurso quedaba obsoleto y el próximo snapshot
+  revertía Código/Descripción al valor viejo (la Cantidad, escrita en una casilla, sí
+  sobrevivía — de ahí la confusión del reporte). Mismo hueco encontrado y corregido en
+  `RefreshPricesForSelectedRows` (botón "Actualizar precio") y `CubicacionClipboardCoordinator.
+  ApplyClipboardRows` (pegado con vista previa desde Excel). 2 tests de regresión nuevos
+  (`ApplyMaterialCommand_ThenCreateSnapshot_PersistsCodigoAndDescripcion`,
+  `RefreshPricesCommand_ThenCreateSnapshot_PersistsUpdatedPrice`), cada uno confirmado fallando
+  sin el fix y pasando con el fix restaurado.
 
 ## Completados (histórico)
 
