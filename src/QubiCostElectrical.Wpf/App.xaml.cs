@@ -53,14 +53,19 @@ public partial class App : Application
         base.OnStartup(e);
     }
 
-    private void ShowAuthFlow(WpfAppHost host)
+    // async void es el patrón estándar para un handler de nivel superior que no tiene un
+    // caller que espere su finalización (se invoca desde el callback de cierre de SplashWindow).
+    private async void ShowAuthFlow(WpfAppHost host)
     {
         GlobalErrorHandler.Initialize(host);
         ApuTemplateSeeder.SeedIfNeeded(new ApuTemplateStore());
 
         _authService = new AuthService();
 
-        var session = _authService.TryRestoreSessionAsync().GetAwaiter().GetResult();
+        // Antes bloqueaba el hilo de UI con GetAwaiter().GetResult() durante el I/O de
+        // sesión/credenciales al arrancar — la app parecía congelada un instante antes de
+        // mostrar login o el shell.
+        var session = await _authService.TryRestoreSessionAsync();
 
         if (session != null)
         {
