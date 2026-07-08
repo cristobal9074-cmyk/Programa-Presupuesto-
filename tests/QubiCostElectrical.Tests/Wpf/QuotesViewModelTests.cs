@@ -359,6 +359,37 @@ public sealed class QuotesViewModelTests
         Assert.Contains("Cotizaciones", info.Title);
     }
 
+    // 27. Regresión Fase 2 (~/.claude/plans/glittery-stargazing-hippo.md): FilterProvider usaba
+    // allEntries.Any(...) por cada proveedor visible cuando había categoría seleccionada, en vez
+    // de un índice precomputado. Verifica que el filtro por categoría sigue incluyendo solo a
+    // los proveedores que realmente tienen una entrada en esa categoría.
+    [Fact]
+    public void SelectedCategory_FiltersProviders_ToOnlyThoseWithEntryInThatCategory()
+    {
+        string suffix = Guid.NewGuid().ToString("N")[..8];
+        string categoriaObjetivo = $"CategoriaX-{suffix}";
+        string categoriaOtra = $"CategoriaY-{suffix}";
+        string proveedorConCategoria = $"ProveedorConCategoria-{suffix}";
+        string proveedorSinCategoria = $"ProveedorSinCategoria-{suffix}";
+
+        var store = WpfAppHost.Current.Services.PriceBankStore;
+        store.UpsertMany(new[]
+        {
+            new PriceBankEntry { Codigo = $"COD-{suffix}-1", Descripcion = "Material 1", Unidad = "UN", Categoria = categoriaObjetivo, Proveedor = proveedorConCategoria, MatUf = 1m },
+            new PriceBankEntry { Codigo = $"COD-{suffix}-2", Descripcion = "Material 2", Unidad = "UN", Categoria = categoriaOtra, Proveedor = proveedorSinCategoria, MatUf = 1m }
+        });
+
+        var vm = new QuotesViewModel(new FakeShellHost(), WpfAppHost.Current);
+        vm.SelectedCategory = categoriaObjetivo;
+
+        var visibleProviders = vm.FilteredProviderSummaries.Cast<QuoteProviderSummaryVm>()
+            .Select(p => p.Proveedor)
+            .ToList();
+
+        Assert.Contains(proveedorConCategoria, visibleProviders);
+        Assert.DoesNotContain(proveedorSinCategoria, visibleProviders);
+    }
+
     // 26. Sin referencias a WinForms
     [Fact]
     public void QuotesViewModel_HasNoWinFormsReference()

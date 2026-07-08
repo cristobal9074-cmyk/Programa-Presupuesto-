@@ -77,10 +77,9 @@ public sealed class QuoteComparisonRowVm
     public string Categoria { get; }
 }
 
-public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage, IDisposable
+public sealed class QuotesViewModel : SessionAwareViewModelBase, IRefreshablePage
 {
     private readonly WpfAppHost host;
-    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionChangedHandler;
     private readonly IShellNavigationHost shell;
     private readonly IPriceBankStore store;
     private readonly ObservableCollection<QuoteProviderSummaryVm> providerSummaries = new();
@@ -102,8 +101,13 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage, IDisposab
     private string projectSummary = "Sin proyecto abierto.";
     private bool showEmptyState = true;
     private IReadOnlyList<PriceBankEntry> allEntries = Array.Empty<PriceBankEntry>();
+    // Índice de proveedores (normalizados) que tienen al menos una entrada en la categoría
+    // seleccionada — evita que FilterProvider escanee TODO el banco de precios por cada
+    // proveedor visible en cada refiltrado (O(proveedores×entradas) por tecla cuando hay
+    // categoría activa). Se recalcula solo cuando cambia SelectedCategory o allEntries.
+    private readonly HashSet<string> providersInSelectedCategory = new(StringComparer.OrdinalIgnoreCase);
 
-    public QuotesViewModel(IShellNavigationHost shell, WpfAppHost host)
+    public QuotesViewModel(IShellNavigationHost shell, WpfAppHost host) : base(host)
     {
         this.host = host;
         this.shell = shell;
@@ -119,14 +123,11 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage, IDisposab
         providerSummaryView.SortDescriptions.Add(new SortDescription(nameof(QuoteProviderSummaryVm.Materiales), ListSortDirection.Descending));
         providerSummaryView.SortDescriptions.Add(new SortDescription(nameof(QuoteProviderSummaryVm.Proveedor), ListSortDirection.Ascending));
 
-        sessionChangedHandler = (_, _) => UpdateProjectSummary();
-        host.Session.Changed += sessionChangedHandler;
         Refresh();
     }
 
-    // host.Session vive toda la vida de la app: sin desuscribirse, cada ciclo de cerrar/abrir
-    // proyecto que recrea esta pantalla deja la instancia vieja retenida para siempre.
-    public void Dispose() => host.Session.Changed -= sessionChangedHandler;
+    protected override void OnSessionChanged(object? sender, ProjectSessionChangedEventArgs e) =>
+        UpdateProjectSummary();
 
     public ObservableCollection<QuoteProviderSummaryVm> ProviderSummaries => providerSummaries;
     public ICollectionView FilteredProviderSummaries => providerSummaryView;
@@ -154,6 +155,7 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage, IDisposab
         {
             if (!SetProperty(ref selectedCategory, value))
                 return;
+            RebuildProvidersInSelectedCategory();
             providerSummaryView.Refresh();
             RefreshSelectedProvider();
             UpdateSummary();
@@ -260,8 +262,23 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage, IDisposab
             providerSummaries.Add(item);
 
         BuildCategoryOptions(allEntries);
+        RebuildProvidersInSelectedCategory();
         providerSummaryView.Refresh();
         ShowEmptyState = providerSummaries.Count == 0;
+    }
+
+    private void RebuildProvidersInSelectedCategory()
+    {
+        providersInSelectedCategory.Clear();
+        if (string.Equals(SelectedCategory, "Todas", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        foreach (var entry in allEntries)
+        {
+            string categoria = string.IsNullOrWhiteSpace(entry.Categoria) ? "Sin categoría" : entry.Categoria.Trim();
+            if (string.Equals(categoria, SelectedCategory, StringComparison.OrdinalIgnoreCase))
+                providersInSelectedCategory.Add(Normalize(entry.Proveedor));
+        }
     }
 
     private void BuildCategoryOptions(IEnumerable<PriceBankEntry> allEntries)
@@ -302,10 +319,7 @@ public sealed class QuotesViewModel : ViewModelBase, IRefreshablePage, IDisposab
 
         if (!string.Equals(SelectedCategory, "Todas", StringComparison.OrdinalIgnoreCase))
         {
-            var categoryMatch = allEntries.Any(x =>
-                string.Equals(Normalize(x.Proveedor), Normalize(provider.Proveedor), StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(string.IsNullOrWhiteSpace(x.Categoria) ? "Sin categoría" : x.Categoria.Trim(), SelectedCategory, StringComparison.OrdinalIgnoreCase));
-            if (!categoryMatch)
+            if (!providersInSelectedCategory.Contains(Normalize(provider.Proveedor)))
                 return false;
         }
 
