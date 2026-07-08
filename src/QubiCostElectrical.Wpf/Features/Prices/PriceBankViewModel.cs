@@ -14,7 +14,7 @@ using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.Prices;
 
-public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageWithPendingChanges, IDisposable
+public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshablePage, IPageWithPendingChanges
 {
     private readonly WpfAppHost host;
     private readonly IPriceBankStore store;
@@ -52,7 +52,7 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
     private bool showEmptyState = true;
     private System.Windows.Threading.DispatcherTimer? searchDebounceTimer;
 
-    public PriceBankViewModel(WpfAppHost host)
+    public PriceBankViewModel(WpfAppHost host) : base(host)
     {
         this.host = host;
         store = host.Services.PriceBankStore;
@@ -71,16 +71,11 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         entriesView.Filter = FilterEntry;
         entriesView.SortDescriptions.Add(new SortDescription(nameof(PriceBankEntryVm.Codigo), ListSortDirection.Ascending));
 
-        host.Session.Changed += OnSessionChanged;
-
         Refresh();
     }
 
-    // host.Session vive toda la vida de la app: sin desuscribirse, cada ciclo de cerrar/abrir
-    // proyecto que recrea esta pantalla deja la instancia vieja retenida para siempre.
-    public void Dispose()
+    protected override void DisposeCore()
     {
-        host.Session.Changed -= OnSessionChanged;
         if (searchDebounceTimer != null)
         {
             searchDebounceTimer.Stop();
@@ -219,6 +214,7 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
             entriesView.Refresh();
             SelectByCode(selectedCode);
             ReloadProjectPreview();
+            RecomputeEntryStats();
             UpdateSummary();
             UpdateProjectSummary();
             StatusMessage = entries.Count == 0
@@ -247,7 +243,7 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
 
     bool IPageWithPendingChanges.HasPendingChanges => entries.Any(x => x.HasChanges);
 
-    private void OnSessionChanged(object? sender, ProjectSessionChangedEventArgs e)
+    protected override void OnSessionChanged(object? sender, ProjectSessionChangedEventArgs e)
     {
         if (e.Kind is ProjectSessionChangeKind.ProjectInfo or ProjectSessionChangeKind.Materiales or ProjectSessionChangeKind.Reset or ProjectSessionChangeKind.Saved)
             ReloadProjectPreview();
@@ -335,12 +331,25 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         return true;
     }
 
+    // providers/categories distintos dependían de recorrer TODO entries en cada UpdateSummary()
+    // — incluyendo llamadas donde entries no cambió, solo el filtro (SelectedCategory,
+    // SelectedProvider, SelectedCurrency, ClearFilters, cada tick del debounce de búsqueda).
+    // Se cachean y solo se recalculan en RecomputeEntryStats(), invocado desde los sitios donde
+    // entries realmente cambia (Refresh, agregar/guardar/eliminar). "filtered" sí depende del
+    // filtro activo y se recalcula siempre — es O(n) sobre la vista, no O(n) duplicado.
+    private int cachedProviderCount;
+    private int cachedCategoryCount;
+
+    private void RecomputeEntryStats()
+    {
+        cachedProviderCount = entries.Select(x => x.Proveedor).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        cachedCategoryCount = entries.Select(x => x.Categoria).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+    }
+
     private void UpdateSummary()
     {
         int filtered = entriesView.Cast<object>().Count();
-        int providers = entries.Select(x => x.Proveedor).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
-        int categories = entries.Select(x => x.Categoria).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
-        SummaryText = $"{filtered:N0} visibles · {entries.Count:N0} total · {categories:N0} categorías · {providers:N0} proveedores";
+        SummaryText = $"{filtered:N0} visibles · {entries.Count:N0} total · {cachedCategoryCount:N0} categorías · {cachedProviderCount:N0} proveedores";
     }
 
     private void UpdateProjectSummary()
@@ -395,6 +404,7 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         SelectedEntry = vm;
         StatusMessage = "Fila nueva creada. Complete los campos y guarde.";
         ShowEmptyState = false;
+        RecomputeEntryStats();
         UpdateSummary();
     }
 
@@ -422,6 +432,7 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
 
         BuildFilterOptions();
         entriesView.Refresh();
+        RecomputeEntryStats();
         UpdateSummary();
         StatusMessage = $"'{savedCode}' guardado en el banco de precios.";
     }
@@ -446,6 +457,7 @@ public sealed class PriceBankViewModel : ViewModelBase, IRefreshablePage, IPageW
         SelectedEntry = null;
         entriesView.Refresh();
         BuildFilterOptions();
+        RecomputeEntryStats();
         UpdateSummary();
         ReloadProjectPreview();
         StatusMessage = $"'{codigo}' fue eliminado.";
