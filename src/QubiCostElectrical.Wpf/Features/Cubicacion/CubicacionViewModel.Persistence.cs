@@ -65,17 +65,29 @@ public sealed partial class CubicacionViewModel
 
     public void ValidateRows()
     {
-        // Armar el índice de materiales UNA vez por pasada (no por fila) es lo que baja el
-        // costo de O(n×m) a O(n+m); ver el comentario en CubicacionPresenter.BuildMaterialesIndex.
-        var materialesPorCodigo = cubicacionPresenter.BuildMaterialesIndex();
+        var materialesPorCodigo = GetValidationMaterialesIndex();
         foreach (var row in Rows)
-        {
-            var validation = cubicacionPresenter.ValidateRow(row.Source, materialesPorCodigo);
-            row.ApplyCellValidation(validation.CodigoError, null, validation.CantidadError, null, null);
-            row.HasError = validation.HasError;
-            row.ErrorMessage = validation.ErrorMessage;
-            row.PrecioVencido = validation.PrecioVencido;
-        }
+            ApplyValidation(row, materialesPorCodigo);
+    }
+
+    // Revalida SOLO la fila tocada. Cada edición de celda (una tecla, un sector, un pegado de
+    // una celda) llamaba a ValidateRows() completo — reconstruir el índice de materiales y
+    // revalidar TODAS las filas de la partida en cada tecleo era la causa principal de la
+    // lentitud reportada. La validación de una fila es independiente de las demás (no hay
+    // reglas cruzadas entre filas), así que esto es seguro y no cambia ningún resultado.
+    internal void ValidateRow(CubicacionRowVm row)
+        => ApplyValidation(row, GetValidationMaterialesIndex());
+
+    internal IReadOnlyDictionary<string, MaterialRow> GetValidationMaterialesIndex()
+        => validationMaterialesIndex ??= cubicacionPresenter.BuildMaterialesIndex();
+
+    private void ApplyValidation(CubicacionRowVm row, IReadOnlyDictionary<string, MaterialRow> materialesPorCodigo)
+    {
+        var validation = cubicacionPresenter.ValidateRow(row.Source, materialesPorCodigo);
+        row.ApplyCellValidation(validation.CodigoError, null, validation.CantidadError, null, null);
+        row.HasError = validation.HasError;
+        row.ErrorMessage = validation.ErrorMessage;
+        row.PrecioVencido = validation.PrecioVencido;
     }
 
     public void OnRowEdited(CubicacionRowVm row)
@@ -94,7 +106,7 @@ public sealed partial class CubicacionViewModel
         if (ReferenceEquals(SelectedRow, row))
             RightPanel.LoadRow(row);
         ScheduleRefreshTotals();
-        ValidateRows();
+        ValidateRow(row);
         UpdatePartidaCount(selectedPartida);
         NotifyCubicacionSummaryChanged();
         MarkDirty();

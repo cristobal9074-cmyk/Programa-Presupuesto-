@@ -235,7 +235,7 @@ public sealed partial class CubicacionViewModel
         AutocompleteVisible = false;
         RightPanel.LoadRow(SelectedRow);
         ScheduleRefreshTotals();
-        ValidateRows();
+        ValidateRow(SelectedRow);
         MarkDirty();
         NotifyCubicacionSummaryChanged();
     }
@@ -252,9 +252,32 @@ public sealed partial class CubicacionViewModel
         if (row.IsSessionBacked)
             return;
 
-        if (!session.Cubicacion.Contains(row.Source))
-            session.Cubicacion.Add(row.Source);
+        // .Contains() escaneaba TODA session.Cubicacion (todas las partidas del proyecto, no
+        // solo la activa) en cada primera edición de una fila nueva — el momento exacto de
+        // "escribir el primer código" que se sentía lento. Es seguro saltarlo: todo otro lugar
+        // que agrega a session.Cubicacion construye el CubicacionRowVm con IsSessionBacked=true
+        // en el mismo paso, así que si llegamos acá con IsSessionBacked=false, row.Source
+        // nunca pudo haber sido agregado antes.
+        //
+        // Insertar en la posición correcta (no siempre al final): el orden de session.Cubicacion
+        // debe coincidir con el orden VISUAL que ve el usuario en la grilla (columna "#"), del
+        // que dependen las referencias entre casillas por número de fila (F{fila}C{columna} —
+        // ver EvaluateSafeWithRowReferences). Si una fila visual de más abajo se editaba primero
+        // que una de más arriba, antes quedaba "antes" en la lista persistida aunque se viera
+        // después en pantalla, y una referencia F2 terminaba apuntando a la fila equivocada.
+        int visualIndex = Rows.IndexOf(row);
+        int insertAt = session.Cubicacion.Count;
+        if (visualIndex >= 0)
+        {
+            for (int i = visualIndex + 1; i < Rows.Count; i++)
+            {
+                if (!Rows[i].IsSessionBacked) continue;
+                int idx = session.Cubicacion.IndexOf(Rows[i].Source);
+                if (idx >= 0) { insertAt = idx; break; }
+            }
+        }
 
+        session.Cubicacion.Insert(insertAt, row.Source);
         row.IsSessionBacked = true;
     }
 
@@ -274,7 +297,7 @@ public sealed partial class CubicacionViewModel
         // Descripción/UD/precio de ESTA fila — solo funcionaba la primera vez que se
         // escribía el código en toda la partida. Ahora se busca primero en el proyecto y
         // se cae al banco solo si no está, pero SIEMPRE se completa la fila si hay match.
-        var material = session.Materiales.FirstOrDefault(m => CodeHelper.Match(m.Codigo, row.Codigo));
+        GetValidationMaterialesIndex().TryGetValue(row.Codigo, out var material);
         if (material == null)
         {
             material = ResolveFromPriceBank(row.Codigo);
@@ -301,7 +324,7 @@ public sealed partial class CubicacionViewModel
         return entry == null ? null : FromBankEntry(entry);
     }
 
-    private static MaterialRow FromBankEntry(PriceBankEntry entry) => new()
+    internal static MaterialRow FromBankEntry(PriceBankEntry entry) => new()
     {
         Codigo = entry.Codigo,
         Descripcion = entry.Descripcion,
@@ -318,12 +341,17 @@ public sealed partial class CubicacionViewModel
 
     private void EnsureMaterialInProjectCatalog(MaterialRow material)
     {
-        if (session.Materiales.Any(m => CodeHelper.Match(m.Codigo, material.Codigo)))
+        // Antes escaneaba TODO session.Materiales (.Any) cada vez que se aplicaba un
+        // código — con un catálogo grande, esto era justo lo que hacía sentir "pegado" el
+        // momento de confirmar un código. Reusa el mismo índice cacheado que ya usa la
+        // validación (O(1) en vez de O(materiales)).
+        if (GetValidationMaterialesIndex().ContainsKey(material.Codigo))
             return;
 
         session.Materiales.Add(material);
         session.MarkDirty("materiales");
-        materialIndex.Clear();
+        InvalidateAutocompleteMaterialIndex();
+        validationMaterialesIndex = null;
     }
 
     private void InsertRow()

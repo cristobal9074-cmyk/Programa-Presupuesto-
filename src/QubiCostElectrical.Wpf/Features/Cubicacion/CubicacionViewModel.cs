@@ -25,6 +25,8 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     private readonly WpfAppHost host;
     private readonly CubicacionPresenter cubicacionPresenter;
     private readonly ConjuntoElectricoService conjuntoService;
+    private readonly CubicacionTotalsCalculator totalsCalculator;
+    private readonly CubicacionAutocompleteService autocompleteService;
 
     // MarkDirty("cubicacion") dispara session.Changed de forma SÍNCRONA, y este mismo
     // ViewModel escucha ese evento para recargar Rows/Partidas desde session (necesario
@@ -55,6 +57,10 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     private bool hasPendingChanges;
     private string saveStatusText = "Sin cambios";
     private bool hasPendingUndoForEdit;
+    // Índice código→material cacheado para validar filas. Reconstruirlo en cada tecleo
+    // (antes: uno por revalidación de fila) era el mayor costo percibido al escribir en la
+    // grilla; se invalida solo cuando el catálogo de materiales realmente cambia.
+    private IReadOnlyDictionary<string, MaterialRow>? validationMaterialesIndex;
     // Totales
     private decimal totalMateriales;
     private decimal totalManoObra;
@@ -77,6 +83,8 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         materialSearch = host.Services.MaterialSearch;
         priceBankStore = host.Services.PriceBankStore;
         conjuntoService = new ConjuntoElectricoService();
+        totalsCalculator = new CubicacionTotalsCalculator(this, cubicacionPresenter);
+        autocompleteService = new CubicacionAutocompleteService(this, session, materialSearch, priceBankStore);
 
         RightPanel = new CubicacionRightPanelVm(session, this);
         Partidas = new ObservableCollection<PartidaListItemVm>();
@@ -146,6 +154,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             OnPropertyChanged(nameof(PartidaUnidad));
             OnPropertyChanged(nameof(PartidaPositionText));
             OnPropertyChanged(nameof(PartidaCantidadText));
+            OnPropertyChanged(nameof(PartidaObservacionesText));
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(HasPartida));
             OnPropertyChanged(nameof(IsReadOnly));
@@ -262,6 +271,29 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     public string PartidaDescripcion => selectedPartida?.Descripcion ?? "";
     public string PartidaUnidad => selectedPartida?.Unidad ?? "";
 
+    // Unidad editable de la partida (modo Detalle) — cuando el itemizado no trae unidad, se
+    // escribe manual aquí y esa es la que viaja al Resumen del presupuesto.
+    public string PartidaUnidadText
+    {
+        get => PartidaUnidad;
+        set
+        {
+            if (selectedPartida == null) return;
+            string clean = (value ?? "").Trim();
+            if (selectedPartida.Unidad == clean) return;
+
+            host.UndoService.PushUndoPoint(session, $"Cambiar unidad partida {selectedPartida.Codigo}");
+            var item = session.Itemizado.FirstOrDefault(x => string.Equals(x.Id, selectedPartida.Id, StringComparison.OrdinalIgnoreCase));
+            if (item != null)
+                item.Unidad = clean;
+
+            selectedPartida.Unidad = clean;
+            OnPropertyChanged(nameof(PartidaUnidadText));
+            OnPropertyChanged(nameof(PartidaUnidad));
+            MarkDirty();
+        }
+    }
+
     public string PartidaPositionText
     {
         get
@@ -291,6 +323,17 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
                 parsed = 0m;
                 success = true;
             }
+            else if (QuantityFormulaService.IsFormulaLike(clean))
+            {
+                // Fórmula de suma/resta/multiplicación/división sobre las cantidades de los
+                // recursos de abajo — cada uno se referencia como R1, R2... (R{n} = fila n de
+                // la grilla, en el orden visible). Solo se guarda el resultado; la fórmula en
+                // sí no persiste (no hay campo para eso en ItemizadoRow).
+                var variables = BuildPartidaCantidadVariables();
+                var result = QuantityFormulaService.Evaluate(clean, variables);
+                success = result.Success;
+                parsed = result.Value;
+            }
             else
             {
                 success = decimal.TryParse(clean, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out parsed);
@@ -313,11 +356,54 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
                     MarkDirty();
                     ScheduleRefreshTotals();
                 }
+                else
+                {
+                    OnPropertyChanged(nameof(PartidaCantidadText));
+                }
             }
             else
             {
                 OnPropertyChanged(nameof(PartidaCantidadText));
             }
+        }
+    }
+
+    // R1, R2... = Cantidad de cada recurso de la partida activa, en el orden visible de la
+    // grilla — para que la Cantidad oficial (CANT, modo Detalle) pueda sumar/restar/multiplicar/
+    // dividir filas de recursos escribiendo o "pickeando" referencias tipo Excel.
+    private Dictionary<string, decimal> BuildPartidaCantidadVariables()
+    {
+        var dict = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < Rows.Count; i++)
+            dict[$"R{i + 1}"] = Rows[i].Cantidad;
+        return dict;
+    }
+
+    // Observación de la partida para la constructora — a diferencia de CubicacionRowVm.NotaInterna
+    // (por recurso, solo revisión interna), esta viaja al Resumen/oferta. Se guarda en
+    // ItemizadoRow.Observaciones (campo ya existente, sin usar en la UI hasta ahora).
+    public string PartidaObservacionesText
+    {
+        get
+        {
+            var item = selectedPartida == null
+                ? null
+                : session.Itemizado.FirstOrDefault(x => string.Equals(x.Id, selectedPartida.Id, StringComparison.OrdinalIgnoreCase));
+            return item?.Observaciones ?? "";
+        }
+        set
+        {
+            if (selectedPartida == null) return;
+            var item = session.Itemizado.FirstOrDefault(x => string.Equals(x.Id, selectedPartida.Id, StringComparison.OrdinalIgnoreCase));
+            if (item == null) return;
+
+            string clean = value ?? "";
+            if (item.Observaciones == clean) return;
+
+            host.UndoService.PushUndoPoint(session, $"Editar observación de {selectedPartida.Codigo}");
+            item.Observaciones = clean;
+            OnPropertyChanged(nameof(PartidaObservacionesText));
+            MarkDirty();
         }
     }
 
@@ -345,6 +431,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     // IRefreshablePage
     public void Refresh()
     {
+        validationMaterialesIndex = null;
         var prev = selectedPartida;
         LoadPartidas();
 

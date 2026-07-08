@@ -16,7 +16,7 @@ public sealed partial class CubicacionViewModel
     public string? QuickAddCodigoDraft
     {
         get => quickAddCodigoDraft;
-        private set => SetProperty(ref quickAddCodigoDraft, value);
+        internal set => SetProperty(ref quickAddCodigoDraft, value);
     }
 
     public bool CanCreateMaterial =>
@@ -64,7 +64,8 @@ public sealed partial class CubicacionViewModel
         host.UndoService.PushUndoPoint(session, $"Agregar material {material.Codigo}");
         session.Materiales.Add(material);
         session.MarkDirty("materiales");
-        materialIndex.Clear();
+        InvalidateAutocompleteMaterialIndex();
+        validationMaterialesIndex = null;
 
         if (applyToSelectedRow && SelectedRow != null)
             ApplyMaterial(material);
@@ -74,6 +75,25 @@ public sealed partial class CubicacionViewModel
                 $"{material.Codigo} quedó disponible en el catálogo del proyecto.");
 
         return true;
+    }
+
+    // Agrupa varias ediciones de celda (pegado/borrado multi-celda estilo Excel) bajo un solo
+    // punto de undo, en vez de uno por celda tocada.
+    public void RunBatchedEdit(string undoLabel, Action action)
+    {
+        if (!CanEdit || session.IsReadOnly)
+            return;
+
+        host.UndoService.PushUndoPoint(session, undoLabel);
+        hasPendingUndoForEdit = true;
+        try
+        {
+            action();
+        }
+        finally
+        {
+            hasPendingUndoForEdit = false;
+        }
     }
 
     public bool TryPasteAnchored(DataGrid grid, string text)
