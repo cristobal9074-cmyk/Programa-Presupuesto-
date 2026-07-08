@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -16,7 +17,7 @@ using QubiCostElectrical.Wpf.Features.Itemizado;
 
 namespace QubiCostElectrical.Wpf.Shell;
 
-public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
+public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost, IDisposable
 {
     public sealed class QuickSearchItemVm
     {
@@ -76,16 +77,32 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
 
     internal Action PostCloseNavigate = null!;
 
+    // host.Session/host.UndoService viven toda la vida del WpfAppHost — sin desuscribirse, cada
+    // ShellViewModel nuevo (un ciclo de Cerrar sesión crea uno) deja la instancia vieja y su
+    // AutoSaveService (con su propio Timer interno) retenidos para siempre. Mismo patrón de bug
+    // ya corregido en otras 8 pantallas, ver SessionChangedSubscriptionLeakTests.cs.
+    private readonly PropertyChangedEventHandler autoSavePropertyChangedHandler;
+    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionChangedRefreshChromeHandler;
+    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionSavedHandler;
+    private readonly PropertyChangedEventHandler undoServicePropertyChangedHandler;
+    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionChangedSyncReadOnlyHandler;
+    private bool disposed;
+
     public ShellViewModel(WpfAppHost host)
     {
         this.host = host ?? throw new ArgumentNullException(nameof(host));
         autoSave = new AutoSaveService(this.host);
-        autoSave.PropertyChanged += (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
+        autoSavePropertyChangedHandler = (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
+        autoSave.PropertyChanged += autoSavePropertyChangedHandler;
         recentProjects = new RecentProjectsService();
-        host.Session.Changed += (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
-        host.Session.Saved += (_, _) => Application.Current?.Dispatcher.InvokeAsync(() => { autoSave.MarkSaved(); OnSaved(); });
-        host.UndoService.PropertyChanged += (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshUndoRedo);
-        host.Session.Changed += (_, _) => Application.Current?.Dispatcher.InvokeAsync(SyncReadOnlyFromSession);
+        sessionChangedRefreshChromeHandler = (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshChrome);
+        host.Session.Changed += sessionChangedRefreshChromeHandler;
+        sessionSavedHandler = (_, _) => Application.Current?.Dispatcher.InvokeAsync(() => { autoSave.MarkSaved(); OnSaved(); });
+        host.Session.Saved += sessionSavedHandler;
+        undoServicePropertyChangedHandler = (_, _) => Application.Current?.Dispatcher.InvokeAsync(RefreshUndoRedo);
+        host.UndoService.PropertyChanged += undoServicePropertyChangedHandler;
+        sessionChangedSyncReadOnlyHandler = (_, _) => Application.Current?.Dispatcher.InvokeAsync(SyncReadOnlyFromSession);
+        host.Session.Changed += sessionChangedSyncReadOnlyHandler;
         RoleSessionSync.Apply(host.Session, host.Permissions.CurrentRole);
         SyncReadOnlyFromSession();
         ProductVersion = $"v{ProductVersionInfo.ProductVersion}";
@@ -94,6 +111,18 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
         RefreshChrome();
         RefreshQuickSearchResults();
         RefreshRecentProjects();
+    }
+
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        autoSave.PropertyChanged -= autoSavePropertyChangedHandler;
+        host.Session.Changed -= sessionChangedRefreshChromeHandler;
+        host.Session.Saved -= sessionSavedHandler;
+        host.UndoService.PropertyChanged -= undoServicePropertyChangedHandler;
+        host.Session.Changed -= sessionChangedSyncReadOnlyHandler;
+        autoSave.Dispose();
     }
 
     public WpfAppHost Host => host;
@@ -106,6 +135,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
             if (!SetProperty(ref isReadOnly, value))
                 return;
             OnPropertyChanged(nameof(ReadOnlyBannerText));
+            OnPropertyChanged(nameof(CollaborationModeLabel));
             OnPropertyChanged(nameof(CanUndo));
             OnPropertyChanged(nameof(CanRedo));
             OnPropertyChanged(nameof(CanSaveProject));
@@ -127,6 +157,15 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
         }
     }
 
+    public string CollaborationModeLabel
+    {
+        get
+        {
+            if (!HasOpenProject) return "";
+            return IsReadOnly ? "🔒 Solo lectura" : "✏️ Modo exclusivo (Edición)";
+        }
+    }
+
     public bool IsBusy
     {
         get => isBusy;
@@ -134,6 +173,12 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
         {
             if (!SetProperty(ref isBusy, value)) return;
             OnPropertyChanged(nameof(CanExecuteActions));
+            // CanSaveProject/CanSaveProjectAs dependen de IsBusy — sin notificarlos acá, el botón
+            // "Guardar" (ligado a CanSaveProject) queda con el valor que WPF evaluó la última vez
+            // que SÍ se notificó (solo pasaba al cambiar IsReadOnly), y no se refresca cuando
+            // termina de abrirse un proyecto (IsBusy true→false): quedaba gris para siempre.
+            OnPropertyChanged(nameof(CanSaveProject));
+            OnPropertyChanged(nameof(CanSaveProjectAs));
         }
     }
 
@@ -233,8 +278,11 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
 
             foreach (Window window in Application.Current.Windows)
             {
-                if (window != login)
-                    window.Close();
+                if (window == login)
+                    continue;
+                if (window is ShellWindow shellWindow)
+                    shellWindow.SuppressShutdownOnClose = true;
+                window.Close();
             }
 
             if (login.ShowDialog() == true)
@@ -444,6 +492,11 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
         OnPropertyChanged(nameof(ActiveProjectLabel));
         OnPropertyChanged(nameof(ActiveProjectPath));
         OnPropertyChanged(nameof(HasOpenProject));
+        OnPropertyChanged(nameof(CollaborationModeLabel));
+        // CanSaveProject/CanSaveProjectAs también dependen de HasOpenProject — sin esto, el botón
+        // "Guardar" no se refresca al abrir/cerrar un proyecto (ver comentario en el setter de IsBusy).
+        OnPropertyChanged(nameof(CanSaveProject));
+        OnPropertyChanged(nameof(CanSaveProjectAs));
         OnPropertyChanged(nameof(IsLandingScreen));
         OnPropertyChanged(nameof(IsWorkstationMode));
         OnPropertyChanged(nameof(ShowContextBar));

@@ -2,6 +2,7 @@ using System.Reflection;
 using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Features.CubicacionSc;
 using QubiCostElectrical.Wpf.Features.Export;
+using QubiCostElectrical.Wpf.Features.Itemizado;
 using QubiCostElectrical.Wpf.Features.Prices;
 using QubiCostElectrical.Wpf.Features.Purchases;
 using QubiCostElectrical.Wpf.Features.Quotes;
@@ -138,6 +139,23 @@ public sealed class SessionChangedSubscriptionLeakTests
     }
 
     [Fact]
+    public void ItemizadoViewModel_Dispose_UnsubscribesFromSessionChanged()
+    {
+        // ItemizadoViewModel también se suscribe a Session.Saved (además de Changed) y hace su
+        // propia limpieza de filas wireadas — quedó fuera de la migración a
+        // SessionAwareViewModelBase por eso, pero el Changed sigue pasando por la base vía
+        // DisposeCore(); esto confirma que ese camino también queda limpio al Dispose().
+        var host = WpfAppHost.Current;
+        int before = CountSessionChangedSubscribers(host.Session);
+
+        var vm = new ItemizadoViewModel(new FakeShell(), host);
+        Assert.Equal(before + 1, CountSessionChangedSubscribers(host.Session));
+
+        vm.Dispose();
+        Assert.Equal(before, CountSessionChangedSubscribers(host.Session));
+    }
+
+    [Fact]
     public void ExportViewModel_Dispose_UnsubscribesFromSessionChanged()
     {
         var host = WpfAppHost.Current;
@@ -165,5 +183,51 @@ public sealed class SessionChangedSubscriptionLeakTests
         }
 
         Assert.Equal(before, CountSessionChangedSubscribers(host.Session));
+    }
+
+    private static int CountSessionSavedSubscribers(BudgetProjectSession session)
+    {
+        var field = typeof(BudgetProjectSession).GetField("Saved", BindingFlags.NonPublic | BindingFlags.Instance);
+        var del = field?.GetValue(session) as MulticastDelegate;
+        return del?.GetInvocationList().Length ?? 0;
+    }
+
+    // ShellViewModel se suscribe DOS VECES a session.Changed (RefreshChrome y
+    // SyncReadOnlyFromSession, en constructores separados) además de session.Saved,
+    // autoSave.PropertyChanged y host.UndoService.PropertyChanged — quedó fuera de la
+    // cobertura anterior porque no reutiliza SessionAwareViewModelBase (necesita 2
+    // suscripciones a Changed, no 1). Antes de este fix, la clase ni declaraba IDisposable:
+    // cada "Cerrar sesión" (que antes además terminaba la app entera por el bug de
+    // ShellWindow.Closing, ver ShellLogoutTests) creaba una instancia nueva sin liberar la
+    // vieja ni su AutoSaveService (con Timer propio).
+    [Fact]
+    public void ShellViewModel_Dispose_UnsubscribesFromSessionChangedTwiceAndSaved()
+    {
+        var host = WpfAppHost.Current;
+        int changedBefore = CountSessionChangedSubscribers(host.Session);
+        int savedBefore = CountSessionSavedSubscribers(host.Session);
+
+        var vm = new ShellViewModel(host);
+        Assert.Equal(changedBefore + 2, CountSessionChangedSubscribers(host.Session));
+        Assert.Equal(savedBefore + 1, CountSessionSavedSubscribers(host.Session));
+
+        vm.Dispose();
+        Assert.Equal(changedBefore, CountSessionChangedSubscribers(host.Session));
+        Assert.Equal(savedBefore, CountSessionSavedSubscribers(host.Session));
+    }
+
+    [Fact]
+    public void ShellViewModel_Dispose_IsIdempotent()
+    {
+        var host = WpfAppHost.Current;
+        var vm = new ShellViewModel(host);
+
+        var ex = Record.Exception(() =>
+        {
+            vm.Dispose();
+            vm.Dispose();
+        });
+
+        Assert.Null(ex);
     }
 }

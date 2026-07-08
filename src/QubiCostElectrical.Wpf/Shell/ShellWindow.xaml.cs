@@ -15,12 +15,24 @@ public partial class ShellWindow : Window
     private readonly ShellViewModel _viewModel;
     private bool _suppressNextProjectPickerToggle;
 
+    // Cerrar sesión (ShellViewModel.Logout) reutiliza Window.Close() sobre ESTA MISMA clase para
+    // destruir el ShellWindow viejo antes de mostrar el login — sin esta bandera, ese Close()
+    // disparaba Closing y terminaba TODA la aplicación (ShutdownMode="OnExplicitShutdown" en
+    // App.xaml significa que Shutdown() es la única forma de salir, y Logout la llamaba sin
+    // querer). Solo Logout() debe poder pedir "ciérrate sin apagar la app".
+    public bool SuppressShutdownOnClose { get; set; }
+
     public ShellWindow(WpfAppHost host)
     {
         InitializeComponent();
         SourceInitialized += ShellWindow_SourceInitialized;
-        Closing += (_, _) => Application.Current.Shutdown();
+        Closing += (_, _) =>
+        {
+            if (!SuppressShutdownOnClose)
+                Application.Current.Shutdown();
+        };
         _viewModel = new ShellViewModel(host);
+        Closed += (_, _) => _viewModel.Dispose();
         DataContext = _viewModel;
         _viewModel.PropertyChanged += (_, e) =>
         {
@@ -285,7 +297,40 @@ public partial class ShellWindow : Window
 
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
-        bool textBoxHasFocus = Keyboard.FocusedElement is System.Windows.Controls.TextBox or System.Windows.Controls.RichTextBox;
+        // Ctrl+A / Ctrl+D → Casillas / Detalle en Cubicación, sin importar dónde esté el foco
+        // (incluido después de tocar un botón del marco de la ventana, como maximizar/pantalla
+        // completa). CubicacionView ya maneja estas teclas cuando el foco está DENTRO de esa
+        // vista; este bloque es la red de respaldo para cuando el foco quedó FUERA de ella.
+        if (e.Key is Key.A or Key.D && Keyboard.Modifiers == ModifierKeys.Control &&
+            _viewModel.CurrentRoute == ShellRoute.Takeoff &&
+            !(Keyboard.FocusedElement is DependencyObject focused && IsElementInsideDataGrid(focused)) &&
+            PageContent.Content is QubiCostElectrical.Wpf.Features.Cubicacion.CubicacionView cubicacionView &&
+            cubicacionView.DataContext is QubiCostElectrical.Wpf.Features.Cubicacion.CubicacionViewModel cubicacionVm)
+        {
+            if (e.Key == Key.A && cubicacionVm.ShowSectorMatrixCommand.CanExecute(null))
+                cubicacionVm.ShowSectorMatrixCommand.Execute(null);
+            else if (e.Key == Key.D && cubicacionVm.ShowResourceDetailCommand.CanExecute(null))
+                cubicacionVm.ShowResourceDetailCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        // Alt+↑/↓ → partida anterior/siguiente en Cubicación, misma red de respaldo que arriba:
+        // funciona aunque el foco haya quedado fuera de la vista (botón del marco, etc.).
+        {
+            var altKey = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (altKey is Key.Up or Key.Down && Keyboard.Modifiers == ModifierKeys.Alt &&
+                _viewModel.CurrentRoute == ShellRoute.Takeoff &&
+                !(Keyboard.FocusedElement is DependencyObject focusedForAlt && IsElementInsideDataGrid(focusedForAlt)) &&
+                PageContent.Content is QubiCostElectrical.Wpf.Features.Cubicacion.CubicacionView cubicacionViewForAlt)
+            {
+                cubicacionViewForAlt.NavigatePartida(altKey == Key.Up ? -1 : 1);
+                e.Handled = true;
+                return;
+            }
+        }
+
+bool textBoxHasFocus = Keyboard.FocusedElement is System.Windows.Controls.TextBox or System.Windows.Controls.RichTextBox;
 
         if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control)
         {
@@ -579,6 +624,16 @@ public partial class ShellWindow : Window
                 mmi.ptMaxPosition.Y = workArea.Top - monitorArea.Top;
                 mmi.ptMaxSize.X = workArea.Right - workArea.Left;
                 mmi.ptMaxSize.Y = workArea.Bottom - workArea.Top;
+
+                // Sin esto, Windows no aplica ningún piso al arrastrar el borde: al tomar
+                // el mensaje como manejado (handled = true) más abajo, se pisa el
+                // ptMinTrackSize que WPF habría fijado a partir de MinWidth/MinHeight,
+                // permitiendo reducir la ventana hasta un tamaño donde pantallas como
+                // Revisión final (Features/Review/ReviewView.xaml) recortan contenido.
+                var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+                mmi.ptMinTrackSize.X = (int)Math.Ceiling(MinWidth * dpi.DpiScaleX);
+                mmi.ptMinTrackSize.Y = (int)Math.Ceiling(MinHeight * dpi.DpiScaleY);
+
                 Marshal.StructureToPtr(mmi, lParam, true);
             }
             handled = true;
