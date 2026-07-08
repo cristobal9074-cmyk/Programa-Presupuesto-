@@ -13,6 +13,11 @@ public sealed class ApuTemplateStore : IApuTemplateStore
 {
     private static string? databasePathOverride;
     private readonly string databasePath;
+    // Antes EnsureTable (CREATE TABLE/INDEX IF NOT EXISTS) corría en cada Open(), es decir en
+    // cada tecla del filtro de Plantillas (GetAll/Search reabren conexión por llamada). El DDL
+    // es idempotente pero no gratis; una vez asegurado el esquema para esta instancia (que vive
+    // mientras dura la pantalla, ver PlantillasVm.templateStore), no hace falta repetirlo.
+    private bool tableEnsured;
 
     public ApuTemplateStore(string? databasePath = null)
     {
@@ -93,7 +98,11 @@ public sealed class ApuTemplateStore : IApuTemplateStore
         Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
         var cn = new SqliteConnection($"Data Source={databasePath}");
         cn.Open();
-        EnsureTable(cn);
+        if (!tableEnsured)
+        {
+            EnsureTable(cn);
+            tableEnsured = true;
+        }
         return cn;
     }
 
