@@ -71,6 +71,14 @@ public sealed class CircuitoScRowVm : ViewModelBase
         set { row.Descripcion = value; OnPropertyChanged(); }
     }
 
+    // Ubicación libre del circuito: piso individual (ej: "1") o rango (ej: "-1 al 12").
+    public string Ubicacion
+    {
+        get => row.Ubicacion;
+        set { row.Ubicacion = value; OnPropertyChanged(); }
+    }
+
+
     public string Estado
     {
         get => row.Estado;
@@ -134,7 +142,16 @@ public sealed class CircuitoScRowVm : ViewModelBase
     public string SeccionTuberia
     {
         get => row.SeccionTuberia;
-        set { row.SeccionTuberia = value; OnPropertyChanged(); }
+        set
+        {
+            if (row.SeccionTuberia != value)
+            {
+                row.SeccionTuberia = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(TmfMedida));
+                OnPropertyChanged(nameof(TmfCantidad));
+            }
+        }
     }
 
     public string TipoBandeja
@@ -203,12 +220,53 @@ public sealed class CircuitoScRowVm : ViewModelBase
         set { row.Cajas100x65 = value; OnPropertyChanged(); OnPropertyChanged(nameof(TotalCajas)); }
     }
 
+    public decimal MontajesAlumbrado
+    {
+        get => row.MontajesAlumbrado;
+        set { row.MontajesAlumbrado = value; OnPropertyChanged(); }
+    }
+
+    public int TmfCantidad => (EsPorTuberia && LargoCircuito > 0) ? 1 : 0;
+    public string TmfMedida => (EsPorTuberia && LargoCircuito > 0) ? SeccionTuberia : "—";
+
     public int TotalCajas => row.TotalCajas;
 
     public decimal LargoDerivacion => row.LargoDerivacion;
     public decimal LargoDistribucion => row.LargoDistribucion;
-    public decimal LargoTuberia => row.LargoTuberia;
-    public decimal LargoBandeja => row.LargoBandeja;
+    public decimal LargoTuberia
+    {
+        get => row.LargoTuberia;
+        set
+        {
+            if (row.LargoCircuito != value)
+            {
+                row.LargoCircuito = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(LargoCircuito));
+                OnPropertyChanged(nameof(LargoDistribucion));
+                OnPropertyChanged(nameof(LargoTuberia));
+                OnPropertyChanged(nameof(TmfCantidad));
+                OnPropertyChanged(nameof(TmfMedida));
+            }
+        }
+    }
+    public decimal LargoBandeja
+    {
+        get => row.LargoBandeja;
+        set
+        {
+            if (row.LargoCircuito != value)
+            {
+                row.LargoCircuito = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(LargoCircuito));
+                OnPropertyChanged(nameof(LargoDistribucion));
+                OnPropertyChanged(nameof(LargoBandeja));
+                OnPropertyChanged(nameof(TmfCantidad));
+                OnPropertyChanged(nameof(TmfMedida));
+            }
+        }
+    }
 
     public ObservableCollection<ArtefactoScRowVm> Artefactos { get; }
 
@@ -320,8 +378,10 @@ public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefresha
 
     private void RefreshCatalogCollections()
     {
-        ReplaceContents(tipos, Config.Tipos);
-        ReplaceContents(fases, Config.Sistemas.Select(s => s.Nombre));
+        // Abreviaturas solicitadas: Alumbrado (A), Enchufe (E), Clima (CL), Computación (C), Fuerza (F)
+        ReplaceContents(tipos, new List<string> { "A", "E", "CL", "C", "F" });
+        // Fases abreviadas: Monofásico (M), Trifásico (T), Emergencia (EM)
+        ReplaceContents(fases, new List<string> { "M", "T", "EM" });
         ReplaceContents(tiposRecorrido, Config.TiposRecorrido);
         ReplaceContents(tiposBandeja, Config.TiposBandeja);
         ReplaceContents(tiposTuberia, Config.TiposTuberia);
@@ -400,9 +460,99 @@ public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefresha
         private set => SetProperty(ref statusMessage, value);
     }
 
+    // ── Filtro de Pisos ──────────────────────────────────────────────────────
+    private const string TodosPisos = "Todos los pisos";
+    private string pisoFiltro = TodosPisos;
+
+    public ObservableCollection<string> PisosDisponibles { get; } = new();
+
+    public string PisoFiltro
+    {
+        get => pisoFiltro;
+        set
+        {
+            if (!SetProperty(ref pisoFiltro, value)) return;
+            OnPropertyChanged(nameof(CircuitosFiltrados));
+        }
+    }
+
+    /// <summary>
+    /// Circuitos del tablero seleccionado, filtrados por piso cuando el usuario elige uno.
+    /// Interpreta rangos del tipo "-1 al 12" y pisos individuales como "1".
+    /// </summary>
+    public IEnumerable<CircuitoScRowVm> CircuitosFiltrados
+    {
+        get
+        {
+            if (pisoFiltro == TodosPisos || string.IsNullOrEmpty(pisoFiltro))
+                return Circuitos;
+
+            // Extrae el número del filtro seleccionado (ej: "Piso -1" → -1, "Piso 12" → 12)
+            var pisoStr = pisoFiltro.Replace("Piso ", "").Trim();
+            if (!int.TryParse(pisoStr, out int pisoNum))
+                return Circuitos;
+
+            return Circuitos.Where(c => CircuitoCubrePiso(c.Ubicacion, pisoNum));
+        }
+    }
+
+    private static bool CircuitoCubrePiso(string ubicacion, int piso)
+    {
+        if (string.IsNullOrWhiteSpace(ubicacion)) return true;
+
+        // Rango: "-1 al 12", "1 al 5", etc.
+        var match = System.Text.RegularExpressions.Regex.Match(
+            ubicacion, @"(-?\d+)\s+al\s+(-?\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (match.Success &&
+            int.TryParse(match.Groups[1].Value, out int desde) &&
+            int.TryParse(match.Groups[2].Value, out int hasta))
+            return piso >= Math.Min(desde, hasta) && piso <= Math.Max(desde, hasta);
+
+        // Piso individual
+        if (int.TryParse(ubicacion.Trim(), out int pisoCuadro))
+            return pisoCuadro == piso;
+
+        return true; // texto libre no numérico → siempre visible
+    }
+
+    private void RefreshPisosDisponibles()
+    {
+        var pisoActual = pisoFiltro;
+        PisosDisponibles.Clear();
+        PisosDisponibles.Add(TodosPisos);
+
+        var pisos = new SortedSet<int>();
+        foreach (var c in Circuitos)
+        {
+            var ub = c.Ubicacion;
+            if (string.IsNullOrWhiteSpace(ub)) continue;
+
+            var match = System.Text.RegularExpressions.Regex.Match(
+                ub, @"(-?\d+)\s+al\s+(-?\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (match.Success &&
+                int.TryParse(match.Groups[1].Value, out int desde) &&
+                int.TryParse(match.Groups[2].Value, out int hasta))
+            {
+                for (int p = Math.Min(desde, hasta); p <= Math.Max(desde, hasta); p++)
+                    pisos.Add(p);
+            }
+            else if (int.TryParse(ub.Trim(), out int pisoCuadro))
+            {
+                pisos.Add(pisoCuadro);
+            }
+        }
+        foreach (var p in pisos)
+            PisosDisponibles.Add($"Piso {p}");
+
+        pisoFiltro = PisosDisponibles.Contains(pisoActual) ? pisoActual : TodosPisos;
+        OnPropertyChanged(nameof(PisoFiltro));
+        OnPropertyChanged(nameof(CircuitosFiltrados));
+    }
+
     public bool CanEdit => !session.IsReadOnly;
     public bool IsGridReadOnly => session.IsReadOnly;
     public bool HasPendingChanges { get; private set; }
+
 
     public ICommand AddCuadroCommand { get; }
     public ICommand RemoveCuadroCommand { get; }
@@ -464,14 +614,22 @@ public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefresha
         Circuitos.Clear();
         SelectedCircuito = null;
         if (selectedCuadro == null)
+        {
+            RefreshPisosDisponibles();
             return;
+        }
 
         var cuadro = session.CubicacionSC.FirstOrDefault(c => c.Id == selectedCuadro.Id);
         if (cuadro == null)
+        {
+            RefreshPisosDisponibles();
             return;
+        }
 
         foreach (var circuito in cuadro.Circuitos.OrderBy(c => c.Numero))
             Circuitos.Add(new CircuitoScRowVm(circuito, Config, selectedCuadro.NotifyCircuitosActivosChanged));
+
+        RefreshPisosDisponibles();
     }
 
     private void AddCuadro()

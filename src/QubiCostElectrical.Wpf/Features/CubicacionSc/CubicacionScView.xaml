@@ -38,13 +38,102 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
+    <!-- Chip de sistema (tipo de uso del circuito) con colores del HTML -->
+    <Style x:Key="SistemaChipBorder" TargetType="Border">
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="6,3" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Background" Value="{DynamicResource Brush.ChipBg}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Tipo}" Value="A">
+          <Setter Property="Background" Value="#2A1E14" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Tipo}" Value="E">
+          <Setter Property="Background" Value="#172237" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Tipo}" Value="CL">
+          <Setter Property="Background" Value="#231B3D" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Tipo}" Value="C">
+          <Setter Property="Background" Value="#112F35" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Tipo}" Value="F">
+          <Setter Property="Background" Value="#2F2412" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="SistemaChipText" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="10" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Tipo}" Value="A">
+          <Setter Property="Foreground" Value="#FFAE42" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Tipo}" Value="E">
+          <Setter Property="Foreground" Value="#3B82F6" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Tipo}" Value="CL">
+          <Setter Property="Foreground" Value="#8B5CF6" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Tipo}" Value="C">
+          <Setter Property="Foreground" Value="#06B6D4" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Tipo}" Value="F">
+          <Setter Property="Foreground" Value="#F59E0B" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- Chip de Fase/Alimentación con colores del HTML -->
+    <Style x:Key="FaseChipBorder" TargetType="Border">
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="6,3" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Background" Value="{DynamicResource Brush.ChipBg}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Fase}" Value="M">
+          <Setter Property="Background" Value="#132D24" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Fase}" Value="T">
+          <Setter Property="Background" Value="#381A1A" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Fase}" Value="EM">
+          <Setter Property="Background" Value="#4B1212" />
+          <Setter Property="BorderBrush" Value="#EF4444" />
+          <Setter Property="BorderThickness" Value="1" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="FaseChipText" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="10" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Fase}" Value="M">
+          <Setter Property="Foreground" Value="#10B981" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Fase}" Value="T">
+          <Setter Property="Foreground" Value="#F87171" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Fase}" Value="EM">
+          <Setter Property="Foreground" Value="#EF4444" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
     <Style x:Key="MonoRightCell" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
       <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
       <Setter Property="TextAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,6,0" />
     </Style>
   </UserControl.Resources>
   <Grid>
+    <!-- Estado vacío cuando no hay proyecto abierto -->
     <ctrl:EmptyStateControl Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}"
                             Title="Sin proyecto abierto"
                             Description="Abra un proyecto para editar tableros y circuitos de servicios comunes (C.SC).">
@@ -53,103 +142,470 @@
       </ctrl:EmptyStateControl.Actions>
     </ctrl:EmptyStateControl>
 
-    <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
-      <Grid.RowDefinitions>
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="*" />
-        <RowDefinition Height="Auto" />
-      </Grid.RowDefinitions>
+    <!-- Contenido principal cuando hay proyecto -->
+    <DockPanel Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
 
-      <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
-        <StackPanel DockPanel.Dock="Left">
-          <TextBlock Text="Cuadros de carga, circuitos y parámetros de servicios comunes." Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" />
+      <!-- ── Barra superior ─────────────────────────────────────────── -->
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" LastChildFill="False">
+        <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+          <TextBlock Text="CUBICACIÓN SERVICIOS COMUNES (C.SC)"
+                     FontSize="14" FontWeight="SemiBold"
+                     Foreground="{DynamicResource Brush.Ink}" />
+          <TextBlock Text="Tableros, circuitos y canalizaciones de distribución y alimentadores generales."
+                     FontSize="11" Foreground="{DynamicResource Brush.Muted}" Margin="0,2,0,0" />
         </StackPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <Button Style="{StaticResource Button.Secondary}" Content="Agregar tablero" Command="{Binding AddCuadroCommand}" Margin="0,0,8,0" />
-          <Button Style="{StaticResource Button.Secondary}" Content="Quitar tablero" Command="{Binding RemoveCuadroCommand}" Margin="0,0,8,0" />
-          <Button Style="{StaticResource Button.Primary}" Content="Aplicar cambios" Command="{Binding ApplyCommand}" />
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Style="{StaticResource Button.Secondary}" Content="Agregar tablero"
+                  Command="{Binding AddCuadroCommand}" Margin="0,0,8,0" />
+          <Button Style="{StaticResource Button.Secondary}" Content="Quitar tablero"
+                  Command="{Binding RemoveCuadroCommand}" Margin="0,0,8,0" />
+          <Button Style="{StaticResource Button.Primary}" Content="Aplicar cambios"
+                  Command="{Binding ApplyCommand}" />
         </StackPanel>
       </DockPanel>
 
-      <Grid Grid.Row="1">
+      <!-- ── Barra de estado inferior ──────────────────────────────── -->
+      <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}"
+                 Margin="0,8,0,0" FontSize="11" Foreground="{DynamicResource Brush.Muted}" />
+
+      <!-- ── Cuerpo: sidebar + planilla ────────────────────────────── -->
+      <Grid>
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="260" />
+          <ColumnDefinition Width="220" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Lg}" Padding="12" Margin="0,0,8,0">
+        <!-- ── 1 · Tableros SC (Sidebar) ──────────────────────────── -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource Brush.SurfaceAlt}"
+                BorderBrush="{DynamicResource Brush.Border}"
+                BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,12,0">
           <DockPanel>
-            <TextBlock DockPanel.Dock="Top" Text="Tableros SC" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,8" />
-            <ListBox ItemsSource="{Binding Cuadros}" SelectedItem="{Binding SelectedCuadro, Mode=TwoWay}" DisplayMemberPath="Nombre" />
+            <TextBlock DockPanel.Dock="Top"
+                       Text="1 · TABLEROS SC"
+                       FontSize="11" FontWeight="Bold"
+                       Foreground="{DynamicResource Brush.Muted}"
+                       Margin="0,0,0,10" />
+            <ListBox ItemsSource="{Binding Cuadros}"
+                     SelectedItem="{Binding SelectedCuadro, Mode=TwoWay}"
+                     BorderThickness="0" Background="Transparent"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                  <Setter Property="Padding" Value="10,8" />
+                  <Setter Property="Margin" Value="0,2" />
+                  <Setter Property="Background" Value="Transparent" />
+                  <Setter Property="Template">
+                    <Setter.Value>
+                      <ControlTemplate TargetType="ListBoxItem">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                          <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="#1D2A44" />
+                          </Trigger>
+                          <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="#0A1120" />
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </Setter.Value>
+                  </Setter>
+                </Style>
+              </ListBox.ItemContainerStyle>
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel>
+                    <TextBlock Text="{Binding Nombre}"
+                               FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource Brush.Ink}" />
+                    <TextBlock FontSize="10" Foreground="{DynamicResource Brush.Muted}" Margin="0,2,0,0">
+                      <Run Text="{Binding CircuitosActivos, Mode=OneWay}" /><Run Text=" / " /><Run Text="{Binding CircuitosProyectados, Mode=OneWay}" /><Run Text=" circuitos" />
+                    </TextBlock>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
           </DockPanel>
         </Border>
 
-        <Border Grid.Column="1" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Lg}" Padding="12">
+        <!-- ── 2 · Planilla de Circuitos ──────────────────────────── -->
+        <Border Grid.Column="1"
+                Background="{DynamicResource Brush.Surface}"
+                BorderBrush="{DynamicResource Brush.Border}"
+                BorderThickness="1" CornerRadius="8" Padding="16">
           <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-              <Button Style="{StaticResource Button.Secondary}" Content="Agregar circuito" Command="{Binding AddCircuitoCommand}" Margin="0,0,8,0" />
-              <Button Style="{StaticResource Button.Secondary}" Content="Quitar circuito" Command="{Binding RemoveCircuitoCommand}" />
-            </StackPanel>
-            <DataGrid ItemsSource="{Binding Circuitos}"
-                      Style="{StaticResource DataGrid.Workspace}"
+
+            <!-- Cabecera de la planilla -->
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" LastChildFill="False">
+              <!-- Título + Filtro de Pisos -->
+              <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock VerticalAlignment="Center"
+                           FontSize="12" FontWeight="Bold"
+                           Foreground="{DynamicResource Brush.Accent}">
+                  <Run Text="2 · CIRCUITOS (" /><Run Text="{Binding SelectedCuadro.Nombre, FallbackValue='—'}" /><Run Text=")" />
+                </TextBlock>
+                <TextBlock Text="Filtrar por Piso:" FontSize="11"
+                           Foreground="{DynamicResource Brush.Muted}"
+                           VerticalAlignment="Center" Margin="20,0,6,0" />
+                <ComboBox ItemsSource="{Binding PisosDisponibles}"
+                          SelectedItem="{Binding PisoFiltro, Mode=TwoWay}"
+                          Width="130" FontSize="11"
+                          VerticalAlignment="Center" />
+              </StackPanel>
+              <!-- Botones Agregar/Quitar circuito -->
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource Button.Secondary}" Content="Quitar circuito"
+                        Command="{Binding RemoveCircuitoCommand}" Margin="0,0,8,0" />
+                <Button Style="{StaticResource Button.Secondary}" Content="Agregar circuito"
+                        Command="{Binding AddCircuitoCommand}" />
+              </StackPanel>
+            </DockPanel>
+
+            <!-- Banda de categorías sobre la cabecera de columnas: agrupa visualmente los
+                 tramos de canalización (Medidas entrada / Tramo bandeja / Tramo PVC / Cajas /
+                 Terminal flexible) para ubicarse más rápido en una tabla con muchas columnas.
+                 Mismo fondo/borde que DataGridColumnHeader.Prototype (Brush.Surface2 /
+                 Brush.Line) para leerse como una sola cabecera de dos filas, con un subrayado
+                 fino de color por categoría en vez de bloques sólidos saturados. Los anchos de
+                 cada celda deben calzar con la suma de Width de las DataGridColumn que agrupan
+                 (ver comentario junto a cada columna más abajo); si se cambia el ancho de una
+                 columna, actualizar también aquí. -->
+            <Grid DockPanel.Dock="Top">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="36" />   <!-- N° -->
+                <ColumnDefinition Width="60" />   <!-- Sist. -->
+                <ColumnDefinition Width="60" />   <!-- Alim. -->
+                <ColumnDefinition Width="110" />  <!-- Ubicación / Pisos -->
+                <ColumnDefinition Width="160" />  <!-- Medidas entrada: L.Band 80 + L.PVC 80 -->
+                <ColumnDefinition Width="185" />  <!-- Tramo bandeja: Conductor 110 + Total 75 -->
+                <ColumnDefinition Width="260" />  <!-- Tramo PVC: Ducto 75 + Conductor 110 + Total 75 -->
+                <ColumnDefinition Width="65" />   <!-- Montaje -->
+                <ColumnDefinition Width="195" />  <!-- Cajas: 5/8" 55 + 100x100 70 + 100x65 70 -->
+                <ColumnDefinition Width="120" />  <!-- Terminal flexible: Cant. 55 + Medida 65 -->
+              </Grid.ColumnDefinitions>
+              <Grid.Resources>
+                <Style x:Key="GroupBandCell" TargetType="Border">
+                  <Setter Property="Background" Value="{DynamicResource Brush.Surface2}" />
+                  <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
+                  <Setter Property="BorderThickness" Value="0,1,1,0" />
+                </Style>
+                <Style x:Key="GroupBandLabel" TargetType="TextBlock">
+                  <Setter Property="FontSize" Value="9.5" />
+                  <Setter Property="FontWeight" Value="Bold" />
+                  <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}" />
+                  <Setter Property="HorizontalAlignment" Value="Center" />
+                  <Setter Property="VerticalAlignment" Value="Center" />
+                  <Setter Property="Margin" Value="4,6,4,4" />
+                </Style>
+              </Grid.Resources>
+
+              <!-- Columnas sin categoría (N°, Sist., Alim., Ubicación, Montaje): mismo fondo/
+                   borde para que la franja se vea continua, sin etiqueta. -->
+              <Border Grid.Column="0" Style="{StaticResource GroupBandCell}" />
+              <Border Grid.Column="1" Style="{StaticResource GroupBandCell}" />
+              <Border Grid.Column="2" Style="{StaticResource GroupBandCell}" />
+              <Border Grid.Column="3" Style="{StaticResource GroupBandCell}" />
+              <Border Grid.Column="7" Style="{StaticResource GroupBandCell}" />
+
+              <Border Grid.Column="4" Style="{StaticResource GroupBandCell}">
+                <DockPanel>
+                  <Rectangle DockPanel.Dock="Bottom" Height="2" Fill="{DynamicResource Brush.Blue}" />
+                  <TextBlock Text="MEDIDAS ENTRADA (M)" Style="{StaticResource GroupBandLabel}" />
+                </DockPanel>
+              </Border>
+              <Border Grid.Column="5" Style="{StaticResource GroupBandCell}">
+                <DockPanel>
+                  <Rectangle DockPanel.Dock="Bottom" Height="2" Fill="#EC4899" />
+                  <TextBlock Text="TRAMO BANDEJA" Style="{StaticResource GroupBandLabel}" />
+                </DockPanel>
+              </Border>
+              <Border Grid.Column="6" Style="{StaticResource GroupBandCell}">
+                <DockPanel>
+                  <Rectangle DockPanel.Dock="Bottom" Height="2" Fill="{DynamicResource Brush.Success}" />
+                  <TextBlock Text="TRAMO PVC (CONDUIT)" Style="{StaticResource GroupBandLabel}" />
+                </DockPanel>
+              </Border>
+              <Border Grid.Column="8" Style="{StaticResource GroupBandCell}">
+                <DockPanel>
+                  <Rectangle DockPanel.Dock="Bottom" Height="2" Fill="#06B6D4" />
+                  <TextBlock Text="CAJAS" Style="{StaticResource GroupBandLabel}" />
+                </DockPanel>
+              </Border>
+              <Border Grid.Column="9" Style="{StaticResource GroupBandCell}">
+                <DockPanel>
+                  <Rectangle DockPanel.Dock="Bottom" Height="2" Fill="{DynamicResource Brush.Amber}" />
+                  <TextBlock Text="TERMINAL FLEXIBLE" Style="{StaticResource GroupBandLabel}" />
+                </DockPanel>
+              </Border>
+            </Grid>
+
+            <!-- DataGrid de circuitos -->
+            <DataGrid ItemsSource="{Binding CircuitosFiltrados}"
                       SelectedItem="{Binding SelectedCircuito, Mode=TwoWay}"
+                      Style="{StaticResource DataGrid.Workspace}"
                       AutoGenerateColumns="False"
                       CanUserAddRows="False"
+                      CanUserDeleteRows="False"
                       IsReadOnly="{Binding IsGridReadOnly}"
-                      HeadersVisibility="Column">
+                      GridLinesVisibility="All"
+                      HeadersVisibility="Column"
+                      RowHeaderWidth="0"
+                      FontSize="11"
+                      SelectionMode="Single"
+                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                      ScrollViewer.VerticalScrollBarVisibility="Auto">
+
               <DataGrid.Columns>
-                <DataGridTextColumn Header="N°" Binding="{Binding Numero}" Width="50">
+
+                <!-- N° -->
+                <DataGridTextColumn Header="N°" Binding="{Binding Numero}" Width="36" IsReadOnly="True">
                   <DataGridTextColumn.ElementStyle>
-                    <Style TargetType="TextBlock" BasedOn="{StaticResource MonoRightCell}" />
+                    <Style TargetType="TextBlock">
+                      <Setter Property="HorizontalAlignment" Value="Center" />
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                      <Setter Property="FontWeight" Value="SemiBold" />
+                    </Style>
                   </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn Header="TIPO" Binding="{Binding Tipo}" Width="100" />
-                <DataGridTextColumn Header="DESCRIPCIÓN" Binding="{Binding Descripcion}" Width="*" MinWidth="160" />
-                <DataGridTemplateColumn Header="ESTADO" Width="110" SortMemberPath="Estado">
+
+                <!-- SIST. (Chip coloreado) -->
+                <DataGridTemplateColumn Header="Sist." Width="60">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
-                      <Border Style="{StaticResource EstadoChipBorder}" Margin="4,2">
-                        <TextBlock Text="{Binding Estado}" Style="{StaticResource EstadoChipText}" />
+                      <Border Style="{StaticResource SistemaChipBorder}" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding Tipo}" Style="{StaticResource SistemaChipText}" />
                       </Border>
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                   <DataGridTemplateColumn.CellEditingTemplate>
                     <DataTemplate>
-                      <TextBox Text="{Binding Estado, UpdateSourceTrigger=PropertyChanged}" />
+                      <ComboBox ItemsSource="{Binding DataContext.Tipos, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                SelectedItem="{Binding Tipo, UpdateSourceTrigger=PropertyChanged}"
+                                FontSize="11" />
                     </DataTemplate>
                   </DataGridTemplateColumn.CellEditingTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="DIST. TABLERO" Binding="{Binding DistanciaTablero, StringFormat=N1}" Width="95">
+
+                <!-- ALIM. / Fase (Chip coloreado) -->
+                <DataGridTemplateColumn Header="Alim." Width="60">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <Border Style="{StaticResource FaseChipBorder}" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding Fase}" Style="{StaticResource FaseChipText}" />
+                      </Border>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                  <DataGridTemplateColumn.CellEditingTemplate>
+                    <DataTemplate>
+                      <ComboBox ItemsSource="{Binding DataContext.Fases, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                SelectedItem="{Binding Fase, UpdateSourceTrigger=PropertyChanged}"
+                                FontSize="11" />
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellEditingTemplate>
+                </DataGridTemplateColumn>
+
+                <!-- Ubicación / Pisos (Opción B: texto libre) -->
+                <DataGridTextColumn Header="Ubicación / Pisos"
+                                    Binding="{Binding Ubicacion, UpdateSourceTrigger=LostFocus}"
+                                    Width="110">
                   <DataGridTextColumn.ElementStyle>
-                    <Style TargetType="TextBlock" BasedOn="{StaticResource MonoRightCell}" />
-                  </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-                <DataGridTextColumn Header="LARGO CIRC." Binding="{Binding LargoCircuito, StringFormat=N1}" Width="95">
-                  <DataGridTextColumn.ElementStyle>
-                    <Style TargetType="TextBlock" BasedOn="{StaticResource MonoRightCell}" />
-                  </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-                <DataGridTextColumn Header="DERIV. ML" Binding="{Binding LargoDerivacion, Mode=OneWay, StringFormat=N1}" Width="80" IsReadOnly="True">
-                  <DataGridTextColumn.ElementStyle>
-                    <Style TargetType="TextBlock" BasedOn="{StaticResource MonoRightCell}">
-                      <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}" />
+                    <Style TargetType="TextBlock">
+                      <Setter Property="HorizontalAlignment" Value="Center" />
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                      <Setter Property="FontWeight" Value="SemiBold" />
+                      <Setter Property="Foreground" Value="#3E8BFF" />
                     </Style>
                   </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn Header="DISTRIB. ML" Binding="{Binding LargoDistribucion, Mode=OneWay, StringFormat=N1}" Width="85" IsReadOnly="True">
+
+                <!-- L. Band (M) — color rosa -->
+                <DataGridTextColumn Header="L. Band (M)"
+                                    Binding="{Binding LargoBandeja, UpdateSourceTrigger=LostFocus, StringFormat=N2}"
+                                    Width="80">
                   <DataGridTextColumn.ElementStyle>
-                    <Style TargetType="TextBlock" BasedOn="{StaticResource MonoRightCell}">
-                      <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}" />
+                    <Style TargetType="TextBlock">
+                      <Setter Property="HorizontalAlignment" Value="Right" />
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                      <Setter Property="Foreground" Value="#EC4899" />
+                      <Setter Property="FontWeight" Value="SemiBold" />
+                      <Setter Property="Margin" Value="0,0,6,0" />
                     </Style>
                   </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
+
+                <!-- L. PVC (M) — color verde -->
+                <DataGridTextColumn Header="L. PVC (M)"
+                                    Binding="{Binding LargoTuberia, UpdateSourceTrigger=LostFocus, StringFormat=N2}"
+                                    Width="80">
+                  <DataGridTextColumn.ElementStyle>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="HorizontalAlignment" Value="Right" />
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                      <Setter Property="Foreground" Value="#10B981" />
+                      <Setter Property="FontWeight" Value="SemiBold" />
+                      <Setter Property="Margin" Value="0,0,6,0" />
+                    </Style>
+                  </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
+                <!-- Conductor Bandeja (solo lectura calculado) -->
+                <DataGridTextColumn Header="Conductor&#x0a;Band."
+                                    Binding="{Binding ConductorDistribucion}"
+                                    Width="110" IsReadOnly="True">
+                  <DataGridTextColumn.ElementStyle>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                      <Setter Property="Margin" Value="4,0" />
+                    </Style>
+                  </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
+                <!-- Total Band (M) — calculado rosa -->
+                <DataGridTextColumn Header="Total M&#x0a;Band."
+                                    Binding="{Binding LargoDistribucion, StringFormat=N1}"
+                                    Width="75" IsReadOnly="True">
+                  <DataGridTextColumn.ElementStyle>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="HorizontalAlignment" Value="Right" />
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                      <Setter Property="Foreground" Value="#EC4899" />
+                      <Setter Property="FontWeight" Value="SemiBold" />
+                      <Setter Property="Margin" Value="0,0,6,0" />
+                    </Style>
+                  </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
+                <!-- Ducto Ø (ComboBox) -->
+                <DataGridTemplateColumn Header="Ducto Ø" Width="75">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding SeccionTuberia}"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                  <DataGridTemplateColumn.CellEditingTemplate>
+                    <DataTemplate>
+                      <ComboBox ItemsSource="{Binding DataContext.DiametrosTuberia, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                SelectedItem="{Binding SeccionTuberia, UpdateSourceTrigger=PropertyChanged}"
+                                FontSize="11" />
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellEditingTemplate>
+                </DataGridTemplateColumn>
+
+                <!-- Conductor PVC -->
+                <DataGridTextColumn Header="Conductor&#x0a;PVC"
+                                    Binding="{Binding ConductorDerivacion}"
+                                    Width="110" IsReadOnly="True">
+                  <DataGridTextColumn.ElementStyle>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                      <Setter Property="Margin" Value="4,0" />
+                    </Style>
+                  </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
+                <!-- Total PVC (M) — calculado verde -->
+                <DataGridTextColumn Header="Total M&#x0a;PVC"
+                                    Binding="{Binding LargoDerivacion, StringFormat=N1}"
+                                    Width="75" IsReadOnly="True">
+                  <DataGridTextColumn.ElementStyle>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="HorizontalAlignment" Value="Right" />
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                      <Setter Property="Foreground" Value="#10B981" />
+                      <Setter Property="FontWeight" Value="SemiBold" />
+                      <Setter Property="Margin" Value="0,0,6,0" />
+                    </Style>
+                  </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
+                <!-- Montaje -->
+                <DataGridTextColumn Header="Montaje"
+                                    Binding="{Binding MontajesAlumbrado, UpdateSourceTrigger=LostFocus}"
+                                    Width="65">
+                  <DataGridTextColumn.ElementStyle>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="HorizontalAlignment" Value="Center" />
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                    </Style>
+                  </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
+                <!-- Caja 5/8" -->
+                <DataGridTextColumn Header='Caja&#x0a;5/8"'
+                                    Binding="{Binding Cajas58, UpdateSourceTrigger=LostFocus}"
+                                    Width="55">
+                  <DataGridTextColumn.ElementStyle>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="HorizontalAlignment" Value="Center" />
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                    </Style>
+                  </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
+                <!-- Caja 100x100 -->
+                <DataGridTextColumn Header="Caja&#x0a;100x100"
+                                    Binding="{Binding Cajas100x100, UpdateSourceTrigger=LostFocus}"
+                                    Width="70">
+                  <DataGridTextColumn.ElementStyle>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="HorizontalAlignment" Value="Center" />
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                    </Style>
+                  </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
+                <!-- Caja 100x65 -->
+                <DataGridTextColumn Header="Caja&#x0a;100x65"
+                                    Binding="{Binding Cajas100x65, UpdateSourceTrigger=LostFocus}"
+                                    Width="70">
+                  <DataGridTextColumn.ElementStyle>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="HorizontalAlignment" Value="Center" />
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                    </Style>
+                  </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
+                <!-- TMF Cant. — dorado, solo lectura, calculado automáticamente -->
+                <DataGridTextColumn Header="TMF&#x0a;Cant."
+                                    Binding="{Binding TmfCantidad}"
+                                    Width="55" IsReadOnly="True">
+                  <DataGridTextColumn.ElementStyle>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="HorizontalAlignment" Value="Center" />
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                      <Setter Property="Foreground" Value="#F59E0B" />
+                      <Setter Property="FontWeight" Value="Bold" />
+                    </Style>
+                  </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
+                <!-- TMF Medida — dorado, solo lectura, calculado automáticamente -->
+                <DataGridTextColumn Header="TMF&#x0a;Medida"
+                                    Binding="{Binding TmfMedida}"
+                                    Width="65" IsReadOnly="True">
+                  <DataGridTextColumn.ElementStyle>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="HorizontalAlignment" Value="Center" />
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                      <Setter Property="Foreground" Value="#F59E0B" />
+                      <Setter Property="FontWeight" Value="Bold" />
+                    </Style>
+                  </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
               </DataGrid.Columns>
             </DataGrid>
+
           </DockPanel>
         </Border>
-      </Grid>
 
-      <TextBlock Grid.Row="2" Text="{Binding StatusMessage}" Margin="0,10,0,0" Foreground="{DynamicResource Brush.Muted}" />
-    </Grid>
+      </Grid>
+    </DockPanel>
   </Grid>
 </UserControl>
+
