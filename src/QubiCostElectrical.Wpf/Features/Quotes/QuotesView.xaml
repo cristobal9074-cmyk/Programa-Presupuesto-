@@ -92,6 +92,9 @@
                     HeadersVisibility="Column"
                     SelectionMode="Single"
                     SelectionUnit="FullRow"
+                    EnableRowVirtualization="True"
+                    VirtualizingStackPanel.IsVirtualizing="True"
+                    VirtualizingStackPanel.VirtualizationMode="Recycling"
                     Style="{StaticResource DataGrid.Workspace}">
             <DataGrid.Columns>
               <DataGridTextColumn Header="Proveedor" Binding="{Binding Proveedor}" Width="*" />
@@ -116,7 +119,7 @@
 
         <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,10">
           <StackPanel DockPanel.Dock="Left">
-            <TextBlock Text="{Binding SelectedProvider.Proveedor, TargetNullValue='Selecciona un proveedor'}" Style="{StaticResource Text.ViewTitle}" />
+            <TextBlock Text="{Binding SelectedProvider.Proveedor, TargetNullValue='Cotizaciones de proveedores'}" Style="{StaticResource Text.ViewTitle}" />
             <TextBlock Text="{Binding ProjectSummary}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" Margin="0,4,0,0" />
           </StackPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
@@ -135,25 +138,25 @@
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Border Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Materiales" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding SummaryText}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
-            <Border Grid.Column="1" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Grid.Column="1" Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Estado" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding StatusMessage}" FontWeight="SemiBold" TextWrapping="Wrap" />
               </StackPanel>
             </Border>
-            <Border Grid.Column="2" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Grid.Column="2" Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Proveedor activo" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding SelectedProvider.Proveedor, TargetNullValue='—'}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
-            <Border Grid.Column="3" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Grid.Column="3" Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Precio prom." Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding SelectedProvider.PrecioPromedioUf, StringFormat={}{0:N3} UF, TargetNullValue='—'}" FontWeight="SemiBold" />
@@ -173,24 +176,40 @@
           </Grid.RowDefinitions>
 
           <Border Style="{StaticResource Card.Section}" Padding="0">
-            <DataGrid ItemsSource="{Binding ProviderEntries}"
-                      AutoGenerateColumns="False"
-                      CanUserAddRows="False"
-                      CanUserDeleteRows="False"
-                      HeadersVisibility="Column"
-                      SelectionMode="Single"
-                      SelectionUnit="FullRow"
-                      Style="{StaticResource DataGrid.Workspace}">
-              <DataGrid.Columns>
-                <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="120" />
-                <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="*" MinWidth="260" />
-                <DataGridTextColumn Header="Cat." Binding="{Binding Categoria}" Width="110" />
-                <DataGridTextColumn Header="Precio UF" Binding="{Binding PrecioUf, StringFormat={}{0:N3}}" Width="90" />
-                <DataGridTextColumn Header="Proveedor" Binding="{Binding Proveedor}" Width="140" />
-                <DataGridTextColumn Header="Marca" Binding="{Binding Marca}" Width="120" />
-                <DataGridTextColumn Header="Fecha" Binding="{Binding FechaPrecio, StringFormat={}{0:dd/MM/yyyy}}" Width="90" />
-              </DataGrid.Columns>
-            </DataGrid>
+            <Grid>
+              <!-- Empty state cuando no hay proveedor seleccionado -->
+              <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24"
+                          Visibility="{Binding SelectedProvider, Converter={StaticResource NullToVisibility}}">
+                <TextBlock Text="Selecciona un proveedor" FontSize="16" FontWeight="SemiBold"
+                           Foreground="{DynamicResource Brush.Muted}" HorizontalAlignment="Center" />
+                <TextBlock Text="Elige un proveedor de la lista izquierda para ver sus materiales cotizados."
+                           FontSize="12" Foreground="{DynamicResource Brush.Muted}"
+                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                           MaxWidth="320" Margin="0,8,0,0" />
+              </StackPanel>
+              <DataGrid ItemsSource="{Binding ProviderEntries}"
+                        AutoGenerateColumns="False"
+                        CanUserAddRows="False"
+                        CanUserDeleteRows="False"
+                        HeadersVisibility="Column"
+                        SelectionMode="Single"
+                        SelectionUnit="FullRow"
+                        EnableRowVirtualization="True"
+                        VirtualizingStackPanel.IsVirtualizing="True"
+                        VirtualizingStackPanel.VirtualizationMode="Recycling"
+                        Style="{StaticResource DataGrid.Workspace}"
+                        Visibility="{Binding SelectedProvider, Converter={StaticResource NullToVisibility}, ConverterParameter=Inverse}">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="120" />
+                  <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="*" MinWidth="260" />
+                  <DataGridTextColumn Header="Cat." Binding="{Binding Categoria}" Width="110" />
+                  <DataGridTextColumn Header="Precio UF" Binding="{Binding PrecioUf, StringFormat={}{0:N3}}" Width="90" />
+                  <DataGridTextColumn Header="Proveedor" Binding="{Binding Proveedor}" Width="140" />
+                  <DataGridTextColumn Header="Marca" Binding="{Binding Marca}" Width="120" />
+                  <DataGridTextColumn Header="Fecha" Binding="{Binding FechaPrecio, StringFormat={}{0:dd/MM/yyyy}}" Width="90" />
+                </DataGrid.Columns>
+              </DataGrid>
+            </Grid>
           </Border>
 
           <Border Grid.Row="2" Style="{StaticResource Card.Section}" Padding="0">

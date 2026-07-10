@@ -7,22 +7,8 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
         ShowInTaskbar="False"
-        Background="White"
+        Background="{DynamicResource Brush.Canvas}"
         FontFamily="Segoe UI">
-  <Window.Resources>
-    <Style TargetType="TextBlock" x:Key="Lbl">
-      <Setter Property="FontSize" Value="11"/>
-      <Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}"/>
-      <Setter Property="Margin" Value="0,0,0,3"/>
-    </Style>
-    <Style TargetType="TextBox" x:Key="Inp">
-      <Setter Property="FontSize" Value="11"/>
-      <Setter Property="Padding" Value="6,4"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource Brush.SlateLight}"/>
-      <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="Margin" Value="0,0,0,10"/>
-    </Style>
-  </Window.Resources>
   <Grid Margin="20,16,20,12">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
@@ -34,16 +20,16 @@
 
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
       <StackPanel>
-        <TextBlock Text="N° de orden" Style="{StaticResource Lbl}"/>
-        <TextBox x:Name="NumeroBox" Style="{StaticResource Inp}" MaxLength="20"
+        <TextBlock Text="N° de orden" Style="{StaticResource Form.Label}"/>
+        <TextBox x:Name="NumeroBox" Style="{StaticResource Form.TextBox}" MaxLength="20" Margin="0,0,0,10"
                  Text="{Binding Numero, UpdateSourceTrigger=PropertyChanged}"/>
 
-        <TextBlock Text="Título *" Style="{StaticResource Lbl}"/>
-        <TextBox x:Name="TituloBox" Style="{StaticResource Inp}" MaxLength="140"
+        <TextBlock Text="Título *" Style="{StaticResource Form.Label}"/>
+        <TextBox x:Name="TituloBox" Style="{StaticResource Form.TextBox}" MaxLength="140" Margin="0,0,0,10"
                  Text="{Binding Titulo, UpdateSourceTrigger=PropertyChanged}"/>
 
-        <TextBlock Text="Creada por" Style="{StaticResource Lbl}"/>
-        <TextBox x:Name="CreadoPorBox" Style="{StaticResource Inp}" MaxLength="80"
+        <TextBlock Text="Creada por" Style="{StaticResource Form.Label}"/>
+        <TextBox x:Name="CreadoPorBox" Style="{StaticResource Form.TextBox}" MaxLength="80" Margin="0,0,0,10"
                  Text="{Binding CreadoPor, UpdateSourceTrigger=PropertyChanged}"/>
 
         <Grid Margin="0,0,0,10">
@@ -53,23 +39,23 @@
             <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0">
-            <TextBlock Text="Costo base (UF)" Style="{StaticResource Lbl}"/>
-            <TextBox x:Name="CostoBaseBox" Style="{StaticResource Inp}" Margin="0"
+            <TextBlock Text="Costo base (UF)" Style="{StaticResource Form.Label}"/>
+            <TextBox x:Name="CostoBaseBox" Style="{StaticResource Form.TextBox}" Margin="0"
                      Text="{Binding CostoBaseText, UpdateSourceTrigger=PropertyChanged}"/>
           </StackPanel>
           <StackPanel Grid.Column="2">
-            <TextBlock Text="Delta costo (UF)" Style="{StaticResource Lbl}"/>
-            <TextBox x:Name="DeltaCostoBox" Style="{StaticResource Inp}" Margin="0"
+            <TextBlock Text="Delta costo (UF)" Style="{StaticResource Form.Label}"/>
+            <TextBox x:Name="DeltaCostoBox" Style="{StaticResource Form.TextBox}" Margin="0"
                      Text="{Binding DeltaCostoText, UpdateSourceTrigger=PropertyChanged}"/>
           </StackPanel>
         </Grid>
 
-        <TextBlock Text="Delta venta (UF)" Style="{StaticResource Lbl}"/>
-        <TextBox x:Name="DeltaVentaBox" Style="{StaticResource Inp}" MaxLength="20"
+        <TextBlock Text="Delta venta (UF)" Style="{StaticResource Form.Label}"/>
+        <TextBox x:Name="DeltaVentaBox" Style="{StaticResource Form.TextBox}" MaxLength="20" Margin="0,0,0,10"
                  Text="{Binding DeltaVentaText, UpdateSourceTrigger=PropertyChanged}"/>
 
-        <TextBlock Text="Nota" Style="{StaticResource Lbl}"/>
-        <TextBox x:Name="NotaBox" Style="{StaticResource Inp}" MaxLength="500"
+        <TextBlock Text="Nota" Style="{StaticResource Form.Label}"/>
+        <TextBox x:Name="NotaBox" Style="{StaticResource Form.TextBox}" MaxLength="500" Margin="0,0,0,10"
                  AcceptsReturn="True" TextWrapping="Wrap" Height="64"
                  VerticalScrollBarVisibility="Auto"
                  Text="{Binding Nota, UpdateSourceTrigger=PropertyChanged}"/>
@@ -83,10 +69,9 @@
 
     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
       <Button x:Name="CancelBtn" Content="Cancelar" IsCancel="True"
-              Width="90" Height="30" FontSize="11" Margin="0,0,8,0"/>
+              Style="{StaticResource Button.Secondary}" Margin="0,0,8,0" MinWidth="90" />
       <Button x:Name="SaveBtn" Content="Guardar" IsDefault="True"
-              Width="100" Height="30" FontSize="11" FontWeight="SemiBold"
-              Foreground="White" Background="{DynamicResource Brush.Blue}" Click="OnSave"/>
+              Style="{StaticResource Button.Primary}" MinWidth="100" Click="OnSave"/>
     </StackPanel>
   </Grid>
 </Window>

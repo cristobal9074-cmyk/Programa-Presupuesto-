@@ -102,7 +102,7 @@ public sealed class ChecklistItemVm
     }
 }
 
-public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage, IDisposable
+public sealed class ReviewViewModel : SessionAwareViewModelBase, IRefreshablePage
 {
     private static readonly string[] SeverityOptionsInternal =
     [
@@ -139,9 +139,8 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage, IDisposab
     private ReviewIssueVm? selectedIssue;
     private FinalReviewCategory? activeCategoryFilter;
     private string filterLabel = "Todas las categor\u00edas";
-    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionChangedHandler;
 
-    public ReviewViewModel(IShellNavigationHost shell, WpfAppHost host)
+    public ReviewViewModel(IShellNavigationHost shell, WpfAppHost host) : base(host)
     {
         this.host = host;
         this.shell = shell;
@@ -159,16 +158,11 @@ public sealed class ReviewViewModel : ViewModelBase, IRefreshablePage, IDisposab
         issuesView.SortDescriptions.Add(new SortDescription(nameof(ReviewIssueVm.ItemId), ListSortDirection.Ascending));
         issuesView.SortDescriptions.Add(new SortDescription(nameof(ReviewIssueVm.Codigo), ListSortDirection.Ascending));
 
-        sessionChangedHandler = (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
-        host.Session.Changed += sessionChangedHandler;
         Refresh();
     }
 
-    // host.Session vive toda la vida de la app (es un singleton de WpfAppHost): sin
-    // desuscribirse acá, cada vez que el usuario cierra/abre un proyecto y esta pantalla se
-    // recrea, la instancia vieja queda retenida para siempre por session.Changed — una fuga
-    // de memoria que crece con cada ciclo de abrir/cerrar proyecto.
-    public void Dispose() => host.Session.Changed -= sessionChangedHandler;
+    protected override void OnSessionChanged(object? sender, ProjectSessionChangedEventArgs e) =>
+        System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
 
     public ObservableCollection<ReviewIssueVm> Issues => issues;
     public ICollectionView FilteredIssues => issuesView;

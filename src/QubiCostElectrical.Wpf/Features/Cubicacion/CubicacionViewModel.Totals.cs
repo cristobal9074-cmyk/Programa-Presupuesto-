@@ -1,79 +1,28 @@
-using System;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Windows;
-
 namespace QubiCostElectrical.Wpf.Features.Cubicacion;
 
 public sealed partial class CubicacionViewModel
 {
-    private CancellationTokenSource? totalsRefreshCts;
+    // Lógica de cálculo movida a CubicacionTotalsCalculator (ver
+    // ~/.claude/plans/glittery-stargazing-hippo.md) — este archivo queda como el punto de
+    // contacto público que CubicacionView.xaml.cs y el resto de los partials ya conocen,
+    // sin cambiar ninguna firma.
+    public void ScheduleRefreshTotals() => totalsCalculator.ScheduleRefresh();
 
-    public void ScheduleRefreshTotals()
+    public void RefreshTotals() => ApplyTotals(totalsCalculator.Calculate());
+
+    // Separado de NotifyCubicacionSummaryChanged() (Persistence.cs) porque
+    // CubicacionTotalsCalculator, al ser una clase distinta, no puede llamar directamente a
+    // un método private de esta clase — necesita este punto de entrada internal. Preserva la
+    // asimetría original: RefreshTotals() (síncrono) NO notifica, ScheduleRefreshTotals()
+    // (async) sí, exactamente como estaba antes de extraer el cálculo.
+    internal void NotifyCubicacionSummaryChangedInternal() => NotifyCubicacionSummaryChanged();
+
+    internal void ApplyTotals(CubicacionPartidaTotals totals)
     {
-        totalsRefreshCts?.Cancel();
-        totalsRefreshCts?.Dispose();
-        totalsRefreshCts = new CancellationTokenSource();
-        var token = totalsRefreshCts.Token;
-        _ = RefreshTotalsAsync(token);
-    }
-
-    private async Task RefreshTotalsAsync(CancellationToken token)
-    {
-        try
-        {
-            await Task.Delay(120, token);
-            if (token.IsCancellationRequested || selectedPartida == null || !selectedPartida.EsPartida)
-                return;
-
-            string partidaId = selectedPartida.Id;
-            var rows = Rows.Where(IsRowRelevantForTotals).Select(r => r.Source).ToList();
-
-            var totals = await Task.Run(() =>
-                cubicacionPresenter.CalculatePartidaTotals(partidaId, rows), token);
-
-            if (token.IsCancellationRequested)
-                return;
-
-            await Application.Current.Dispatcher.InvokeAsync(() =>
-            {
-                TotalMateriales = totals.Materiales;
-                TotalManoObra = totals.ManoObra;
-                TotalCostoDirecto = totals.CostoDirecto;
-                PrecioUnitario = totals.PrecioUnitario;
-                TotalPartida = totals.TotalPartida;
-                NotifyCubicacionSummaryChanged();
-            });
-        }
-        catch (OperationCanceledException)
-        {
-        }
-    }
-
-    public void RefreshTotals()
-    {
-        if (selectedPartida == null || !selectedPartida.EsPartida)
-        {
-            TotalMateriales = 0; TotalManoObra = 0;
-            TotalCostoDirecto = 0; PrecioUnitario = 0; TotalPartida = 0;
-            return;
-        }
-
-        var totals = cubicacionPresenter.CalculatePartidaTotals(
-            selectedPartida.Id,
-            Rows.Where(IsRowRelevantForTotals).Select(r => r.Source).ToList());
-
         TotalMateriales = totals.Materiales;
         TotalManoObra = totals.ManoObra;
         TotalCostoDirecto = totals.CostoDirecto;
         PrecioUnitario = totals.PrecioUnitario;
         TotalPartida = totals.TotalPartida;
     }
-
-    // Compartido con RefreshTotalsAsync para que ambos caminos calculen sobre el mismo
-    // conjunto de filas y no den totales distintos según cuál se dispare.
-    internal static bool IsRowRelevantForTotals(CubicacionRowVm r) =>
-        !string.IsNullOrWhiteSpace(r.Codigo) || !string.IsNullOrWhiteSpace(r.Descripcion)
-        || r.Cantidad != 0m || r.MatUf != 0m || r.MoUf != 0m;
 }

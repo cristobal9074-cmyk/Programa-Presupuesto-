@@ -14,9 +14,6 @@
       <ColumnDefinition Width="4" />
       <!-- Centro -->
       <ColumnDefinition Width="*" MinWidth="400" />
-      <ColumnDefinition Width="4" />
-      <!-- Panel derecho -->
-      <ColumnDefinition x:Name="RightColumn" Width="260" MinWidth="180" MaxWidth="400" />
     </Grid.ColumnDefinitions>
 
     <!-- ══════════════════════════════════════════════
@@ -108,8 +105,12 @@
       </Grid>
     </Border>
 
-    <!-- GridSplitter izquierdo -->
-    <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch"
+    <!-- GridSplitter izquierdo. Focusable="False": por defecto un GridSplitter SÍ puede recibir
+         foco de teclado, y si lo recibe, las flechas ←/→ lo mueven y redimensionan el panel —
+         eso hacía que el panel de Partidas se agrandara/achicara solo al usar las flechas en
+         cualquier parte de la pantalla que terminara enfocando el splitter. Se sigue pudiendo
+         redimensionar arrastrando con el mouse, solo se le quita el foco por teclado. -->
+    <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" Focusable="False"
                   Background="{DynamicResource Brush.Line}" Cursor="SizeWE" />
 
     <!-- ══════════════════════════════════════════════
@@ -119,81 +120,30 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
-        <RowDefinition Height="*" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" MinHeight="120" />
+        <RowDefinition x:Name="TotalsRow" Height="Auto" />
+        <RowDefinition x:Name="StatusRow" Height="Auto" />
       </Grid.RowDefinitions>
 
-      <!-- Encabezado de partida -->
-      <Border Grid.Row="0" Background="{DynamicResource Brush.Surface}"
-              BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1"
-              Padding="12,8">
-        <DockPanel LastChildFill="True">
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button Style="{StaticResource Button.Secondary}" Content="Subir" Height="28" Padding="8,4"
-                    Command="{Binding MoveRowUpCommand}" ToolTip="Mover arriba (Alt+↑)" Margin="0,0,4,0" />
-            <Button Style="{StaticResource Button.Secondary}" Content="Bajar" Height="28" Padding="8,4"
-                    Command="{Binding MoveRowDownCommand}" ToolTip="Mover abajo (Alt+↓)" Margin="0,0,8,0" />
-            <Button Style="{StaticResource Button.Secondary}" Content="Duplicar" Height="28"
-                    Command="{Binding DuplicateRowCommand}" Margin="0,0,6,0" />
-            <Button Style="{StaticResource Button.Secondary}" Content="Eliminar" Height="28"
-                    Command="{Binding DeleteRowCommand}" Margin="0,0,8,0" />
-            <Button Style="{StaticResource Button.Primary}" Content="+ Agregar recurso" Height="28"
-                    Command="{Binding AddRowCommand}" />
-            <Button Style="{StaticResource Button.Ghost}" Content="⋯" Height="28" Width="32" Margin="6,0,0,0"
-                    ToolTip="Aplicar conjunto eléctrico">
-              <Button.ContextMenu>
-                <ContextMenu>
-                  <MenuItem Header="Aplicar conjunto" Command="{Binding AplicarConjuntoCommand}" />
-                </ContextMenu>
-              </Button.ContextMenu>
-            </Button>
+      <!-- Barra de navegación de sectores -->
+      <Border Grid.Row="0" Style="{StaticResource Bar.Formula}" Padding="14,12">
+        <DockPanel LastChildFill="False">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left">
+            <TextBlock FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}"
+                       Text="{Binding PartidaCodigo}" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBlock Style="{StaticResource Text.ViewTitle}" FontSize="17" FontWeight="Bold"
+                       Foreground="{DynamicResource Brush.Navy}" VerticalAlignment="Center"
+                       Text="{Binding PartidaDescripcion}" TextTrimming="CharacterEllipsis" MaxWidth="650" />
           </StackPanel>
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <StackPanel VerticalAlignment="Center">
-              <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}"
-                           Text="PARTIDA ACTIVA  ·" Margin="0,0,4,0" />
-                <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}"
-                           Text="{Binding PartidaCodigo}" />
-                <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}"
-                           Text=" · UNIDAD:" Margin="4,0,4,0" />
-                <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}"
-                           Text="{Binding PartidaUnidad}" />
-                <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}"
-                           Text=" · " Margin="4,0,4,0" />
-                <TextBlock FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}"
-                           Text="{Binding PartidaPositionText}" />
-              </StackPanel>
-              <TextBlock Style="{StaticResource Text.ViewTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Brush.Navy}"
-                         Text="{Binding PartidaDescripcion}" TextTrimming="CharacterEllipsis" MaxWidth="400" />
-            </StackPanel>
-
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
-              <TextBlock Text="CANTIDAD:" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-              <TextBox x:Name="txtCantidadOficial" Width="80" Height="28" FontSize="13" FontWeight="Bold"
-                       Text="{Binding PartidaCantidadText, UpdateSourceTrigger=LostFocus}"
-                       Style="{StaticResource Form.TextBox}"
-                       PreviewKeyDown="OnTxtCantidadOficialPreviewKeyDown" />
-            </StackPanel>
-          </StackPanel>
-        </DockPanel>
-      </Border>
-
-      <!-- Barra de fórmula + modo -->
-      <Border Grid.Row="1" Style="{StaticResource Bar.Formula}" Padding="10,5">
-        <DockPanel LastChildFill="True">
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Style="{StaticResource Button.Secondary}" Content="📊 Hoja de Cubicación" Height="28"
+                    Command="{Binding OpenHojaCubicacionCommand}" Margin="0,0,8,0"
+                    ToolTip="Herramienta de apoyo para cubicar: agregue ítems y sume sus mediciones antes de trasladarlas a la partida" />
             <Button Style="{StaticResource Button.Secondary}" Content="Zonas…" Height="28"
                     Command="{Binding ManageZonasCommand}" Margin="0,0,8,0"
                     ToolTip="Definir las zonas del proyecto (nombres, orden y estado de los sectores)" />
-            <Button Style="{StaticResource Button.Secondary}" Content="‹" Height="28" Width="32"
-                    Command="{Binding PreviousSectorWindowCommand}" Margin="0,0,4,0"
-                    ToolTip="Ventana anterior de sectores (Ctrl+Izquierda)" />
-            <Button Style="{StaticResource Button.Secondary}" Content="›" Height="28" Width="32"
-                    Command="{Binding NextSectorWindowCommand}" Margin="0,0,8,0"
-                    ToolTip="Ventana siguiente de sectores (Ctrl+Derecha)" />
-            <Button Content="Casillas" Height="28" Command="{Binding ShowSectorMatrixCommand}" Margin="0,0,4,0">
+            <Button Content="Casillas" Height="28" Command="{Binding ShowSectorMatrixCommand}" Margin="0,0,4,0"
+                    ToolTip="Recorrer ventanas de sectores con Ctrl+Izquierda/Derecha">
               <Button.Style>
                 <Style TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
                   <Style.Triggers>
@@ -220,69 +170,76 @@
               </Button.Style>
             </Button>
           </StackPanel>
+        </DockPanel>
+      </Border>
 
-          <TextBlock Text="fx" FontFamily="{StaticResource Font.Mono}" FontSize="14" FontWeight="Bold"
-                     Foreground="{DynamicResource Brush.Blue}" VerticalAlignment="Center"
-                     Margin="0,0,8,0" DockPanel.Dock="Left" />
-
-          <TextBlock DockPanel.Dock="Left" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}"
-                     Text="{Binding SectorWindowLabel}" VerticalAlignment="Center" Margin="0,0,12,0" />
-
-          <!-- Buscador de recursos -->
-          <Border x:Name="ResourceSearchBorder" Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,8,0" Width="150" DockPanel.Dock="Left">
-            <TextBox x:Name="ResourceSearchBox"
-                     Text="{Binding ResourceSearchText, UpdateSourceTrigger=PropertyChanged}"
-                     FontSize="12" BorderThickness="0" Background="Transparent"
-                     VerticalAlignment="Center" Tag="Buscar recurso…" KeyDown="OnResourceSearchKeyDown" />
+      <!-- Fila de la partida (modo Detalle). Es un elemento NORMAL del árbol visual (no un
+           encabezado de DataGrid), así que hereda el DataContext del VM y sus cajas editables
+           (Unidad, Cantidad con fórmula, Observaciones) más su teclado funcionan siempre — a
+           diferencia de meter controles dentro de los encabezados del DataGrid, donde WPF aísla
+           el DataContext y se rompen los bindings y el teclado. Cada celda se alinea al ancho de
+           su columna (BindItemRowCellWidths en el code-behind). En Casillas se oculta y vuelven
+           los encabezados nativos del DataGrid. -->
+      <Border Grid.Row="1" Background="{DynamicResource Brush.ActiveRowBg}" BorderBrush="{DynamicResource Brush.Blue}" BorderThickness="0,0,0,2"
+              Visibility="{Binding IsDetailMode, Converter={StaticResource BoolToVisibility}}">
+        <DockPanel LastChildFill="True" Height="30">
+          <!-- Código de la partida (ej. 2.1) -->
+          <Border x:Name="ItemRowCodigoCell" DockPanel.Dock="Left" Padding="8,0"
+                  BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,1,0">
+            <TextBlock Text="{Binding PartidaCodigo}" FontSize="11.5" FontWeight="Bold"
+                       Foreground="{DynamicResource Brush.Blue}" VerticalAlignment="Center" />
           </Border>
-
-          <!-- Salto a sector -->
-          <TextBox x:Name="SectorJumpBox" Width="60" Height="28" Margin="0,0,8,0" DockPanel.Dock="Left"
-                   KeyDown="OnSectorJumpKeyDown" Style="{StaticResource Form.TextBox}"
-                   Tag="Ir a sec…" />
-
-          <Border DockPanel.Dock="Right" CornerRadius="5" Padding="8,3" Margin="8,0,0,0"
-                  MinWidth="90" VerticalAlignment="Center">
-            <Border.Style>
-              <Style TargetType="Border">
-                <Setter Property="Background" Value="{DynamicResource Brush.GreenSoft}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource Brush.Green}" />
-                <Setter Property="BorderThickness" Value="1" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding FormulaBarHasError}" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Red}" />
-                  </DataTrigger>
-                  <DataTrigger Binding="{Binding FormulaBarText}" Value="">
-                    <Setter Property="Background" Value="Transparent" />
-                    <Setter Property="BorderBrush" Value="Transparent" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </Border.Style>
-            <TextBlock Text="{Binding FormulaBarResult}" FontSize="12" FontWeight="SemiBold"
-                       TextTrimming="CharacterEllipsis" MaxWidth="150" HorizontalAlignment="Center">
-              <TextBlock.Style>
-                <Style TargetType="TextBlock">
-                  <Setter Property="Foreground" Value="{DynamicResource Brush.Green}" />
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding FormulaBarHasError}" Value="True">
-                      <Setter Property="Foreground" Value="{DynamicResource Brush.Red}" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </TextBlock.Style>
-            </TextBlock>
+          <!-- Descripción / nombre de la partida (ej. Circuitos) -->
+          <Border x:Name="ItemRowDescCell" DockPanel.Dock="Left" Padding="8,0"
+                  BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,1,0">
+            <TextBlock Text="{Binding PartidaDescripcion}" FontSize="11.5" FontWeight="Bold"
+                       Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
           </Border>
-
-          <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="6" Padding="8,4">
-            <TextBox x:Name="FormulaBox"
-                     Text="{Binding FormulaBarText, UpdateSourceTrigger=PropertyChanged}"
-                     FontFamily="{StaticResource Font.Mono}" FontSize="13"
-                     BorderThickness="0" Background="Transparent"
-                     VerticalAlignment="Center"
-                     KeyDown="OnFormulaBoxKeyDown"
-                     ToolTip="Expresión de cantidad. Ej.: 14.5 * largo_corredor + 3" />
+           <!-- Unidad de la partida — editable (si el itemizado no la trae, se escribe acá) -->
+          <Border x:Name="ItemRowUiCell" DockPanel.Dock="Left" Background="{DynamicResource Brush.Surface}" Padding="1,2"
+                  BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,1,0">
+            <TextBox x:Name="UnidadHeaderBox"
+                     Text="{Binding PartidaUnidadText, UpdateSourceTrigger=PropertyChanged}"
+                     FontFamily="{StaticResource Font.Ui}" FontSize="11" FontWeight="Bold"
+                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                     Padding="0" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Brush.Ink}"
+                     GotFocus="OnPartidaFieldGotFocus" PreviewKeyDown="OnPartidaFieldPreviewKeyDown"
+                     ToolTip="Unidad de la partida — editable si el itemizado no la trae. Ctrl+←/→ para moverse entre Unidad, Cantidad y Observaciones." />
+          </Border>
+          <!-- Cantidad oficial de la partida — número o fórmula tipo Excel (R1+R2...) -->
+          <Border x:Name="ItemRowCantCell" DockPanel.Dock="Left" Background="{DynamicResource Brush.SuccessBg}" Padding="1,2"
+                  BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,1,0">
+            <TextBox x:Name="CantHeaderBox"
+                     Text="{Binding PartidaCantidadText, UpdateSourceTrigger=LostFocus}"
+                     FontFamily="{StaticResource Font.Ui}" FontSize="12" FontWeight="Bold"
+                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                     Padding="0" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Brush.Success}"
+                     GotFocus="OnCantHeaderBoxGotFocus" LostFocus="OnCantHeaderBoxLostFocus"
+                     PreviewKeyDown="OnCantHeaderBoxPreviewKeyDown"
+                     ToolTip="Cantidad oficial de la partida — escriba un número o una fórmula (R1+R2), o ↓/↑ y un operador (+, -, *, /) para tomar cantidades de los recursos de abajo" />
+          </Border>
+          <!-- Etiquetas de columna (estos títulos no tienen fila de encabezado aparte en Detalle) -->
+          <Border x:Name="ItemRowMatCell" DockPanel.Dock="Left" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,1,0">
+            <TextBlock Text="MAT UF" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink3}"
+                       VerticalAlignment="Center" HorizontalAlignment="Center" />
+          </Border>
+          <Border x:Name="ItemRowMoCell" DockPanel.Dock="Left" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,1,0">
+            <TextBlock Text="MO UF" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink3}"
+                       VerticalAlignment="Center" HorizontalAlignment="Center" />
+          </Border>
+          <Border x:Name="ItemRowTotalCell" DockPanel.Dock="Left" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,1,0">
+            <TextBlock Text="TOTAL UF" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink3}"
+                       VerticalAlignment="Center" HorizontalAlignment="Center" />
+          </Border>
+          <!-- Observación de la partida — editable, viaja al Resumen/oferta (ámbar) -->
+          <Border Background="{DynamicResource Brush.AmberSoft}" Padding="4,2">
+            <TextBox x:Name="ObservacionHeaderBox"
+                     Text="{Binding PartidaObservacionesText, UpdateSourceTrigger=PropertyChanged}"
+                     FontFamily="{StaticResource Font.Ui}" FontSize="11" FontWeight="SemiBold"
+                     VerticalContentAlignment="Center" Padding="4,0"
+                     BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Brush.Ink}"
+                     GotFocus="OnPartidaFieldGotFocus" PreviewKeyDown="OnPartidaFieldPreviewKeyDown"
+                     ToolTip="Observación de la partida para el Resumen/oferta. Ctrl+←/→ para moverse entre Unidad, Cantidad y Observaciones." />
           </Border>
         </DockPanel>
       </Border>
@@ -293,6 +250,7 @@
                 ItemsSource="{Binding Rows}"
                 IsReadOnly="{Binding IsReadOnly}"
                 CanUserAddRows="False" CanUserDeleteRows="False"
+                CanUserSortColumns="False" CanUserReorderColumns="False"
                 AutoGenerateColumns="False"
                 ScrollViewer.IsDeferredScrollingEnabled="False"
                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
@@ -303,11 +261,13 @@
                 PreparingCellForEdit="OnGridPreparingCellForEdit"
                 CellEditEnding="OnGridCellEditEnding"
                 PreviewKeyDown="OnGridPreviewKeyDown"
+                PreviewMouseLeftButtonDown="OnResourceGridPreviewMouseLeftButtonDown"
+                ContextMenuOpening="OnResourceGridContextMenuOpening"
                 SelectionChanged="OnGridSelectionChanged"
                 CurrentCellChanged="OnGridCurrentCellChanged">
         <DataGrid.Columns>
           <!-- # / indicador error -->
-          <DataGridTemplateColumn Header="#" Width="36" CanUserResize="False" CanUserSort="False">
+          <DataGridTemplateColumn x:Name="IndexColumn" Header="#" Width="36" CanUserResize="False" CanUserSort="False">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
                 <Grid>
@@ -335,11 +295,16 @@
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
-          <!-- Código -->
+          <!-- Código: se guarda y se puede editar (doble clic) en ambos modos, pero en Detalle
+               la celda queda en blanco — a pedido explícito, solo se lee la descripción del
+               material. En Casillas se sigue viendo igual que siempre. -->
           <DataGridTextColumn x:Name="CodigoColumn" Header="CÓDIGO" Binding="{Binding Codigo, UpdateSourceTrigger=LostFocus}" Width="110">
             <DataGridTextColumn.ElementStyle>
               <Style TargetType="TextBlock">
                 <Style.Triggers>
+                  <DataTrigger Binding="{Binding DataContext.IsDetailMode, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True">
+                    <Setter Property="Foreground" Value="Transparent" />
+                  </DataTrigger>
                   <DataTrigger Binding="{Binding CodigoCellError, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
                     <Setter Property="ToolTip" Value="{Binding CodigoCellError}" />
@@ -382,9 +347,11 @@
               </Style>
             </DataGridTextColumn.EditingElementStyle>
           </DataGridTextColumn>
-          <!-- Unidad -->
-          <DataGridTextColumn Header="UD" Binding="{Binding Unidad, UpdateSourceTrigger=LostFocus}"
-                              Width="32">
+          <!-- Unidad del recurso. En Casillas el encabezado dice "UD"; en Detalle los encabezados
+               del DataGrid se ocultan y la unidad de la PARTIDA (editable) vive en la fila de
+               partida de arriba. -->
+          <DataGridTextColumn x:Name="UnidadColumn" Header="UD" Binding="{Binding Unidad, UpdateSourceTrigger=LostFocus}"
+                              Width="38">
             <DataGridTextColumn.ElementStyle>
               <Style TargetType="TextBlock">
                 <Style.Triggers>
@@ -426,41 +393,66 @@
               </Style>
             </DataGridTextColumn.ElementStyle>
           </DataGridTextColumn>
-          <!-- Mat UF -->
+          <!-- Mat UF (exclusiva de Detalle) -->
           <DataGridTextColumn x:Name="MaterialPriceColumn" Header="MAT UF" Binding="{Binding MatUfDisplay}"
-                              Width="88">
+                              Width="56">
             <DataGridTextColumn.ElementStyle>
               <Style TargetType="TextBlock">
-                <Setter Property="HorizontalAlignment" Value="Right" />
-                <Setter Property="Margin" Value="0,0,8,0" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="Foreground" Value="#5C6A7C" />
               </Style>
             </DataGridTextColumn.ElementStyle>
           </DataGridTextColumn>
-          <!-- MO UF -->
+          <!-- MO UF (exclusiva de Detalle) -->
           <DataGridTextColumn x:Name="LaborPriceColumn" Header="MO UF" Binding="{Binding MoUfDisplay}"
-                              Width="88">
+                              Width="56">
             <DataGridTextColumn.ElementStyle>
               <Style TargetType="TextBlock">
-                <Setter Property="HorizontalAlignment" Value="Right" />
-                <Setter Property="Margin" Value="0,0,8,0" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="Foreground" Value="#5C6A7C" />
               </Style>
             </DataGridTextColumn.ElementStyle>
           </DataGridTextColumn>
-          <!-- Total UF -->
+          <!-- Total UF (exclusiva de Detalle) -->
           <DataGridTextColumn x:Name="TotalPriceColumn" Header="TOTAL UF" Binding="{Binding UfTotalDisplay}"
-                              Width="95" IsReadOnly="True">
+                              Width="70" IsReadOnly="True">
             <DataGridTextColumn.ElementStyle>
               <Style TargetType="TextBlock">
-                <Setter Property="HorizontalAlignment" Value="Right" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
                 <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
-                <Setter Property="Margin" Value="0,0,8,0" />
+                <Setter Property="Foreground" Value="#2563B0" />
               </Style>
             </DataGridTextColumn.ElementStyle>
           </DataGridTextColumn>
-          <!-- Área -->
-          <DataGridTextColumn x:Name="AreaColumn" Header="ÁREA" Binding="{Binding Area, UpdateSourceTrigger=LostFocus}"
-                              Width="80" />
+          <!-- Observaciones (nota interna del recurso — solo revisión interna, nunca se exporta
+               a la oferta). Placeholder cuando está vacía; sin cursiva cuando tiene contenido.
+               La observación de la PARTIDA (la que va al Resumen/oferta) se edita en la fila de
+               partida de arriba. En Detalle los encabezados del DataGrid están ocultos. -->
+          <local:DisplayBindingTextColumn x:Name="ObservacionesColumn" Header="OBSERVACIONES"
+                              Binding="{Binding NotaInterna, UpdateSourceTrigger=LostFocus}"
+                              DisplayBinding="{Binding NotaInterna, Converter={StaticResource EmptyToPlaceholder}, ConverterParameter='Nota interna (no sale en la oferta)'}"
+                              Width="*" MinWidth="160">
+            <DataGridTextColumn.CellStyle>
+              <Style TargetType="DataGridCell" BasedOn="{StaticResource DataGridCell.Excel}">
+                <Setter Property="Background" Value="#FAFAF7" />
+              </Style>
+            </DataGridTextColumn.CellStyle>
+            <DataGridTextColumn.ElementStyle>
+              <Style TargetType="TextBlock">
+                <Setter Property="Foreground" Value="#888780" />
+                <Setter Property="FontStyle" Value="Italic" />
+                <Setter Property="FontSize" Value="10.5" />
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                <Setter Property="Margin" Value="6,0" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding NotaInterna, Converter={StaticResource StringNotEmptyToBool}}" Value="True">
+                    <Setter Property="Foreground" Value="#5C6A7C" />
+                    <Setter Property="FontStyle" Value="Normal" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </DataGridTextColumn.ElementStyle>
+          </local:DisplayBindingTextColumn>
         </DataGrid.Columns>
 
         <!-- Row style con error -->
@@ -471,13 +463,18 @@
                 <Setter Property="Background" Value="{DynamicResource Brush.RedSoft}" />
                 <Setter Property="ToolTip" Value="{Binding ErrorMessage}" />
               </DataTrigger>
+              <!-- Resalte de "pickeo" de fila desde la fórmula de Cantidad oficial (↓/↑ o clic).
+                   No usa la selección real de la grilla — evita disparar SelectedRow/foco. -->
+              <DataTrigger Binding="{Binding IsFormulaPickTarget}" Value="True">
+                <Setter Property="Background" Value="#E3F3EA" />
+              </DataTrigger>
             </Style.Triggers>
           </Style>
         </DataGrid.RowStyle>
       </DataGrid>
 
       <!-- Totales -->
-      <Border Grid.Row="3" Background="{DynamicResource Brush.Surface}"
+      <Border x:Name="TotalsBar" Grid.Row="3" Background="{DynamicResource Brush.Surface}"
               BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,1,0,0"
               Padding="12,8"
               Visibility="{Binding HasPartida, Converter={StaticResource BoolToVisibility}}">
@@ -486,35 +483,35 @@
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
           <StackPanel Orientation="Horizontal">
             <!-- Materiales -->
-            <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="4" MinWidth="140">
+            <Border Style="{StaticResource Card.Summary}" Background="{DynamicResource Brush.Surface2}" Margin="4" MinWidth="140">
               <StackPanel>
                 <TextBlock Style="{StaticResource Text.TotalsLabel}" Text="MATERIALES" Margin="0,0,0,4" />
                 <TextBlock Style="{StaticResource Text.TotalsValue}" Text="{Binding TotalMateriales, StringFormat='UF {0:N4}'}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
             <!-- Mano de obra -->
-            <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="4" MinWidth="140">
+            <Border Style="{StaticResource Card.Summary}" Background="{DynamicResource Brush.Surface2}" Margin="4" MinWidth="140">
               <StackPanel>
                 <TextBlock Style="{StaticResource Text.TotalsLabel}" Text="MANO DE OBRA" Margin="0,0,0,4" />
                 <TextBlock Style="{StaticResource Text.TotalsValue}" Text="{Binding TotalManoObra, StringFormat='UF {0:N4}'}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
             <!-- Costo directo -->
-            <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="4" MinWidth="140">
+            <Border Style="{StaticResource Card.Summary}" Background="{DynamicResource Brush.Surface2}" Margin="4" MinWidth="140">
               <StackPanel>
                 <TextBlock Style="{StaticResource Text.TotalsLabel}" Text="COSTO DIRECTO" Margin="0,0,0,4" />
                 <TextBlock Style="{StaticResource Text.TotalsValue}" Text="{Binding TotalCostoDirecto, StringFormat='UF {0:N4}'}" Foreground="{DynamicResource Brush.Blue}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
             <!-- Precio Unitario -->
-            <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="4" MinWidth="140">
+            <Border Style="{StaticResource Card.Summary}" Background="{DynamicResource Brush.Surface2}" Margin="4" MinWidth="140">
               <StackPanel>
                 <TextBlock Style="{StaticResource Text.TotalsLabel}" Text="PRECIO UNITARIO" Margin="0,0,0,4" />
                 <TextBlock Style="{StaticResource Text.TotalsValue}" Text="{Binding PrecioUnitario, StringFormat='UF {0:N4}'}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
             <!-- Total Partida -->
-            <Border Background="{DynamicResource Brush.BlueSoft}" BorderBrush="{DynamicResource Brush.Blue}" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="4" MinWidth="140">
+            <Border Style="{StaticResource Card.Summary}" Background="{DynamicResource Brush.BlueSoft}" BorderBrush="{DynamicResource Brush.Blue}" Margin="4" MinWidth="140">
               <StackPanel>
                 <TextBlock Style="{StaticResource Text.TotalsLabel}" Text="TOTAL PARTIDA" Foreground="{DynamicResource Brush.Blue}" Margin="0,0,0,4" />
                 <TextBlock Style="{StaticResource Text.TotalsValue}" FontSize="14" FontWeight="Bold"
@@ -526,7 +523,7 @@
         </ScrollViewer>
       </Border>
 
-      <Border Grid.Row="4" Background="{DynamicResource Brush.WorkspaceBar}"
+      <Border x:Name="StatusBar" Grid.Row="4" Background="{DynamicResource Brush.WorkspaceBar}"
               BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,1,0,0"
               Padding="16,4" MinHeight="28"
               Visibility="{Binding HasPartida, Converter={StaticResource BoolToVisibility}}">
@@ -543,6 +540,14 @@
               <TextBlock Text="Ctrl+V" Style="{StaticResource Text.Kbd}" Background="Transparent" Padding="0" />
             </Border>
             <TextBlock Style="{StaticResource Shell.StatusBarText}" Text="pegar · Alt+↑↓ mover filas" />
+            <StackPanel Orientation="Horizontal" Margin="10,0,0,0"
+                        Visibility="{Binding IsSectorMatrixMode, Converter={StaticResource BoolToVisibility}}">
+              <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="4" Padding="4,2" Margin="0,0,6,0">
+                <TextBlock Text="fx" Style="{StaticResource Text.Kbd}" FontStyle="Italic" Background="Transparent" Padding="0" />
+              </Border>
+              <TextBlock Style="{StaticResource Shell.StatusBarText}" Text="las casillas admiten fórmulas (2+3, 10/2) · escriba un operador y use ↑↓ para referenciar otra fila (F1, F2…)"
+                         ToolTip="Escriba directamente una operación en cualquier casilla — se calcula sola. Al escribir un operador (+, -, *, /), Arriba/Abajo apunta a otra fila del mismo sector y arma una referencia viva: si esa fila cambia después, el resultado se recalcula solo." />
+            </StackPanel>
           </StackPanel>
         </DockPanel>
       </Border>
@@ -557,372 +562,6 @@
         </StackPanel>
       </Border>
     </Grid>
-
-    <!-- GridSplitter derecho -->
-    <GridSplitter Grid.Column="3" Width="4" HorizontalAlignment="Stretch"
-                  Background="{DynamicResource Brush.Line}" Cursor="SizeWE" />
-
-    <!-- ══════════════════════════════════════════════
-         PANEL DERECHO — Contexto
-         ══════════════════════════════════════════════ -->
-    <Border Grid.Column="4" Background="{DynamicResource Brush.PanelSidebar}"
-            BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1,0,0,0">
-      <Grid>
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-
-        <!-- Encabezado derecho -->
-        <Border Grid.Row="0" Style="{StaticResource Card.LeftPanelHeader}">
-          <DockPanel LastChildFill="True">
-            <Button DockPanel.Dock="Left" Style="{StaticResource Button.Ghost}"
-                    Content="›" FontSize="14" Padding="4,0"
-                    Command="{Binding CollapseRightPanelCommand}"
-                    ToolTip="Contraer panel" />
-            <TextBlock Text="DETALLE" Style="{StaticResource Text.SectionLabel}"
-                       VerticalAlignment="Center" Margin="6,0,0,0" />
-          </DockPanel>
-        </Border>
-
-        <Grid Grid.Row="1">
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-          </Grid.RowDefinitions>
-
-        <!-- Estado sin selección / tarjeta recurso -->
-        <Border Grid.Row="0" Margin="12,10,12,6"
-                Background="{DynamicResource Brush.Surface2}"
-                BorderBrush="{DynamicResource Brush.Line}"
-                BorderThickness="1"
-                CornerRadius="10"
-                Padding="10"
-                Visibility="{Binding RightPanel.HasCurrentRow, Converter={StaticResource BoolToVisibility}}">
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0">
-              <TextBlock Text="{Binding RightPanel.CurrentRowTitle}" FontSize="12" FontWeight="Bold"
-                         Foreground="{DynamicResource Brush.Navy}" TextTrimming="CharacterEllipsis" />
-              <TextBlock Text="{Binding RightPanel.CurrentRowSubtitle}" FontSize="9"
-                         Foreground="{DynamicResource Brush.Muted}" Margin="0,2,0,6"
-                         TextTrimming="CharacterEllipsis" />
-              <StackPanel Orientation="Horizontal">
-                <Border CornerRadius="999" Padding="7,2" Margin="0,0,6,0"
-                        Background="{DynamicResource Brush.BlueSoft}" BorderBrush="{DynamicResource Brush.Blue}" BorderThickness="1">
-                  <TextBlock Text="{Binding RightPanel.CurrentRowStatus}" FontSize="10" FontWeight="Bold"
-                             Foreground="{DynamicResource Brush.Blue}" />
-                </Border>
-                <Border CornerRadius="999" Padding="7,2" Margin="0,0,6,0"
-                        Background="{DynamicResource Brush.GreenSoft}" BorderBrush="{DynamicResource Brush.Green}" BorderThickness="1">
-                  <TextBlock Text="{Binding RightPanel.CurrentRowTotals}" FontSize="10" FontWeight="SemiBold"
-                             Foreground="{DynamicResource Brush.Green}" />
-                </Border>
-              </StackPanel>
-            </StackPanel>
-            <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
-              <TextBlock Text="{Binding RightPanel.ProveedorNombre}" FontSize="10" FontWeight="SemiBold"
-                         Foreground="{DynamicResource Brush.Ink}" HorizontalAlignment="Right" />
-              <TextBlock Text="{Binding RightPanel.FechaPrecio}" FontSize="10"
-                         Foreground="{DynamicResource Brush.Muted}" HorizontalAlignment="Right" />
-            </StackPanel>
-          </Grid>
-        </Border>
-
-        <TextBlock Grid.Row="1" Text="Seleccione un recurso para ver su detalle."
-                   Style="{StaticResource Text.Body}" TextWrapping="Wrap"
-                   Foreground="{DynamicResource Brush.Muted}" Margin="14,14,14,0"
-                   VerticalAlignment="Top"
-                   Visibility="{Binding RightPanel.HasCurrentRow, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}" />
-
-        <TabControl Grid.Row="1"
-                    Style="{StaticResource Form.TabControl}"
-                    Visibility="{Binding RightPanel.HasCurrentRow, Converter={StaticResource BoolToVisibility}}">
-          <!-- ── Pestaña: Zonas ──────────────────────────────────────── -->
-          <TabItem Header="Zonas">
-            <Grid>
-              <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-              </Grid.RowDefinitions>
-              
-              <TextBlock Grid.Row="0" Text="DISTRIBUCIÓN POR ZONA" Style="{StaticResource Text.TotalsLabel}" Margin="12,10,12,6" />
-              
-              <ListView Grid.Row="1" ItemsSource="{Binding RightPanel.ZoneDistribution}"
-                        BorderThickness="0" Background="Transparent" Margin="4,0,4,0"
-                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                        ScrollViewer.VerticalScrollBarVisibility="Auto"
-                        VirtualizingStackPanel.IsVirtualizing="True"
-                        VirtualizingStackPanel.VirtualizationMode="Recycling">
-                <ListView.ItemContainerStyle>
-                  <Style TargetType="ListViewItem">
-                    <Setter Property="Background" Value="Transparent" />
-                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                    <Setter Property="Focusable" Value="False" />
-                    <Setter Property="Padding" Value="0" />
-                    <Setter Property="Margin" Value="0" />
-                    <Setter Property="BorderThickness" Value="0" />
-                  </Style>
-                </ListView.ItemContainerStyle>
-                <ListView.ItemTemplate>
-                  <DataTemplate>
-                    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Line2}" Padding="8,4">
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="*" />
-                          <ColumnDefinition Width="120" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="{Binding ZoneName}" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Ink}" />
-                        <TextBox Grid.Column="1" Text="{Binding Expression, UpdateSourceTrigger=LostFocus}" Style="{StaticResource Form.TextBox}" Height="24" FontSize="11" HorizontalContentAlignment="Right" Padding="4,2" />
-                      </Grid>
-                    </Border>
-                  </DataTemplate>
-                </ListView.ItemTemplate>
-              </ListView>
-            </Grid>
-          </TabItem>
-
-          <!-- ── Pestaña: Mediciones ─────────────────────────────────── -->
-          <TabItem Header="Mediciones">
-            <Grid>
-              <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-              </Grid.RowDefinitions>
-
-              <!-- Toolbar -->
-              <DockPanel Grid.Row="0" Margin="8,6,8,4" LastChildFill="False">
-                <Button DockPanel.Dock="Left" Content="Agregar"
-                        Style="{StaticResource Button.Ghost}"
-                        Command="{Binding RightPanel.Mediciones.AgregarCommand}"
-                        FontSize="11" Padding="8,4" />
-                <Button DockPanel.Dock="Left" Content="Quitar"
-                        Style="{StaticResource Button.Ghost}"
-                        Command="{Binding RightPanel.Mediciones.QuitarCommand}"
-                        FontSize="11" Padding="8,4" Margin="4,0,0,0" />
-              </DockPanel>
-
-              <!-- DataGrid de líneas -->
-              <DataGrid Grid.Row="1"
-                        Style="{StaticResource DataGrid.Workspace}"
-                        ItemsSource="{Binding RightPanel.Mediciones.Lines}"
-                        SelectedItem="{Binding RightPanel.Mediciones.SelectedLine, Mode=TwoWay}"
-                        RowHeight="28"
-                        FontSize="11"
-                        BorderThickness="0"
-                        Background="Transparent"
-                        HorizontalScrollBarVisibility="Hidden"
-                        VerticalScrollBarVisibility="Auto">
-                <DataGrid.Columns>
-                  <!-- Deducción -->
-                  <DataGridCheckBoxColumn Header="Ded."
-                                          Binding="{Binding IsDeduccion, UpdateSourceTrigger=PropertyChanged}"
-                                          Width="36" />
-                  <!-- Comentario -->
-                  <DataGridTextColumn Header="Descripción"
-                                      Binding="{Binding Comentario, UpdateSourceTrigger=LostFocus}"
-                                      Width="*" />
-                  <!-- Plano -->
-                  <DataGridTextColumn Header="Plano"
-                                      Binding="{Binding Plano, UpdateSourceTrigger=LostFocus}"
-                                      Width="60" />
-                  <!-- Revisión -->
-                  <DataGridTextColumn Header="Rev."
-                                      Binding="{Binding RevisionPlano, UpdateSourceTrigger=LostFocus}"
-                                      Width="36" />
-                  <!-- Piso -->
-                  <DataGridTextColumn Header="Piso"
-                                      Binding="{Binding Piso, UpdateSourceTrigger=LostFocus}"
-                                      Width="46" />
-                  <!-- Sector -->
-                  <DataGridTextColumn Header="Sector"
-                                      Binding="{Binding Sector, UpdateSourceTrigger=LostFocus}"
-                                      Width="50" />
-                  <!-- Cantidad -->
-                  <DataGridTextColumn Header="Cant."
-                                      Binding="{Binding Longitud, UpdateSourceTrigger=LostFocus, StringFormat='N3'}"
-                                      Width="54">
-                    <DataGridTextColumn.ElementStyle>
-                      <Style TargetType="TextBlock">
-                        <Setter Property="HorizontalAlignment" Value="Right" />
-                        <Setter Property="Padding" Value="0,0,4,0" />
-                      </Style>
-                    </DataGridTextColumn.ElementStyle>
-                  </DataGridTextColumn>
-                  <!-- Parcial (solo lectura) -->
-                  <DataGridTextColumn Header="="
-                                      Binding="{Binding Parcial, StringFormat='N3'}"
-                                      Width="54"
-                                      IsReadOnly="True">
-                    <DataGridTextColumn.ElementStyle>
-                      <Style TargetType="TextBlock">
-                        <Setter Property="HorizontalAlignment" Value="Right" />
-                        <Setter Property="Padding" Value="0,0,4,0" />
-                        <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}" />
-                      </Style>
-                    </DataGridTextColumn.ElementStyle>
-                  </DataGridTextColumn>
-                </DataGrid.Columns>
-              </DataGrid>
-
-              <!-- Footer de total -->
-              <Border Grid.Row="2" BorderBrush="{DynamicResource Brush.Line}"
-                      BorderThickness="0,1,0,0" Padding="8,6">
-                <DockPanel LastChildFill="False">
-                  <TextBlock DockPanel.Dock="Left" Text="TOTAL MEDICIONES"
-                             FontSize="10" FontWeight="SemiBold"
-                             Foreground="{DynamicResource Brush.Muted}"
-                             VerticalAlignment="Center" />
-                  <TextBlock DockPanel.Dock="Right"
-                             Text="{Binding RightPanel.Mediciones.TotalDisplay}"
-                             FontSize="12" FontWeight="SemiBold"
-                             Foreground="{DynamicResource Brush.Blue}"
-                             VerticalAlignment="Center" />
-                </DockPanel>
-              </Border>
-            </Grid>
-          </TabItem>
-
-          <!-- ── Pestaña: Recurso ──────────────────────────────────────── -->
-          <TabItem Header="Recurso">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-              <StackPanel Margin="12,10">
-
-                <!-- Área / Zona -->
-                <TextBlock Text="ÁREA / ZONA" Style="{StaticResource Text.TotalsLabel}" />
-                <TextBox Text="{Binding RightPanel.Zona, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource Form.TextBox}" FontSize="12" Margin="0,3,0,10" />
-
-                <!-- Tipo (solo lectura) -->
-                <TextBlock Text="TIPO" Style="{StaticResource Text.TotalsLabel}" />
-                <TextBlock Text="{Binding SelectedRow.Tipo}" Style="{StaticResource Text.Body}"
-                           Margin="0,2,0,10" />
-
-                <!-- Redondeo -->
-                <TextBlock Text="REDONDEO" Style="{StaticResource Text.TotalsLabel}" />
-                <Grid Margin="0,3,0,10">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="80" />
-                  </Grid.ColumnDefinitions>
-                  <ComboBox Grid.Column="0" Margin="0,0,6,0" Style="{StaticResource Form.ComboBox}"
-                            SelectedValue="{Binding RightPanel.RedondeoModo}"
-                            SelectedValuePath="Content">
-                    <ComboBoxItem>Ninguno</ComboBoxItem>
-                    <ComboBoxItem>ARRIBA</ComboBoxItem>
-                    <ComboBoxItem>ABAJO</ComboBoxItem>
-                    <ComboBoxItem>CERCANO</ComboBoxItem>
-                  </ComboBox>
-                  <TextBox Grid.Column="1"
-                           Text="{Binding RightPanel.RedondeoMultiplo, UpdateSourceTrigger=PropertyChanged, StringFormat='N2'}"
-                           Style="{StaticResource Form.TextBox}" FontSize="12"
-                           ToolTip="Múltiplo de redondeo (ej.: 5 → múltiplo de 5)" />
-                </Grid>
-
-                <!-- Merma override -->
-                <TextBlock Text="MERMA (%)" Style="{StaticResource Text.TotalsLabel}" />
-                <DockPanel Margin="0,3,0,0">
-                  <TextBlock DockPanel.Dock="Right"
-                             Text="{Binding RightPanel.MermaPctOverrideDisplay}"
-                             FontSize="11" Foreground="{DynamicResource Brush.Muted}"
-                             VerticalAlignment="Center" Margin="6,0,0,0" />
-                  <TextBox Text="{Binding RightPanel.MermaPctOverride, UpdateSourceTrigger=PropertyChanged, StringFormat='N2'}"
-                           Style="{StaticResource Form.TextBox}" FontSize="12"
-                           ToolTip="-1 = heredar del proyecto" />
-                </DockPanel>
-
-                <Expander Header="Datos secundarios" Margin="0,12,0,0"
-                          Foreground="{DynamicResource Brush.Ink2}"
-                          FontSize="11" IsExpanded="False">
-                  <StackPanel Margin="0,10,0,0">
-                    <TextBlock Text="PROVEEDOR" Style="{StaticResource Text.TotalsLabel}" />
-                    <TextBlock Text="{Binding RightPanel.ProveedorNombre}"
-                               Style="{StaticResource Text.Body}" Margin="0,2,0,8" />
-
-                    <TextBlock Text="FECHA PRECIO" Style="{StaticResource Text.TotalsLabel}" />
-                    <TextBlock Text="{Binding RightPanel.FechaPrecio}" Margin="0,2,0,0">
-                      <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
-                          <Style.Triggers>
-                            <DataTrigger Binding="{Binding RightPanel.PrecioVencido}" Value="True">
-                              <Setter Property="Foreground" Value="{DynamicResource Brush.Red}" />
-                              <Setter Property="FontWeight" Value="SemiBold" />
-                            </DataTrigger>
-                          </Style.Triggers>
-                        </Style>
-                      </TextBlock.Style>
-                    </TextBlock>
-
-                    <Border Background="{DynamicResource Brush.AmberSoft}" CornerRadius="4"
-                            Padding="8,6" Margin="0,8,0,0"
-                            Visibility="{Binding RightPanel.PrecioVencido, Converter={StaticResource BoolToVisibility}}">
-                      <TextBlock Text="Precio con más de 180 días. Actualice el catálogo."
-                                 FontSize="11" Foreground="{DynamicResource Brush.Amber}"
-                                 TextWrapping="Wrap" />
-                    </Border>
-
-                    <TextBlock Text="FUENTE" Style="{StaticResource Text.TotalsLabel}" Margin="0,10,0,2" />
-                    <TextBlock Text="{Binding RightPanel.FuentePrecio}"
-                               Style="{StaticResource Text.Body}" />
-
-                    <TextBlock Text="NOTA DE RECURSO" Style="{StaticResource Text.TotalsLabel}" Margin="0,12,0,6" />
-                    <TextBox Text="{Binding RightPanel.Comentario, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource Form.TextBox}"
-                             AcceptsReturn="True" TextWrapping="Wrap"
-                             FontSize="12" VerticalAlignment="Stretch"
-                             VerticalScrollBarVisibility="Auto" Height="96" />
-                  </StackPanel>
-                </Expander>
-              </StackPanel>
-            </ScrollViewer>
-          </TabItem>
-
-          <!-- ── Pestaña: Alertas ──────────────────────────────────────── -->
-          <TabItem>
-            <TabItem.Header>
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Alertas" />
-                <Border CornerRadius="8" Padding="5,1" Margin="4,0,0,0"
-                        Background="{DynamicResource Brush.RedSoft}"
-                        Visibility="{Binding RightPanel.HasAlertas, Converter={StaticResource BoolToVisibility}}">
-                  <TextBlock Text="{Binding RightPanel.Alertas.Count}"
-                             FontSize="10" FontWeight="Bold"
-                             Foreground="{DynamicResource Brush.Red}" />
-                </Border>
-              </StackPanel>
-            </TabItem.Header>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="12,10">
-              <StackPanel>
-                <!-- Sin alertas -->
-                <TextBlock Text="Sin alertas para este recurso."
-                           Style="{StaticResource Text.Body}"
-                           Foreground="{DynamicResource Brush.Muted}"
-                           Visibility="{Binding RightPanel.HasAlertas, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}" />
-                <!-- Lista de alertas -->
-                <ItemsControl ItemsSource="{Binding RightPanel.Alertas}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Border Background="{DynamicResource Brush.RedSoft}" CornerRadius="4"
-                              Padding="8,6" Margin="0,0,0,6">
-                        <TextBlock Text="{Binding}" FontSize="12"
-                                   Foreground="{DynamicResource Brush.Red}"
-                                   TextWrapping="Wrap" />
-                      </Border>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
-            </ScrollViewer>
-          </TabItem>
-
-        </TabControl>
-        </Grid>
-      </Grid>
-    </Border>
 
     <!-- Popup autocompletado -->
     <Popup x:Name="AutocompletePopup" StaysOpen="False"

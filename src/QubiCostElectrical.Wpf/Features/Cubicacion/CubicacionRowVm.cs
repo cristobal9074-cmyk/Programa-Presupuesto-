@@ -16,6 +16,7 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
     private decimal matUf;
     private decimal moUf;
     private string area;
+    private string notaInterna;
     private bool hasError;
     private string errorMessage = "";
     private bool isSelected;
@@ -35,14 +36,50 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
         matUf = source.MatUf;
         moUf = source.MoUf;
         area = string.IsNullOrWhiteSpace(source.Area) ? "General" : source.Area;
+        notaInterna = source.NotaInterna ?? "";
         SectorValues = new ObservableCollection<string>(Enumerable.Repeat(string.Empty, CubicacionViewModel.SectorWindowSize));
         SectorValues.CollectionChanged += OnSectorValuesChanged;
+        // Valor MOSTRADO en la celda cuando no se está editando: el RESULTADO calculado de la
+        // fórmula (ej. "2+3" → "5"), no el texto de la fórmula — igual que una celda de Excel.
+        // SectorValues sigue guardando el texto crudo, usado solo mientras se edita la celda.
+        SectorDisplayValues = new ObservableCollection<string>(Enumerable.Repeat(string.Empty, CubicacionViewModel.SectorWindowSize));
+    }
+
+    internal Action<CubicacionRowVm, int, string>? SectorExpressionChanged { get; set; }
+    internal Action<CubicacionRowVm, HashSet<int>>? SectorBatchExpressionChanged { get; set; }
+
+    private bool _isBatchUpdating;
+    private HashSet<int>? _batchUpdatedSlots;
+
+    public void BeginBatchUpdate()
+    {
+        _isBatchUpdating = true;
+        _batchUpdatedSlots = new HashSet<int>();
+        isLoadingSectorWindow = true; // Evita disparar CollectionChanged individuales
+    }
+
+    public void EndBatchUpdate()
+    {
+        _isBatchUpdating = false;
+        isLoadingSectorWindow = false;
+
+        if (_batchUpdatedSlots != null && _batchUpdatedSlots.Count > 0 && SectorBatchExpressionChanged != null)
+        {
+            SectorBatchExpressionChanged(this, _batchUpdatedSlots);
+        }
+        _batchUpdatedSlots = null;
     }
 
     internal CubicacionRow Source { get; }
-    internal Action<CubicacionRowVm, int, string>? SectorExpressionChanged { get; set; }
 
     public ObservableCollection<string> SectorValues { get; }
+    public ObservableCollection<string> SectorDisplayValues { get; }
+
+    internal void SetSectorDisplayValue(int slot, string display)
+    {
+        if (slot >= 0 && slot < SectorDisplayValues.Count)
+            SectorDisplayValues[slot] = display;
+    }
 
     public string Id => Source.Id;
     public string ItemId => Source.ItemId;
@@ -75,6 +112,37 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
     {
         get => isSelected;
         set => SetProperty(ref isSelected, value);
+    }
+
+    // Resalte transitorio (no persiste, no es la selección real de la grilla) mientras se
+    // "pickea" esta fila con ↓/↑ desde la Cantidad oficial de la partida en modo Detalle.
+    private bool isFormulaPickTarget;
+    public bool IsFormulaPickTarget
+    {
+        get => isFormulaPickTarget;
+        set => SetProperty(ref isFormulaPickTarget, value);
+    }
+
+    // Sectores absolutos (0-299) apuntados al "pickear" referencias entre casillas con las
+    // flechas desde otra celda de la partida (ver HandleSectorPick) — puede haber MÁS DE UNO
+    // por fila (ej. sumar varias casillas de la MISMA fila, horizontal: F4C1+F4C2+F4C3). A
+    // diferencia de IsFormulaPickTarget (resalta toda la fila), esto marca las CELDAS exactas
+    // para que el usuario distinga cuáles casillas van a quedar referenciadas.
+    private readonly HashSet<int> formulaPickTargetOffsets = new();
+    public IReadOnlyCollection<int> FormulaPickTargetOffsets => formulaPickTargetOffsets;
+
+    public void AddFormulaPickTargetOffset(int offset)
+    {
+        if (formulaPickTargetOffsets.Add(offset))
+            OnPropertyChanged(nameof(FormulaPickTargetOffsets));
+    }
+
+    public void ClearFormulaPickTargetOffsets()
+    {
+        if (formulaPickTargetOffsets.Count == 0)
+            return;
+        formulaPickTargetOffsets.Clear();
+        OnPropertyChanged(nameof(FormulaPickTargetOffsets));
     }
 
     public string Tipo
@@ -174,8 +242,20 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
         }
     }
 
-    public decimal UfUnit => matUf + moUf;
-    public decimal UfTotal => cantidad * UfUnit;
+    // Nota interna del recurso — solo para revisión del equipo, nunca se exporta a la oferta.
+    public string NotaInterna
+    {
+        get => notaInterna;
+        set
+        {
+            if (SetProperty(ref notaInterna, value ?? ""))
+                Source.NotaInterna = value ?? "";
+        }
+    }
+
+    // Delega en CubicacionRow (Domain): evita mantener la misma fórmula duplicada en dos capas.
+    public decimal UfUnit => Source.UfUnit;
+    public decimal UfTotal => Source.UfTotal;
 
     public bool HasFormula =>
         (Source.QtyExpressions != null && Source.QtyExpressions.Any(x => !string.IsNullOrWhiteSpace(x)))
@@ -269,9 +349,14 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
             for (int slot = 0; slot < CubicacionViewModel.SectorWindowSize; slot++)
             {
                 int offset = start + slot;
-                SectorValues[slot] = expressions != null && offset < expressions.Length
+                string raw = expressions != null && offset < expressions.Length
                     ? expressions[offset] ?? string.Empty
                     : string.Empty;
+                SectorValues[slot] = raw;
+                // Se refresca con el valor calculado real justo después (el VM llama a
+                // RefreshSectorDisplayValues); esto solo evita mostrar el resultado de la
+                // ventana anterior por un instante mientras tanto.
+                SectorDisplayValues[slot] = raw;
             }
         }
         finally
@@ -282,7 +367,16 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
 
     private void OnSectorValuesChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (isLoadingSectorWindow || e.Action != NotifyCollectionChangedAction.Replace || e.NewStartingIndex < 0)
+        if (e.Action != NotifyCollectionChangedAction.Replace || e.NewStartingIndex < 0)
+            return;
+
+        if (_isBatchUpdating)
+        {
+            _batchUpdatedSlots?.Add(e.NewStartingIndex);
+            return;
+        }
+
+        if (isLoadingSectorWindow)
             return;
 
         SectorExpressionChanged?.Invoke(
@@ -291,12 +385,11 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
             e.NewItems?[0]?.ToString() ?? string.Empty);
     }
 
-    private static string FormatDecimal(decimal v)
-    {
-        if (v == Math.Floor(v) && Math.Abs(v) < 1_000_000m)
-            return v.ToString("N0", CultureInfo.CurrentCulture);
-        return v.ToString("N4", CultureInfo.CurrentCulture).TrimEnd('0').TrimEnd(',').TrimEnd('.');
-    }
+    // Números "cerrados": sin decimales en pantalla, redondeando al entero más cercano — a
+    // pedido explícito, para que resultados de fórmulas (ej. divisiones) no muestren colas
+    // como "6,6667" en la grilla de casillas ni en la columna CANT.
+    internal static string FormatDecimal(decimal v)
+        => Math.Round(v, MidpointRounding.AwayFromZero).ToString("N0", CultureInfo.CurrentCulture);
 
     private static string FormatUf(decimal v) => v.ToString("N4", CultureInfo.CurrentCulture);
 }

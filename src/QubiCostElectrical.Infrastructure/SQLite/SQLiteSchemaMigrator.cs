@@ -36,6 +36,7 @@ public static class SQLiteSchemaMigrator
         new(20, "Capas de cubicación: recurso, zona y valorización",                                   SqliteMigrationSteps.Migration020_CubicacionComposicion),
         new(21, "Registro de auditoría colaborativa del proyecto",                                       SqliteMigrationSteps.Migration021_ProjectAuditLog),
         new(22, "Comentarios de celda de cubicación: referencia estable a CubicacionRow.Id",             SqliteMigrationSteps.Migration022_CubicacionCellCommentsRowId),
+        new(23, "Hoja de Cubicación: ítems y filas persistentes con el proyecto",                       SqliteMigrationSteps.Migration023_HojaCubicacion),
     };
 
     public static void MigrateToLatest(SqliteConnection connection)

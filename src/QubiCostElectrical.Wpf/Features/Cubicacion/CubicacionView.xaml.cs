@@ -18,12 +18,31 @@ public partial class CubicacionView : UserControl
     // Editor de código activo (para navegar autocompletado sin perder foco)
     private TextBox? _codigoEditor;
     private readonly List<DataGridColumn> _sectorColumns = new();
+    private bool _suppressSelectionSync;
+
+    // Referencia "pickeada" con ↓/↑ o clic en CantHeaderBox (fórmula de Cantidad oficial, modo
+    // Detalle) — -1 significa que no hay ninguna en curso. Mientras se navega con ↓/↑ el token
+    // (R1, R2...) se reemplaza en el mismo lugar del texto; al escribir cualquier otra tecla
+    // (un operador, un número, borrar...) esa referencia queda "confirmada" en el texto y el
+    // siguiente ↓/↑ empieza una referencia nueva — igual que armar una fórmula en una planilla.
+    private int _cantPickIndex = -1;
+    private int _cantPickTokenStart = -1;
+    private int _cantPickTokenLength;
+
+    // Igual que Excel: al entrar a la celda (clic o Tab) queda "seleccionada" — todo el texto
+    // resaltado, lista para escribir encima o borrar de un tiro con Supr/Backspace — pero ↓/↑
+    // todavía NO arma fórmula (así "solo funciona si entro a editarla"). Recién al escribir el
+    // primer carácter se activa el modo edición y ↓/↑ empieza a "pickear" recursos de abajo. Al
+    // confirmar con Enter (o al salir de la celda) se apaga de nuevo, para que un ↓/↑ suelto ya
+    // no seguiga agregando referencias sobre un valor que el usuario da por terminado.
+    private bool _cantEditingStarted;
 
     public CubicacionView(CubicacionViewModel vm)
     {
         InitializeComponent();
         DataContext = vm;
         DataGridExcelNavigation.Attach(ResourceGrid);
+        BindItemRowCellWidths();
         ApplyGridMode();
         Loaded += OnLoaded;
         // Seleccionar primer ítem del popup al abrirse
@@ -52,8 +71,9 @@ public partial class CubicacionView : UserControl
                         int index = ResourceGrid.Items.IndexOf(rowVm);
                         if (index >= 0)
                         {
-                            var col = ResourceGrid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible && !c.IsReadOnly)
-                                      ?? ResourceGrid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible);
+                            DataGridColumn? col = CodigoColumn != null && CodigoColumn.Visibility == Visibility.Visible ? CodigoColumn : null;
+                            col ??= ResourceGrid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible && !c.IsReadOnly)
+                                   ?? ResourceGrid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible);
                             if (col != null)
                             {
                                 DataGridExcelNavigation.FocusCell(ResourceGrid, index, col);
@@ -83,17 +103,13 @@ public partial class CubicacionView : UserControl
     // ── Teclado global ────────────────────────────────────────────────────
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
-        // Escape cierra autocompletado o cancela barra de fórmula o devuelve foco a la grilla
+        // Escape cierra autocompletado o devuelve foco a la grilla
         if (e.Key == Key.Escape)
         {
             if (Vm.AutocompleteVisible)
             {
                 Vm.AutocompleteVisible = false;
                 _codigoEditor?.Focus();
-            }
-            else if (FormulaBox.IsKeyboardFocusWithin || ResourceSearchBox.IsKeyboardFocusWithin || SectorJumpBox.IsKeyboardFocusWithin)
-            {
-                ResourceGrid.Focus();
             }
             e.Handled = true;
             return;
@@ -134,84 +150,349 @@ public partial class CubicacionView : UserControl
                         e.Handled = true;
                     }
                     return;
+                case Key.A:
+                    if (Vm.ShowSectorMatrixCommand.CanExecute(null))
+                        Vm.ShowSectorMatrixCommand.Execute(null);
+                    e.Handled = true;
+                    return;
                 case Key.D:
-                    if (Vm.DuplicateRowCommand.CanExecute(null))
-                        Vm.DuplicateRowCommand.Execute(null);
+                    if (Vm.ShowResourceDetailCommand.CanExecute(null))
+                        Vm.ShowResourceDetailCommand.Execute(null);
                     e.Handled = true;
                     return;
             }
         }
     }
 
-    private void FlashSearchBoxNoMatch()
+    // Alinea cada celda de la fila de partida (modo Detalle) con el ancho real de su columna del
+    // DataGrid, para que se lea como una sola tabla y siga alineada aunque el usuario redimensione
+    // una columna. La última celda (Observaciones) llena el resto vía DockPanel.LastChildFill.
+    private void BindItemRowCellWidths()
     {
-        // El TextBox tiene BorderThickness=0, así que se pinta el Border contenedor (fondo +
-        // borde rojos) — visible sin diálogo. Se restaura solo tras 600ms.
-        var originalBg = ResourceSearchBorder.Background;
-        var originalBorder = ResourceSearchBorder.BorderBrush;
-        ResourceSearchBorder.Background = (System.Windows.Media.Brush)FindResource("Brush.RedSoft");
-        ResourceSearchBorder.BorderBrush = (System.Windows.Media.Brush)FindResource("Brush.Red");
-        var timer = new System.Windows.Threading.DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(600)
-        };
-        timer.Tick += (_, _) =>
-        {
-            ResourceSearchBorder.Background = originalBg;
-            ResourceSearchBorder.BorderBrush = originalBorder;
-            timer.Stop();
-        };
-        timer.Start();
+        BindCellWidth(ItemRowCodigoCell, CodigoColumn);
+        BindCellWidth(ItemRowDescCell, DescripcionColumn);
+        BindCellWidth(ItemRowUiCell, UnidadColumn);
+        BindCellWidth(ItemRowCantCell, CantidadColumn);
+        BindCellWidth(ItemRowMatCell, MaterialPriceColumn);
+        BindCellWidth(ItemRowMoCell, LaborPriceColumn);
+        BindCellWidth(ItemRowTotalCell, TotalPriceColumn);
     }
 
-    private void OnResourceSearchKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter && e.Key != Key.Return)
-            return;
+    private static void BindCellWidth(FrameworkElement cell, DataGridColumn column)
+        => cell.SetBinding(FrameworkElement.WidthProperty,
+            new Binding(nameof(DataGridColumn.ActualWidth)) { Source = column });
 
-        var match = Vm.FindNextResource();
+    // ── Cantidad oficial con fórmula tipo Excel (CantHeaderBox, modo Detalle) ──────────────
+    // Esta celda es la Cantidad oficial de la partida y admite sumar/restar/multiplicar/dividir
+    // los recursos de abajo (solo la columna CANT es "pickeable"), con el mismo modelo que una
+    // planilla: clic/Tab SELECCIONA la celda (todo el texto resaltado, ↓/↑ todavía no hace
+    // nada); recién al escribir el primer carácter empieza la EDICIÓN, y ahí sí:
+    //   · ↓/↑ inserta o mueve una referencia (R1, R2...) en el punto donde está el cursor, y
+    //     resalta esa fila en la grilla — sin robarle nunca el foco al cuadro de fórmula.
+    //   · Escribir cualquier otra tecla (+, -, *, /, un número, borrar...) "confirma" esa
+    //     referencia en el texto; el siguiente ↓/↑ empieza una referencia nueva. Así se arma
+    //     "R1+R2-R3" tecleando sin soltar el cuadro de fórmula.
+    //   · Clic directo en una celda CANT de un recurso hace lo mismo que ↓/↑ + tecla, en un
+    //     solo paso (ver OnResourceGridPreviewMouseLeftButtonDown).
+    // Enter evalúa, confirma y CIERRA la edición (↓/↑ ya no vuelve a agregar nada hasta que se
+    // escriba de nuevo). Escape descarta los cambios. Supr/Backspace con todo seleccionado (recién
+    // entrado a la celda) borra todo de un tiro, en vez de tener que borrar dígito por dígito.
+    // Ctrl+←/→ recorre las 3 casillas editables de la fila de partida (Unidad, Cantidad,
+    // Observaciones) — las únicas editables de esa fila; todo lo demás es solo texto. Al llegar
+    // a una casilla queda todo el texto seleccionado, igual que al hacer clic en ella.
+    private bool TryHandlePartidaFieldNavigation(TextBox current, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.Control) return false;
+        if (e.Key != Key.Left && e.Key != Key.Right) return false;
+
+        var fields = new[] { UnidadHeaderBox, CantHeaderBox, ObservacionHeaderBox };
+        int index = Array.IndexOf(fields, current);
+        if (index < 0) return false;
+
+        int next = Math.Clamp(index + (e.Key == Key.Right ? 1 : -1), 0, fields.Length - 1);
+        fields[next].Focus();
+        fields[next].SelectAll();
         e.Handled = true;
-        if (match == null)
+        return true;
+    }
+
+    // Unidad y Observaciones de la partida: al entrar queda todo seleccionado (como Excel) y
+    // Ctrl+←/→ navega entre las 3 casillas editables. No arman fórmula (eso es exclusivo de
+    // Cantidad, ver OnCantHeaderBoxPreviewKeyDown).
+    private void OnPartidaFieldGotFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox tb)
+            SelectAllDeferred(tb);
+    }
+
+    private void OnPartidaFieldPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (sender is TextBox tb)
+            TryHandlePartidaFieldNavigation(tb, e);
+    }
+
+    // Un SelectAll() llamado directo dentro de GotFocus es poco confiable con foco por CLIC:
+    // el mouse-up que sigue al GotFocus reposiciona el cursor en el punto del clic y cancela
+    // la selección recién hecha (funciona bien con Tab, que no tiene ese mouse-up). Con
+    // BeginInvoke se aplica después de que WPF termina de procesar ese clic.
+    private static void SelectAllDeferred(TextBox tb)
+    {
+        tb.Dispatcher.BeginInvoke(new Action(() => tb.SelectAll()), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    private void OnCantHeaderBoxGotFocus(object sender, RoutedEventArgs e)
+    {
+        _cantEditingStarted = false;
+        CancelCantPick();
+        SelectAllDeferred(CantHeaderBox);
+    }
+
+    private void OnCantHeaderBoxLostFocus(object sender, RoutedEventArgs e)
+    {
+        CommitCantHeaderBox();
+    }
+
+
+    private void OnCantHeaderBoxPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (TryHandlePartidaFieldNavigation(CantHeaderBox, e)) return;
+
+        // Sin recursos no hay nada que "pickear" con ↓/↑, pero eso no debe bloquear Enter ni
+        // Escape — antes un "return" temprano acá dejaba la Cantidad oficial sin poder
+        // confirmarse con Enter en una partida sin recursos todavía.
+        bool canPickRows = Vm.Rows.Count > 0;
+
+        if (e.Key is Key.Enter or Key.Return)
         {
-            // Sin coincidencia: antes Enter no hacía nada y el usuario no sabía si el buscador
-            // había funcionado. Un flash rojo breve en el borde comunica "no encontré nada"
-            // sin interrumpir con un diálogo.
-            FlashSearchBoxNoMatch();
+            CommitCantHeaderBox();
+            CantHeaderBox.SelectAll();
+            e.Handled = true;
             return;
         }
 
-        int idx = ResourceGrid.Items.IndexOf(match);
-        if (idx < 0) return;
-        ResourceGrid.ScrollIntoView(ResourceGrid.Items[idx]);
-        Vm.SelectedRow = match;
+        if (e.Key == Key.Escape)
+        {
+            CancelCantPick();
+            _cantEditingStarted = false;
+            BindingOperations.GetBindingExpression(CantHeaderBox, TextBox.TextProperty)?.UpdateTarget();
+            CantHeaderBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
+
+        // Recién seleccionada (sin editar todavía): Supr/Backspace borra todo de un tiro — como
+        // ya está todo resaltado (ver OnCantHeaderBoxGotFocus), esto es simplemente "reemplazar
+        // la selección por nada", igual que Excel. ↓/↑ acá NO arma fórmula todavía.
+        if (!_cantEditingStarted)
+        {
+            if (e.Key is Key.Down or Key.Up)
+            {
+                // Sin editar, las flechas no hacen nada especial (no navegan la grilla ni arman
+                // fórmula) — la celda "solo funciona si se entra a editarla".
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Key is Key.Delete or Key.Back)
+            {
+                CantHeaderBox.Text = "";
+                _cantEditingStarted = true;
+                e.Handled = true;
+                return;
+            }
+
+            // Cualquier otro carácter: arranca la edición recién ahora (se deja pasar la tecla
+            // para que el TextBox la escriba con normalidad, reemplazando la selección).
+            _cantEditingStarted = true;
+            return;
+        }
+
+        // Ya en edición: ↓/↑ arma/mueve la referencia en curso (si hay recursos de dónde tomarla).
+        if (e.Key == Key.Down && canPickRows)
+        {
+            int next = _cantPickIndex < 0 ? 0 : Math.Min(_cantPickIndex + 1, Vm.Rows.Count - 1);
+            ApplyCantPick(next);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Up && canPickRows)
+        {
+            ApplyCantPick(_cantPickIndex <= 0 ? -1 : _cantPickIndex - 1);
+            e.Handled = true;
+            return;
+        }
+
+        // Cualquier otra tecla (operador, dígito, borrar, Tab...) confirma la referencia que
+        // estaba en curso; a partir de acá vuelve a escribirse como texto normal.
+        if (_cantPickIndex >= 0)
+            FinalizeCantPick();
     }
 
-    private void OnSectorJumpKeyDown(object sender, KeyEventArgs e)
+    private void CommitCantHeaderBox()
     {
-        if (e.Key == Key.Enter || e.Key == Key.Return)
-        {
-            if (Vm.GoToSectorCommand.CanExecute(null))
-                Vm.GoToSectorCommand.Execute(null);
-            ResourceGrid.Focus();
-            e.Handled = true;
-        }
+        FinalizeCantPick();
+        _cantEditingStarted = false;
+        var binding = BindingOperations.GetBindingExpression(CantHeaderBox, TextBox.TextProperty);
+        binding?.UpdateSource();
+        // UpdateSource() por sí solo no alcanza: como el valor viaja "de vuelta" a este mismo
+        // TextBox (setter transforma la fórmula en el resultado numérico), WPF no refresca el
+        // Text automáticamente para no pisar lo que se está tecleando. Forzar UpdateTarget()
+        // para que la celda muestre el resultado (p.ej. "R1+R2" → "3,00") en vez de dejar la
+        // fórmula escrita como si no hubiera pasado nada.
+        binding?.UpdateTarget();
     }
 
-    // ── Barra de fórmula ─────────────────────────────────────────────────
-    private void OnFormulaBoxKeyDown(object sender, KeyEventArgs e)
+    // Inserta o reemplaza, en el mismo lugar del texto, el token (R1, R2...) de la fila que se
+    // está "pickeando" con ↓/↑, y resalta esa fila con una propiedad propia del row VM
+    // (IsFormulaPickTarget) — nunca la selección real de la grilla: eso dispara
+    // SelectionChanged → Vm.SelectedRow → foco/paneles de detalle, robándole el foco al cuadro
+    // de fórmula (y en algunos casos, una excepción).
+    private void ApplyCantPick(int newIndex)
     {
-        if (e.Key == Key.Enter || e.Key == Key.Return)
+        if (newIndex < 0)
         {
-            Vm.CommitFormulaBar();
-            ResourceGrid.Focus();
-            e.Handled = true;
+            RemoveCantPickToken();
+            ClearCantPickHighlight();
+            _cantPickIndex = -1;
+            return;
         }
-        else if (e.Key == Key.Escape)
+
+        string token = $"R{newIndex + 1}";
+
+        if (_cantPickIndex < 0)
         {
-            Vm.AbortFormulaBar();
-            ResourceGrid.Focus();
-            e.Handled = true;
+            // Si al entrar a la celda seguía todo (o parte) seleccionado — ej. recién enfocada,
+            // o clic directo en un recurso como primer gesto sin haber tecleado nada — la
+            // referencia debe REEMPLAZAR esa selección, no agregarse después. Sin esto, "0,00"
+            // seleccionado + clic en un recurso daba "0,00R1" en vez de "R1".
+            if (CantHeaderBox.SelectionLength > 0)
+            {
+                _cantPickTokenStart = CantHeaderBox.SelectionStart;
+                _cantPickTokenLength = CantHeaderBox.SelectionLength;
+            }
+            else
+            {
+                _cantPickTokenStart = Math.Clamp(CantHeaderBox.CaretIndex, 0, CantHeaderBox.Text.Length);
+                _cantPickTokenLength = 0;
+            }
         }
+
+        string text = CantHeaderBox.Text;
+        int removeLength = Math.Min(_cantPickTokenLength, text.Length - _cantPickTokenStart);
+        text = text.Remove(_cantPickTokenStart, Math.Max(removeLength, 0)).Insert(_cantPickTokenStart, token);
+        CantHeaderBox.Text = text;
+        _cantPickTokenLength = token.Length;
+        CantHeaderBox.CaretIndex = _cantPickTokenStart + _cantPickTokenLength;
+
+        ClearCantPickHighlight();
+        _cantPickIndex = newIndex;
+        Vm.Rows[_cantPickIndex].IsFormulaPickTarget = true;
+        if (_cantPickIndex < ResourceGrid.Items.Count)
+            ResourceGrid.ScrollIntoView(ResourceGrid.Items[_cantPickIndex]);
+    }
+
+    // Deja el token ya escrito tal cual (no lo borra) y cierra la sesión de "pickeo" — la
+    // siguiente ↓/↑ empieza una referencia nueva en vez de seguir moviendo esta.
+    private void FinalizeCantPick()
+    {
+        ClearCantPickHighlight();
+        _cantPickIndex = -1;
+        _cantPickTokenStart = -1;
+        _cantPickTokenLength = 0;
+    }
+
+    // Cancela la referencia en curso y borra su texto — se usa cuando ↑ retrocede antes de la
+    // primera fila, o al presionar Escape.
+    private void CancelCantPick()
+    {
+        RemoveCantPickToken();
+        ClearCantPickHighlight();
+        _cantPickIndex = -1;
+        _cantPickTokenStart = -1;
+        _cantPickTokenLength = 0;
+    }
+
+    private void RemoveCantPickToken()
+    {
+        if (_cantPickTokenLength <= 0 || _cantPickTokenStart < 0) return;
+        string text = CantHeaderBox.Text;
+        int removeLength = Math.Min(_cantPickTokenLength, text.Length - _cantPickTokenStart);
+        if (removeLength <= 0) return;
+        CantHeaderBox.Text = text.Remove(_cantPickTokenStart, removeLength);
+        CantHeaderBox.CaretIndex = _cantPickTokenStart;
+        _cantPickTokenLength = 0;
+    }
+
+    private void ClearCantPickHighlight()
+    {
+        if (_cantPickIndex >= 0 && _cantPickIndex < Vm.Rows.Count)
+            Vm.Rows[_cantPickIndex].IsFormulaPickTarget = false;
+    }
+
+    // Clic directo en una celda CANT de un recurso mientras CantHeaderBox tiene el foco →
+    // inserta/reemplaza su referencia y la confirma en un solo paso (equivale a ↓/↑ hasta esa
+    // fila y luego escribir un operador). Cualquier otro clic sigue el comportamiento normal.
+    private void OnResourceGridPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        // Alt+clic en una casilla de la matriz de sectores (modo Casillas): abre la Hoja de
+        // Cubicación en modo selección y trae el valor elegido directo a esa casilla. Se revisa
+        // primero porque no depende de tener el foco en CantHeaderBox (eso es exclusivo de Detalle).
+        if (Vm.IsSectorMatrixMode && Keyboard.Modifiers == ModifierKeys.Alt &&
+            e.OriginalSource is DependencyObject altDep)
+        {
+            var altCell = FindParent<DataGridCell>(altDep);
+            int slot = altCell != null ? _sectorColumns.IndexOf(altCell.Column) : -1;
+            if (altCell != null && slot >= 0 && altCell.DataContext is CubicacionRowVm sectorRow)
+            {
+                Vm.PickSectorValueFromHojaCubicacion(sectorRow, slot);
+                e.Handled = true;
+                return;
+            }
+        }
+
+        if (!Vm.IsDetailMode || !CantHeaderBox.IsKeyboardFocused) return;
+        if (e.OriginalSource is not DependencyObject dep) return;
+
+        var cell = FindParent<DataGridCell>(dep);
+        if (cell == null || !ReferenceEquals(cell.Column, CantidadColumn)) return;
+
+        int rowIndex = ResourceGrid.Items.IndexOf(cell.DataContext);
+        if (rowIndex < 0) return;
+
+        ApplyCantPick(rowIndex);
+        FinalizeCantPick();
+        _cantEditingStarted = true;
+        CantHeaderBox.Focus();
+        e.Handled = true;
+    }
+
+    // Arma al vuelo el menú contextual de una casilla de la matriz de sectores, con la opción
+    // "Ir a Hoja de Cubicación" — solo cuando el clic derecho realmente cae en una celda de datos
+    // de sector (no en "#", "UD", "CANT" ni fuera de una fila). Se reconstruye cada vez porque la
+    // celda destino (fila + sector) cambia según dónde se hizo clic.
+    private void OnResourceGridContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (!Vm.IsSectorMatrixMode) return;
+        if (e.OriginalSource is not DependencyObject dep) return;
+
+        var cell = FindParent<DataGridCell>(dep);
+        int slot = cell != null ? _sectorColumns.IndexOf(cell.Column) : -1;
+        if (cell == null || slot < 0 || cell.DataContext is not CubicacionRowVm row)
+            return;
+
+        var menuItem = new MenuItem { Header = "Ir a Hoja de Cubicación", Tag = (row, slot) };
+        menuItem.Click += OnGoToHojaCubicacionClick;
+        cell.ContextMenu = new ContextMenu { ItemsSource = new object[] { menuItem } };
+    }
+
+    // "Ir a Hoja de Cubicación" del menú contextual de una casilla de sector: misma acción que
+    // Alt+clic, pero disparada desde el clic derecho. El MenuItem lleva la celda (fila + slot)
+    // en su Tag, puesto ahí al abrir el menú (ver OnResourceGridContextMenuOpening).
+    private void OnGoToHojaCubicacionClick(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).Tag is not (CubicacionRowVm row, int absoluteOffset)) return;
+        Vm.PickSectorValueFromHojaCubicacion(row, absoluteOffset);
     }
 
     // ── DataGrid ─────────────────────────────────────────────────────────
@@ -224,8 +505,6 @@ public partial class CubicacionView : UserControl
         }
 
         if (e.Row.Item is not CubicacionRowVm row) return;
-        if (ReferenceEquals(e.Column, CantidadColumn))
-            Vm.BeginFormulaBarEdit(row);
     }
 
     private void OnGridPreparingCellForEdit(object sender, DataGridPreparingCellForEditEventArgs e)
@@ -313,6 +592,12 @@ public partial class CubicacionView : UserControl
 
     private void OnGridCellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
     {
+        if (_sectorPickRow >= 0)
+            FinalizeSectorPick();
+        ClearAllSectorReferenceHighlights();
+        _sectorLastPickedRow = -1;
+        _sectorLastPickedCol = -1;
+
         if (ReferenceEquals(e.Column, CodigoColumn) && e.EditingElement is TextBox tb)
         {
             tb.TextChanged -= OnCodigoEditorTextChanged;
@@ -324,17 +609,127 @@ public partial class CubicacionView : UserControl
         }
 
         if (e.EditAction == DataGridEditAction.Commit && e.Row.Item is CubicacionRowVm row)
+        {
+            // Forzar explícito el valor tecleado en SectorValues[slot] en vez de confiar en que
+            // el binding TwoWay (UpdateSourceTrigger=LostFocus) de la columna lo empuje solo —
+            // reportado en uso real: escribir una fórmula en una casilla y confirmar (Enter/Tab/
+            // flecha) podía dejar la celda en 0 porque el valor tecleado nunca llegaba a
+            // SectorValues. Esto garantiza el commit sin depender del timing interno de WPF.
+            int slot = _sectorColumns.IndexOf(e.Column);
+            if (slot >= 0 && e.EditingElement is TextBox sectorBox)
+                row.SectorValues[slot] = sectorBox.Text;
+
             Vm.OnRowEdited(row);
+        }
     }
 
     private void OnGridPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (HandleSectorNavigation(e))
+        // Ctrl+A → modo Casillas, Ctrl+D → modo Detalle. Se intercepta ANTES que
+        // DataGridExcelNavigation (que usa esas mismas teclas para seleccionar todo / rellenar
+        // hacia abajo en Itemizado y en el resto de esta grilla) para que en Cubicación ganen
+        // el cambio de vista, a pedido explícito — Itemizado conserva el comportamiento Excel.
+        if (!IsGridEditing() && e.KeyboardDevice.Modifiers == ModifierKeys.Control && e.Key is Key.A or Key.D)
+        {
+            if (e.Key == Key.A && Vm.ShowSectorMatrixCommand.CanExecute(null))
+                Vm.ShowSectorMatrixCommand.Execute(null);
+            else if (e.Key == Key.D && Vm.ShowResourceDetailCommand.CanExecute(null))
+                Vm.ShowResourceDetailCommand.Execute(null);
+            e.Handled = true;
             return;
+        }
 
-        DataGridExcelNavigation.HandlePreviewKeyDown(ResourceGrid, e);
-        if (e.Handled)
+        if (!IsGridEditing() && e.KeyboardDevice.Modifiers == ModifierKeys.Control && e.Key is Key.C or Key.X)
+        {
+            DataGridExcelNavigation.CopySelectionToClipboard(ResourceGrid);
+            if (e.Key == Key.X)
+            {
+                var cells = ResourceGrid.SelectedCells.Where(c => c.IsValid && c.Column != null && !c.Column.IsReadOnly).ToList();
+                if (cells.Count > 0)
+                {
+                    var rows = cells.Select(c => c.Item as CubicacionRowVm).Where(r => r != null).Distinct().ToList();
+                    Vm.RunBatchedEdit("Cortar celdas", () =>
+                    {
+                        DataGridExcelNavigation.ClearSelection(ResourceGrid);
+                        foreach (var row in rows)
+                        {
+                            if (row != null)
+                            {
+                                Vm.TryAutoResolveFromPriceBank(row);
+                                Vm.ValidateRow(row);
+                            }
+                        }
+                        if (Vm.SelectedRow != null && rows.Contains(Vm.SelectedRow))
+                            Vm.RightPanel.LoadRow(Vm.SelectedRow);
+                        Vm.ScheduleRefreshTotals();
+                        Vm.UpdatePartidaCount(Vm.SelectedPartida);
+                        Vm.NotifyCubicacionSummaryChanged();
+                        Vm.MarkDirty();
+                        Vm.NotifyIsEmptyChanged();
+                    });
+                    CommandManager.InvalidateRequerySuggested();
+                }
+            }
+            e.Handled = true;
             return;
+        }
+
+        if (!IsGridEditing() && e.Key is Key.Delete or Key.Back)
+        {
+            var cells = ResourceGrid.SelectedCells.Where(c => c.IsValid && c.Column != null && !c.Column.IsReadOnly).ToList();
+            if (cells.Count > 0)
+            {
+                var rows = cells.Select(c => c.Item as CubicacionRowVm).Where(r => r != null).Distinct().ToList();
+                Vm.RunBatchedEdit("Borrar celdas", () =>
+                {
+                    DataGridExcelNavigation.ClearSelection(ResourceGrid);
+                    foreach (var row in rows)
+                    {
+                        if (row != null)
+                        {
+                            Vm.TryAutoResolveFromPriceBank(row);
+                            Vm.ValidateRow(row);
+                        }
+                    }
+                    if (Vm.SelectedRow != null && rows.Contains(Vm.SelectedRow))
+                        Vm.RightPanel.LoadRow(Vm.SelectedRow);
+                    Vm.ScheduleRefreshTotals();
+                    Vm.UpdatePartidaCount(Vm.SelectedPartida);
+                    Vm.NotifyCubicacionSummaryChanged();
+                    Vm.MarkDirty();
+                    Vm.NotifyIsEmptyChanged();
+                });
+                CommandManager.InvalidateRequerySuggested();
+                e.Handled = true;
+                return;
+            }
+        }
+
+        // Mientras el helper de navegación reconstruye la selección (Shift+Flecha, Ctrl+A,
+        // etc.) suprimimos SelectionChanged/CurrentCellChanged: sin esto, cada celda agregada
+        // a SelectedCells disparaba un recorrido LINQ completo de la selección (O(n²) para un
+        // rectángulo de n celdas), sintiéndose "pegado" al seleccionar sectores. Se sincroniza
+        // una sola vez al terminar.
+        _suppressSelectionSync = true;
+        bool handledBySector;
+        try
+        {
+            handledBySector = HandleSectorNavigation(e);
+            if (!handledBySector)
+            {
+                DataGridExcelNavigation.HandlePreviewKeyDown(ResourceGrid, e);
+            }
+        }
+        finally
+        {
+            _suppressSelectionSync = false;
+        }
+
+        if (handledBySector || e.Handled)
+        {
+            SyncGridSelectionFromGrid();
+            return;
+        }
 
         bool editing = IsGridEditing();
         var modifiers = e.KeyboardDevice.Modifiers;
@@ -400,15 +795,6 @@ public partial class CubicacionView : UserControl
             return;
         }
 
-        // F2 → foco a barra de fórmula
-        if (e.Key == Key.F2 && !editing)
-        {
-            FormulaBox.Focus();
-            FormulaBox.SelectAll();
-            e.Handled = true;
-            return;
-        }
-
         // Alt+Arriba/Abajo → navegar entre partidas (incluso editando)
         if (modifiers == ModifierKeys.Alt)
         {
@@ -454,16 +840,26 @@ public partial class CubicacionView : UserControl
         }
     }
 
-    private void NavigatePartida(int delta)
+    // Público: usado también por ShellWindow como respaldo cuando Alt+↑/↓ se presiona con el
+    // foco fuera de esta vista (ej. en un botón del marco de la ventana).
+    public void NavigatePartida(int delta)
     {
         MoveSelectedPartida(delta);
     }
 
     private void OnGridSelectionChanged(object sender, SelectionChangedEventArgs e)
-        => SyncGridSelectionFromGrid();
+    {
+        if (_suppressSelectionSync)
+            return;
+        SyncGridSelectionFromGrid();
+    }
 
     private void OnGridCurrentCellChanged(object sender, EventArgs e)
-        => SyncGridSelectionFromGrid();
+    {
+        if (_suppressSelectionSync)
+            return;
+        SyncGridSelectionFromGrid();
+    }
 
     private void SyncGridSelectionFromGrid()
     {
@@ -488,9 +884,32 @@ public partial class CubicacionView : UserControl
         var text = Clipboard.GetText();
 
         if (!showPreview && Vm.TryPasteAnchored(ResourceGrid, text))
+        {
+            DataGridExcelNavigation.ClearCopyMarker(ResourceGrid);
             return;
+        }
+
+        // El ancla no cae en Código/Descripción/UD/Cantidad (esas ya las maneja
+        // TryPasteAnchored arriba, con su propia lógica de negocio): pegado genérico
+        // estilo Excel, usado sobre todo por la matriz de sectores (S1, S2, TA-P2…).
+        if (!showPreview)
+        {
+            bool pasted = false;
+            Vm.RunBatchedEdit("Pegar celdas", () =>
+            {
+                pasted = DataGridExcelNavigation.TryPasteIntoSelection(
+                    ResourceGrid, text,
+                    col => CubicacionViewModel.ResolveAnchoredPasteColumn(col.Header?.ToString() ?? "") >= 0);
+            });
+            if (pasted)
+            {
+                DataGridExcelNavigation.ClearCopyMarker(ResourceGrid);
+                return;
+            }
+        }
 
         Vm.PasteClipboardDirect(text, showPreview);
+        DataGridExcelNavigation.ClearCopyMarker(ResourceGrid);
     }
 
     private void OnPasteToolbarClick(object sender, RoutedEventArgs e)
@@ -583,6 +1002,13 @@ public partial class CubicacionView : UserControl
         if (PartidasList.SelectedItem is not PartidaListItemVm partida)
             return;
 
+        // Confirmar edición activa en el DataGrid antes de cambiar de partida
+        if (IsGridEditing())
+        {
+            ResourceGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+            ResourceGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        }
+
         if (!partida.EsPartida)
         {
             // Los títulos de sección no son seleccionables: el ViewModel ya ignoró la
@@ -593,62 +1019,22 @@ public partial class CubicacionView : UserControl
         }
 
         Vm.SelectedPartida = partida;
-        // Scroll a la primera fila de la grilla al cambiar partida
+        // Scroll a la primera fila de la grilla al cambiar partida y enfocar directamente la columna Código
         if (ResourceGrid.Items.Count > 0)
-            ResourceGrid.ScrollIntoView(ResourceGrid.Items[0]);
-    }
-
-    private void OnPartidasListPreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (Vm.SelectedPartida == null || !Vm.SelectedPartida.EsPartida) return;
-
-        // Start typing a number or press Enter to edit the quantity directly
-        if (e.Key == Key.Enter || e.Key == Key.Return)
         {
-            txtCantidadOficial.Focus();
-            txtCantidadOficial.SelectAll();
-            e.Handled = true;
-        }
-        else if (e.Key >= Key.D0 && e.Key <= Key.D9)
-        {
-            txtCantidadOficial.Focus();
-            txtCantidadOficial.Text = (e.Key - Key.D0).ToString();
-            txtCantidadOficial.CaretIndex = 1;
-            e.Handled = true;
-        }
-        else if (e.Key >= Key.NumPad0 && e.Key <= Key.NumPad9)
-        {
-            txtCantidadOficial.Focus();
-            txtCantidadOficial.Text = (e.Key - Key.NumPad0).ToString();
-            txtCantidadOficial.CaretIndex = 1;
-            e.Handled = true;
-        }
-    }
-
-    private void OnTxtCantidadOficialPreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter || e.Key == Key.Return)
-        {
-            // Force the binding to update
-            var binding = BindingOperations.GetBindingExpression(txtCantidadOficial, TextBox.TextProperty);
-            binding?.UpdateSource();
+            var firstItem = ResourceGrid.Items[0];
+            ResourceGrid.ScrollIntoView(firstItem);
             
-            // Move to the next partida and focus the list again
-            MoveSelectedPartida(1);
-            
-            // Refocus the ListBox item
-            var item = PartidasList.ItemContainerGenerator.ContainerFromItem(PartidasList.SelectedItem) as ListBoxItem;
-            item?.Focus();
-            
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape)
-        {
-            var binding = BindingOperations.GetBindingExpression(txtCantidadOficial, TextBox.TextProperty);
-            binding?.UpdateTarget(); // Revert
-            var item = PartidasList.ItemContainerGenerator.ContainerFromItem(PartidasList.SelectedItem) as ListBoxItem;
-            item?.Focus();
-            e.Handled = true;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                DataGridColumn? col = CodigoColumn != null && CodigoColumn.Visibility == Visibility.Visible ? CodigoColumn : null;
+                col ??= ResourceGrid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible && !c.IsReadOnly)
+                       ?? ResourceGrid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible);
+                if (col != null)
+                {
+                    DataGridExcelNavigation.FocusCell(ResourceGrid, 0, col);
+                }
+            }), System.Windows.Threading.DispatcherPriority.Loaded);
         }
     }
 
@@ -671,6 +1057,29 @@ public partial class CubicacionView : UserControl
         return null;
     }
 
+    // Alterna entre los títulos normales (Casillas) y encabezados delgados sin texto (Detalle,
+    // donde la fila de partida ya cumple ese rol) para las columnas compartidas entre ambos
+    // modos. Mantener el encabezado nativo VISIBLE — aunque en blanco — conserva el tirador de
+    // redimensionar columnas con el mouse; con HeadersVisibility="None" se perdía por completo.
+    private void SetSharedColumnHeaders(bool thin)
+    {
+        var thinStyle = thin ? (Style)FindResource("DataGridColumnHeader.Thin") : null;
+        SetColumnHeader(CodigoColumn, thin, "CÓDIGO", thinStyle);
+        SetColumnHeader(DescripcionColumn, thin, "DESCRIPCIÓN", thinStyle);
+        SetColumnHeader(UnidadColumn, thin, "UD", thinStyle);
+        SetColumnHeader(CantidadColumn, thin, "CANT", thinStyle);
+        SetColumnHeader(MaterialPriceColumn, thin, "MAT UF", thinStyle);
+        SetColumnHeader(LaborPriceColumn, thin, "MO UF", thinStyle);
+        SetColumnHeader(TotalPriceColumn, thin, "TOTAL UF", thinStyle);
+        SetColumnHeader(ObservacionesColumn, thin, "OBSERVACIONES", thinStyle);
+    }
+
+    private static void SetColumnHeader(DataGridColumn column, bool thin, string normalText, Style? thinStyle)
+    {
+        column.Header = thin ? "" : normalText;
+        column.HeaderStyle = thinStyle;
+    }
+
     private void ApplyGridMode()
     {
         foreach (var column in _sectorColumns)
@@ -679,29 +1088,62 @@ public partial class CubicacionView : UserControl
 
         if (!Vm.IsSectorMatrixMode)
         {
-            // Modo Detalle: mostrar MAT UF / MO UF / TOTAL UF / ÁREA
+            // Modo Detalle: la tabla del boceto. Se ocultan los encabezados nativos del DataGrid
+            // (la fila de partida de arriba hace de encabezado + datos editables), la columna "#"
+            // y el panel/totales de abajo. Se agregan MAT UF / MO UF / TOTAL UF / OBSERVACIONES.
             if (!ResourceGrid.Columns.Contains(MaterialPriceColumn)) ResourceGrid.Columns.Insert(5, MaterialPriceColumn);
             if (!ResourceGrid.Columns.Contains(LaborPriceColumn)) ResourceGrid.Columns.Insert(6, LaborPriceColumn);
             if (!ResourceGrid.Columns.Contains(TotalPriceColumn)) ResourceGrid.Columns.Insert(7, TotalPriceColumn);
-            if (!ResourceGrid.Columns.Contains(AreaColumn)) ResourceGrid.Columns.Insert(8, AreaColumn);
+            if (!ResourceGrid.Columns.Contains(ObservacionesColumn)) ResourceGrid.Columns.Add(ObservacionesColumn);
             MaterialPriceColumn.Visibility = Visibility.Visible;
             LaborPriceColumn.Visibility = Visibility.Visible;
             TotalPriceColumn.Visibility = Visibility.Visible;
-            AreaColumn.Visibility = Visibility.Visible;
+            ObservacionesColumn.Visibility = Visibility.Visible;
+            IndexColumn.Visibility = Visibility.Collapsed;
+            UnidadColumn.Visibility = Visibility.Visible;      // unidad del recurso
+            CantidadColumn.Visibility = Visibility.Visible;    // cantidad del recurso
+            // Encabezados nativos "delgados" y sin texto (la fila de partida ya hace de
+            // encabezado) — pero SIGUEN VISIBLES para no perder el tirador de redimensionar
+            // columnas con el mouse, que HeadersVisibility="None" eliminaba por completo.
+            ResourceGrid.HeadersVisibility = DataGridHeadersVisibility.Column;
+            SetSharedColumnHeaders(thin: true);
             ResourceGrid.FrozenColumnCount = 5;
+            SetBottomChromeVisible(false);
+
+            // Al entrar a Detalle, el foco siempre parte en la Cantidad oficial de la partida
+            // — a pedido explícito. Con BeginInvoke porque la fila recién se está haciendo
+            // visible (Visibility bindea a IsDetailMode) y todavía no está lista para recibir
+            // foco en este mismo tick.
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (Vm.IsDetailMode)
+                    CantHeaderBox.Focus();
+            }), System.Windows.Threading.DispatcherPriority.Input);
+            DataGridExcelNavigation.SetColumnScope(ResourceGrid, null);
             return;
         }
 
-        // Modo Casillas: ocultar MAT UF / MO UF / TOTAL UF / ÁREA para dar más espacio a sectores
+        // Modo Casillas: queda EXACTAMENTE como estaba. Encabezados nativos visibles, "#", "UD",
+        // "CANT", panel DETALLE, totales y estado; se ocultan las columnas exclusivas de Detalle.
         ResourceGrid.Columns.Remove(MaterialPriceColumn);
         ResourceGrid.Columns.Remove(LaborPriceColumn);
         ResourceGrid.Columns.Remove(TotalPriceColumn);
-        ResourceGrid.Columns.Remove(AreaColumn);
+        ResourceGrid.Columns.Remove(ObservacionesColumn);
+        IndexColumn.Visibility = Visibility.Visible;
+        UnidadColumn.Visibility = Visibility.Visible;
+        CantidadColumn.Visibility = Visibility.Visible;
+        ResourceGrid.HeadersVisibility = DataGridHeadersVisibility.Column;
+        SetSharedColumnHeaders(thin: false);
+        CancelCantPick();
+        _cantEditingStarted = false;
         ResourceGrid.FrozenColumnCount = 5;
+        SetBottomChromeVisible(true);
 
         for (int slot = 0; slot < CubicacionViewModel.SectorWindowSize; slot++)
         {
-            int absoluteOffset = Vm.GetAbsoluteSectorOffset(slot);
+            // Ya no hay "ventana": las 300 columnas de sector existen todas a la vez y el
+            // offset absoluto de un sector coincide siempre con su índice/slot.
+            int absoluteOffset = slot;
             string headerText = slot < Vm.VisibleSectorHeaders.Count
                 ? Vm.VisibleSectorHeaders[slot]
                 : "";
@@ -714,10 +1156,10 @@ public partial class CubicacionView : UserControl
             header.Children.Add(new TextBlock
             {
                 Text = headerText,
-                FontSize = 11,
+                FontSize = 10,
                 FontWeight = FontWeights.SemiBold,
-                MaxWidth = 64,
-                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxWidth = 48,
+                TextWrapping = TextWrapping.Wrap,
                 HorizontalAlignment = HorizontalAlignment.Center
             });
 
@@ -732,17 +1174,36 @@ public partial class CubicacionView : UserControl
             var cellStyle = new Style(typeof(DataGridCell), (Style)FindResource("DataGridCell.Excel"));
             cellStyle.Setters.Add(new Setter(Control.BackgroundProperty, (System.Windows.Media.Brush)FindResource("Brush.Surface2")));
 
-            var column = new DataGridTextColumn
+            // Resalta la celda EXACTA (no toda la fila) apuntada al armar una referencia entre
+            // casillas con las flechas (ver HandleSectorPick) — sin esto, con solo la fila
+            // resaltada, no se distinguía cuál columna iba a quedar seleccionada.
+            var pickTrigger = new DataTrigger
+            {
+                Binding = new Binding(nameof(CubicacionRowVm.FormulaPickTargetOffsets))
+                {
+                    Converter = SectorPickOffsetEqualsConverter.Instance,
+                    ConverterParameter = absoluteOffset
+                },
+                Value = true
+            };
+            pickTrigger.Setters.Add(new Setter(Control.BackgroundProperty, (System.Windows.Media.Brush)FindResource("Brush.BlueSoft")));
+            pickTrigger.Setters.Add(new Setter(Control.BorderBrushProperty, (System.Windows.Media.Brush)FindResource("Brush.Blue")));
+            pickTrigger.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(2)));
+            cellStyle.Triggers.Add(pickTrigger);
+
+            var column = new DisplayBindingTextColumn
             {
                 Header = header,
-                Width = 72,
-                MinWidth = 62,
+                Width = 52,
+                MinWidth = 52,
+                CanUserResize = false,
                 CanUserSort = false,
                 Binding = new Binding($"SectorValues[{slot}]")
                 {
                     Mode = BindingMode.TwoWay,
                     UpdateSourceTrigger = UpdateSourceTrigger.LostFocus
                 },
+                DisplayBinding = new Binding($"SectorDisplayValues[{slot}]"),
                 ElementStyle = elementStyle,
                 EditingElementStyle = editingStyle,
                 CellStyle = cellStyle
@@ -751,84 +1212,136 @@ public partial class CubicacionView : UserControl
             ResourceGrid.Columns.Add(column);
             _sectorColumns.Add(column);
         }
+
+        // En modo Casillas, seleccionar todo / extender selección desde una casilla de sector
+        // (Ctrl+Shift+flecha, Ctrl+E, etc.) no debe arrastrar Código/Descripción/Unidad/Cantidad
+        // (datos del material, no cantidades a operar) — solo las columnas de sectores.
+        DataGridExcelNavigation.SetColumnScope(ResourceGrid, col => _sectorColumns.Contains(col));
+
+        // Al entrar a Casillas, el foco siempre parte en la primera casilla de la tabla de
+        // cubicación — ahorra tener que hacer clic manualmente, igual que en Detalle.
+        // BeginInvoke porque las columnas recién se están terminando de armar en este mismo tick.
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (Vm.IsSectorMatrixMode && ResourceGrid.Items.Count > 0)
+            {
+                var firstCol = ResourceGrid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible && !c.IsReadOnly)
+                               ?? ResourceGrid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible);
+                if (firstCol != null)
+                    DataGridExcelNavigation.FocusCell(ResourceGrid, 0, firstCol);
+            }
+        }), System.Windows.Threading.DispatcherPriority.Input);
     }
+
+    // Modo Detalle = solo la tabla (mockup HTML): oculta la barra de totales y la barra de estado.
+    private void SetBottomChromeVisible(bool visible)
+    {
+        // TotalsBar/StatusBar dependen de HasPartida en Casillas: restaurar ese binding al
+        // volver, y forzar el colapso (sin binding) en Detalle.
+        if (visible)
+        {
+            var conv = (System.Windows.Data.IValueConverter)FindResource("BoolToVisibility");
+            TotalsBar.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(CubicacionViewModel.HasPartida)) { Converter = conv });
+            StatusBar.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(CubicacionViewModel.HasPartida)) { Converter = conv });
+        }
+        else
+        {
+            BindingOperations.ClearBinding(TotalsBar, UIElement.VisibilityProperty);
+            BindingOperations.ClearBinding(StatusBar, UIElement.VisibilityProperty);
+            TotalsBar.Visibility = Visibility.Collapsed;
+            StatusBar.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    // Estado del "pickeo" de referencias a CUALQUIER celda (fila + columna) desde una casilla
+    // de sector — arma tokens "F{fila}C{columna}", resueltos como referencia viva por el motor
+    // de fórmulas (ver EvaluateSafeWithRowReferences). -1 = no hay pickeo en curso.
+    private int _sectorPickRow = -1;
+    private int _sectorPickCol = -1;
+    private int _sectorPickTokenStart = -1;
+    private int _sectorPickTokenLength;
+    // Última celda efectivamente elegida en ESTA edición (persiste entre referencias
+    // encadenadas, se limpia solo al terminar de editar la celda) — el siguiente pickeo
+    // arranca desde ACÁ, no desde la columna de la celda que se está editando, para que "una
+    // flecha a la izquierda" mueva un paso desde donde apuntabas antes, no desde donde escribís.
+    private int _sectorLastPickedRow = -1;
+    private int _sectorLastPickedCol = -1;
+    // Todas las filas actualmente resaltadas porque su celda aparece referenciada en el texto
+    // de la fórmula que se está editando — no solo la última "pickeada", para que el usuario
+    // vea de un vistazo TODO lo que está sumando, como Excel colorea cada rango referenciado.
+    private readonly HashSet<int> _sectorHighlightedRows = new();
 
     private bool HandleSectorNavigation(KeyEventArgs e)
     {
         if (!Vm.IsSectorMatrixMode || _sectorColumns.Count == 0)
             return false;
 
+        var editingNow = IsGridEditing();
+
+        // Escribiendo en una casilla de sector: CUALQUIER flecha (sin modificador) arma o mueve
+        // una referencia viva a la celda apuntada (fila + columna), igual que escribir "=" y
+        // apuntar con el mouse a cualquier celda en Excel real — en vez de confirmar y saltar.
+        // Se activa si: ya hay un pickeo en curso, el carácter justo antes del cursor es un
+        // operador (+, -, *, /, =), O la fórmula ya tiene al menos una referencia armada antes
+        // (F{fila}C{columna}) y el cursor está al final — así apretar flecha de nuevo encadena
+        // otra suma sola, sin que el usuario tenga que tipear "+" a mano cada vez. Fuera de eso
+        // (ej. una celda con un número plano tipeado a mano), la flecha se comporta como
+        // siempre: confirma y mueve a la celda vecina.
+        if (editingNow && e.KeyboardDevice.Modifiers == ModifierKeys.None && e.Key is Key.Up or Key.Down or Key.Left or Key.Right
+            && _sectorColumns.Contains(ResourceGrid.CurrentCell.Column)
+            && (_sectorPickRow >= 0 || (Keyboard.FocusedElement is TextBox activeEditor && CanStartSectorPick(activeEditor))))
+        {
+            HandleSectorPick(e.Key);
+            e.Handled = true;
+            return true;
+        }
+
+        // Cualquier otra tecla mientras había una referencia en curso la deja fija (no la sigue
+        // moviendo) — la próxima flecha empieza una referencia nueva.
+        if (_sectorPickRow >= 0)
+            FinalizeSectorPick();
+
         var modifiers = e.KeyboardDevice.Modifiers;
         int currentSlot = _sectorColumns.IndexOf(ResourceGrid.CurrentCell.Column);
-
-        // Soporte para Tab y Shift+Tab en los bordes de la ventana
-        if (e.Key == Key.Tab)
-        {
-            bool shiftPressed = (modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
-            if (!shiftPressed && currentSlot == _sectorColumns.Count - 1)
-            {
-                ResourceGrid.CommitEdit(DataGridEditingUnit.Cell, true);
-                if (Vm.MoveSectorWindow(1))
-                {
-                    FocusSectorColumn(_sectorColumns.Count - 1);
-                    e.Handled = true;
-                    return true;
-                }
-            }
-            else if (shiftPressed && currentSlot == 0)
-            {
-                ResourceGrid.CommitEdit(DataGridEditingUnit.Cell, true);
-                if (Vm.MoveSectorWindow(-1))
-                {
-                    FocusSectorColumn(0);
-                    e.Handled = true;
-                    return true;
-                }
-            }
-        }
+        // Capturada ANTES de cualquier CommitEdit — ver comentario en FocusSectorColumn/
+        // FocusCodigoColumn sobre por qué no hay que releer ResourceGrid.CurrentItem después.
+        object? activeRow = ResourceGrid.CurrentCell.Item;
 
         if (modifiers == ModifierKeys.Control && e.Key is Key.Left or Key.Right)
         {
-            // Ctrl+Izquierda en el primer sector visible → volver a la columna Código
-            if (e.Key == Key.Left && currentSlot == 0)
-            {
-                FocusCodigoColumn();
-                e.Handled = true;
-                return true;
-            }
-
-            // Ctrl+Derecha desde la columna Código → ir al primer sector visible
+            // Ctrl+Derecha desde la columna Código → ir al primer sector absoluto. Este chequeo
+            // no depende de currentSlot (Código nunca es una columna de sector).
             if (e.Key == Key.Right && ReferenceEquals(ResourceGrid.CurrentCell.Column, CodigoColumn))
             {
-                FocusSectorColumn(0);
+                FocusSectorColumn(activeRow, 0);
+                e.Handled = true;
+                return true;
+            }
+        }
+
+        // El resto de este bloque solo aplica con el foco realmente parado en una celda de
+        // sector. Si currentSlot es -1 (foco en Código/Descripción/Unidad/Cantidad), dejar que
+        // el manejo genérico de Ctrl+flecha (que nunca cambia de fila) se haga cargo.
+        if (modifiers == ModifierKeys.Control && e.Key is Key.Left or Key.Right && currentSlot >= 0)
+        {
+            // Ctrl+Izquierda en el primer sector absoluto (0-299) → volver a Código.
+            if (e.Key == Key.Left && currentSlot == 0)
+            {
+                FocusCodigoColumn(activeRow);
                 e.Handled = true;
                 return true;
             }
 
-            int delta = e.Key == Key.Right
-                ? CubicacionViewModel.SectorWindowSize
-                : -CubicacionViewModel.SectorWindowSize;
-            if (Vm.MoveSectorWindow(delta))
-                FocusSectorColumn(e.Key == Key.Right ? 0 : _sectorColumns.Count - 1);
-            e.Handled = true;
-            return true;
-        }
+            // Estilo Excel real: salta al borde del bloque de datos entre los hasta 300
+            // sectores de la fila (no una paginación fija que ignora dónde hay contenido). Mira
+            // el arreglo completo (row.Source.QtyExpressions).
+            var currentRow = activeRow as CubicacionRowVm;
+            int direction = e.Key == Key.Right ? 1 : -1;
+            int targetAbsolute = FindSectorDataEdge(
+                currentRow?.Source.QtyExpressions, currentSlot, direction, CubicacionViewModel.MaximumSectorCount);
 
-        if (modifiers != ModifierKeys.None || IsGridEditing())
-            return false;
-
-        if (e.Key == Key.Right && currentSlot == _sectorColumns.Count - 1)
-        {
-            if (Vm.MoveSectorWindow(1))
-                FocusSectorColumn(_sectorColumns.Count - 1);
-            e.Handled = true;
-            return true;
-        }
-
-        if (e.Key == Key.Left && currentSlot == 0)
-        {
-            if (Vm.MoveSectorWindow(-1))
-                FocusSectorColumn(0);
+            ResourceGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+            FocusSectorColumn(activeRow, targetAbsolute);
             e.Handled = true;
             return true;
         }
@@ -836,14 +1349,234 @@ public partial class CubicacionView : UserControl
         return false;
     }
 
-    private void FocusCodigoColumn()
+    // Misma regla que usa Excel para Ctrl+flecha: si la celda actual tiene contenido y la
+    // siguiente también, avanza hasta el final del bloque contiguo; si la siguiente está vacía
+    // (o la actual lo está), salta directo a la próxima celda con contenido; si no hay ninguna
+    // más en esa dirección, va al extremo del rango (0 o max-1).
+    internal static bool SectorHasContent(string[]? expressions, int index)
+        => expressions != null && index >= 0 && index < expressions.Length && !string.IsNullOrWhiteSpace(expressions[index]);
+
+    internal static int FindSectorDataEdge(string[]? expressions, int current, int direction, int max)
+    {
+        int next = current + direction;
+        if (next < 0) return 0;
+        if (next >= max) return max - 1;
+
+        if (SectorHasContent(expressions, current) && SectorHasContent(expressions, next))
+        {
+            int i = next;
+            while (i + direction >= 0 && i + direction < max && SectorHasContent(expressions, i + direction))
+                i += direction;
+            return i;
+        }
+
+        int j = next;
+        while (j >= 0 && j < max && !SectorHasContent(expressions, j))
+            j += direction;
+        return j < 0 ? 0 : j >= max ? max - 1 : j;
+    }
+
+    // El carácter justo antes del cursor es un operador que espera un operando a continuación
+    // — igual que Excel: recién ahí las flechas empiezan a "apuntar" a otra celda.
+    private static bool EndsWithFormulaOperator(TextBox textBox)
+    {
+        int idx = textBox.CaretIndex;
+        if (idx <= 0 || idx > textBox.Text.Length) return false;
+        return textBox.Text[idx - 1] is '+' or '-' or '*' or '/' or '=' or '(';
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex SectorCellReferenceRegex =
+        new(@"[Ff](\d+)[Cc](\d+)", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    // Con el cursor al final y la fórmula ya conteniendo al menos una referencia armada antes
+    // (F{fila}C{columna}), se puede encadenar otra suma con solo apretar flecha de nuevo — no
+    // hace falta tipear "+" a mano cada vez (ver HandleSectorPick, que inserta el operador
+    // solo). Evita el bug reportado en uso real: "quiero sumar varias y no puedo".
+    private static bool CanStartSectorPick(TextBox textBox)
+        => EndsWithFormulaOperator(textBox)
+           || (textBox.CaretIndex == textBox.Text.Length && SectorCellReferenceRegex.IsMatch(textBox.Text));
+
+    // Inserta o mueve, en el mismo lugar del texto, el token F{fila}C{columna} de la celda que
+    // se está "pickeando" con las flechas dentro de una casilla de sector — el token queda
+    // resuelto por el motor de fórmulas como una referencia VIVA a esa celda exacta (ver
+    // EvaluateSafeWithRowReferences), no un texto fijo. La columna se mueve solo dentro de la
+    // ventana de 15 sectores VISIBLE en pantalla — no se desplaza la ventana durante el pickeo
+    // para no reconstruir las columnas de la grilla en medio de una edición en curso.
+    private void HandleSectorPick(Key key)
+    {
+        if (Keyboard.FocusedElement is not TextBox textBox) return;
+        if (Vm.Rows.Count == 0) return;
+
+        if (_sectorPickRow < 0)
+        {
+            // Encadenando: ya hay una referencia armada antes y no terminaba en operador —
+            // se entiende que el usuario quiere sumar OTRO término, así que se inserta el "+"
+            // automáticamente antes de empezar el nuevo pickeo.
+            if (!EndsWithFormulaOperator(textBox) && textBox.CaretIndex == textBox.Text.Length)
+            {
+                int insertAt = textBox.Text.Length;
+                textBox.Text = textBox.Text.Insert(insertAt, "+");
+                textBox.CaretIndex = insertAt + 1;
+            }
+
+            // Arranca desde la ÚLTIMA celda efectivamente elegida en esta edición, si hubo una
+            // (encadenando una segunda referencia, el primer paso mueve desde ahí, no desde la
+            // columna de la celda que se está editando — si no, hacía falta un paso "extra" de
+            // más para llegar adonde el usuario apuntaba). Solo la PRIMERA referencia de toda la
+            // edición arranca desde la celda actual, como Excel.
+            if (_sectorLastPickedRow >= 0)
+            {
+                _sectorPickRow = _sectorLastPickedRow;
+                _sectorPickCol = _sectorLastPickedCol;
+            }
+            else
+            {
+                var currentRow = ResourceGrid.CurrentCell.Item as CubicacionRowVm;
+                _sectorPickRow = currentRow != null ? Vm.Rows.IndexOf(currentRow) : 0;
+                if (_sectorPickRow < 0) _sectorPickRow = 0;
+                int currentSlot = _sectorColumns.IndexOf(ResourceGrid.CurrentCell.Column);
+                _sectorPickCol = currentSlot >= 0 ? currentSlot : 0;
+            }
+        }
+
+        int rangeEnd = _sectorColumns.Count - 1;
+
+        switch (key)
+        {
+            case Key.Up: _sectorPickRow = Math.Max(0, _sectorPickRow - 1); break;
+            case Key.Down: _sectorPickRow = Math.Min(Vm.Rows.Count - 1, _sectorPickRow + 1); break;
+            case Key.Left: _sectorPickCol = Math.Max(0, _sectorPickCol - 1); break;
+            case Key.Right: _sectorPickCol = Math.Min(rangeEnd, _sectorPickCol + 1); break;
+        }
+
+        ApplySectorPick(textBox, _sectorPickRow, _sectorPickCol);
+    }
+
+    private void ApplySectorPick(TextBox textBox, int rowIndex, int colOffset)
+    {
+        _sectorLastPickedRow = rowIndex;
+        _sectorLastPickedCol = colOffset;
+
+        string token = $"F{rowIndex + 1}C{colOffset + 1}";
+        bool firstPick = _sectorPickTokenStart < 0;
+
+        if (firstPick)
+        {
+            if (textBox.SelectionLength > 0)
+            {
+                _sectorPickTokenStart = textBox.SelectionStart;
+                _sectorPickTokenLength = textBox.SelectionLength;
+            }
+            else
+            {
+                _sectorPickTokenStart = Math.Clamp(textBox.CaretIndex, 0, textBox.Text.Length);
+                _sectorPickTokenLength = 0;
+            }
+        }
+
+        string text = textBox.Text;
+        int removeLength = Math.Min(_sectorPickTokenLength, Math.Max(0, text.Length - _sectorPickTokenStart));
+        text = text.Remove(_sectorPickTokenStart, removeLength).Insert(_sectorPickTokenStart, token);
+        textBox.Text = text;
+        _sectorPickTokenLength = token.Length;
+        textBox.CaretIndex = _sectorPickTokenStart + _sectorPickTokenLength;
+
+        // Resalta TODAS las celdas referenciadas en el texto actual (no solo esta), para que se
+        // vea de un vistazo todo lo que se está sumando — a pedido explícito, como Excel colorea
+        // cada rango de una fórmula mientras se está armando.
+        RefreshSectorReferenceHighlights(textBox);
+
+        // Deliberadamente SIN ScrollIntoView acá: en una grilla virtualizada, desplazar la vista
+        // hacia la fila apuntada puede reciclar el contenedor de la fila que se está EDITANDO
+        // (si queda fuera del viewport), cortando la edición en curso a mitad de armar la
+        // fórmula — justo el bug reportado de "no puedo sumar varias". Si la fila apuntada no es
+        // visible, el usuario igual ve el resultado al confirmar; no vale el riesgo de romper la
+        // edición por mostrarla de entrada. Se refuerza el foco en el editor por si algo lo movió.
+        textBox.Focus();
+    }
+
+    // Reescanea el texto completo de la fórmula y resalta CADA celda referenciada — reemplaza
+    // por completo el conjunto anterior de resaltados (algunas pueden haberse borrado o
+    // cambiado de posición si el usuario editó el texto a mano). Agrupa por fila para poder
+    // marcar VARIAS columnas de la MISMA fila a la vez (ej. suma horizontal: F4C1+F4C2+F4C3),
+    // no solo una — antes solo quedaba resaltada la última columna de esa fila.
+    private void RefreshSectorReferenceHighlights(TextBox textBox)
+    {
+        var referencedByRow = new Dictionary<int, HashSet<int>>();
+        foreach (System.Text.RegularExpressions.Match m in SectorCellReferenceRegex.Matches(textBox.Text))
+        {
+            if (!int.TryParse(m.Groups[1].Value, out int rowNumber)) continue;
+            if (!int.TryParse(m.Groups[2].Value, out int colNumber)) continue;
+            int rowIndex = rowNumber - 1;
+            if (rowIndex < 0 || rowIndex >= Vm.Rows.Count) continue;
+            if (!referencedByRow.TryGetValue(rowIndex, out var offsets))
+                referencedByRow[rowIndex] = offsets = new HashSet<int>();
+            offsets.Add(colNumber - 1);
+        }
+
+        foreach (var rowIndex in _sectorHighlightedRows)
+        {
+            if (referencedByRow.ContainsKey(rowIndex)) continue;
+            if (rowIndex >= 0 && rowIndex < Vm.Rows.Count)
+            {
+                Vm.Rows[rowIndex].IsFormulaPickTarget = false;
+                Vm.Rows[rowIndex].ClearFormulaPickTargetOffsets();
+            }
+        }
+
+        foreach (var (rowIndex, offsets) in referencedByRow)
+        {
+            var row = Vm.Rows[rowIndex];
+            row.IsFormulaPickTarget = true;
+            row.ClearFormulaPickTargetOffsets();
+            foreach (var offset in offsets)
+                row.AddFormulaPickTargetOffset(offset);
+        }
+
+        _sectorHighlightedRows.Clear();
+        foreach (var rowIndex in referencedByRow.Keys)
+            _sectorHighlightedRows.Add(rowIndex);
+    }
+
+    private void ClearAllSectorReferenceHighlights()
+    {
+        foreach (var rowIndex in _sectorHighlightedRows)
+        {
+            if (rowIndex >= 0 && rowIndex < Vm.Rows.Count)
+            {
+                Vm.Rows[rowIndex].IsFormulaPickTarget = false;
+                Vm.Rows[rowIndex].ClearFormulaPickTargetOffsets();
+            }
+        }
+        _sectorHighlightedRows.Clear();
+    }
+
+    // Cierra la sesión de "pickeo" en curso (deja el token ya escrito tal cual) — la próxima
+    // flecha empieza una referencia nueva en vez de seguir moviendo esta. NO borra los
+    // resaltados: mientras la celda siga en edición, todas las referencias de la fórmula
+    // quedan marcadas (ver ClearAllSectorReferenceHighlights, llamado al terminar la edición).
+    private void FinalizeSectorPick()
+    {
+        _sectorPickRow = -1;
+        _sectorPickCol = -1;
+        _sectorPickTokenStart = -1;
+        _sectorPickTokenLength = 0;
+    }
+
+    // Recibe la fila explícita (capturada en el momento del keypress, ANTES de cualquier
+    // CommitEdit) en vez de releer ResourceGrid.CurrentItem dentro del callback diferido — con
+    // BeginInvoke ya pasó un tick completo (y un CommitEdit de por medio en varios casos), y
+    // CurrentItem (el cursor de la vista de colección) puede desincronizarse de CurrentCell.Item
+    // justo al confirmar la primera edición de una fila recién creada, lo que hacía que el foco
+    // terminara aplicándose sobre otra fila de la grilla.
+    private void FocusCodigoColumn(object? row)
     {
         Dispatcher.BeginInvoke(() =>
         {
-            if (ResourceGrid.CurrentItem == null)
+            if (row == null)
                 return;
 
-            int rowIndex = ResourceGrid.Items.IndexOf(ResourceGrid.CurrentItem);
+            int rowIndex = ResourceGrid.Items.IndexOf(row);
             if (rowIndex >= 0)
             {
                 DataGridExcelNavigation.FocusCell(ResourceGrid, rowIndex, CodigoColumn);
@@ -851,15 +1584,15 @@ public partial class CubicacionView : UserControl
         }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
-    private void FocusSectorColumn(int slot)
+    private void FocusSectorColumn(object? row, int slot)
     {
         Dispatcher.BeginInvoke(() =>
         {
-            if (ResourceGrid.CurrentItem == null || slot < 0 || slot >= _sectorColumns.Count)
+            if (row == null || slot < 0 || slot >= _sectorColumns.Count)
                 return;
 
             var column = _sectorColumns[slot];
-            int rowIndex = ResourceGrid.Items.IndexOf(ResourceGrid.CurrentItem);
+            int rowIndex = ResourceGrid.Items.IndexOf(row);
             if (rowIndex >= 0)
             {
                 DataGridExcelNavigation.FocusCell(ResourceGrid, rowIndex, column);
@@ -871,6 +1604,13 @@ public partial class CubicacionView : UserControl
     {
         if (Vm == null || Vm.FilteredPartidas == null || Vm.FilteredPartidas.Count <= 1)
             return;
+
+        // Confirmar edición activa en el DataGrid antes de cambiar de partida
+        if (IsGridEditing())
+        {
+            ResourceGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+            ResourceGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        }
 
         int currentIndex = Vm.SelectedPartida != null ? Vm.FilteredPartidas.IndexOf(Vm.SelectedPartida) : -1;
         int targetIndex = currentIndex + offset;
@@ -901,4 +1641,44 @@ public partial class CubicacionView : UserControl
             targetIndex += offset;
         }
     }
+}
+
+// Columna de sector: se edita como una DataGridTextColumn normal (conserva "escribir para
+// empezar a editar", commit con Enter/Tab/flechas, etc. — todo el comportamiento de
+// DataGridExcelNavigation), pero cuando NO se está editando muestra el RESULTADO calculado de
+// la fórmula (SectorDisplayValues) en vez del texto crudo (SectorValues) — igual que una celda
+// de Excel: escribís "2+3" y ves "5", pero al volver a entrar a editar ves la fórmula original.
+/// <summary>
+/// DataGridTextColumn cuyo texto en modo lectura puede venir de un binding distinto al de edición
+/// (p.ej. columnas de sectores con formato de despliegue propio, u Observaciones con texto de marcador
+/// de posición cuando está vacía). La edición siempre usa el Binding base, sin transformar.
+/// </summary>
+internal sealed class DisplayBindingTextColumn : DataGridTextColumn
+{
+    public System.Windows.Data.BindingBase? DisplayBinding { get; set; }
+
+    protected override FrameworkElement GenerateElement(DataGridCell cell, object dataItem)
+    {
+        var element = base.GenerateElement(cell, dataItem);
+        if (DisplayBinding != null && element is TextBlock textBlock)
+            textBlock.SetBinding(TextBlock.TextProperty, DisplayBinding);
+        return element;
+    }
+}
+
+/// <summary>
+/// Comprueba si el sector absoluto fijo de ESTA columna (pasado como ConverterParameter al
+/// armar la columna) está entre los offsets "pickeados" de la fila (FormulaPickTargetOffsets)
+/// — usado para resaltar CADA celda apuntada al armar una referencia entre casillas con las
+/// flechas, incluso si hay varias en la MISMA fila (suma horizontal).
+/// </summary>
+internal sealed class SectorPickOffsetEqualsConverter : System.Windows.Data.IValueConverter
+{
+    public static readonly SectorPickOffsetEqualsConverter Instance = new();
+
+    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+        => value is IReadOnlyCollection<int> offsets && parameter is int columnOffset && offsets.Contains(columnOffset);
+
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+        => throw new NotSupportedException();
 }

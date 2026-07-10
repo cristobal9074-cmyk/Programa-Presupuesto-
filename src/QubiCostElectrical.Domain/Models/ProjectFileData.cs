@@ -69,6 +69,29 @@ public sealed class ZonaProyecto
     public bool Activa { get; set; } = true;
 }
 
+/// <summary>Fila de datos dentro de un ítem de la Hoja de Cubicación (ver HojaCubicacionItem):
+/// una descripción y una serie de valores por columna. IsLabelRow marca la fila fija de nombres
+/// de columna (siempre la primera), texto libre que no participa de fórmulas ni de la suma.</summary>
+public sealed class HojaCubicacionFila
+{
+    public string Descripcion { get; set; } = "";
+    public List<string> Valores { get; set; } = new();
+    public bool IsLabelRow { get; set; }
+}
+
+/// <summary>Un ítem (partida) a cubicar dentro de la Hoja de Cubicación — herramienta de apoyo
+/// manual con formato Excel (fórmulas, 300 columnas) para sumar mediciones sueltas antes de
+/// trasladarlas a la cubicación real. Persiste con el proyecto para dar trazabilidad a futuro.</summary>
+public sealed class HojaCubicacionItem
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Codigo { get; set; } = "";
+    public string Titulo { get; set; } = "";
+    public string Unidad { get; set; } = "ml";
+    public int Orden { get; set; }
+    public List<HojaCubicacionFila> Filas { get; set; } = new();
+}
+
 public sealed class ProjectFileData
 {
     public ProjectInfoRow Proyecto { get; set; } = new();
@@ -89,5 +112,6 @@ public sealed class ProjectFileData
     public List<ChangeOrderRow> OrdenesCambio { get; set; } = new();
     public List<CuadroCargaSCRow> CubicacionSC { get; set; } = new();
     public CubicacionScConfig CubicacionScConfig { get; set; } = CubicacionScConfig.Default();
+    public List<HojaCubicacionItem> HojaCubicacion { get; set; } = new();
     public string ActiveVersionId { get; set; } = "";
 }

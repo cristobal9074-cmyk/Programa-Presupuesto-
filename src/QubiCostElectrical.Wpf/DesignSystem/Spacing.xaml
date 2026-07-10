@@ -16,7 +16,12 @@
   <sys:Double x:Key="Layout.NavBarHeight">44</sys:Double>
   <sys:Double x:Key="Layout.ContextBarHeight">56</sys:Double>
   <GridLength x:Key="Layout.ContextBarRowHeight">56</GridLength>
-  <sys:Double x:Key="Layout.MinWindowWidth">1100</sys:Double>
+  <!-- Nunca más chico que el ancho de arranque (Width=1280 en ShellWindow.xaml): la pantalla
+       más ancha (Revisión final, Features/Review/ReviewView.xaml: 300+16+720+16+330=1382 +
+       Padding.Page 44 = 1426) igual necesita más que esto, pero esas grillas ya degradan bien
+       con elipsis+tooltip y wrap; forzar 1426+ aquí no entra en notebooks de 1366px de ancho,
+       comunes en el mercado objetivo (instaladoras 3-8 estimadores). -->
+  <sys:Double x:Key="Layout.MinWindowWidth">1280</sys:Double>
   <sys:Double x:Key="Layout.MinWindowHeight">720</sys:Double>
 
   <CornerRadius x:Key="Radius.Sm">9</CornerRadius>

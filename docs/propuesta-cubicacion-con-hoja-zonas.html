@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cubicación Profesional con Hoja de Zonas — Qubi Cost Electrical</title>
+  <style>
+    :root {
+      --navy: #10253f;
+      --navy2: #173552;
+      --blue: #2563eb;
+      --blue2: #eaf2ff;
+      --bg: #eef2f6;
+      --surface: #fff;
+      --line: #d8e0e8;
+      --line-light: #e2e8f0;
+      --text: #142033;
+      --muted: #607086;
+      --green: #16835f;
+      --greenbg: #e9f7f1;
+      --green-border: #bbf7d0;
+      --amber: #a96708;
+      --amberbg: #fff7df;
+      --red: #b43a43;
+      --redbg: #fff0f1;
+      --purple: #7c3aed;
+      --purple-bg: #f5f3ff;
+      --shadow: 0 10px 28px rgba(20,32,51,.08);
+      --mono: 'Cascadia Mono', 'Consolas', monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px Inter,"Segoe UI",Arial,sans-serif; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    
+    .app { min-height: 100vh; }
+    .topbar { height: 62px; background: var(--navy); color: #fff; display: flex; align-items: center; padding: 0 24px; gap: 26px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 700; letter-spacing: .2px; }
+    .logo { width: 32px; height: 32px; border: 1px solid #5b7693; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+    .logo svg { width: 20px; height: 20px; stroke: #fff; }
+    .product { font-size: 15px; }
+    .product small { display: block; color: #a8bbcf; font-size: 10px; font-weight: 500; margin-top: 1px; }
+    
+    .mainnav { display: flex; gap: 4px; align-self: stretch; }
+    .mainnav button { border: 0; color: #c9d7e5; background: transparent; padding: 0 13px; border-bottom: 3px solid transparent; }
+    .mainnav button.active { color: #fff; border-color: #64a3ff; background: #ffffff0a; }
+    
+    .top-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+    .pill { border: 1px solid #4a6682; border-radius: 999px; padding: 6px 10px; color: #dbe7f3; font-size: 12px; }
+    
+    .shell { max-width: 1680px; margin: auto; }
+    .context { height: 47px; background: var(--surface); border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 24px; gap: 8px; position: sticky; top: 0; z-index: 5; }
+    .crumb { color: var(--muted); font-size: 12px; }
+    .context strong { font-size: 13px; }
+    .context .sep { color:#a5b0bd; }
+    .context-actions { margin-left: auto; display: flex; gap: 7px; align-items: center; }
+    
+    .btn { height: 32px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--text); padding: 0 12px; font-weight: 600; font-size: 12px; display: inline-flex; gap: 7px; align-items: center; transition: all 0.15s; }
+    .btn:hover { border-color: #9fb1c5; background: #f8fafc; }
+    .btn.primary { border-color: var(--blue); background: var(--blue); color: #fff; }
+    .btn.primary:hover { background: #1e54ca; }
+    .btn.green-btn { background: var(--green); color: white; border-color: var(--green); }
+    .btn.green-btn:hover { background: #126b4d; }
+    .btn svg { width: 15px; height: 15px; }
+
+    .page { padding: 18px 22px 34px; }
+    .intro { display: flex; align-items: flex-start; gap: 18px; margin-bottom: 14px; }
+    .intro h1 { font-size: 22px; margin: 0 0 5px; letter-spacing: -.3px; }
+    .intro p { margin: 0; color: var(--muted); max-width: 800px; line-height: 1.5; }
+    .badge { margin-left: auto; border-radius: 999px; padding: 7px 10px; background: var(--greenbg); color: var(--green); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    
+    /* --- Workspace Layout (Exactly as original) --- */
+    .workspace { display: grid; grid-template-columns: 238px minmax(650px, 1fr) 270px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; min-height: 560px; box-shadow: var(--shadow); }
+    .panel-title { height: 44px; padding: 0 13px; display: flex; align-items: center; border-bottom: 1px solid var(--line); font-size: 11px; font-weight: 800; letter-spacing: .6px; color: var(--muted); }
+    
+    .left { border-right: 1px solid var(--line); background: #fafbfd; }
+    .search { padding: 9px; border-bottom: 1px solid var(--line); }
+    .search input { width: 100%; height: 33px; border: 1px solid var(--line); border-radius: 6px; padding: 0 10px; outline: 0; }
+    .search input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px #2563eb1a; }
+    
+    .partida { padding: 10px 12px; border-bottom: 1px solid #e8edf2; cursor: pointer; }
+    .partida:hover { background: #f1f6fb; }
+    .partida.active { background: var(--blue2); box-shadow: inset 3px 0 var(--blue); }
+    .partida .code { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .partida .desc { font-size: 12px; font-weight: 650; margin: 3px 0 5px; line-height: 1.3; }
+    .status { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+    .status.warn { color: var(--amber); }
+    .status.warn .dot { background: var(--amber); }
+    
+    .center { min-width: 0; }
+    .work-head { height: 72px; padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; }
+    .work-head .eyebrow { font-size: 10px; color: var(--muted); font-weight: 800; letter-spacing: .5px; }
+    .work-head h2 { font-size: 16px; margin: 4px 0 0; }
+    .work-head-actions { margin-left: auto; display: flex; gap: 6px; }
+    
+    .modebar { height: 44px; background: #f8fafc; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 11px; gap: 6px; }
+    .mode { border: 1px solid transparent; background: transparent; border-radius: 5px; padding: 6px 9px; color: var(--muted); font-size: 11px; font-weight: 700; }
+    .mode.active { background: #fff; border-color: var(--line); color: var(--blue); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .modebar .hint { margin-left: auto; color: var(--muted); font-size: 10px; }
+    
+    /* --- Grid --- */
+    .gridwrap { overflow: auto; max-width: 100%; height: 370px; }
+    .grid { min-width: 980px; }
+    .row { display: grid; grid-template-columns: 34px 96px minmax(210px,1fr) 48px 92px 82px 76px 76px 88px 82px; min-height: 37px; border-bottom: 1px solid #e7ecf1; align-items: center; }
+    .row>div { height: 100%; display: flex; align-items: center; padding: 0 8px; border-right: 1px solid #edf1f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row.header { position: sticky; top: 0; z-index: 2; background: #f3f6f9; color: #53657a; font-size: 10px; font-weight: 800; letter-spacing: .35px; min-height: 34px; border-bottom: 1px solid #cbd5e1; }
+    .row .num { justify-content: flex-end; font-variant-numeric: tabular-nums; }
+    .row .idx { justify-content: center; color: #8794a4; font-size: 11px; }
+    .row.selected { background: #eef5ff; outline: 1px solid #82adf5; outline-offset: -1px; }
+    
+    /* --- Formula bar --- */
+    .formula { height: 44px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 12px; gap: 10px; background: #fafcff; }
+    .fx { font: 700 14px Consolas; color: var(--blue); }
+    .formula input { border: 0; background: transparent; outline: 0; flex: 1; color: var(--text); font-family: var(--mono); font-size: 12px; }
+    .formula-result { font: 700 12px Consolas; color: var(--green); background: var(--greenbg); padding: 5px 8px; border-radius: 50px; }
+    
+    .totals { height: 66px; display: flex; align-items: center; justify-content: flex-end; gap: 28px; padding: 0 16px; }
+    .total { font-size: 10px; color: var(--muted); text-align: right; }
+    .total b { display: block; color: var(--text); font-size: 14px; margin-top: 4px; }
+    .total.final b { font-size: 17px; color: var(--blue); }
+    
+    .right { border-left: 1px solid var(--line); background: #fafbfd; }
+    .section { padding: 12px; border-bottom: 1px solid var(--line); }
+    .section h3 { font-size: 11px; margin: 0 0 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    .kv { display: flex; justify-content: space-between; margin: 7px 0; font-size: 12px; }
+    .kv span { color: var(--muted); }
+    
+    .zone { display: grid; grid-template-columns: 1fr 64px; align-items: center; gap: 8px; margin: 7px 0; }
+    .zone label { font-size: 11px; color: #435268; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .zone input { height: 28px; border: 1px solid var(--line); border-radius: 5px; text-align: right; padding: 0 6px; width: 64px; background: #fff; }
+    
+    .tag { font-size: 10px; border-radius: 4px; padding: 3px 5px; font-weight: 700; background: #eff3f7; color: #516276; }
+    .tag.mat { background: #eaf2ff; color: var(--blue); }
+    
+    .perfbar { display: flex; align-items: center; gap: 16px; padding: 8px 12px; background: #f8fafc; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; }
+    .perfbar b { color: var(--text); }
+
+    /* --- REAL EXCEL-LIKE SPREADSHEET MODAL / PANEL --- */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-sheet {
+      width: 90%;
+      max-width: 1100px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: 85vh;
+      transform: scale(0.95);
+      transition: transform 0.25s ease;
+    }
+    .backdrop.open .modal-sheet {
+      transform: scale(1);
+    }
+    .modal-header {
+      padding: 14px 20px;
+      background: var(--navy);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h2 {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .modal-header h2 span {
+      background: var(--blue);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      color: white;
+    }
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .close-btn:hover { color: white; }
+
+    .modal-toolbar {
+      padding: 8px 20px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--line-light);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .excel-grid {
+      border-collapse: collapse;
+      width: 100%;
+      table-layout: fixed;
+      font-size: 11.5px;
+    }
+    .excel-grid col.col-header { width: 30px; }
+    .excel-grid col.col-a { width: 220px; }
+    .excel-grid col.col-b { width: 100px; }
+    .excel-grid col.col-data { width: 80px; }
+
+    .excel-grid th, .excel-grid td {
+      border: 1px solid var(--line-light);
+      padding: 0;
+      height: 26px;
+      vertical-align: middle;
+      position: relative;
+    }
+    .excel-hdr {
+      background: #e2e8f0;
+      color: #475569;
+      text-align: center;
+      font-weight: 600;
+      font-size: 10px;
+    }
+    .excel-cell-input {
+      width: 100%;
+      height: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 0 6px;
+      font-size: 11.5px;
+      outline: none;
+    }
+    .excel-cell-input:focus {
+      background: #fff;
+      border: 2px solid var(--blue);
+      z-index: 10;
+    }
+    .excel-text-cell {
+      font-weight: 600;
+      color: var(--text);
+      background: #f8fafc;
+    }
+    .excel-text-cell input {
+      font-weight: 600;
+    }
+    .excel-total-cell {
+      background: var(--purple-bg);
+      color: var(--purple);
+      font-weight: 700;
+      font-family: var(--mono);
+      text-align: right;
+      padding-right: 6px;
+    }
+    .excel-num-cell input {
+      text-align: right;
+      font-family: var(--mono);
+    }
+    .excel-formula-hint {
+      position: absolute;
+      top: 1px;
+      left: 1px;
+      font-size: 7px;
+      background: var(--purple-bg);
+      color: var(--purple);
+      padding: 0 2px;
+      border-radius: 2px;
+      pointer-events: none;
+      font-weight: bold;
+    }
+    .modal-footer {
+      padding: 10px 20px;
+      background: #f8fafc;
+      border-top: 1px solid var(--line-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .shortcut-key {
+      background: #334155;
+      color: #fff;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  
+  <!-- ═══ TOPBAR ═══ -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M6 3h12l3 5-9 13L3 8l3-5Z"/><path d="m3 8 9 4 9-4M12 12V3"/>
+        </svg>
+      </div>
+      <div class="product">
+        Qubi Cost Electrical
+        <small>MANDO DE CUBICACIÓN COMPARTIDO</small>
+      </div>
+    </div>
+    <div class="mainnav">
+      <button>Proyecto</button>
+      <button>Itemizado</button>
+      <button class="active">Cubicación</button>
+      <button>APU</button>
+      <button>Precios</button>
+      <button>Revisión</button>
+    </div>
+    <div class="top-actions">
+      <span class="pill">Edificio Las Condes · v12</span>
+      <button class="btn green-btn" onclick="openSheetModal()">📂 Planilla Zonas (F6)</button>
+      <button class="btn primary">Guardar propuesta</button>
+    </div>
+  </div>
+
+  <!-- ═══ CONTEXT ═══ -->
+  <div class="shell">
+    <div class="context">
+      <span class="crumb">Cubicación</span>
+      <span class="crumb-sep">/</span>
+      <strong>Detalle con Motor de Cálculo de Zonas</strong>
+      <div class="context-actions">
+        <button class="btn" onclick="openSheetModal()">Abrir Planilla Global</button>
+        <button class="btn primary">Aplicar al Proyecto</button>
+      </div>
+    </div>
+
+    <!-- ═══ MAIN PAGE ═══ -->
+    <main class="page">
+      <div class="intro">
+        <div>
+          <h1>Cubicación por Partida y Zona Compartida</h1>
+          <p>
+            Esta vista muestra la grilla de cubicación tradicional. Presiona <kbd class="shortcut-key">F6</kbd> para abrir el <b>Motor de Cálculo de Zonas</b>. Los recursos de la tabla calcularán sus cantidades en base a las fórmulas que definas vinculadas al Excel.
+          </p>
+        </div>
+        <span class="badge" style="background:#f5f3ff; color:var(--purple); border:1px solid var(--purple-border);">Atajo de teclado F6 activo</span>
+      </div>
+
+      <section class="workspace">
+        
+        <!-- Left panel -->
+        <aside class="left">
+          <div class="panel-title">PARTIDAS DEL ITEMIZADO</div>
+          <div class="search">
+            <input type="text" placeholder="Buscar código o descripción…">
+          </div>
+          <div>
+            <div class="partida active">
+              <div class="code">1.1.4</div>
+              <div class="desc">Canalización y conductores alumbrado</div>
+              <span class="status"><i class="dot"></i> 5 recursos · enlazados</span>
+            </div>
+            <div class="partida">
+              <div class="code">1.1.5</div>
+              <div class="desc">Centros de enchufes normales</div>
+              <span class="status warn"><i class="dot"></i> requiere revisión</span>
+            </div>
+            <div class="partida">
+              <div class="code">1.2.1</div>
+              <div class="desc">Alimentadores principales</div>
+              <span class="status"><i class="dot"></i> completo</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Center panel (Grid view exactly like original) -->
+        <section class="center">
+          <div class="work-head">
+            <div>
+              <div class="eyebrow">PARTIDA 1.1.4 · ILUMINACIÓN</div>
+              <h2>Canalización y conductores alumbrado</h2>
+            </div>
+            <div class="work-head-actions">
+              <button class="btn">Duplicar</button>
+              <button class="btn primary" onclick="openSheetModal()">+ Configurar Zonas</button>
+            </div>
+          </div>
+
+          <div class="modebar">
+            <button class="mode active">Recursos</button>
+            <button class="mode" onclick="openSheetModal()">Cantidades por zona (Excel)</button>
+            <button class="mode">Valorización</button>
+            <span class="hint">Presiona F6 para editar variables globales</span>
+          </div>
+
+          <div class="gridwrap">
+            <div class="grid">
+              
+              <!-- Header -->
+              <div class="row header">
+                <div></div>
+                <div>CÓDIGO</div>
+                <div>DESCRIPCIÓN</div>
+                <div>UD</div>
+                <div class="num">CANT. (CALC.)</div>
+                <div class="num">MAT. UF</div>
+                <div class="num">M/O UF</div>
+                <div class="num">TOTAL UF</div>
+                <div>ESTADO</div>
+              </tr>
+
+              <!-- Row 1: PVC conduit (Selected) -->
+              <div class="row selected" onclick="selectRow(1, 'MAT-PVC20', 'Tubería PVC conduit 20 mm', 'SUM(DEPTO_A * 6) + SUM(DEPTO_B * 8)', 244)">
+                <div class="idx">1</div>
+                <div>MAT-PVC20</div>
+                <td style="font-weight: 600;">Tubería PVC conduit 20 mm</td>
+                <div>m</div>
+                <div class="num" style="font-weight: 700; color: var(--green);" id="grid-qty-1">244.00</div>
+                <div class="num">0.0105</div>
+                <div class="num">0.0021</div>
+                <div class="num" id="grid-totuf-1">3.0744</div>
+                <div><span class="tag mat">MAT</span></div>
+              </div>
+
+              <!-- Row 2: Conductor THHN -->
+              <div class="row" onclick="selectRow(2, 'M01-208', 'Conductor THHN 2,08 mm²', 'SUM(DEPTO_A * 18) + SUM(DEPTO_B * 24)', 732)">
+                <div class="idx">2</div>
+                <div>M01-208</div>
+                <div>Conductor THHN 2,08 mm²</div>
+                <div>m</div>
+                <div class="num" style="font-weight: 700; color: var(--green);" id="grid-qty-2">732.00</div>
+                <div class="num">0.0031</div>
+                <div class="num">0.0008</div>
+                <div class="num" id="grid-totuf-2">2.8548</div>
+                <div><span class="tag mat">MAT</span></div>
+              </div>
+
+              <!-- Row 3: Coplas -->
+              <div class="row" onclick="selectRow(3, 'ACC-C20', 'Copla PVC conduit 20 mm', 'SUM(DEPTO_A * 1.5) + SUM(DEPTO_B * 2)', 61)">
+                <div class="idx">3</div>
+                <div>ACC-C20</div>
+                <div>Copla PVC conduit 20 mm</div>
+                <div>un</div>
+                <div class="num" style="font-weight: 700; color: var(--green);" id="grid-qty-3">61.00</div>
+                <div class="num">0.0018</div>
+                <div class="num">0.0004</div>
+                <div class="num" id="grid-totuf-3">0.1342</div>
+                <div><span class="tag mat">MAT</span></div>
+              </div>
+
+              <!-- Row 4: Cajas paso -->
+              <div class="row" onclick="selectRow(4, 'CAJ-503', 'Caja de derivación 100 × 100 mm', 'SUM(P_DEB * 1.1)', 52.8)">
+                <div class="idx">4</div>
+                <div>CAJ-503</div>
+                <div>Caja de derivación 100 × 100 mm</div>
+                <div>un</div>
+                <div class="num" style="font-weight: 700; color: var(--green);" id="grid-qty-4">52.80</div>
+                <div class="num">0.0184</div>
+                <div class="num">0.0062</div>
+                <div class="num" id="grid-totuf-4">1.2988</div>
+                <div><span class="tag mat">MAT</span></div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Formula Bar -->
+          <div class="formula">
+            <span class="fx" id="formula-resource-code">MAT-PVC20</span>
+            <input type="text" id="formula-input" value="SUM(DEPTO_A * 6) + SUM(DEPTO_B * 8)" oninput="formulaInputChanged(this.value)">
+            <span class="formula-result" id="formula-calc-result">244.00 m</span>
+          </div>
+
+          <!-- Totals -->
+          <div class="totals">
+            <div class="total">MATERIALES<b id="total-mat-uf">7.3622 UF</b></div>
+            <div class="total">MANO DE OBRA<b>2.1402 UF</b></div>
+            <div class="total final">COSTO DIRECTO<b id="total-direct-uf">9.5024 UF</b></div>
+          </div>
+
+          <div class="perfbar">
+            <span><b>Motor:</b> Qubi Formula Engine v2</span>
+            <span><b>Parámetros cargados:</b> 5</span>
+            <span><b>Zonas activas:</b> 5</span>
+            <span><b>Guardado:</b> Automático</span>
+          </div>
+        </section>
+
+        <!-- Right panel -->
+        <aside class="right">
+          <div class="panel-title">DETALLE DE CANTIDAD</div>
+          <div class="section">
+            <h3>Fórmulas por Zona (Zonas del Proyecto)</h3>
+            <p style="font-size:11px; color:var(--muted); margin-bottom:8px;">Valores tomados de la Hoja Compartida (F6):</p>
+            <div class="zone"><label>Piso 1 (4 A, 2 B)</label><input type="text" readonly value="40" style="background:#fafafa;"></div>
+            <div class="zone"><label>Piso 2 (6 A, 4 B)</label><input type="text" readonly value="68" style="background:#fafafa;"></div>
+            <div class="zone"><label>Piso 3 (6 A, 4 B)</label><input type="text" readonly value="68" style="background:#fafafa;"></div>
+            <div class="zone"><label>Piso 4 (6 A, 4 B)</label><input type="text" readonly value="68" style="background:#fafafa;"></div>
+            <div class="zone"><label>Azotea (0 A, 0 B)</label><input type="text" readonly value="0" style="background:#fafafa;"></div>
+            <div class="kv"><span>Total calculado</span><strong id="right-total-label">244.00 m</strong></div>
+          </div>
+          
+          <div class="section">
+            <h3>Variables de Referencia</h3>
+            <div class="kv"><span>DEPTO_A</span><strong>Total: 22 un</strong></div>
+            <div class="kv"><span>DEPTO_B</span><strong>Total: 14 un</strong></div>
+            <div class="kv"><span>P_DEB</span><strong>Total: 48 un</strong></div>
+          </div>
+        </aside>
+
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- EXCEL-LIKE SPREADSHEET MODAL -->
+<div class="backdrop" id="sheetBackdrop" onclick="handleBackdropClick(event)">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h2>
+        📊 Hoja de Cálculo Global - Parámetros del Proyecto
+        <span>Excel Qubi Link</span>
+      </h2>
+      <button class="close-btn" onclick="closeSheetModal()" aria-label="Cerrar">&times;</button>
+    </div>
+
+    <div class="modal-toolbar">
+      <span>📍 <b>Columna A:</b> Texto de Parámetro</span>
+      <span>|</span>
+      <span>📊 <b>Columna B:</b> Totales Automáticos</span>
+      <span>|</span>
+      <span>⚡ Las columnas C a G son editables en caliente.</span>
+    </div>
+
+    <div class="modal-body">
+      <table class="excel-grid">
+        <colgroup>
+          <col class="col-header">
+          <col class="col-a">
+          <col class="col-b">
+          <col class="col-data" span="5">
+        </colgroup>
+        <thead>
+          <tr class="excel-hdr">
+            <th style="width: 30px;"></th>
+            <th>A (Parámetro)</th>
+            <th>B (Total B)</th>
+            <th>C (Piso 1)</th>
+            <th>D (Piso 2)</th>
+            <th>E (Piso 3)</th>
+            <th>F (Piso 4)</th>
+            <th>G (Azotea)</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <!-- Row 1: Depto A -->
+          <tr>
+            <td class="excel-hdr">1</td>
+            <td class="excel-text-cell">
+              <input type="text" class="excel-cell-input" id="lbl-row-1" value="Departamentos Tipo A (un)">
+              <span class="excel-formula-hint">DEPTO_A</span>
+            </td>
+            <td class="excel-total-cell" id="total-row-1">22</td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="c-1" value="4" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="d-1" value="6" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="e-1" value="6" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="f-1" value="6" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="g-1" value="0" onchange="cellChanged()"></td>
+          </tr>
+
+          <!-- Row 2: Depto B -->
+          <tr>
+            <td class="excel-hdr">2</td>
+            <td class="excel-text-cell">
+              <input type="text" class="excel-cell-input" id="lbl-row-2" value="Departamentos Tipo B (un)">
+              <span class="excel-formula-hint">DEPTO_B</span>
+            </td>
+            <td class="excel-total-cell" id="total-row-2">14</td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="c-2" value="2" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="d-2" value="4" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="e-2" value="4" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="f-2" value="4" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="g-2" value="0" onchange="cellChanged()"></td>
+          </tr>
+
+          <!-- Row 3: Altura -->
+          <tr>
+            <td class="excel-hdr">3</td>
+            <td class="excel-text-cell">
+              <input type="text" class="excel-cell-input" id="lbl-row-3" value="Altura de Piso (m)">
+              <span class="excel-formula-hint">ALTURA</span>
+            </td>
+            <td class="excel-total-cell" id="total-row-3">Prom: 2.92</td>
+            <td class="excel-num-cell"><input type="number" step="0.1" class="excel-cell-input" id="c-3" value="3.2" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" step="0.1" class="excel-cell-input" id="d-3" value="2.8" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" step="0.1" class="excel-cell-input" id="e-3" value="2.8" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" step="0.1" class="excel-cell-input" id="f-3" value="2.8" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" step="0.1" class="excel-cell-input" id="g-3" value="3.5" onchange="cellChanged()"></td>
+          </tr>
+
+          <!-- Row 4: Largo alimentador -->
+          <tr>
+            <td class="excel-hdr">4</td>
+            <td class="excel-text-cell">
+              <input type="text" class="excel-cell-input" id="lbl-row-4" value="Largo Alimentador Promedio (m)">
+              <span class="excel-formula-hint">L_ALIM</span>
+            </td>
+            <td class="excel-total-cell" id="total-row-4">171</td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="c-4" value="15" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="d-4" value="18" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="e-4" value="22" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="f-4" value="26" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="g-4" value="90" onchange="cellChanged()"></td>
+          </tr>
+
+          <!-- Row 5: Puntos corrientes debiles -->
+          <tr>
+            <td class="excel-hdr">5</td>
+            <td class="excel-text-cell">
+              <input type="text" class="excel-cell-input" id="lbl-row-5" value="Puntos Corrientes Débiles (un)">
+              <span class="excel-formula-hint">P_DEB</span>
+            </td>
+            <td class="excel-total-cell" id="total-row-5">48</td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="c-5" value="8" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="d-5" value="12" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="e-5" value="12" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="f-5" value="12" onchange="cellChanged()"></td>
+            <td class="excel-num-cell"><input type="number" class="excel-cell-input" id="g-5" value="4" onchange="cellChanged()"></td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+
+    <div class="modal-footer">
+      <span style="font-size: 11px; color: var(--muted);">Presiona <kbd class="shortcut-key">Esc</kbd> para salir</span>
+      <button class="btn primary" onclick="closeSheetModal()">Aplicar y Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let activeRowIndex = 1;
+  const backdrop = document.getElementById('sheetBackdrop');
+  
+  // Row data configuration
+  let rowsData = {
+    1: { code: 'MAT-PVC20', desc: 'Tubería PVC conduit 20 mm', formula: 'SUM(DEPTO_A * 6) + SUM(DEPTO_B * 8)', matUf: 0.0105, moUf: 0.0021 },
+    2: { code: 'M01-208', desc: 'Conductor THHN 2,08 mm²', formula: 'SUM(DEPTO_A * 18) + SUM(DEPTO_B * 24)', matUf: 0.0031, moUf: 0.0008 },
+    3: { code: 'ACC-C20', desc: 'Copla PVC conduit 20 mm', formula: 'SUM(DEPTO_A * 1.5) + SUM(DEPTO_B * 2)', matUf: 0.0018, moUf: 0.0004 },
+    4: { code: 'CAJ-503', desc: 'Caja de derivación 100 × 100 mm', formula: 'SUM(P_DEB * 1.1)', matUf: 0.0184, moUf: 0.0062 }
+  };
+
+  function openSheetModal() {
+    backdrop.classList.add('open');
+  }
+
+  function closeSheetModal() {
+    backdrop.classList.remove('open');
+  }
+
+  function handleBackdropClick(e) {
+    if (e.target === backdrop) {
+      closeSheetModal();
+    }
+  }
+
+  // Bind Keyboard Shortcut F6 & Esc
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'F6') {
+      e.preventDefault();
+      if (backdrop.classList.contains('open')) {
+        closeSheetModal();
+      } else {
+        openSheetModal();
+      }
+    }
+    if (e.key === 'Escape') {
+      closeSheetModal();
+    }
+  });
+
+  function getExcelData() {
+    return {
+      depto_a: {
+        c: parseFloat(document.getElementById('c-1').value) || 0,
+        d: parseFloat(document.getElementById('d-1').value) || 0,
+        e: parseFloat(document.getElementById('e-1').value) || 0,
+        f: parseFloat(document.getElementById('f-1').value) || 0,
+        g: parseFloat(document.getElementById('g-1').value) || 0
+      },
+      depto_b: {
+        c: parseFloat(document.getElementById('c-2').value) || 0,
+        d: parseFloat(document.getElementById('d-2').value) || 0,
+        e: parseFloat(document.getElementById('e-2').value) || 0,
+        f: parseFloat(document.getElementById('f-2').value) || 0,
+        g: parseFloat(document.getElementById('g-2').value) || 0
+      },
+      altura: {
+        c: parseFloat(document.getElementById('c-3').value) || 0,
+        d: parseFloat(document.getElementById('d-3').value) || 0,
+        e: parseFloat(document.getElementById('e-3').value) || 0,
+        f: parseFloat(document.getElementById('f-3').value) || 0,
+        g: parseFloat(document.getElementById('g-3').value) || 0
+      },
+      l_alim: {
+        c: parseFloat(document.getElementById('c-4').value) || 0,
+        d: parseFloat(document.getElementById('d-4').value) || 0,
+        e: parseFloat(document.getElementById('e-4').value) || 0,
+        f: parseFloat(document.getElementById('f-4').value) || 0,
+        g: parseFloat(document.getElementById('g-4').value) || 0
+      },
+      p_deb: {
+        c: parseFloat(document.getElementById('c-5').value) || 0,
+        d: parseFloat(document.getElementById('d-5').value) || 0,
+        e: parseFloat(document.getElementById('e-5').value) || 0,
+        f: parseFloat(document.getElementById('f-5').value) || 0,
+        g: parseFloat(document.getElementById('g-5').value) || 0
+      }
+    };
+  }
+
+  function evaluateMockupFormula(formulaText) {
+    const data = getExcelData();
+    let form = formulaText.trim();
+
+    try {
+      // SUM(DEPTO_A * X) + SUM(DEPTO_B * Y)
+      let matchDepto = form.match(/SUM\(\s*DEPTO_A\s*\*\s*([\d\.]+)\s*\)\s*\+\s*SUM\(\s*DEPTO_B\s*\*\s*([\d\.]+)\s*\)/i);
+      if (matchDepto) {
+        let fA = parseFloat(matchDepto[1]);
+        let fB = parseFloat(matchDepto[2]);
+        let total = 0;
+        ['c','d','e','f','g'].forEach(col => {
+          total += (data.depto_a[col] * fA) + (data.depto_b[col] * fB);
+        });
+        return total;
+      }
+
+      // SUM(P_DEB * X)
+      let matchDeb = form.match(/SUM\(\s*P_DEB\s*\*\s*([\d\.]+)\s*\)/i);
+      if (matchDeb) {
+        let f = parseFloat(matchDeb[1]);
+        let total = 0;
+        ['c','d','e','f','g'].forEach(col => {
+          total += data.p_deb[col] * f;
+        });
+        return total;
+      }
+
+      return 0;
+    } catch(err) {
+      return 0;
+    }
+  }
+
+  function cellChanged() {
+    const data = getExcelData();
+
+    // Recompute B Column Totals
+    const sumA = data.depto_a.c + data.depto_a.d + data.depto_a.e + data.depto_a.f + data.depto_a.g;
+    document.getElementById('total-row-1').innerText = sumA;
+
+    const sumB = data.depto_b.c + data.depto_b.d + data.depto_b.e + data.depto_b.f + data.depto_b.g;
+    document.getElementById('total-row-2').innerText = sumB;
+
+    const avgH = (data.altura.c + data.altura.d + data.altura.e + data.altura.f + data.altura.g) / 5;
+    document.getElementById('total-row-3').innerText = "Prom: " + avgH.toFixed(2);
+
+    const sumAlim = data.l_alim.c + data.l_alim.d + data.l_alim.e + data.l_alim.f + data.l_alim.g;
+    document.getElementById('total-row-4').innerText = sumAlim;
+
+    const sumDeb = data.p_deb.c + data.p_deb.d + data.p_deb.e + data.p_deb.f + data.p_deb.g;
+    document.getElementById('total-row-5').innerText = sumDeb;
+
+    recalculateGrid();
+  }
+
+  function selectRow(idx, code, desc, formula, initialVal) {
+    activeRowIndex = idx;
+    
+    // Highlight row
+    document.querySelectorAll('.row').forEach(r => r.classList.remove('selected'));
+    // We add highlight to the row clicked
+    const rowEl = document.querySelectorAll('.row')[idx];
+    if (rowEl) rowEl.classList.add('selected');
+
+    // Update Formula bar
+    document.getElementById('formula-resource-code').innerText = code;
+    document.getElementById('formula-input').value = formula;
+    
+    const calculatedQty = evaluateMockupFormula(formula);
+    document.getElementById('formula-calc-result').innerText = calculatedQty.toFixed(2) + " m";
+    document.getElementById('right-total-label').innerText = calculatedQty.toFixed(2) + " m";
+  }
+
+  function formulaInputChanged(newFormula) {
+    if (rowsData[activeRowIndex]) {
+      rowsData[activeRowIndex].formula = newFormula;
+      recalculateGrid();
+    }
+  }
+
+  function recalculateGrid() {
+    let totalMatUf = 0;
+
+    for (let idx in rowsData) {
+      const item = rowsData[idx];
+      const qty = evaluateMockupFormula(item.formula);
+      
+      // Update cell in grid
+      const qtyCell = document.getElementById(`grid-qty-${idx}`);
+      if (qtyCell) qtyCell.innerText = qty.toFixed(2);
+
+      // Update total UF cell
+      const rowTotalUf = qty * (item.matUf + item.moUf);
+      const totCell = document.getElementById(`grid-totuf-${idx}`);
+      if (totCell) totCell.innerText = rowTotalUf.toFixed(4);
+
+      totalMatUf += qty * item.matUf;
+
+      // Update active selection formula result
+      if (parseInt(idx) === activeRowIndex) {
+        document.getElementById('formula-calc-result').innerText = qty.toFixed(2) + " m";
+        document.getElementById('right-total-label').innerText = qty.toFixed(2) + " m";
+      }
+    }
+
+    document.getElementById('total-mat-uf').innerText = totalMatUf.toFixed(4) + " UF";
+    const totalDirect = totalMatUf + 2.1402;
+    document.getElementById('total-direct-uf').innerText = totalDirect.toFixed(4) + " UF";
+  }
+
+  // Init
+  window.onload = function() {
+    cellChanged();
+    selectRow(1, 'MAT-PVC20', 'Tubería PVC conduit 20 mm', 'SUM(DEPTO_A * 6) + SUM(DEPTO_B * 8)', 244);
+  };
+</script>
+</body>
+</html>

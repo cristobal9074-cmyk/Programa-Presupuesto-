@@ -169,9 +169,16 @@ public sealed class FinalReviewService : IFinalReviewService
 
     private static void AddEmptyOrIncompletePartidas(List<FinalReviewIssue> issues, IReadOnlyList<ItemizadoRow> itemList, IReadOnlyList<CubicacionRow> cubList)
     {
+        // Agrupar por ItemId UNA vez: antes se filtraba cubList completo por CADA partida
+        // (O(N*M) — con miles de recursos y cientos de partidas eso es costoso en cada
+        // export/revisión final).
+        var rowsByItem = cubList
+            .GroupBy(x => S(x.ItemId), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<CubicacionRow>)g.ToList(), StringComparer.OrdinalIgnoreCase);
+
         foreach (var item in itemList.Where(x => !x.EsTitulo))
         {
-            var rows = cubList.Where(x => Same(x.ItemId, item.Id)).ToList();
+            var rows = rowsByItem.TryGetValue(S(item.Id), out var found) ? found : Array.Empty<CubicacionRow>();
             bool hasAnyInput = rows.Any(HasAnyInput);
             bool hasCompletedLine = rows.Any(IsCompletedCubicacionLine);
             bool hasIncompleteLine = rows.Any(IsIncompleteCubicacionLine);
@@ -244,13 +251,19 @@ public sealed class FinalReviewService : IFinalReviewService
             .GroupBy(x => x.ItemId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
+        // Igual que en AddEmptyOrIncompletePartidas: índice por ItemId en vez de escanear
+        // cubList completo por cada partida dentro del loop.
+        var hasValuedCubicacionByItem = new HashSet<string>(
+            cubList.Where(x => !string.IsNullOrWhiteSpace(x.Codigo) && x.Cantidad > 0m).Select(x => S(x.ItemId)),
+            StringComparer.OrdinalIgnoreCase);
+
         bool apuPolicyRequiresApu = settings == null || settings.ApuMode != BudgetApuMode.CubicacionManda;
         foreach (var item in itemList.Where(x => !x.EsTitulo))
         {
             apuByItem.TryGetValue(S(item.Id), out var apu);
             if (apu == null || apu.Recursos == null || apu.Recursos.Count == 0)
             {
-                var severity = apuPolicyRequiresApu && cubList.Any(x => Same(x.ItemId, item.Id) && !string.IsNullOrWhiteSpace(x.Codigo) && x.Cantidad > 0m)
+                var severity = apuPolicyRequiresApu && hasValuedCubicacionByItem.Contains(S(item.Id))
                     ? FinalReviewSeverity.Blocker
                     : FinalReviewSeverity.Critical;
                 issues.Add(new FinalReviewIssue($"APU|{S(item.Id)}", severity, FinalReviewCategory.MissingApu, S(item.Id), S(item.Item), S(item.Descripcion), "", S(item.Descripcion), 1, "La partida no tiene APU profesional con recursos asociados.", "Crear APU desde cubicación o completar recursos, rendimientos, cuadrilla, HH y precios."));

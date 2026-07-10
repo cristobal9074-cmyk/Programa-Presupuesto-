@@ -98,6 +98,19 @@ public sealed class StringNotEmptyToVisibilityConverter : IValueConverter
         => DependencyProperty.UnsetValue;
 }
 
+/// <summary>
+/// Cadena vacía/blanca → texto de marcador de posición (ConverterParameter). Con contenido, se muestra tal cual.
+/// Usado en la columna Observaciones de recursos para sugerir "Nota interna (no sale en la oferta)".
+/// </summary>
+public sealed class EmptyToPlaceholderConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is string s && !string.IsNullOrWhiteSpace(s) ? s : (parameter as string ?? "");
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => DependencyProperty.UnsetValue;
+}
+
 public sealed class MaterialAutocompleteMatchReasonConverter : IMultiValueConverter
 {
     public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture)

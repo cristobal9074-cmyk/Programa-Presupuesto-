@@ -164,6 +164,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             OnPropertyChanged(nameof(PartidaCodigo));
             OnPropertyChanged(nameof(PartidaDescripcion));
             OnPropertyChanged(nameof(PartidaUnidad));
+            OnPropertyChanged(nameof(PartidaUnidadText));
             OnPropertyChanged(nameof(PartidaPositionText));
             OnPropertyChanged(nameof(PartidaCantidadText));
             OnPropertyChanged(nameof(PartidaObservacionesText));
@@ -184,7 +185,6 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             if (SetProperty(ref selectedRow, value))
             {
                 RightPanel.LoadRow(value);
-                UpdateFormulaBar();
             }
         }
     }

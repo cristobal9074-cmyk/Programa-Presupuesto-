@@ -5,8 +5,7 @@
     <StackPanel MaxWidth="780" Margin="0,0,24,24">
 
       <!-- ─── Identidad y membrete ─────────────────────────────────────────── -->
-      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
-              BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
+      <Border Style="{StaticResource Card.FormSection}">
         <StackPanel>
           <TextBlock Text="IDENTIDAD Y MEMBRETE" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" Margin="0,0,0,2"/>
           <TextBlock Text="Datos globales aplicados a PDF, DOCX y Excel de cualquier proyecto." FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,16"/>
@@ -128,8 +127,7 @@
       </Border>
 
       <!-- ─── Vista previa del membrete ──────────────────────────────────────── -->
-      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
-              BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
+      <Border Style="{StaticResource Card.FormSection}">
         <StackPanel>
           <TextBlock Text="VISTA PREVIA DEL MEMBRETE" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" Margin="0,0,0,2"/>
           <TextBlock Text="Composición representativa. No replica el diseño PDF exacto." FontSize="10" Foreground="{DynamicResource Brush.Slate2}" Margin="0,0,0,14"/>
@@ -191,8 +189,7 @@
       </Border>
 
       <!-- ─── General ──────────────────────────────────────────────────────── -->
-      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
-              BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
+      <Border Style="{StaticResource Card.FormSection}">
         <StackPanel>
           <TextBlock Text="GENERAL" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" Margin="0,0,0,16"/>
 
@@ -245,8 +242,7 @@
       </Border>
 
       <!-- ─── Tema ─────────────────────────────────────────────────────────── -->
-      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
-              BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
+      <Border Style="{StaticResource Card.FormSection}">
         <StackPanel>
           <TextBlock Text="TEMA" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" Margin="0,0,0,2"/>
           <TextBlock Text="Alterna entre modo claro y oscuro." FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,16"/>
@@ -287,8 +283,7 @@
       </Border>
 
       <!-- ─── Actualizaciones ─────────────────────────────────────────────── -->
-      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
-              BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16"
+      <Border Style="{StaticResource Card.FormSection}"
               DataContext="{Binding Updates}">
         <StackPanel>
           <TextBlock Text="ACTUALIZACIONES" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" Margin="0,0,0,2"/>
@@ -392,8 +387,7 @@
       </Border>
 
       <!-- ─── Diagnóstico ──────────────────────────────────────────────────── -->
-      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
-              BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
+      <Border Style="{StaticResource Card.FormSection}">
         <StackPanel>
           <TextBlock Text="DIAGNÓSTICO" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" Margin="0,0,0,16"/>
 
@@ -437,8 +431,7 @@
       </Border>
 
       <!-- ─── Usuarios y permisos ─────────────────────────────────────────── -->
-      <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}"
-              BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
+      <Border Style="{StaticResource Card.FormSection}">
         <StackPanel>
           <TextBlock Text="USUARIOS Y PERMISOS" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink5}" Margin="0,0,0,2"/>
           <TextBlock Text="Gestión de cuentas locales (Admin, Estimador, Visor)." FontSize="9" Foreground="{DynamicResource Brush.Ink4}" Margin="0,0,0,16"/>

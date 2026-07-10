@@ -22,11 +22,51 @@ public static class ProjectSnapshotIntegrity
         value.OrdenesCambio ??= new List<ChangeOrderRow>();
         value.CubicacionSC ??= new List<CuadroCargaSCRow>();
         value.CubicacionScConfig ??= CubicacionScConfig.Default();
+        EnsureScConfigSistemas(value.CubicacionScConfig);
+        value.HojaCubicacion ??= new List<HojaCubicacionItem>();
         value.ActiveVersionId ??= "";
 
         EnsureProjectInfo(value.Proyecto);
         EnsureApus(value.Apus);
         EnsureConjuntos(value.ConjuntosElectricos);
+        EnsureCubicacionSC(value.CubicacionSC);
+    }
+
+    // Sana el catálogo de fases/alim: garantiza que existan las fases estándar (M/T/EM) con su
+    // N° de conductores y merma. Proyectos guardados con un catálogo viejo o incompleto (p. ej.
+    // con las fases con nombre largo "Monofásico"/"Trifásico", que ApplySistema ya no reconoce)
+    // dejaban de multiplicar por el alim y caían al valor por defecto (3 conductores). Solo AGREGA
+    // las fases faltantes; no toca las que el usuario ya configuró.
+    private static void EnsureScConfigSistemas(CubicacionScConfig config)
+    {
+        config.Sistemas ??= new List<SistemaSC>();
+        foreach (var def in CubicacionScConfig.Default().Sistemas)
+        {
+            if (!config.Sistemas.Any(s => string.Equals(s.Nombre, def.Nombre, StringComparison.OrdinalIgnoreCase)))
+                config.Sistemas.Add(new SistemaSC { Nombre = def.Nombre, NumConductores = def.NumConductores, MermaPct = def.MermaPct });
+        }
+    }
+
+    // Migra circuitos SC de proyectos anteriores a los dos tramos independientes: si tienen el
+    // largo único legacy (LargoCircuito) pero aún no los metrajes por tramo, se siembra el tramo
+    // que corresponda según cómo se canalizaba el circuito. LargoCircuito se conserva (el
+    // ViewModel lo mantiene = suma de ambos tramos), así que la siembra ocurre una sola vez.
+    private static void EnsureCubicacionSC(IEnumerable<CuadroCargaSCRow> cuadros)
+    {
+        foreach (var cuadro in cuadros)
+        {
+            cuadro.Circuitos ??= new List<CircuitoSCRow>();
+            foreach (var c in cuadro.Circuitos)
+            {
+                c.Artefactos ??= new List<ArtefactoSCRow>();
+                c.PisosTramos ??= new List<CircuitoPisoTramo>();
+                if (c.MetrosBandeja == 0m && c.MetrosTuberia == 0m && c.LargoCircuito > 0m)
+                {
+                    if (c.EsPorBandeja) c.MetrosBandeja = c.LargoCircuito;
+                    else c.MetrosTuberia = c.LargoCircuito;
+                }
+            }
+        }
     }
 
     private static void EnsureProjectInfo(ProjectInfoRow project)

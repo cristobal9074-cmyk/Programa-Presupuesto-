@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Qubi Cost Electrical — Catálogo C.SC</title>
+<style>
+  :root {
+    --bg-canvas: #F4F6F9;
+    --bg-surface: #FFFFFF;
+    --bg-surface-2: #F8F9FB;
+    --bg-sidebar: #FFFFFF;
+    --bg-input: #FFFFFF;
+    --border: #E3E7EE;
+    --border-strong: #CBD3E0;
+    --ink: #1B2430;
+    --muted: #6B7686;
+    --blue: #3E8BFF;
+    --blue-soft: #E9F1FF;
+    --green: #0FA968;
+    --green-soft: #E7F8F0;
+    --pink: #DB4A85;
+    --pink-soft: #FCE9F1;
+    --orange: #C97A12;
+    --orange-soft: #FBEFDC;
+    --cyan: #0891A8;
+    --cyan-soft: #E4F5F8;
+    --red: #D6455A;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-canvas: #0C121D;
+      --bg-surface: #141C2B;
+      --bg-surface-2: #101827;
+      --bg-sidebar: #0F1622;
+      --bg-input: #192335;
+      --border: #243147;
+      --border-strong: #2E3D57;
+      --ink: #F0F4FC;
+      --muted: #8492A8;
+      --blue: #3E8BFF;
+      --blue-soft: #1D2A44;
+      --green: #10B981;
+      --green-soft: #132D24;
+      --pink: #EC4899;
+      --pink-soft: #2E1522;
+      --orange: #F59E0B;
+      --orange-soft: #2F2412;
+      --cyan: #06B6D4;
+      --cyan-soft: #112F35;
+      --red: #EF4444;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg-canvas: #0C121D; --bg-surface: #141C2B; --bg-surface-2: #101827; --bg-sidebar: #0F1622;
+    --bg-input: #192335; --border: #243147; --border-strong: #2E3D57; --ink: #F0F4FC; --muted: #8492A8;
+    --blue-soft: #1D2A44; --green: #10B981; --green-soft: #132D24; --pink: #EC4899; --pink-soft: #2E1522;
+    --orange: #F59E0B; --orange-soft: #2F2412; --cyan: #06B6D4; --cyan-soft: #112F35; --red: #EF4444;
+  }
+  :root[data-theme="light"] {
+    --bg-canvas: #F4F6F9; --bg-surface: #FFFFFF; --bg-surface-2: #F8F9FB; --bg-sidebar: #FFFFFF;
+    --bg-input: #FFFFFF; --border: #E3E7EE; --border-strong: #CBD3E0; --ink: #1B2430; --muted: #6B7686;
+    --blue-soft: #E9F1FF; --green: #0FA968; --green-soft: #E7F8F0; --pink: #DB4A85; --pink-soft: #FCE9F1;
+    --orange: #C97A12; --orange-soft: #FBEFDC; --cyan: #0891A8; --cyan-soft: #E4F5F8; --red: #D6455A;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg-canvas); color: var(--ink);
+    font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-variant-numeric: tabular-nums; font-size: 13px;
+    display: flex; flex-direction: column; height: 100vh;
+  }
+
+  /* Top bar */
+  .top-bar { display: flex; align-items: center; gap: 20px; padding: 10px 16px; background: var(--bg-sidebar); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 7px; background: linear-gradient(135deg, var(--blue), #6AA9FF); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 14px; }
+  .brand-text .name { font-weight: 700; font-size: 12.5px; letter-spacing: 0.3px; }
+  .brand-text .sub { font-size: 9px; color: var(--muted); letter-spacing: 1.2px; }
+  .project-chip { display: flex; align-items: center; gap: 8px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 7px; padding: 6px 10px; font-size: 11px; color: var(--muted); }
+  .project-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+  .project-chip .name { color: var(--ink); font-weight: 600; }
+  .search { flex: 1; max-width: 420px; display: flex; align-items: center; gap: 8px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 7px; padding: 7px 12px; color: var(--muted); font-size: 11.5px; }
+  .search kbd { margin-left: auto; font-size: 9.5px; background: var(--bg-surface-2); border: 1px solid var(--border-strong); border-radius: 4px; padding: 2px 6px; color: var(--muted); }
+  .top-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  .btn { background: var(--bg-input); border: 1px solid var(--border); color: var(--ink); padding: 7px 14px; border-radius: 7px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  .btn:hover { border-color: var(--border-strong); }
+  .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn-ghost:hover { color: var(--ink); background: var(--bg-input); }
+  .btn-sm { padding: 4px 9px; font-size: 10.5px; }
+
+  /* Nav tabs */
+  .nav-tabs { display: flex; gap: 4px; padding: 0 16px; background: var(--bg-sidebar); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .nav-tab { padding: 10px 14px; font-size: 12px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; font-weight: 600; }
+  .nav-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+  .page { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px; gap: 4px; }
+  .page-head h1 { margin: 0; font-size: 14px; font-weight: 700; }
+  .page-head p { margin: 3px 0 12px; font-size: 11.5px; color: var(--muted); }
+
+  .main-layout { display: grid; grid-template-columns: 250px 1fr; gap: 16px; flex: 1; min-height: 0; }
+
+  .sidebar { background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; }
+  .cat-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 7px; cursor: pointer; }
+  .cat-item:hover { background: var(--bg-surface-2); }
+  .cat-item.active { background: var(--blue-soft); }
+  .cat-item.active .cat-name { color: var(--blue); font-weight: 700; }
+  .cat-icon { width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+  .cat-name { font-size: 12px; font-weight: 600; }
+  .cat-count { margin-left: auto; font-size: 10px; color: var(--muted); background: var(--bg-surface-2); border-radius: 999px; padding: 1px 7px; }
+  .cat-item.active .cat-count { background: var(--bg-surface); }
+
+  .sheet { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .sheet-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .sheet-title { font-size: 13px; font-weight: 700; }
+  .sheet-sub { font-size: 11px; color: var(--muted); }
+  .sheet-actions { margin-left: auto; display: flex; gap: 8px; }
+
+  .grid-wrapper { overflow: auto; flex: 1; border: 1px solid var(--border); border-radius: 8px; min-height: 0; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 11.5px; }
+  thead th { position: sticky; top: 0; background: var(--bg-surface-2); color: var(--muted); font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; z-index: 2; }
+  tbody td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:hover td { background: var(--bg-surface-2); }
+  tbody tr:last-child td { border-bottom: none; }
+  input[type="text"], input[type="number"] { background: var(--bg-input); border: 1px solid var(--border); color: var(--ink); border-radius: 5px; padding: 5px 8px; font-size: 11.5px; font-family: inherit; width: 100%; }
+  input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-soft); }
+  .col-num { width: 46px; color: var(--muted); text-align: center; }
+  .col-actions { width: 40px; text-align: center; }
+  .icon-del { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-input); color: var(--muted); cursor: pointer; font-size: 12px; }
+  .icon-del:hover { color: var(--red); border-color: var(--red); }
+
+  .pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 5px; font-size: 10px; font-weight: 700; }
+
+  .empty-hint { padding: 30px; text-align: center; color: var(--muted); font-size: 11.5px; }
+
+  /* Diálogo modal del catálogo */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(10, 16, 26, 0.45);
+    display: flex; align-items: center; justify-content: center; z-index: 50;
+  }
+  .modal {
+    width: min(1100px, 92vw); height: min(680px, 88vh);
+    background: var(--bg-canvas); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head {
+    display: flex; align-items: center; gap: 10px; padding: 14px 18px;
+    background: var(--bg-surface); border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .modal-head h2 { margin: 0; font-size: 13.5px; font-weight: 700; }
+  .modal-head p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+  .modal-close {
+    margin-left: auto; width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--bg-input); color: var(--muted); cursor: pointer; font-size: 13px;
+  }
+  .modal-close:hover { color: var(--ink); border-color: var(--border-strong); }
+  .modal-body { flex: 1; min-height: 0; padding: 14px; }
+  .modal-body .main-layout { height: 100%; }
+</style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-mark">Q</div>
+      <div class="brand-text">
+        <div class="name">QUBI COST</div>
+        <div class="sub">ELECTRICAL</div>
+      </div>
+    </div>
+    <div class="project-chip"><span class="dot"></span><span>PROYECTO ACTIVO</span><span class="name">Proyecto nuevo2</span><span>▾</span></div>
+    <div class="search">🔍 Buscar tablero, circuito, material… <kbd>Ctrl+K</kbd></div>
+    <div class="top-right">
+      <button class="btn">Guardar</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <div class="nav-tab">Resumen</div>
+    <div class="nav-tab">Proyecto ▾</div>
+    <div class="nav-tab">Itemizado</div>
+    <div class="nav-tab">Cubicación</div>
+    <div class="nav-tab active">Cubic. SC</div>
+    <div class="nav-tab">APU</div>
+    <div class="nav-tab">Plantillas</div>
+    <div class="nav-tab">Precios y compras ▾</div>
+    <div class="nav-tab">Cierre y oferta ▾</div>
+  </div>
+
+  <div class="page">
+    <div class="page-head" style="display:flex; align-items:flex-start; gap:16px;">
+      <div style="flex:1;">
+        <h1>CUBICACIÓN SERVICIOS COMUNES (C.SC)</h1>
+        <p>Tableros, circuitos y canalizaciones de distribución y alimentadores generales.</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-shrink:0;">
+        <button class="btn" onclick="document.getElementById('catalogoModal').style.display='flex'">📚 Catálogo</button>
+        <button class="btn">Agregar tablero</button>
+        <button class="btn">Quitar tablero</button>
+        <button class="btn btn-primary">Aplicar cambios</button>
+      </div>
+    </div>
+
+    <div style="border:1px dashed var(--border-strong); border-radius:10px; padding:24px; text-align:center; color:var(--muted); font-size:11.5px; margin-top:8px;">
+      (planilla de circuitos de Cubic. SC — sin cambios, ver captura real de la app)
+    </div>
+  </div>
+
+  <!-- ══════════ Diálogo: Catálogo C.SC (se abre con el botón "📚 Catálogo") ══════════ -->
+  <div class="modal-backdrop" id="catalogoModal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2>CATÁLOGO C.SC — CONDUCTORES, TUBERÍAS Y ARTEFACTOS</h2>
+          <p>Listas usadas por los combos y validaciones de Cubic. SC en este proyecto.</p>
+        </div>
+        <button class="modal-close" onclick="document.getElementById('catalogoModal').style.display='none'">✕</button>
+      </div>
+      <div class="modal-body">
+      <div class="main-layout">
+
+      <!-- Sidebar de categorías -->
+      <div class="sidebar">
+        <div class="cat-item active">
+          <div class="cat-icon" style="background: var(--blue-soft); color: var(--blue);">C</div>
+          <div class="cat-name">Conductores</div>
+          <div class="cat-count">9</div>
+        </div>
+        <div class="cat-item">
+          <div class="cat-icon" style="background: var(--green-soft); color: var(--green);">S</div>
+          <div class="cat-name">Secciones de conductor</div>
+          <div class="cat-count">12</div>
+        </div>
+        <div class="cat-item">
+          <div class="cat-icon" style="background: var(--pink-soft); color: var(--pink);">T</div>
+          <div class="cat-name">Tipos de tubería</div>
+          <div class="cat-count">4</div>
+        </div>
+        <div class="cat-item">
+          <div class="cat-icon" style="background: var(--cyan-soft); color: var(--cyan);">Ø</div>
+          <div class="cat-name">Diámetros de tubería</div>
+          <div class="cat-count">7</div>
+        </div>
+        <div class="cat-item">
+          <div class="cat-icon" style="background: var(--orange-soft); color: var(--orange);">B</div>
+          <div class="cat-name">Tipos de bandeja</div>
+          <div class="cat-count">3</div>
+        </div>
+        <div class="cat-item">
+          <div class="cat-icon" style="background: var(--blue-soft); color: var(--blue);">□</div>
+          <div class="cat-name">Cajas</div>
+          <div class="cat-count">3</div>
+        </div>
+        <div class="cat-item">
+          <div class="cat-icon" style="background: var(--green-soft); color: var(--green);">F</div>
+          <div class="cat-name">Sistemas / Fases</div>
+          <div class="cat-count">3</div>
+        </div>
+        <div class="cat-item">
+          <div class="cat-icon" style="background: var(--pink-soft); color: var(--pink);">TF</div>
+          <div class="cat-name">Terminales flexibles</div>
+          <div class="cat-count">4</div>
+        </div>
+        <div class="cat-item">
+          <div class="cat-icon" style="background: var(--cyan-soft); color: var(--cyan);">A</div>
+          <div class="cat-name">Artefactos</div>
+          <div class="cat-count">27</div>
+        </div>
+      </div>
+
+      <!-- Panel de edición: Conductores (categoría activa) -->
+      <div class="sheet">
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-title">Conductores</div>
+            <div class="sheet-sub">Tipos de conductor disponibles para Sist./Alim./Conductor Band./Conductor PVC en Cubic. SC.</div>
+          </div>
+          <div class="sheet-actions">
+            <button class="btn btn-primary">+ Agregar tipo</button>
+          </div>
+        </div>
+        <div class="grid-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-num">N°</th>
+                <th>Nombre</th>
+                <th>Uso habitual</th>
+                <th class="col-actions"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="col-num">1</td><td><input type="text" value="NYA" /></td><td><input type="text" value="Instalación fija en tubería" /></td><td class="col-actions"><button class="icon-del">✕</button></td></tr>
+              <tr><td class="col-num">2</td><td><input type="text" value="H07V-U" /></td><td><input type="text" value="Interior seco, conductor rígido" /></td><td class="col-actions"><button class="icon-del">✕</button></td></tr>
+              <tr><td class="col-num">3</td><td><input type="text" value="SUPERFLEX" /></td><td><input type="text" value="Flexible, tableros y maniobras" /></td><td class="col-actions"><button class="icon-del">✕</button></td></tr>
+              <tr><td class="col-num">4</td><td><input type="text" value="THHN" /></td><td><input type="text" value="Alta temperatura" /></td><td class="col-actions"><button class="icon-del">✕</button></td></tr>
+              <tr><td class="col-num">5</td><td><input type="text" value="RVK" /></td><td><input type="text" value="Flexible unipolar" /></td><td class="col-actions"><button class="icon-del">✕</button></td></tr>
+              <tr><td class="col-num">6</td><td><input type="text" value="XTU" /></td><td><input type="text" value="Instalación fija" /></td><td class="col-actions"><button class="icon-del">✕</button></td></tr>
+              <tr><td class="col-num">7</td><td><input type="text" value="EVA" /></td><td><input type="text" value="Aislación especial" /></td><td class="col-actions"><button class="icon-del">✕</button></td></tr>
+              <tr><td class="col-num">8</td><td><input type="text" value="EVANOTOX" /></td><td><input type="text" value="Libre de halógenos" /></td><td class="col-actions"><button class="icon-del">✕</button></td></tr>
+              <tr><td class="col-num">9</td><td><input type="text" value="RZ1-K" /></td><td><input type="text" value="Alimentadores, canalización general" /></td><td class="col-actions"><button class="icon-del">✕</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

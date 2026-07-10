@@ -97,6 +97,7 @@ internal sealed class CubicacionSectorService
     public void InitializeSectorRow(CubicacionRowVm row)
     {
         row.SectorExpressionChanged = OnSectorExpressionChanged;
+        row.SectorBatchExpressionChanged = OnSectorBatchExpressionChanged;
         row.LoadSectorWindow(0);
         RefreshSectorDisplayValues(row);
     }
@@ -150,6 +151,48 @@ internal sealed class CubicacionSectorService
 
     private void OnSectorExpressionChanged(CubicacionRowVm row, int offset, string expression)
         => ApplySectorExpression(row, offset, expression, pushUndo: true, syncSectorValuesSlot: false);
+
+    private void OnSectorBatchExpressionChanged(CubicacionRowVm row, HashSet<int> slots)
+        => ApplyBatchSectorExpressions(row, slots);
+
+    public void ApplyBatchSectorExpressions(CubicacionRowVm row, HashSet<int> slots)
+    {
+        if (session.IsReadOnly || slots == null || slots.Count == 0)
+            return;
+
+        parent.EnsureRowInSession(row);
+
+        int maxOffset = slots.Max();
+        int requiredLength = Math.Max(row.Source.QtyExpressions?.Length ?? 0, maxOffset + 1);
+        var expressions = querySvc.NormalizeExpressions(row.Source.QtyExpressions, requiredLength);
+
+        foreach (int offset in slots)
+        {
+            if (offset < 0 || offset >= CubicacionViewModel.MaximumSectorCount)
+                continue;
+
+            string expression = row.SectorValues[offset];
+            expressions[offset] = expression?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(expressions[offset]))
+                row.SetSectorDisplayValue(offset, string.Empty);
+        }
+
+        var compactedExpressions = TrimTrailingEmptyExpressions(expressions);
+        row.Source.QtyExpressions = compactedExpressions;
+        row.Source.TotalExpression = string.Empty;
+
+        row.Cantidad = querySvc.EvaluateStoredExpressions(session, row.Source, CubicacionViewModel.MaximumSectorCount, (zoneOffset, zoneValue) =>
+            row.SetSectorDisplayValue(zoneOffset, CubicacionRowVm.FormatDecimal(zoneValue)));
+        
+        decimal calculatedQuantity = row.Cantidad;
+        row.RefreshDisplayProperties();
+
+        cubicacionPresenter.AfterRowEdited(row.Source);
+
+        row.Source.QtyExpressions = compactedExpressions;
+        row.Cantidad = calculatedQuantity;
+        session.SyncCubicacionRowComposition(row.Source);
+    }
 
     public void SetSectorExpressionDirect(CubicacionRowVm row, int offset, string expression)
     {

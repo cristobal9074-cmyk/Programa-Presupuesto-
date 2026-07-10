@@ -66,6 +66,13 @@ public sealed class ProjectInfoRow
     public int PriceExpiryWarningDays { get; set; } = 150;
     public int PriceExpiryCriticalDays { get; set; } = 180;
 
+    /// <summary>Umbral de vencimiento efectivo (nunca 0 o negativo, aunque el proyecto lo tenga mal configurado).</summary>
+    public int EffectivePriceExpiryCriticalDays => PriceExpiryCriticalDays <= 0 ? 180 : PriceExpiryCriticalDays;
+
+    /// <summary>Regla única de "precio vencido" para todo el proyecto, en vez de repetir el umbral hardcodeado en cada pantalla.</summary>
+    public bool IsPrecioVencido(DateTime fechaPrecio) =>
+        fechaPrecio < AppClock.Now.Date.AddDays(-EffectivePriceExpiryCriticalDays);
+
     /// <summary>Umbral de alza de precio de material que dispara alerta en el proyecto.</summary>
     public decimal PriceIncreaseAlertThresholdPct { get; set; } = 8m;
 

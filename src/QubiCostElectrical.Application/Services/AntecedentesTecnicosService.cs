@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 
 namespace QubiCostElectrical;
 
@@ -144,44 +143,6 @@ public sealed class AntecedentesTecnicosService
             })
             .OrderBy(x => x.Codigo, StringComparer.OrdinalIgnoreCase)
             .ToList();
-    }
-
-    public int SyncPlanosToOferta(ProjectInfoRow proyecto)
-    {
-        if (proyecto == null) throw new ArgumentNullException(nameof(proyecto));
-        proyecto.OfertaPdf ??= new OfferPdfSettings();
-        var incoming = GetPlanosVigentesParaOferta(proyecto.AntecedentesTecnicos);
-        int added = 0;
-        foreach (var plano in incoming)
-        {
-            bool exists = proyecto.OfertaPdf.Planos.Any(x =>
-                SameCode(x.Codigo, plano.Codigo) && SameRevision(x.Revision, plano.Revision));
-            if (exists) continue;
-            proyecto.OfertaPdf.Planos.Add(plano);
-            added++;
-        }
-
-        return added;
-    }
-
-    public int AppendExclusionsToOferta(ProjectInfoRow proyecto, bool replace = false)
-    {
-        if (proyecto == null) throw new ArgumentNullException(nameof(proyecto));
-        proyecto.OfertaPdf ??= new OfferPdfSettings();
-        string draft = BuildExclusionsDraft(proyecto.AntecedentesTecnicos);
-        if (string.IsNullOrWhiteSpace(draft)) return 0;
-
-        if (replace || string.IsNullOrWhiteSpace(proyecto.OfertaPdf.ExclusionsText))
-        {
-            proyecto.OfertaPdf.ExclusionsText = draft;
-            return draft.Split('\n').Length;
-        }
-
-        var sb = new StringBuilder(proyecto.OfertaPdf.ExclusionsText.Trim());
-        sb.AppendLine();
-        sb.Append(draft);
-        proyecto.OfertaPdf.ExclusionsText = sb.ToString();
-        return draft.Split('\n').Length;
     }
 
     private static bool IsTipo(AntecedenteTecnicoRow row, string tipo)

@@ -54,10 +54,9 @@ public sealed class VersionComparisonRowVm
     public string Estado => Source.Estado;
 }
 
-public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage, IDisposable
+public sealed class VersionsViewModel : SessionAwareViewModelBase, IRefreshablePage
 {
     private readonly WpfAppHost host;
-    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionChangedHandler;
     private readonly IShellNavigationHost shell;
     private readonly IVersionComparisonService versionComparison;
     private readonly ObservableCollection<VersionRowVm> versions = new();
@@ -90,7 +89,7 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage, IDispos
     private decimal comparisonDeltaPct;
     private string comparisonModeHint = "Versión A = seleccionada · Versión B = estado actual";
 
-    public VersionsViewModel(IShellNavigationHost shell, WpfAppHost host)
+    public VersionsViewModel(IShellNavigationHost shell, WpfAppHost host) : base(host)
     {
         this.host = host;
         this.shell = shell;
@@ -112,10 +111,11 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage, IDispos
         comparisonRowsView.SortDescriptions.Add(new SortDescription(nameof(VersionComparisonRowVm.DeltaUf), ListSortDirection.Descending));
         comparisonRowsView.SortDescriptions.Add(new SortDescription(nameof(VersionComparisonRowVm.Item), ListSortDirection.Ascending));
 
-        sessionChangedHandler = (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
-        host.Session.Changed += sessionChangedHandler;
         Refresh();
     }
+
+    protected override void OnSessionChanged(object? sender, ProjectSessionChangedEventArgs e) =>
+        System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
 
     public bool HasProject => host.ProjectWorkspace.HasOpenProject;
 
@@ -552,9 +552,4 @@ public sealed class VersionsViewModel : ViewModelBase, IRefreshablePage, IDispos
         return true;
     }
 
-    // host.Session vive toda la vida de la app: sin desuscribirse, cada ciclo de cerrar/abrir
-    // proyecto que recrea esta pantalla deja la instancia vieja retenida para siempre. Este
-    // método ya existía como stub vacío (IDisposable nunca se declaraba en la clase, así que
-    // ClearPageCache() no lo llamaba) — la fuga existía de todas formas.
-    public void Dispose() => host.Session.Changed -= sessionChangedHandler;
 }

@@ -81,6 +81,43 @@ public static class DataGridExcelNavigation
         grid.BeginningEdit += (_, _) => ClearCopyMarker(grid);
     }
 
+    // A diferencia de un DataGridTextColumn nativo, un DataGridTemplateColumn NO entra en
+    // modo edición automáticamente al escribir sobre una celda seleccionada — limitación
+    // conocida de WPF, no un bug de esta app. Sin esto, cualquier columna de plantilla con un
+    // TextBox de edición (ej. Sist./Alim./Ducto Ø en Cubic. SC) obliga a F2/doble clic siempre,
+    // lento para cargar datos seguidos a pura tecla. Uso: conectar PreviewTextInput del DataGrid
+    // a este método (además de PreviewKeyDown → HandlePreviewKeyDown, que sigue manejando
+    // Tab/Enter/flechas dentro de la edición ya iniciada). No se llama desde Attach() a
+    // propósito: es opt-in por vista, así Cubicación/Itemizado (que no la necesitan, sus
+    // columnas editables son DataGridTextColumn nativas) no cambian de comportamiento.
+    public static bool TryBeginEditFromChar(DataGrid grid, string typedText)
+    {
+        if (string.IsNullOrEmpty(typedText) || char.IsControl(typedText[0]))
+            return false;
+        if (IsEditing(grid))
+            return false;
+
+        var column = grid.CurrentCell.Column;
+        if (column == null || column.IsReadOnly || grid.IsReadOnly)
+            return false;
+
+        if (!grid.BeginEdit())
+            return false;
+
+        var cell = GetCurrentCell(grid);
+        // Forzar el layout: BeginEdit deja IsEditing=true de inmediato, pero la plantilla de
+        // edición (y su TextBox) puede no estar generada todavía en el mismo tick.
+        cell?.UpdateLayout();
+        var textBox = cell != null ? FindVisualChild<TextBox>(cell) : null;
+        if (textBox == null)
+            return false;
+
+        textBox.Focus();
+        textBox.Text = typedText;
+        textBox.CaretIndex = textBox.Text.Length;
+        return true;
+    }
+
     public static void HandlePreviewKeyDown(DataGrid grid, KeyEventArgs e)
     {
         if (e.Key == Key.Escape)
@@ -147,13 +184,9 @@ public static class DataGridExcelNavigation
             // Delete / Backspace: borrar el contenido de toda la selección de inmediato
             if (e.Key is Key.Delete or Key.Back)
             {
-                var selectedCells = grid.SelectedCells
-                    .Where(c => c.IsValid && c.Column != null && !c.Column.IsReadOnly)
-                    .ToList();
-                if (selectedCells.Count > 0)
+                if (grid.SelectedCells.Any(c => c.IsValid && c.Column != null && !c.Column.IsReadOnly))
                 {
-                    foreach (var sc in selectedCells)
-                        SetCellText(sc.Item, sc.Column, string.Empty);
+                    ClearSelection(grid);
                     e.Handled = true;
                     return;
                 }
@@ -351,6 +384,62 @@ public static class DataGridExcelNavigation
     // esa misma columna (a la próxima celda con contenido si la actual está vacía, o al final
     // del bloque contiguo si la actual tiene contenido y sigue habiendo datos a continuación) —
     // misma regla que Ctrl+Izquierda/Derecha, aplicada verticalmente. currentRowItem se recibe
+    private static int FindRowDataEdgeIndex(DataGrid grid, DataGridColumn column, int currentRow, int direction)
+    {
+        int max = grid.Items.Count;
+        if (currentRow < 0 || currentRow >= max)
+            return currentRow;
+
+        bool HasContent(int i) => i >= 0 && i < max && !string.IsNullOrWhiteSpace(GetCellText(grid.Items[i], column));
+
+        int next = currentRow + direction;
+        if (next < 0) return 0;
+        if (next >= max) return max - 1;
+
+        if (HasContent(currentRow) && HasContent(next))
+        {
+            int i = next;
+            while (i + direction >= 0 && i + direction < max && HasContent(i + direction))
+                i += direction;
+            return i;
+        }
+        else
+        {
+            int j = next;
+            while (j >= 0 && j < max && !HasContent(j))
+                j += direction;
+            return j < 0 ? 0 : j >= max ? max - 1 : j;
+        }
+    }
+
+    private static int FindColumnDataEdgeIndex(DataGrid grid, List<DataGridColumn> columns, object rowItem, int currentCol, int direction)
+    {
+        int max = columns.Count;
+        if (currentCol < 0 || currentCol >= max)
+            return currentCol;
+
+        bool HasContent(int c) => c >= 0 && c < max && !string.IsNullOrWhiteSpace(GetCellText(rowItem, columns[c]));
+
+        int next = currentCol + direction;
+        if (next < 0) return 0;
+        if (next >= max) return max - 1;
+
+        if (HasContent(currentCol) && HasContent(next))
+        {
+            int i = next;
+            while (i + direction >= 0 && i + direction < max && HasContent(i + direction))
+                i += direction;
+            return i;
+        }
+        else
+        {
+            int j = next;
+            while (j >= 0 && j < max && !HasContent(j))
+                j += direction;
+            return j < 0 ? 0 : j >= max ? max - 1 : j;
+        }
+    }
+
     // explícito (no se relee grid.CurrentItem) para no depender de que el cursor de la vista de
     // colección siga sincronizado con la celda que se acaba de editar.
     private static void MoveToRowDataEdge(DataGrid grid, DataGridColumn column, object? currentRowItem, int direction)
@@ -359,34 +448,7 @@ public static class DataGridExcelNavigation
         if (currentRow < 0)
             return;
 
-        int max = grid.Items.Count;
-        bool HasContent(int i) => i >= 0 && i < max && !string.IsNullOrWhiteSpace(GetCellText(grid.Items[i], column));
-
-        int next = currentRow + direction;
-        int target;
-        if (next < 0)
-        {
-            target = 0;
-        }
-        else if (next >= max)
-        {
-            target = max - 1;
-        }
-        else if (HasContent(currentRow) && HasContent(next))
-        {
-            int i = next;
-            while (i + direction >= 0 && i + direction < max && HasContent(i + direction))
-                i += direction;
-            target = i;
-        }
-        else
-        {
-            int j = next;
-            while (j >= 0 && j < max && !HasContent(j))
-                j += direction;
-            target = j < 0 ? 0 : j >= max ? max - 1 : j;
-        }
-
+        int target = FindRowDataEdgeIndex(grid, column, currentRow, direction);
         FocusCell(grid, target, column);
     }
 
@@ -532,10 +594,10 @@ public static class DataGridExcelNavigation
         {
             switch (key)
             {
-                case Key.Left: targetCol = 0; break;
-                case Key.Right: targetCol = columns.Count - 1; break;
-                case Key.Up: targetRow = 0; break;
-                case Key.Down: targetRow = grid.Items.Count - 1; break;
+                case Key.Left: targetCol = FindColumnDataEdgeIndex(grid, columns, grid.CurrentCell.Item, colIndex, -1); break;
+                case Key.Right: targetCol = FindColumnDataEdgeIndex(grid, columns, grid.CurrentCell.Item, colIndex, 1); break;
+                case Key.Up: targetRow = FindRowDataEdgeIndex(grid, grid.CurrentCell.Column, rowIndex, -1); break;
+                case Key.Down: targetRow = FindRowDataEdgeIndex(grid, grid.CurrentCell.Column, rowIndex, 1); break;
             }
         }
         else
@@ -592,8 +654,18 @@ public static class DataGridExcelNavigation
 
         switch (key)
         {
-            case Key.Left: FocusCell(grid, rowIndex, columns[0]); break;
-            case Key.Right: FocusCell(grid, rowIndex, columns[columns.Count - 1]); break;
+            case Key.Left:
+                {
+                    int target = FindColumnDataEdgeIndex(grid, columns, currentItem, colIndex, -1);
+                    FocusCell(grid, rowIndex, columns[target]);
+                    break;
+                }
+            case Key.Right:
+                {
+                    int target = FindColumnDataEdgeIndex(grid, columns, currentItem, colIndex, 1);
+                    FocusCell(grid, rowIndex, columns[target]);
+                    break;
+                }
             // Estilo Excel real: salta al borde del bloque de datos de esa columna (a la
             // próxima fila con contenido, o al final del bloque contiguo), no al literal
             // primer/último registro de la grilla.
@@ -756,8 +828,37 @@ public static class DataGridExcelNavigation
     public static void ClearSelection(DataGrid grid)
     {
         var cells = grid.SelectedCells.Where(c => c.IsValid && c.Column != null && !c.Column.IsReadOnly).ToList();
-        foreach (var c in cells)
-            SetCellText(c.Item, c.Column, string.Empty);
+        if (cells.Count == 0)
+            return;
+
+        var cellsByRow = cells.GroupBy(c => c.Item).ToList();
+
+        foreach (var group in cellsByRow)
+        {
+            var rowItem = group.Key;
+            var beginMethod = rowItem?.GetType().GetMethod("BeginBatchUpdate");
+            var endMethod = rowItem?.GetType().GetMethod("EndBatchUpdate");
+
+            if (beginMethod != null)
+            {
+                beginMethod.Invoke(rowItem, null);
+            }
+
+            try
+            {
+                foreach (var c in group)
+                {
+                    SetCellText(c.Item, c.Column, string.Empty);
+                }
+            }
+            finally
+            {
+                if (endMethod != null)
+                {
+                    endMethod.Invoke(rowItem, null);
+                }
+            }
+        }
     }
 
     public static void CopySelectionToClipboard(DataGrid grid)

@@ -744,7 +744,22 @@
           </Style.Triggers>
         </Style>
       </Border.Style>
-      <ContentControl x:Name="PageContent" Content="{Binding CurrentView, Mode=OneWay}" HorizontalAlignment="Stretch" />
+      <ContentControl x:Name="PageContent" Content="{Binding CurrentView, Mode=OneWay, NotifyOnTargetUpdated=True}" HorizontalAlignment="Stretch">
+        <ContentControl.Style>
+          <Style TargetType="ContentControl">
+            <Style.Triggers>
+              <EventTrigger RoutedEvent="Binding.TargetUpdated">
+                <BeginStoryboard>
+                  <Storyboard>
+                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                     From="0.0" To="1.0" Duration="0:0:0.15" />
+                  </Storyboard>
+                </BeginStoryboard>
+              </EventTrigger>
+            </Style.Triggers>
+          </Style>
+        </ContentControl.Style>
+      </ContentControl>
     </Border>
 
     <Border Grid.Row="5" Style="{StaticResource Shell.StatusBar}"
@@ -759,6 +774,11 @@
                    Style="{StaticResource Shell.StatusBarText}"
                    Margin="0,0,16,0"
                    Text="{Binding PriceBankSyncLabel, Mode=OneWay}" />
+        <TextBlock DockPanel.Dock="Right"
+                   Style="{StaticResource Shell.StatusBarText}"
+                   Margin="0,0,16,0"
+                   FontWeight="SemiBold"
+                   Text="{Binding CollaborationModeLabel, Mode=OneWay}" />
         <TextBlock Style="{StaticResource Shell.StatusBarText}"
                    Text="{Binding StatusBarHint, Mode=OneWay}"
                    TextTrimming="CharacterEllipsis" />

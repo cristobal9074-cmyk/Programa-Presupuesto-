@@ -87,12 +87,11 @@ public sealed class ExportPackageItemVm
     public string Description { get; }
 }
 
-public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage, IDisposable
+public sealed partial class ExportViewModel : SessionAwareViewModelBase, IRefreshablePage
 {
     private const string ScopeAreaLabel = "\u00c1rea";
 
     private readonly WpfAppHost host;
-    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionChangedHandler;
     private readonly ObservableCollection<ExportActionVm> actions = new();
     private readonly ObservableCollection<ExportPackageItemVm> packageItems = new();
     private readonly ObservableCollection<string> scopeModes = new() { "Completo", "Partida", ScopeAreaLabel };
@@ -132,7 +131,7 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage, I
     private int blockers;
     private int warnings;
 
-    public ExportViewModel(WpfAppHost host)
+    public ExportViewModel(WpfAppHost host) : base(host)
     {
         this.host = host;
         refreshCommand = new RelayCommand(Refresh);
@@ -148,14 +147,11 @@ public sealed partial class ExportViewModel : ViewModelBase, IRefreshablePage, I
         previewService = new DeliveryPreviewService(host);
         InitializeOfferWizard();
 
-        sessionChangedHandler = (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
-        host.Session.Changed += sessionChangedHandler;
         Refresh();
     }
 
-    // host.Session vive toda la vida de la app: sin desuscribirse, cada ciclo de cerrar/abrir
-    // proyecto que recrea esta pantalla deja la instancia vieja retenida para siempre.
-    public void Dispose() => host.Session.Changed -= sessionChangedHandler;
+    protected override void OnSessionChanged(object? sender, ProjectSessionChangedEventArgs e) =>
+        System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
 
     partial void InitializeOfferWizard();
     partial void RefreshOfferWizard();

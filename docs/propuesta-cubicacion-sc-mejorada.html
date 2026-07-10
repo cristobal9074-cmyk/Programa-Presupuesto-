@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Qubi Cost Electrical — Cubic. SC (mejorada)</title>
+<style>
+  :root {
+    --bg-canvas: #0C121D;
+    --bg-surface: #141C2B;
+    --bg-surface-2: #101827;
+    --bg-sidebar: #0F1622;
+    --bg-input: #192335;
+    --border: #243147;
+    --border-strong: #2E3D57;
+    --ink: #F0F4FC;
+    --muted: #7E8FA8;
+    --blue: #3E8BFF;
+    --blue-soft: #1D2A44;
+    --green: #10B981;
+    --green-soft: #132D24;
+    --pink: #EC4899;
+    --pink-soft: #2E1522;
+    --orange: #F59E0B;
+    --orange-soft: #2F2412;
+    --cyan: #06B6D4;
+    --cyan-soft: #112F35;
+    --red: #EF4444;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg-canvas);
+    color: var(--ink);
+    font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* ---------- Barra superior ---------- */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 10px 16px;
+    background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 7px;
+    background: linear-gradient(135deg, var(--blue), #6AA9FF);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; color: #061224; font-size: 14px;
+  }
+  .brand-text { line-height: 1.15; }
+  .brand-text .name { font-weight: 700; font-size: 12.5px; letter-spacing: 0.3px; }
+  .brand-text .sub { font-size: 9px; color: var(--muted); letter-spacing: 1.2px; }
+
+  .project-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 10px; font-size: 11px;
+    color: var(--muted);
+  }
+  .project-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+  .project-chip .name { color: var(--ink); font-weight: 600; }
+
+  .search {
+    flex: 1; max-width: 420px;
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px 12px; color: var(--muted); font-size: 11.5px;
+  }
+  .search kbd {
+    margin-left: auto; font-size: 9.5px; background: var(--bg-surface-2);
+    border: 1px solid var(--border-strong); border-radius: 4px; padding: 2px 6px; color: var(--muted);
+  }
+
+  .top-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .saved-state { font-size: 11px; color: var(--green); display: flex; align-items: center; gap: 6px; }
+  .saved-state .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg-input); color: var(--muted); display: flex; align-items: center;
+    justify-content: center; cursor: pointer;
+  }
+  .icon-btn:hover { color: var(--ink); border-color: var(--border-strong); }
+
+  .btn {
+    background: var(--bg-input); border: 1px solid var(--border); color: var(--ink);
+    padding: 7px 14px; border-radius: 7px; font-size: 11.5px; font-weight: 600;
+    cursor: pointer; transition: background .15s, border-color .15s;
+  }
+  .btn:hover { background: #212D42; border-color: var(--border-strong); }
+  .btn-primary { background: var(--blue); border-color: var(--blue); color: #061224; }
+  .btn-primary:hover { background: #619BFF; }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn-ghost:hover { color: var(--ink); background: var(--bg-input); }
+
+  .badge-alert {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--blue); color: #061224; border-radius: 7px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .badge-alert .count {
+    background: var(--red); color: #fff; border-radius: 999px;
+    font-size: 10px; padding: 1px 6px; font-weight: 800;
+  }
+
+  /* ---------- Tabs de navegación ---------- */
+  .nav-tabs {
+    display: flex; gap: 4px; padding: 0 16px; background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .nav-tab {
+    padding: 10px 14px; font-size: 12px; color: var(--muted); cursor: pointer;
+    border-bottom: 2px solid transparent; font-weight: 600;
+  }
+  .nav-tab:hover { color: var(--ink); }
+  .nav-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+  /* ---------- Cuerpo ---------- */
+  .page {
+    flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px;
+    gap: 4px;
+  }
+  .page-head { margin-bottom: 8px; }
+  .page-head h1 { margin: 0; font-size: 14px; font-weight: 700; }
+  .page-head p { margin: 3px 0 0; font-size: 11.5px; color: var(--muted); }
+
+  .main-layout {
+    display: grid; grid-template-columns: 230px 1fr; gap: 16px;
+    flex: 1; min-height: 0;
+  }
+
+  /* Sidebar tableros */
+  .sidebar {
+    background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; display: flex; flex-direction: column; gap: 12px; min-height: 0;
+  }
+  .sidebar-head { display: flex; align-items: center; justify-content: space-between; }
+  .section-title {
+    font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .sidebar-actions { display: flex; gap: 6px; }
+  .mini-btn {
+    width: 22px; height: 22px; border-radius: 5px; border: 1px solid var(--border);
+    background: var(--bg-input); color: var(--muted); font-size: 13px; line-height: 1;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .mini-btn:hover { color: var(--ink); border-color: var(--border-strong); }
+
+  .tableros-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; overflow-y: auto; }
+  .tablero-item {
+    padding: 9px 10px; border-radius: 7px; cursor: pointer; border: 1px solid transparent;
+  }
+  .tablero-item:hover { background: rgba(255,255,255,0.03); }
+  .tablero-item.selected { background: var(--blue-soft); border-color: rgba(62,139,255,0.3); }
+  .tablero-item .row1 { display: flex; align-items: center; justify-content: space-between; }
+  .tablero-item .name { font-weight: 700; font-size: 12px; }
+  .tablero-item .count { font-size: 10px; color: var(--muted); font-weight: 600; }
+  .tablero-item.selected .count { color: var(--blue); }
+  .progress-track {
+    margin-top: 6px; height: 3px; border-radius: 2px; background: var(--border); overflow: hidden;
+  }
+  .progress-fill { height: 100%; background: var(--blue); border-radius: 2px; }
+
+  .sidebar-foot {
+    margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border);
+    font-size: 10.5px; color: var(--muted); display: flex; flex-direction: column; gap: 4px;
+  }
+  .sidebar-foot b { color: var(--ink); }
+
+  /* Contenedor de planilla */
+  .sheet {
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  }
+  .sheet-head {
+    display: flex; align-items: center; gap: 16px; margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .sheet-title { font-size: 12px; font-weight: 700; color: var(--blue); white-space: nowrap; }
+  .filter-group { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
+  .sheet-actions { margin-left: auto; display: flex; gap: 8px; }
+
+  select, input[type="text"], input[type="number"] {
+    background: var(--bg-input); border: 1px solid var(--border); color: var(--ink);
+    border-radius: 5px; padding: 4px 7px; font-size: 11px; font-family: inherit;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 2px rgba(62,139,255,0.25); }
+  .input-num { width: 58px; text-align: right; }
+  .input-loc { width: 96px; text-align: center; font-weight: 700; color: var(--blue); }
+
+  .grid-wrapper {
+    overflow: auto; flex: 1; border: 1px solid var(--border); border-radius: 8px; min-height: 0;
+  }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 11.3px; }
+
+  thead th {
+    position: sticky; background: #17233A; color: var(--muted); font-weight: 700;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px;
+    padding: 7px 6px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
+    text-align: center; white-space: nowrap;
+  }
+  thead tr:first-child th { top: 0; z-index: 3; }
+  thead tr:nth-child(2) th { top: 27px; z-index: 3; }
+  .grp-medidas { background: rgba(62,139,255,0.10) !important; }
+  .grp-bandeja { background: rgba(236,72,153,0.09) !important; }
+  .grp-pvc { background: rgba(16,185,129,0.09) !important; }
+  .grp-tmf { background: rgba(245,158,11,0.10) !important; }
+  .grp-cajas { background: rgba(6,182,212,0.08) !important; }
+  .grp-loc { background: rgba(62,139,255,0.14) !important; }
+
+  tbody td {
+    padding: 5px 6px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
+    background: var(--bg-surface); vertical-align: middle; text-align: center;
+  }
+  tbody tr:hover td { background: #182236; }
+  tbody tr.selected td { background: #17233F; }
+  tbody tr:last-child td { border-bottom: none; }
+
+  .pill {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; padding: 3px 0; border-radius: 5px; font-size: 10px; font-weight: 700;
+    white-space: nowrap; letter-spacing: 0.3px;
+  }
+  .pill-alumbrado { background: var(--orange-soft); color: var(--orange); }
+  .pill-enchufe { background: var(--cyan-soft); color: var(--cyan); }
+  .pill-fuerza { background: var(--pink-soft); color: var(--pink); }
+  .pill-m { background: var(--green-soft); color: var(--green); }
+
+  .txt-pink { color: var(--pink); font-weight: 700; }
+  .txt-green { color: var(--green); font-weight: 700; }
+  .txt-orange { color: var(--orange); font-weight: 700; }
+  .txt-muted { color: var(--muted); }
+  .num-cell { text-align: right; }
+
+  .row-num { font-weight: 700; color: var(--muted); }
+
+  /* ---------- Barra inferior ---------- */
+  .status-bar {
+    display: flex; align-items: center; gap: 18px; padding: 8px 16px;
+    background: var(--bg-sidebar); border-top: 1px solid var(--border);
+    font-size: 10.5px; color: var(--muted); flex-shrink: 0;
+  }
+  .status-bar .sep { width: 1px; height: 12px; background: var(--border); }
+  .status-bar .right { margin-left: auto; display: flex; gap: 18px; }
+  .status-bar b { color: var(--ink); }
+  .edit-flag { color: var(--orange); display: flex; align-items: center; gap: 5px; }
+  .edit-flag .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--orange); }
+</style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-mark">Q</div>
+      <div class="brand-text">
+        <div class="name">QUBI COST</div>
+        <div class="sub">ELECTRICAL</div>
+      </div>
+    </div>
+    <div class="project-chip">
+      <span class="dot"></span>
+      <span>PROYECTO ACTIVO</span>
+      <span class="name">Proyecto nuevo2</span>
+      <span>▾</span>
+    </div>
+    <div class="search">🔍 Buscar tablero, circuito, material… <kbd>Ctrl+K</kbd></div>
+    <div class="top-right">
+      <div class="saved-state"><span class="dot"></span> Guardado ahora</div>
+      <button class="icon-btn" title="Deshacer">↶</button>
+      <button class="icon-btn" title="Rehacer">↷</button>
+      <button class="btn">Guardar</button>
+      <div class="badge-alert">Revisar <span class="count">106</span></div>
+      <button class="icon-btn">–</button>
+      <button class="icon-btn">▢</button>
+      <button class="icon-btn">✕</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <div class="nav-tab">Resumen</div>
+    <div class="nav-tab">Proyecto ▾</div>
+    <div class="nav-tab">Itemizado</div>
+    <div class="nav-tab">Cubicación</div>
+    <div class="nav-tab active">Cubic. SC</div>
+    <div class="nav-tab">APU</div>
+    <div class="nav-tab">Plantillas</div>
+    <div class="nav-tab">Precios y compras ▾</div>
+    <div class="nav-tab">Cierre y oferta ▾</div>
+  </div>
+
+  <div class="page">
+    <div class="page-head">
+      <h1>CUBICACIÓN SERVICIOS COMUNES (C.SC)</h1>
+      <p>Tableros, circuitos y artefactos a instalar de servicios comunes. Ubicación por piso incorporada al circuito.</p>
+    </div>
+
+    <div class="main-layout">
+
+      <!-- Sidebar tableros -->
+      <div class="sidebar">
+        <div class="sidebar-head">
+          <div class="section-title">1 · Tableros SC</div>
+          <div class="sidebar-actions">
+            <button class="mini-btn" title="Agregar tablero">+</button>
+            <button class="mini-btn" title="Quitar tablero">–</button>
+          </div>
+        </div>
+        <ul class="tableros-list">
+          <li class="tablero-item">
+            <div class="row1"><span class="name">TDA SC</span><span class="count">4 / 40</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width: 10%;"></div></div>
+          </li>
+          <li class="tablero-item">
+            <div class="row1"><span class="name">TDA SC 2</span><span class="count">0 / 40</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width: 0%;"></div></div>
+          </li>
+          <li class="tablero-item selected">
+            <div class="row1"><span class="name">TDA SC 6</span><span class="count">2 / 40</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width: 5%;"></div></div>
+          </li>
+        </ul>
+        <div class="sidebar-foot">
+          <div>Tableros SC: <b>3</b></div>
+          <div>Circuitos totales: <b>6</b></div>
+        </div>
+      </div>
+
+      <!-- Planilla -->
+      <div class="sheet">
+        <div class="sheet-head">
+          <div class="sheet-title">2 · CIRCUITOS (TDA SC 6)</div>
+          <div class="filter-group">
+            <span>Filtrar por piso:</span>
+            <select>
+              <option>Todos los pisos</option>
+              <option>Piso -1</option>
+              <option>Piso 1</option>
+              <option>Piso 12</option>
+            </select>
+          </div>
+          <div class="sheet-actions">
+            <button class="btn btn-ghost">Quitar circuito</button>
+            <button class="btn">Agregar circuito</button>
+            <button class="btn btn-primary">Aplicar cambios</button>
+          </div>
+        </div>
+
+        <div class="grid-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th rowspan="2" style="width: 30px;">N°</th>
+                <th rowspan="2" style="width: 36px;">Sist.</th>
+                <th rowspan="2" style="width: 50px;">Alim.</th>
+                <th rowspan="2" class="grp-loc" style="width: 110px;">Ubicación / Piso</th>
+                <th colspan="2" class="grp-medidas">Medidas entrada (m)</th>
+                <th colspan="2" class="grp-bandeja">Tramo bandeja</th>
+                <th colspan="3" class="grp-pvc">Tramo PVC (conduit)</th>
+                <th rowspan="2" style="width: 60px;">Montaje</th>
+                <th colspan="3" class="grp-cajas">Cajas</th>
+                <th colspan="2" class="grp-tmf">Terminal flexible (TMF)</th>
+              </tr>
+              <tr>
+                <th class="grp-medidas">L. Band</th>
+                <th class="grp-medidas">L. PVC</th>
+                <th class="grp-bandeja">Conductor</th>
+                <th class="grp-bandeja">Total m</th>
+                <th class="grp-pvc">Ducto Ø</th>
+                <th class="grp-pvc">Conductor</th>
+                <th class="grp-pvc">Total m</th>
+                <th class="grp-cajas">5/8"</th>
+                <th class="grp-cajas">100×100</th>
+                <th class="grp-cajas">100×65</th>
+                <th class="grp-tmf">Cant.</th>
+                <th class="grp-tmf">Medida</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="row-num">1</td>
+                <td><span class="pill pill-alumbrado" title="Alumbrado">AL</span></td>
+                <td><span class="pill pill-m">M</span></td>
+                <td><input class="input-loc" type="text" value="-1 al 12" /></td>
+                <td class="num-cell"><input class="input-num txt-pink" type="number" value="120" /></td>
+                <td class="num-cell"><input class="input-num txt-green" type="number" value="35" /></td>
+                <td>RZ1-K 3×4mm²</td>
+                <td class="num-cell txt-pink">360.0</td>
+                <td>
+                  <select>
+                    <option selected>20mm</option>
+                    <option>25mm</option>
+                    <option>32mm</option>
+                  </select>
+                </td>
+                <td>H07Z1-K 3×2.5mm²</td>
+                <td class="num-cell txt-green">105.0</td>
+                <td class="num-cell"><input class="input-num" type="number" value="12" /></td>
+                <td class="num-cell"><input class="input-num" type="number" value="1" /></td>
+                <td class="num-cell"><input class="input-num" type="number" value="4" /></td>
+                <td class="num-cell"><input class="input-num" type="number" value="0" /></td>
+                <td class="txt-orange">1</td>
+                <td class="txt-orange">20mm</td>
+              </tr>
+              <tr class="selected">
+                <td class="row-num">2</td>
+                <td><span class="pill pill-enchufe" title="Enchufe">EN</span></td>
+                <td><span class="pill pill-m">M</span></td>
+                <td><input class="input-loc" type="text" value="1" /></td>
+                <td class="num-cell"><input class="input-num txt-pink" type="number" value="0" /></td>
+                <td class="num-cell"><input class="input-num txt-green" type="number" value="80" /></td>
+                <td class="txt-muted">—</td>
+                <td class="num-cell txt-muted">0.0</td>
+                <td>
+                  <select>
+                    <option>20mm</option>
+                    <option>25mm</option>
+                    <option selected>32mm</option>
+                  </select>
+                </td>
+                <td>H07Z1-K 3×2.5mm²</td>
+                <td class="num-cell txt-green">240.0</td>
+                <td class="num-cell"><input class="input-num" type="number" value="0" /></td>
+                <td class="num-cell"><input class="input-num" type="number" value="0" /></td>
+                <td class="num-cell"><input class="input-num" type="number" value="2" /></td>
+                <td class="num-cell"><input class="input-num" type="number" value="0" /></td>
+                <td class="txt-orange">1</td>
+                <td class="txt-orange">32mm</td>
+              </tr>
+              <tr>
+                <td class="row-num">3</td>
+                <td><span class="pill pill-fuerza" title="Fuerza">FZ</span></td>
+                <td><span class="pill pill-m">M</span></td>
+                <td><input class="input-loc" type="text" value="3, 4" /></td>
+                <td class="num-cell"><input class="input-num txt-pink" type="number" value="40" /></td>
+                <td class="num-cell"><input class="input-num txt-green" type="number" value="15" /></td>
+                <td>RZ1-K 3×6mm²</td>
+                <td class="num-cell txt-pink">120.0</td>
+                <td>
+                  <select>
+                    <option>20mm</option>
+                    <option selected>25mm</option>
+                    <option>32mm</option>
+                  </select>
+                </td>
+                <td>H07Z1-K 3×4mm²</td>
+                <td class="num-cell txt-green">45.0</td>
+                <td class="num-cell"><input class="input-num" type="number" value="4" /></td>
+                <td class="num-cell"><input class="input-num" type="number" value="0" /></td>
+                <td class="num-cell"><input class="input-num" type="number" value="1" /></td>
+                <td class="num-cell"><input class="input-num" type="number" value="1" /></td>
+                <td class="txt-orange">1</td>
+                <td class="txt-orange">25mm</td>
+              </tr>
+              <tr>
+                <td class="row-num">4</td>
+                <td><span class="pill pill-alumbrado" title="Alumbrado">AL</span></td>
+                <td><span class="pill pill-m">M</span></td>
+                <td><input class="input-loc" type="text" value="Azotea" /></td>
+                <td class="num-cell"><input class="input-num txt-pink" type="number" value="0" /></td>
+                <td class="num-cell"><input class="input-num txt-green" type="number" value="18" /></td>
+                <td class="txt-muted">—</td>
+                <td class="num-cell txt-muted">0.0</td>
+                <td>
+                  <select>
+                    <option selected>20mm</option>
+                    <option>25mm</option>
+                    <option>32mm</option>
+                  </select>
+                </td>
+                <td>H07V-U 1.5mm²</td>
+                <td class="num-cell txt-green">54.0</td>
+                <td class="num-cell"><input class="input-num" type="number" value="0" /></td>
+                <td class="num-cell"><input class="input-num" type="number" value="0" /></td>
+                <td class="num-cell"><input class="input-num" type="number" value="0" /></td>
+                <td class="num-cell"><input class="input-num" type="number" value="1" /></td>
+                <td class="txt-muted">—</td>
+                <td class="txt-muted">—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <span>Ctrl+K búsqueda</span>
+    <span class="sep"></span>
+    <span>Ctrl+S guardar</span>
+    <span class="sep"></span>
+    <span>F1 atajos</span>
+    <div class="right">
+      <span class="edit-flag"><span class="dot"></span> Modo exclusivo (Edición)</span>
+      <span>Banco de precios · 163 materiales</span>
+      <span>i · Administrador</span>
+    </div>
+  </div>
+
+</body>
+</html>

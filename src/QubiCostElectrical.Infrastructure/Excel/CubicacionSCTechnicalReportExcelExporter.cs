@@ -60,7 +60,7 @@ public sealed class CubicacionSCTechnicalReportExcelExporter : ICubicacionSCRepo
         int reserveCircuits = tableros.Sum(t => t.Circuitos.Count(c => c.EsReservaEquipada));
         int totalCajas = tableros.Sum(t => t.Circuitos.Sum(c => c.TotalCajas));
         decimal totalDistance = tableros.Sum(t => t.Circuitos.Sum(c => c.DistanciaTablero));
-        decimal totalCircuitLength = tableros.Sum(t => t.Circuitos.Sum(c => c.LargoCircuito));
+        decimal totalCircuitLength = tableros.Sum(t => t.Circuitos.Sum(c => c.LargoTotal));
 
         int kpiRow = 5;
         WriteKpi(ws, kpiRow, 1, "Tableros", tableros.Count.ToString("N0", CultureInfo.InvariantCulture));
@@ -89,7 +89,7 @@ public sealed class CubicacionSCTechnicalReportExcelExporter : ICubicacionSCRepo
             int active = board.Circuitos.Count(c => c.EsActivo);
             int reserve = board.Circuitos.Count(c => c.EsReservaEquipada);
             decimal distance = board.Circuitos.Sum(c => c.DistanciaTablero);
-            decimal length = board.Circuitos.Sum(c => c.LargoCircuito);
+            decimal length = board.Circuitos.Sum(c => c.LargoTotal);
             int boxes = board.Circuitos.Sum(c => c.TotalCajas);
 
             ws.Cell(row, 1).Value = board.Nombre;
@@ -157,7 +157,7 @@ public sealed class CubicacionSCTechnicalReportExcelExporter : ICubicacionSCRepo
                 ws.Cell(row, 7).Value = circuit.NumConductores;
                 ws.Cell(row, 8).Value = circuit.MermaPct;
                 ws.Cell(row, 9).Value = circuit.DistanciaTablero;
-                ws.Cell(row, 10).Value = circuit.LargoCircuito;
+                ws.Cell(row, 10).Value = circuit.LargoTotal;
                 ws.Cell(row, 11).Value = circuit.TotalCajas;
                 ws.Cell(row, 12).Value = circuit.Artefactos.Count == 0
                     ? "-"
@@ -208,7 +208,7 @@ public sealed class CubicacionSCTechnicalReportExcelExporter : ICubicacionSCRepo
             ws.Cell(row, 4).Value = circuit.Estado;
             ws.Cell(row, 5).Value = circuit.Descripcion;
             ws.Cell(row, 6).Value = circuit.DistanciaTablero;
-            ws.Cell(row, 7).Value = circuit.LargoCircuito;
+            ws.Cell(row, 7).Value = circuit.LargoTotal;
             ws.Cell(row, 8).Value = circuit.TipoTuberia;
             ws.Cell(row, 9).Value = circuit.SeccionTuberia;
             ws.Cell(row, 10).Value = circuit.ConductorDerivacion;

@@ -420,7 +420,36 @@
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <Border Style="{StaticResource LandingMetricCard}" Margin="0,0,10,0">
+                      <Border Style="{StaticResource LandingMetricCard}" Margin="0,0,10,0"
+                              Opacity="0" RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                          <ScaleTransform ScaleX="0.88" ScaleY="0.88" />
+                        </Border.RenderTransform>
+                        <Border.Triggers>
+                          <EventTrigger RoutedEvent="Border.Loaded">
+                            <BeginStoryboard>
+                              <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                 From="0" To="1" Duration="0:0:0.28"
+                                                 BeginTime="0:0:0.05" />
+                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX"
+                                                 From="0.88" To="1" Duration="0:0:0.28"
+                                                 BeginTime="0:0:0.05">
+                                  <DoubleAnimation.EasingFunction>
+                                    <CubicEase EasingMode="EaseOut" />
+                                  </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY"
+                                                 From="0.88" To="1" Duration="0:0:0.28"
+                                                 BeginTime="0:0:0.05">
+                                  <DoubleAnimation.EasingFunction>
+                                    <CubicEase EasingMode="EaseOut" />
+                                  </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                              </Storyboard>
+                            </BeginStoryboard>
+                          </EventTrigger>
+                        </Border.Triggers>
                         <Grid>
                           <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -536,41 +565,54 @@
                       <Button Command="{Binding NavigateCommand}" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,0,4"
                               Cursor="Hand" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
                         <DockPanel LastChildFill="True">
-                          <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="11" Margin="0,0,10,0" VerticalAlignment="Center">
-                            <Border.Style>
-                              <Style TargetType="Border">
-                                <Setter Property="Background" Value="{DynamicResource Brush.Surface2}" />
-                                <Style.Triggers>
-                                  <DataTrigger Binding="{Binding IsComplete}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource Brush.Blue}" />
-                                  </DataTrigger>
-                                  <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Blue}" />
-                                    <Setter Property="BorderThickness" Value="2" />
-                                  </DataTrigger>
-                                </Style.Triggers>
-                              </Style>
-                            </Border.Style>
-                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" FontWeight="Bold">
-                              <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                  <Setter Property="Text" Value="·" />
-                                  <Setter Property="Foreground" Value="{DynamicResource Brush.Ink4}" />
+                          <Grid DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center">
+                            <Rectangle Width="2" Fill="{DynamicResource Brush.Line}" HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="0,11,0,-18" SnapsToDevicePixels="True">
+                              <Rectangle.Style>
+                                <Style TargetType="Rectangle">
                                   <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsComplete}" Value="True">
-                                      <Setter Property="Text" Value="✓" />
-                                      <Setter Property="Foreground" Value="White" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                      <Setter Property="Text" Value="▶" />
-                                      <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
+                                    <DataTrigger Binding="{Binding IsLast}" Value="True">
+                                      <Setter Property="Visibility" Value="Collapsed" />
                                     </DataTrigger>
                                   </Style.Triggers>
                                 </Style>
-                              </TextBlock.Style>
-                            </TextBlock>
-                          </Border>
+                              </Rectangle.Style>
+                            </Rectangle>
+                            <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource Brush.Surface2}">
+                              <Border.Style>
+                                <Style TargetType="Border">
+                                  <Setter Property="Background" Value="{DynamicResource Brush.Surface2}" />
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsComplete}" Value="True">
+                                      <Setter Property="Background" Value="{DynamicResource Brush.Blue}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                      <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+                                      <Setter Property="BorderBrush" Value="{DynamicResource Brush.Blue}" />
+                                      <Setter Property="BorderThickness" Value="2" />
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </Border.Style>
+                              <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" FontWeight="Bold">
+                                <TextBlock.Style>
+                                  <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="·" />
+                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink4}" />
+                                    <Style.Triggers>
+                                      <DataTrigger Binding="{Binding IsComplete}" Value="True">
+                                        <Setter Property="Text" Value="✓" />
+                                        <Setter Property="Foreground" Value="White" />
+                                      </DataTrigger>
+                                      <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                        <Setter Property="Text" Value="▶" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
+                                      </DataTrigger>
+                                    </Style.Triggers>
+                                  </Style>
+                                </TextBlock.Style>
+                              </TextBlock>
+                            </Border>
+                          </Grid>
                           <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" FontSize="10" Foreground="{DynamicResource Brush.Ink5}" VerticalAlignment="Center" Margin="8,0,0,0" />
                           <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center" />
                         </DockPanel>

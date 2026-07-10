@@ -298,6 +298,7 @@ public sealed class BudgetProjectSession
     public Dictionary<string, string[]> QtyHeadersByItem => Data.QtyHeadersByItem;
     public List<ZonaProyecto> ZonasProyecto => Data.Zonas;
     public List<MeasurementLineRow> Mediciones => Data.Mediciones;
+    public List<HojaCubicacionItem> HojaCubicacion => Data.HojaCubicacion;
     public List<BudgetStatusHistoryRow> BudgetStatusHistory => ProjectInfo.HistorialEstados;
     public List<CubicacionCellCommentRow> CubicacionCellComments => ProjectInfo.CubicacionCellComments;
     public List<TechnicalValidationRuleRow> TechnicalValidationRules => ProjectInfo.TechnicalValidationRules;
@@ -528,8 +529,13 @@ public sealed class BudgetProjectSession
     {
         EnsureIntegrity(data);
         data.Proyecto.FechaModificacion = AppClock.Now;
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(data);
-        var snapshot = JsonSerializer.Deserialize<ProjectFileData>(bytes) ?? new ProjectFileData();
+        // Contexto generado en compilación en vez de JsonSerializer reflexivo: mismo
+        // deep-clone vía JSON, pero sin el costo de resolver metadata por reflexión en
+        // cada Undo/Redo — crítico en proyectos grandes (miles de recursos). El otro costo
+        // dominante (EnsureIntegrity con escaneos O(N²) en CubicacionCompositionService)
+        // se arregló aparte con índices por RecursoId.
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(data, ProjectFileDataJsonContext.Default.ProjectFileData);
+        var snapshot = JsonSerializer.Deserialize(bytes, ProjectFileDataJsonContext.Default.ProjectFileData) ?? new ProjectFileData();
         EnsureIntegrity(snapshot);
         return snapshot;
     }

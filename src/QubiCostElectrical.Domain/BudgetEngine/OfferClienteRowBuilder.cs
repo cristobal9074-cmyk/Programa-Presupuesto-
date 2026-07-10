@@ -12,6 +12,7 @@ public sealed class OfferClienteRow
     public decimal Cantidad { get; set; }
     public decimal TotalUf { get; set; }
     public bool EsTitulo { get; set; }
+    public string Observaciones { get; set; } = "";
 }
 
 /// <summary>
@@ -70,7 +71,8 @@ public static class OfferClienteRowBuilder
                 Descripcion = item.Descripcion,
                 Unidad = item.Unidad,
                 Cantidad = item.Cantidad,
-                TotalUf = baseUf * factor
+                TotalUf = baseUf * factor,
+                Observaciones = item.Observaciones ?? ""
             });
         }
 

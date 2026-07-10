@@ -30,20 +30,6 @@
       <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}"/>
     </Style>
 
-    <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
-      <Setter Property="Padding" Value="10,5"/>
-      <Setter Property="Margin" Value="0,0,4,0"/>
-      <Setter Property="Height" Value="30"/>
-      <Setter Property="FontSize" Value="12"/>
-    </Style>
-
-    <Style x:Key="PrimaryActionButton" TargetType="Button" BasedOn="{StaticResource Button.Primary}">
-      <Setter Property="Padding" Value="10,5"/>
-      <Setter Property="Margin" Value="0,0,4,0"/>
-      <Setter Property="Height" Value="30"/>
-      <Setter Property="FontSize" Value="12"/>
-    </Style>
-
   </UserControl.Resources>
 
   <!-- Root: Left list + Right detail -->
@@ -154,9 +140,7 @@
         </Grid.RowDefinitions>
 
         <!-- Encabezado de la partida activa -->
-        <Border Grid.Row="0" Background="{DynamicResource Brush.Surface}"
-                BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1"
-                Padding="16,10">
+        <Border Grid.Row="0" Style="{StaticResource Card.Header}" Background="{DynamicResource Brush.Surface}">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*"/>
@@ -185,21 +169,20 @@
             <StackPanel Grid.Column="1" HorizontalAlignment="Right">
               <TextBlock Text="Precio unitario" FontSize="11" Foreground="{DynamicResource Brush.Muted}"
                          HorizontalAlignment="Right"/>
-              <TextBlock Text="{Binding PrecioUnit, StringFormat='N4 UF'}" FontSize="17" FontWeight="Bold"
+              <TextBlock Text="{Binding PrecioUnit, StringFormat='{}{0:N4} UF'}" FontSize="17" FontWeight="Bold"
                          Foreground="{DynamicResource Brush.Blue}" HorizontalAlignment="Right"/>
-              <TextBlock Text="{Binding TotalPartida, StringFormat='Total: N2 UF'}" FontSize="11"
+              <TextBlock Text="{Binding TotalPartida, StringFormat='Total: {0:N2} UF'}" FontSize="11"
                          Foreground="{DynamicResource Brush.Muted}" HorizontalAlignment="Right"/>
             </StackPanel>
           </Grid>
         </Border>
 
-        <!-- Barra de acciones -->
-        <Border Grid.Row="1" Background="{DynamicResource Brush.Surface}"
-                BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1"
-                Padding="12,6">
+        <!-- Barra de acciones: mismo patrón "Bar.Formula" que usa Cubicación para su
+             barra adosada al panel de trabajo (ver DesignSystem/Cards.xaml). -->
+        <Border Grid.Row="1" Style="{StaticResource Bar.Formula}">
           <DockPanel LastChildFill="False">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-              <Button Style="{StaticResource ActionButton}" Content="⋯" ToolTip="Plantillas, conjuntos y más">
+              <Button Style="{StaticResource Button.Toolbar}" Content="⋯" ToolTip="Plantillas, conjuntos y más">
                 <Button.ContextMenu>
                   <ContextMenu>
                     <MenuItem Header="Desde plantilla" Command="{Binding AplicarPlantillaCommand}" />
@@ -213,14 +196,12 @@
               </Button>
             </StackPanel>
             <StackPanel Orientation="Horizontal">
-              <Button Style="{StaticResource PrimaryActionButton}" Content="Agregar"
-                      Command="{Binding AddRecursoCommand}"/>
-              <Button Style="{StaticResource ActionButton}" Content="Duplicar"
+              <Button Style="{StaticResource Button.Toolbar}" Content="Duplicar"
                       Command="{Binding DuplicateRecursoCommand}"
-                      CommandParameter="{Binding SelectedItem, ElementName=ResourceGrid}"/>
-              <Button Style="{StaticResource ActionButton}" Content="Quitar"
+                      CommandParameter="{Binding SelectedRecurso}"/>
+              <Button Style="{StaticResource Button.Toolbar}" Content="Quitar"
                       Command="{Binding DeleteRecursoCommand}"
-                      CommandParameter="{Binding SelectedItem, ElementName=ResourceGrid}"/>
+                      CommandParameter="{Binding SelectedRecurso}"/>
             </StackPanel>
           </DockPanel>
         </Border>
@@ -237,139 +218,208 @@
 
         <!-- Estado sin APU -->
         <Grid Grid.Row="3">
-          <!-- Tabla de recursos -->
-          <DataGrid x:Name="ResourceGrid"
-                    Style="{StaticResource DataGrid.Workspace}"
-                    ItemsSource="{Binding Recursos}"
-                    AutoGenerateColumns="False"
-                    CanUserAddRows="False" CanUserDeleteRows="False"
-                    CanUserSortColumns="False"
-                    CanUserReorderColumns="False"
-                    GridLinesVisibility="Horizontal"
-                    HeadersVisibility="Column"
-                    SelectionMode="Single"
-                    SelectionUnit="FullRow"
-                    RowHeight="32"
-                    FontSize="12"
-                    BorderThickness="0"
-                    Background="{DynamicResource Brush.Surface}">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                        Visibility="{Binding TieneApu, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel Margin="16,12,16,16">
 
-            <DataGrid.Columns>
+              <!-- 1. EQUIPOS -->
+              <Border Background="{DynamicResource Brush.Canvas}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="4" Margin="0,0,0,16">
+                <StackPanel>
+                  <Border Background="{DynamicResource Brush.Surface2}" Padding="12,8" BorderBrush="{DynamicResource Brush.Blue}" BorderThickness="3,0,0,0">
+                    <DockPanel LastChildFill="True">
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="SUBTOTAL: " FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding CostoEquipo, StringFormat='{}{0:N4} UF'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                        <Button Style="{StaticResource Button.ToolbarPrimary}" Content="+ Agregar equipo" Height="24" Padding="8,0" FontSize="11"
+                                Command="{Binding AddRecursoCommand}" CommandParameter="EQ"/>
+                      </StackPanel>
+                      <TextBlock Text="1. EQUIPO" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                  </Border>
+                  <DataGrid Style="{StaticResource DataGrid.Workspace}" ItemsSource="{Binding RecursosEquipo}" SelectedItem="{Binding SelectedRecurso, Mode=TwoWay}"
+                            RowEditEnding="OnRowEditEnding"
+                            AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowHeight="32" FontSize="12" BorderThickness="0" Background="Transparent">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="Código" Binding="{Binding CodigoMaterial}" Width="90" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="*" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Ud" Binding="{Binding Unidad}" Width="45" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Rend." Binding="{Binding Rendimiento, StringFormat=N4}" Width="70" IsReadOnly="False">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Precio UF" Binding="{Binding PrecioUf, StringFormat=N4}" Width="80" IsReadOnly="False">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Costo UF" Binding="{Binding CostoUnitUf, StringFormat=N4, Mode=OneWay}" Width="80" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="80" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </StackPanel>
+              </Border>
 
-              <!-- Tipo -->
-              <DataGridComboBoxColumn Header="Tipo"
-                                      SelectedItemBinding="{Binding Tipo, UpdateSourceTrigger=PropertyChanged}"
-                                      ItemsSource="{StaticResource TipoRecursoValues}"
-                                      Width="55">
-                <DataGridComboBoxColumn.ElementStyle>
-                  <Style TargetType="ComboBox">
-                    <Setter Property="IsEditable" Value="False"/>
-                    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}"/>
-                    <Setter Property="FontWeight" Value="SemiBold"/>
-                    <Setter Property="FontSize" Value="11"/>
-                    <Setter Property="BorderThickness" Value="0"/>
-                    <Setter Property="Background" Value="Transparent"/>
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding Tipo}" Value="MAT">
-                        <Setter Property="Foreground" Value="{DynamicResource Brush.Blue}" />
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding Tipo}" Value="MO">
-                        <Setter Property="Foreground" Value="{DynamicResource Brush.Purple}" />
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding Tipo}" Value="EQ">
-                        <Setter Property="Foreground" Value="{DynamicResource Brush.Amber}" />
-                      </DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </DataGridComboBoxColumn.ElementStyle>
-                <DataGridComboBoxColumn.EditingElementStyle>
-                  <Style TargetType="ComboBox">
-                    <Setter Property="IsEditable" Value="False"/>
-                    <Setter Property="FontSize" Value="11"/>
-                  </Style>
-                </DataGridComboBoxColumn.EditingElementStyle>
-              </DataGridComboBoxColumn>
+              <!-- 2. MATERIALES -->
+              <Border Background="{DynamicResource Brush.Canvas}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="4" Margin="0,0,0,16">
+                <StackPanel>
+                  <Border Background="{DynamicResource Brush.Surface2}" Padding="12,8" BorderBrush="{DynamicResource Brush.Success}" BorderThickness="3,0,0,0">
+                    <DockPanel LastChildFill="True">
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="SUBTOTAL: " FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding CostoMat, StringFormat='{}{0:N4} UF'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                        <Button Style="{StaticResource Button.ToolbarPrimary}" Content="+ Agregar material" Height="24" Padding="8,0" FontSize="11"
+                                Command="{Binding AddRecursoCommand}" CommandParameter="MAT"/>
+                      </StackPanel>
+                      <TextBlock Text="2. MATERIALES" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                  </Border>
+                  <DataGrid Style="{StaticResource DataGrid.Workspace}" ItemsSource="{Binding RecursosMat}" SelectedItem="{Binding SelectedRecurso, Mode=TwoWay}"
+                            RowEditEnding="OnRowEditEnding"
+                            AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowHeight="32" FontSize="12" BorderThickness="0" Background="Transparent">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="Código" Binding="{Binding CodigoMaterial}" Width="90" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="*" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Ud" Binding="{Binding Unidad}" Width="45" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Rend." Binding="{Binding Rendimiento, StringFormat=N4}" Width="70" IsReadOnly="False">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Precio UF" Binding="{Binding PrecioUf, StringFormat=N4}" Width="80" IsReadOnly="False">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Merma%" Binding="{Binding MermaPct, StringFormat=N1}" Width="60" IsReadOnly="False">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Imprev.%" Binding="{Binding ImprevistosPct, StringFormat=N1}" Width="65" IsReadOnly="False">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Costo UF" Binding="{Binding CostoUnitUf, StringFormat=N4, Mode=OneWay}" Width="80" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="80" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </StackPanel>
+              </Border>
 
-              <!-- Código -->
-              <DataGridTextColumn Header="Código" Binding="{Binding CodigoMaterial}"
-                                  Width="90" IsReadOnly="False"/>
+              <!-- 3. TRANSPORTES -->
+              <Border Background="{DynamicResource Brush.Canvas}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="4" Margin="0,0,0,16">
+                <StackPanel>
+                  <Border Background="{DynamicResource Brush.Surface2}" Padding="12,8" BorderBrush="{DynamicResource Brush.Purple}" BorderThickness="3,0,0,0">
+                    <DockPanel LastChildFill="True">
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="SUBTOTAL: " FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding CostoTransporteTotal, StringFormat='{}{0:N4} UF'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                        <Button Style="{StaticResource Button.ToolbarPrimary}" Content="+ Agregar transporte" Height="24" Padding="8,0" FontSize="11"
+                                Command="{Binding AddRecursoCommand}" CommandParameter="TR"/>
+                      </StackPanel>
+                      <TextBlock Text="3. TRANSPORTES" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                  </Border>
+                  <DataGrid Style="{StaticResource DataGrid.Workspace}" ItemsSource="{Binding RecursosOtros}" SelectedItem="{Binding SelectedRecurso, Mode=TwoWay}"
+                            RowEditEnding="OnRowEditEnding"
+                            AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowHeight="32" FontSize="12" BorderThickness="0" Background="Transparent">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="Código" Binding="{Binding CodigoMaterial}" Width="90" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="*" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Ud" Binding="{Binding Unidad}" Width="45" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Rend." Binding="{Binding Rendimiento, StringFormat=N4}" Width="70" IsReadOnly="False">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Precio UF" Binding="{Binding PrecioUf, StringFormat=N4}" Width="80" IsReadOnly="False">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Costo UF" Binding="{Binding CostoUnitUf, StringFormat=N4, Mode=OneWay}" Width="80" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="80" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </StackPanel>
+              </Border>
 
-              <!-- Descripción -->
-              <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}"
-                                  Width="*" IsReadOnly="False"/>
+              <!-- 4. MANO DE OBRA -->
+              <Border Background="{DynamicResource Brush.Canvas}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="4" Margin="0,0,0,16">
+                <StackPanel>
+                  <Border Background="{DynamicResource Brush.Surface2}" Padding="12,8" BorderBrush="{DynamicResource Brush.Amber}" BorderThickness="3,0,0,0">
+                    <DockPanel LastChildFill="True">
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="SUBTOTAL: " FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding CostoMoTotal, StringFormat='{}{0:N4} UF'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                        <Button Style="{StaticResource Button.ToolbarPrimary}" Content="+ Agregar M.O." Height="24" Padding="8,0" FontSize="11"
+                                Command="{Binding AddRecursoCommand}" CommandParameter="MO"/>
+                      </StackPanel>
+                      <TextBlock Text="4. MANO DE OBRA" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                  </Border>
+                  <DataGrid Style="{StaticResource DataGrid.Workspace}" ItemsSource="{Binding RecursosMo}" SelectedItem="{Binding SelectedRecurso, Mode=TwoWay}"
+                            RowEditEnding="OnRowEditEnding"
+                            AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowHeight="32" FontSize="12" BorderThickness="0" Background="Transparent">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="Código" Binding="{Binding CodigoMaterial}" Width="90" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="*" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Ud" Binding="{Binding Unidad}" Width="45" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Rend." Binding="{Binding Rendimiento, StringFormat=N4}" Width="70" IsReadOnly="False">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Precio UF" Binding="{Binding PrecioUf, StringFormat=N4}" Width="80" IsReadOnly="False">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Costo UF" Binding="{Binding CostoUnitUf, StringFormat=N4, Mode=OneWay}" Width="80" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="80" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </StackPanel>
+              </Border>
 
-              <!-- Unidad -->
-              <DataGridTextColumn Header="Ud" Binding="{Binding Unidad}"
-                                  Width="45" IsReadOnly="False"/>
+              <!-- 5. SUBCONTRATOS -->
+              <Border Background="{DynamicResource Brush.Canvas}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="4">
+                <StackPanel>
+                  <Border Background="{DynamicResource Brush.Surface2}" Padding="12,8" BorderBrush="{DynamicResource Brush.Info}" BorderThickness="3,0,0,0">
+                    <DockPanel LastChildFill="True">
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="SUBTOTAL: " FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding CostoSc, StringFormat='{}{0:N4} UF'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                        <Button Style="{StaticResource Button.ToolbarPrimary}" Content="+ Agregar subcontrato" Height="24" Padding="8,0" FontSize="11"
+                                Command="{Binding AddRecursoCommand}" CommandParameter="SC"/>
+                      </StackPanel>
+                      <TextBlock Text="5. SUBCONTRATOS" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                  </Border>
+                  <DataGrid Style="{StaticResource DataGrid.Workspace}" ItemsSource="{Binding RecursosSc}" SelectedItem="{Binding SelectedRecurso, Mode=TwoWay}"
+                            RowEditEnding="OnRowEditEnding"
+                            AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowHeight="32" FontSize="12" BorderThickness="0" Background="Transparent">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="Código" Binding="{Binding CodigoMaterial}" Width="90" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="*" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Ud" Binding="{Binding Unidad}" Width="45" IsReadOnly="False"/>
+                      <DataGridTextColumn Header="Rend." Binding="{Binding Rendimiento, StringFormat=N4}" Width="70" IsReadOnly="False">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Precio UF" Binding="{Binding PrecioUf, StringFormat=N4}" Width="80" IsReadOnly="False">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Costo UF" Binding="{Binding CostoUnitUf, StringFormat=N4, Mode=OneWay}" Width="80" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="80" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </StackPanel>
+              </Border>
 
-              <!-- Rendimiento -->
-              <DataGridTextColumn Header="Rend." Binding="{Binding Rendimiento, StringFormat=N4}"
-                                  Width="70" IsReadOnly="False">
-                <DataGridTextColumn.ElementStyle>
-                  <Style TargetType="TextBlock">
-                    <Setter Property="HorizontalAlignment" Value="Right"/>
-                    <Setter Property="VerticalAlignment" Value="Center"/>
-                  </Style>
-                </DataGridTextColumn.ElementStyle>
-              </DataGridTextColumn>
-
-              <!-- Precio -->
-              <DataGridTextColumn Header="Precio UF" Binding="{Binding PrecioUf, StringFormat=N4}"
-                                  Width="80" IsReadOnly="False">
-                <DataGridTextColumn.ElementStyle>
-                  <Style TargetType="TextBlock">
-                    <Setter Property="HorizontalAlignment" Value="Right"/>
-                    <Setter Property="VerticalAlignment" Value="Center"/>
-                  </Style>
-                </DataGridTextColumn.ElementStyle>
-              </DataGridTextColumn>
-
-              <!-- Merma % -->
-              <DataGridTextColumn Header="Merma%" Binding="{Binding MermaPct, StringFormat=N1}"
-                                  Width="60" IsReadOnly="False">
-                <DataGridTextColumn.ElementStyle>
-                  <Style TargetType="TextBlock">
-                    <Setter Property="HorizontalAlignment" Value="Right"/>
-                    <Setter Property="VerticalAlignment" Value="Center"/>
-                  </Style>
-                </DataGridTextColumn.ElementStyle>
-              </DataGridTextColumn>
-
-              <!-- Imprevistos % -->
-              <DataGridTextColumn Header="Imprev.%" Binding="{Binding ImprevistosPct, StringFormat=N1}"
-                                  Width="65" IsReadOnly="False">
-                <DataGridTextColumn.ElementStyle>
-                  <Style TargetType="TextBlock">
-                    <Setter Property="HorizontalAlignment" Value="Right"/>
-                    <Setter Property="VerticalAlignment" Value="Center"/>
-                  </Style>
-                </DataGridTextColumn.ElementStyle>
-              </DataGridTextColumn>
-
-              <!-- Costo unit (calculado, solo lectura) -->
-              <DataGridTextColumn Header="Costo UF" Binding="{Binding CostoUnitUf, StringFormat=N4, Mode=OneWay}"
-                                  Width="80" IsReadOnly="True">
-                <DataGridTextColumn.ElementStyle>
-                  <Style TargetType="TextBlock">
-                    <Setter Property="HorizontalAlignment" Value="Right"/>
-                    <Setter Property="VerticalAlignment" Value="Center"/>
-                    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}"/>
-                  </Style>
-                </DataGridTextColumn.ElementStyle>
-              </DataGridTextColumn>
-
-              <!-- Estado -->
-              <DataGridTextColumn Header="Estado" Binding="{Binding Estado}"
-                                  Width="80" IsReadOnly="True">
-                <DataGridTextColumn.ElementStyle>
-                  <Style TargetType="TextBlock">
-                    <Setter Property="VerticalAlignment" Value="Center"/>
-                  </Style>
-                </DataGridTextColumn.ElementStyle>
-              </DataGridTextColumn>
-
-            </DataGrid.Columns>
-          </DataGrid>
+            </StackPanel>
+          </ScrollViewer>
 
           <!-- Estado cuando la partida aún no tiene APU -->
           <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
@@ -384,9 +434,13 @@
         </Grid>
 
         <!-- Totales strip -->
-        <Border Grid.Row="4" Background="{DynamicResource Brush.Canvas}"
-                BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,1,0,0"
-                Padding="16,8">
+        <Border Grid.Row="4" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,1,0,0" Padding="16,8">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+              <GradientStop Color="{DynamicResource Color.Surface}" Offset="0" />
+              <GradientStop Color="{DynamicResource Color.Surface2}" Offset="1" />
+            </LinearGradientBrush>
+          </Border.Background>
           <DockPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
               <StackPanel Margin="0,0,20,0">

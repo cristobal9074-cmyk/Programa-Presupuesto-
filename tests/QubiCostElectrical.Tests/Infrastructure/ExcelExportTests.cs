@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using ClosedXML.Excel;
 using QubiCostElectrical;
 using Xunit;
@@ -83,6 +84,23 @@ public sealed class ExcelExportTests : IDisposable
         var ex = Record.Exception(() => exporter.Export(ctx, _outputPath));
         Assert.Null(ex);
         Assert.True(File.Exists(_outputPath));
+    }
+
+    [Fact]
+    public void Export_PartidaConObservacion_ApareceEnHojaItemizadoCliente()
+    {
+        var ctx = MinimalContext();
+        ctx.Data.Itemizado.First(i => i.Id == "P001").Observaciones = "Verificar despeje en losa antes de instalar.";
+
+        var exporter = new ExcelExportInfrastructure();
+        exporter.Export(ctx, _outputPath);
+
+        using var wb = new XLWorkbook(_outputPath);
+        var ws = wb.Worksheets.First(w => w.Name == "02_ITEMIZADO_CLIENTE");
+        var cellValues = ws.RangeUsed()!.RowsUsed()
+            .SelectMany(r => r.Cells())
+            .Select(c => c.GetString());
+        Assert.Contains(cellValues, v => v.Contains("Verificar despeje en losa antes de instalar."));
     }
 
     [Fact]

@@ -15,7 +15,7 @@ public interface IPriceTraceabilityService
 }
 
 /// <summary>
-/// Hist.: Auditoría profesional de precios.
+/// Hist.: Auditorï¿½a profesional de precios.
 /// Cada precio usado en el presupuesto queda trazable por origen, fecha, proveedor, moneda, UF usada, usuario y estado.
 /// </summary>
 public sealed class PriceTraceabilityService : IPriceTraceabilityService
@@ -56,13 +56,13 @@ public sealed class PriceTraceabilityService : IPriceTraceabilityService
                 Moneda = "UF",
                 UfUsadaClp = proyecto.ValorUfClp,
                 Proveedor = material?.Proveedor ?? "",
-                Origen = material?.OrigenPrecio ?? (material != null ? "Lista de precios" : "Cubicación manual"),
+                Origen = material?.OrigenPrecio ?? (material != null ? "Lista de precios" : "Cubicaciï¿½n manual"),
                 Usuario = string.IsNullOrWhiteSpace(material?.UsuarioPrecio) ? (usuario ?? "") : material!.UsuarioPrecio,
                 FechaPrecio = material?.FechaPrecio == default ? DateTime.Today : (material?.FechaPrecio ?? DateTime.Today),
                 UltimaActualizacion = material?.UltimaActualizacionPrecio == default ? (proyecto.FechaModificacion == default ? AppClock.Now : proyecto.FechaModificacion) : (material?.UltimaActualizacionPrecio ?? AppClock.Now),
-                Estado = ResolveMaterialStatus(material, precioUf),
+                Estado = ResolveMaterialStatus(material, precioUf, proyecto),
                 UsadoEn = string.Join(", ", group.Select(x => x.ItemId).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Take(8)),
-                Observacion = material == null ? "Código usado en cubicación, pero no existe en la lista de precios." : "Precio tomado desde lista maestra."
+                Observacion = material == null ? "Cï¿½digo usado en cubicaciï¿½n, pero no existe en la lista de precios." : "Precio tomado desde lista maestra."
             });
         }
 
@@ -84,7 +84,7 @@ public sealed class PriceTraceabilityService : IPriceTraceabilityService
                     Usuario = usuario ?? "",
                     FechaPrecio = recurso.FechaPrecio == default ? apu.FechaPrecio : recurso.FechaPrecio,
                     UltimaActualizacion = proyecto.FechaModificacion == default ? AppClock.Now : proyecto.FechaModificacion,
-                    Estado = ResolveApuResourceStatus(recurso),
+                    Estado = ResolveApuResourceStatus(recurso, proyecto),
                     UsadoEn = apu.ItemId,
                     Observacion = recurso.Nota ?? "Recurso de APU profesional."
                 });
@@ -100,17 +100,17 @@ public sealed class PriceTraceabilityService : IPriceTraceabilityService
     }
 
 
-    private static PriceTraceStatus ResolveMaterialStatus(MaterialRow? material, decimal precioUf)
+    private static PriceTraceStatus ResolveMaterialStatus(MaterialRow? material, decimal precioUf, ProjectInfoRow proyecto)
     {
         if (precioUf <= 0m) return PriceTraceStatus.FaltaPrecio;
         if (material == null) return PriceTraceStatus.ImportadoSinValidar;
-        if (material.FechaPrecio != default && material.FechaPrecio < DateTime.Today.AddMonths(-6)) return PriceTraceStatus.PrecioVencido;
+        if (material.FechaPrecio != default && proyecto.IsPrecioVencido(material.FechaPrecio)) return PriceTraceStatus.PrecioVencido;
         if (string.Equals(material.EstadoPrecio, "ManualSinRespaldo", StringComparison.OrdinalIgnoreCase)) return PriceTraceStatus.ManualSinRespaldo;
         if (string.Equals(material.EstadoPrecio, "ImportadoSinValidar", StringComparison.OrdinalIgnoreCase)) return PriceTraceStatus.ImportadoSinValidar;
         return PriceTraceStatus.OK;
     }
 
-    private static PriceTraceStatus ResolveApuResourceStatus(ApuRecursoRow recurso)
+    private static PriceTraceStatus ResolveApuResourceStatus(ApuRecursoRow recurso, ProjectInfoRow proyecto)
     {
         if (recurso.PrecioBaseUf <= 0m) return PriceTraceStatus.FaltaPrecio;
         if ((recurso.Tipo == ApuTipoRecurso.MO || recurso.Tipo == ApuTipoRecurso.HH) && recurso.HHUnitarias <= 0m)
@@ -118,7 +118,7 @@ public sealed class PriceTraceabilityService : IPriceTraceabilityService
         if (recurso.Rendimiento <= 0m) return PriceTraceStatus.ImportadoSinValidar;
         if (string.IsNullOrWhiteSpace(recurso.Proveedor) && string.Equals(recurso.FuentePrecio, "Manual", StringComparison.OrdinalIgnoreCase))
             return PriceTraceStatus.ManualSinRespaldo;
-        if (recurso.FechaPrecio < DateTime.Today.AddMonths(-6)) return PriceTraceStatus.PrecioVencido;
+        if (proyecto.IsPrecioVencido(recurso.FechaPrecio)) return PriceTraceStatus.PrecioVencido;
         return PriceTraceStatus.OK;
     }
 

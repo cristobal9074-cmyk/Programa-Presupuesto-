@@ -75,7 +75,10 @@ public sealed partial class ItemizadoViewModel
         UpdateFilterCounts();
     }
 
-    private void OnSessionChanged(object? sender, ProjectSessionChangedEventArgs e)
+    protected override void OnSessionChanged(object? sender, ProjectSessionChangedEventArgs e) =>
+        RunOnUiThread(() => OnSessionChangedCore(sender, e));
+
+    private void OnSessionChangedCore(object? sender, ProjectSessionChangedEventArgs e)
     {
         OnPropertyChanged(nameof(IsReadOnly));
         if (e.Scope is "role_access" or "lock_access")

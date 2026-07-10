@@ -18,6 +18,9 @@ public sealed class CubicacionRow
     public decimal HerramientasPctOverride { get; set; } = -1m;
     public decimal RedondeoMultiplo { get; set; } = 0m;
     public string RedondeoModo { get; set; } = ModoRedondeo.Ninguno;
+    // Nota interna del recurso — solo para revisión del equipo, nunca se exporta a la oferta
+    // (a diferencia de ItemizadoRow.Observaciones, que sí viaja al Resumen/oferta).
+    public string NotaInterna { get; set; } = "";
     public decimal UfUnit => MatUf + MoUf;
     public decimal UfTotal => Cantidad * UfUnit;
 }

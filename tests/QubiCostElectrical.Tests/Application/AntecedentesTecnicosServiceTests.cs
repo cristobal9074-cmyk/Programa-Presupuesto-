@@ -39,25 +39,6 @@ public sealed class AntecedentesTecnicosServiceTests
     }
 
     [Fact]
-    public void SyncPlanosToOferta_AddsOnlyVigentes()
-    {
-        var proyecto = new ProjectInfoRow
-        {
-            AntecedentesTecnicos =
-            {
-                new AntecedenteTecnicoRow { Tipo = AntecedenteTecnicoTipo.Plano, Codigo = "E-01", Revision = "A", EsVigente = true, Descripcion = "Unilineal" },
-                new AntecedenteTecnicoRow { Tipo = AntecedenteTecnicoTipo.Plano, Codigo = "E-02", Revision = "0", EsVigente = false, Descripcion = "Antiguo" }
-            },
-            OfertaPdf = new OfferPdfSettings()
-        };
-
-        int added = Svc.SyncPlanosToOferta(proyecto);
-        Assert.Equal(1, added);
-        Assert.Single(proyecto.OfertaPdf.Planos);
-        Assert.Equal("E-01", proyecto.OfertaPdf.Planos[0].Codigo);
-    }
-
-    [Fact]
     public void BuildExclusionsDraft_UsesMarkedRows()
     {
         var rows = new List<AntecedenteTecnicoRow>

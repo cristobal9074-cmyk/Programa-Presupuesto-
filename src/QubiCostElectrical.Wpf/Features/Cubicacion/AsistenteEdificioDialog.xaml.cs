@@ -1,69 +1,169 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Features.Cubicacion;
 
 public partial class AsistenteEdificioDialog : Window
 {
+    private readonly ObservableCollection<TorreConfigVm> torreConfigs = new();
+
     public AsistenteEdificioDialog()
     {
         InitializeComponent();
+        ItemsTorres.ItemsSource = torreConfigs;
+        // Inicializar con la primera torre por defecto
+        ActualizarTorres(1);
     }
 
     public List<string> ZonasGeneradas { get; } = new();
 
+    private void OnComboTorresSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ComboTorres == null || GridPrefijo == null || GridSubComun == null || GridPisosComunes == null)
+            return;
+
+        var selectedItem = (ComboBoxItem)ComboTorres.SelectedItem;
+        int torres = int.Parse(selectedItem.Tag.ToString()!);
+
+        if (torres > 1)
+        {
+            GridPrefijo.Visibility = Visibility.Visible;
+            GridSubComun.Visibility = Visibility.Visible;
+            GridPisosComunes.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            GridPrefijo.Visibility = Visibility.Collapsed;
+            GridSubComun.Visibility = Visibility.Collapsed;
+            GridPisosComunes.Visibility = Visibility.Collapsed;
+        }
+
+        ActualizarTorres(torres);
+    }
+
+    private void OnComboPrefijoSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ComboTorres == null || ComboPrefijo == null) return;
+        var selectedItem = (ComboBoxItem)ComboTorres.SelectedItem;
+        int torres = int.Parse(selectedItem.Tag.ToString()!);
+        ActualizarTorres(torres);
+    }
+
+    private void ActualizarTorres(int count)
+    {
+        string prefijoTipo = ComboPrefijo != null && ComboPrefijo.SelectedItem != null
+            ? ((ComboBoxItem)ComboPrefijo.SelectedItem).Tag.ToString()!
+            : "LETRAS";
+
+        // Guardar valores ingresados previamente para no sobreescribirlos si el usuario sube/baja de torres
+        var prevValues = new Dictionary<string, (string Pisos, string Cubiertas)>();
+        foreach (var t in torreConfigs)
+        {
+            prevValues[t.Key] = (t.Pisos, t.Cubiertas);
+        }
+
+        torreConfigs.Clear();
+        for (int i = 0; i < count; i++)
+        {
+            string nombre = count == 1 ? "Edificio Principal" : $"Torre {(prefijoTipo == "LETRAS" ? ((char)('A' + i)).ToString() : (i + 1).ToString())}";
+            string key = $"T{i}";
+
+            string defaultPisos = "20";
+            string defaultCubiertas = "1";
+
+            if (prevValues.TryGetValue(key, out var prev))
+            {
+                defaultPisos = prev.Pisos;
+                defaultCubiertas = prev.Cubiertas;
+            }
+
+            torreConfigs.Add(new TorreConfigVm(key, nombre, defaultPisos, defaultCubiertas));
+        }
+    }
+
     private void OnGenerarClick(object sender, RoutedEventArgs e)
     {
-        int subterraneos = 0;
-        int pisos = 0;
-        int cubiertas = 0;
-
-        if (!int.TryParse(TxtSubterraneos.Text, out subterraneos) || subterraneos < 0 || subterraneos > 50)
+        if (!int.TryParse(TxtSubterraneos.Text, out int subterraneos))
         {
-            MessageBox.Show("Ingrese una cantidad válida de subterráneos (0 - 50).", "Valor incorrecto", MessageBoxButton.OK, MessageBoxImage.Warning);
+            WpfDialogService.Info("Valor incorrecto", $"Ingrese una cantidad válida de subterráneos (0 - {BuildingZoneGenerator.MaxSubterraneos}).");
             return;
         }
 
-        if (!int.TryParse(TxtPisos.Text, out pisos) || pisos < 0 || pisos > 100)
+        int torresCount = int.Parse(((ComboBoxItem)ComboTorres.SelectedItem).Tag.ToString()!);
+        int pisosComunes = 0;
+
+        if (torresCount > 1 && !int.TryParse(TxtPisosComunes.Text, out pisosComunes))
         {
-            MessageBox.Show("Ingrese una cantidad válida de pisos (0 - 100).", "Valor incorrecto", MessageBoxButton.OK, MessageBoxImage.Warning);
+            WpfDialogService.Info("Valor incorrecto", $"Ingrese una cantidad válida de pisos comunes (0 - {BuildingZoneGenerator.MaxPisosComunes}).");
             return;
         }
 
-        if (!int.TryParse(TxtCubiertas.Text, out cubiertas) || cubiertas < 0 || cubiertas > 10)
+        var torresConfig = new List<TorreZonaConfig>();
+        foreach (var t in torreConfigs)
         {
-            MessageBox.Show("Ingrese una cantidad válida de cubiertas (0 - 10).", "Valor incorrecto", MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (!int.TryParse(t.Pisos, out int p))
+            {
+                WpfDialogService.Info("Valor incorrecto", $"Ingrese una cantidad válida de pisos para la {t.Nombre} (0 - {BuildingZoneGenerator.MaxPisosTorre}).");
+                return;
+            }
+            if (!int.TryParse(t.Cubiertas, out int c))
+            {
+                WpfDialogService.Info("Valor incorrecto", $"Ingrese una cantidad válida de cubiertas para la {t.Nombre} (0 - {BuildingZoneGenerator.MaxCubiertas}).");
+                return;
+            }
+            torresConfig.Add(new TorreZonaConfig { Nombre = t.Nombre, Pisos = p, Cubiertas = c });
+        }
+
+        string? validationError = BuildingZoneGenerator.Validate(subterraneos, torresCount, pisosComunes, torresConfig);
+        if (validationError != null)
+        {
+            WpfDialogService.Info("Valor incorrecto", validationError);
             return;
         }
+
+        bool subComun = ChkSubComun.IsChecked == true;
+        string prefijoTipo = ((ComboBoxItem)ComboPrefijo.SelectedItem).Tag.ToString()!;
 
         ZonasGeneradas.Clear();
-
-        // 1. Agregar subterráneos (de mayor a menor, ej: Subterráneo 7 a Subterráneo 1)
-        for (int s = subterraneos; s >= 1; s--)
-        {
-            ZonasGeneradas.Add($"Subterráneo {s}");
-        }
-
-        // 2. Agregar pisos (de menor a mayor, ej: Piso 1 a Piso 20)
-        for (int p = 1; p <= pisos; p++)
-        {
-            ZonasGeneradas.Add($"Piso {p}");
-        }
-
-        // 3. Agregar cubiertas (ej: Cubierta, Cubierta 2)
-        if (cubiertas == 1)
-        {
-            ZonasGeneradas.Add("Cubierta");
-        }
-        else if (cubiertas > 1)
-        {
-            for (int c = 1; c <= cubiertas; c++)
-            {
-                ZonasGeneradas.Add($"Cubierta {c}");
-            }
-        }
+        ZonasGeneradas.AddRange(BuildingZoneGenerator.GenerateZones(subterraneos, torresCount, pisosComunes, subComun, prefijoTipo, torresConfig));
 
         DialogResult = true;
+    }
+
+    public class TorreConfigVm : INotifyPropertyChanged
+    {
+        private string pisos;
+        private string cubiertas;
+
+        public TorreConfigVm(string key, string nombre, string pisos, string cubiertas)
+        {
+            Key = key;
+            Nombre = nombre;
+            this.pisos = pisos;
+            this.cubiertas = cubiertas;
+        }
+
+        public string Key { get; }
+        public string Nombre { get; }
+
+        public string Pisos
+        {
+            get => pisos;
+            set { pisos = value; Raise(nameof(Pisos)); }
+        }
+
+        public string Cubiertas
+        {
+            get => cubiertas;
+            set { cubiertas = value; Raise(nameof(Cubiertas)); }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+        private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
 }

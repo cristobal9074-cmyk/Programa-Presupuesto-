@@ -176,7 +176,7 @@
                          SelectedItem="{Binding SelectedTemplate}"
                          ItemContainerStyle="{StaticResource ListItem}"
                          BorderThickness="0"
-                         Background="White"
+                         Background="{DynamicResource Brush.Surface}"
                          VirtualizingPanel.IsVirtualizing="True"
                          VirtualizingPanel.VirtualizationMode="Recycling">
                   <ListBox.ItemTemplate>
@@ -297,7 +297,7 @@
                           SelectionMode="Single"
                           FontSize="12"
                           BorderThickness="0"
-                          Background="White"
+                          Background="{DynamicResource Brush.Surface}"
                           EnableRowVirtualization="True"
                           EnableColumnVirtualization="True"
                           VirtualizingPanel.IsVirtualizing="True"
@@ -388,7 +388,7 @@
                          SelectedItem="{Binding SelectedConjunto}"
                          ItemContainerStyle="{StaticResource ListItem}"
                          BorderThickness="0"
-                         Background="White"
+                         Background="{DynamicResource Brush.Surface}"
                          VirtualizingPanel.IsVirtualizing="True"
                          VirtualizingPanel.VirtualizationMode="Recycling">
                   <ListBox.ItemTemplate>
@@ -523,7 +523,7 @@
                           SelectionMode="Single"
                           FontSize="12"
                           BorderThickness="0"
-                          Background="White"
+                          Background="{DynamicResource Brush.Surface}"
                           EnableRowVirtualization="True"
                           EnableColumnVirtualization="True"
                           VirtualizingPanel.IsVirtualizing="True"

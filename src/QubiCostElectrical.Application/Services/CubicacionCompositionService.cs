@@ -13,6 +13,7 @@ public sealed class CubicacionCompositionService
     {
         if (data == null) return;
         EnsureLists(data);
+        RemoveDuplicateLegacyRows(data);
 
         if (!data.CubicacionRecursos.Any() && data.Cubicacion.Any(HasLegacyContent))
             DecomposeAllFromLegacy(data);
@@ -50,7 +51,38 @@ public sealed class CubicacionCompositionService
         if (data == null) return;
         EnsureLists(data);
 
-        var legacyById = data.Cubicacion.ToDictionary(x => x.Id, StringComparer.OrdinalIgnoreCase);
+        // Antes se armaba con ToDictionary(x => x.Id), que lanza si dos filas legacy terminan con
+        // el mismo Id (visto en producción: un ArgumentException acá tumbaba toda la app, incluso
+        // en medio de una acción tan común como aplicar un material). Puede pasar por datos viejos
+        // corruptos o una carrera de eventos que duplicó una fila — de cualquier forma, no debe
+        // ser fatal: se conserva la PRIMERA fila con cada Id (la que Cubicación sigue mostrando) y
+        // el resto se descarta silenciosamente de este índice, sin perder ninguna otra fila real.
+        var legacyById = new Dictionary<string, CubicacionRow>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in data.Cubicacion)
+        {
+            if (!legacyById.ContainsKey(row.Id))
+                legacyById[row.Id] = row;
+        }
+
+        // Índices por RecursoId construidos UNA vez: antes, ComposeLegacyRow escaneaba
+        // linealmente CubicacionValorizaciones y CubicacionZonaCantidades por CADA recurso,
+        // volviendo esto O(N²) — con miles de recursos eso eran varios SEGUNDOS por llamada
+        // (crítico porque se ejecuta en cada snapshot de Undo/Redo). Con los índices queda O(N).
+        var valorizacionByRecursoId = new Dictionary<string, CubicacionValorizacionRow>(StringComparer.OrdinalIgnoreCase);
+        foreach (var v in data.CubicacionValorizaciones)
+        {
+            if (!string.IsNullOrWhiteSpace(v.RecursoId) && !valorizacionByRecursoId.ContainsKey(v.RecursoId))
+                valorizacionByRecursoId[v.RecursoId] = v;
+        }
+
+        var zonasByRecursoId = new Dictionary<string, List<CubicacionZonaCantidadRow>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var z in data.CubicacionZonaCantidades)
+        {
+            if (string.IsNullOrWhiteSpace(z.RecursoId)) continue;
+            if (!zonasByRecursoId.TryGetValue(z.RecursoId, out var list))
+                zonasByRecursoId[z.RecursoId] = list = new List<CubicacionZonaCantidadRow>();
+            list.Add(z);
+        }
 
         foreach (var recurso in data.CubicacionRecursos.OrderBy(r => r.Orden).ThenBy(r => r.Codigo, StringComparer.OrdinalIgnoreCase))
         {
@@ -61,7 +93,9 @@ public sealed class CubicacionCompositionService
                 legacyById[recurso.Id] = row;
             }
 
-            ComposeLegacyRow(data, recurso, row);
+            valorizacionByRecursoId.TryGetValue(recurso.Id, out var valorizacion);
+            zonasByRecursoId.TryGetValue(recurso.Id, out var zonasForRecurso);
+            ComposeLegacyRow(recurso, row, valorizacion, zonasForRecurso);
         }
     }
 
@@ -213,6 +247,16 @@ public sealed class CubicacionCompositionService
         }
     }
 
+    // Repara datos corruptos con filas legacy duplicadas (mismo Id) que se vieron en producción
+    // y hacían fallar SyncLegacyFromNormalized más adelante. Se conserva la primera aparición de
+    // cada Id (la que ya se estaba mostrando) y se descartan las repetidas — es autoreparación,
+    // no debería perder ningún recurso real ya que un Id duplicado nunca fue un estado válido.
+    private static void RemoveDuplicateLegacyRows(ProjectFileData data)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        data.Cubicacion.RemoveAll(row => !seen.Add(row.Id ?? ""));
+    }
+
     private static void EnsureLists(ProjectFileData data)
     {
         data.CubicacionRecursos ??= new List<CubicacionRecursoRow>();
@@ -225,12 +269,19 @@ public sealed class CubicacionCompositionService
 
     private void DecomposeOrphanLegacyRows(ProjectFileData data)
     {
+        // HashSet en vez de .Any(...) dentro del loop: con miles de filas ese escaneo lineal
+        // por cada fila legacy era O(N²) — mismo tipo de cuello de botella que ComposeLegacyRow.
+        var recursoIds = new HashSet<string>(
+            data.CubicacionRecursos.Select(r => r.Id),
+            StringComparer.OrdinalIgnoreCase);
+
         foreach (var row in data.Cubicacion.Where(HasLegacyContent).ToList())
         {
-            bool hasRecurso = data.CubicacionRecursos.Any(r =>
-                string.Equals(r.Id, row.Id, StringComparison.OrdinalIgnoreCase));
-            if (!hasRecurso)
+            if (!recursoIds.Contains(row.Id))
+            {
                 SyncNormalizedFromLegacyRow(data, row);
+                recursoIds.Add(row.Id);
+            }
         }
     }
 
@@ -390,7 +441,11 @@ public sealed class CubicacionCompositionService
         }
     }
 
-    private static void ComposeLegacyRow(ProjectFileData data, CubicacionRecursoRow recurso, CubicacionRow row)
+    private static void ComposeLegacyRow(
+        CubicacionRecursoRow recurso,
+        CubicacionRow row,
+        CubicacionValorizacionRow? valorizacion,
+        List<CubicacionZonaCantidadRow>? zonasUnordered)
     {
         row.Id = recurso.Id;
         row.ItemId = recurso.ItemId;
@@ -400,8 +455,6 @@ public sealed class CubicacionCompositionService
         row.Unidad = recurso.Unidad;
         row.Area = recurso.Area;
 
-        var valorizacion = data.CubicacionValorizaciones.FirstOrDefault(v =>
-            string.Equals(v.RecursoId, recurso.Id, StringComparison.OrdinalIgnoreCase));
         if (valorizacion != null)
         {
             row.MatUf = valorizacion.MatUf;
@@ -413,8 +466,7 @@ public sealed class CubicacionCompositionService
             row.TotalExpression = valorizacion.TotalExpression ?? "";
         }
 
-        var zonas = data.CubicacionZonaCantidades
-            .Where(z => string.Equals(z.RecursoId, recurso.Id, StringComparison.OrdinalIgnoreCase))
+        var zonas = (zonasUnordered ?? new List<CubicacionZonaCantidadRow>())
             .OrderBy(z => z.ZonaOffset)
             .ToList();
 

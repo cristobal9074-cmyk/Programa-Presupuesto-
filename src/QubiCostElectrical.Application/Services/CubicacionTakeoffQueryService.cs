@@ -9,6 +9,13 @@ public interface ICubicacionTakeoffQueryService
 {
     Dictionary<string, decimal> BuildFormulaVariables(BudgetProjectSession session, string itemId);
     decimal EvaluateStoredExpressions(BudgetProjectSession session, CubicacionRow row, int qtyColumnCount = 300);
+
+    // Igual que EvaluateStoredExpressions, pero además invoca onZoneComputed(indice, valor) por
+    // cada sector con expresión propia — usado para mostrar en la celda el RESULTADO de una
+    // fórmula de sector (ej. "2+3" → se ve "5"), no el texto de la fórmula, igual que Excel.
+    // No repite trabajo: se calcula en la misma pasada que ya hacía EvaluateStoredExpressions.
+    decimal EvaluateStoredExpressions(BudgetProjectSession session, CubicacionRow row, int qtyColumnCount, Action<int, decimal> onZoneComputed);
+
     void RecalculateAll(BudgetProjectSession session, int qtyColumnCount = 300);
     void RecalculateForItem(BudgetProjectSession session, string itemId, int qtyColumnCount = 300);
     decimal ApplyRounding(CubicacionRow row, decimal value);
@@ -17,7 +24,7 @@ public interface ICubicacionTakeoffQueryService
 
 public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryService
 {
-    private static readonly string[] DefaultHeaders300 = Enumerable.Range(1, 300).Select(i => "").ToArray();
+    private static readonly string[] DefaultHeaders300 = Enumerable.Range(1, 300).Select(i => $"Zona {i}").ToArray();
     private static readonly string[] QVarNames = Enumerable.Range(1, 301).Select(i => $"q{i}").ToArray();
     private static readonly string[] ZonaVarNames = Enumerable.Range(1, 301).Select(i => $"zona{i}").ToArray();
     private static readonly string[] ZonaUnderlineVarNames = Enumerable.Range(1, 301).Select(i => $"zona_{i}").ToArray();
@@ -58,8 +65,15 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
     }
 
     public decimal EvaluateStoredExpressions(BudgetProjectSession session, CubicacionRow row, int qtyColumnCount = 300)
+        => EvaluateStoredExpressionsWithCallback(session, row, qtyColumnCount, null);
+
+    public decimal EvaluateStoredExpressions(BudgetProjectSession session, CubicacionRow row, int qtyColumnCount, Action<int, decimal> onZoneComputed)
+        => EvaluateStoredExpressionsWithCallback(session, row, qtyColumnCount, onZoneComputed);
+
+    private decimal EvaluateStoredExpressionsWithCallback(BudgetProjectSession session, CubicacionRow row, int qtyColumnCount, Action<int, decimal>? onZoneComputed)
     {
-        return EvaluateStoredExpressionsCore(session, row, qtyColumnCount, null, null, null);
+        var headers = GetHeaders(session, row.ItemId ?? string.Empty, qtyColumnCount);
+        return EvaluateStoredExpressionsCore(session, row, qtyColumnCount, null, headers, null, onZoneComputed);
     }
 
     public void RecalculateAll(BudgetProjectSession session, int qtyColumnCount = 300)
@@ -136,23 +150,28 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
         return result;
     }
 
+    // Publica el valor de una zona/sector bajo todos sus alias (qN, zonaN, zona_N y el nombre
+    // del encabezado normalizado, ej. "TA-P2" → "ta_p2"), para que otras fórmulas de la misma
+    // fila puedan referenciarlo por cualquiera de esos nombres.
+    private static void PublishZoneVariable(Dictionary<string, decimal> variables, string[]? headers, int index, decimal value)
+    {
+        string qVar = index < QVarNames.Length ? QVarNames[index] : $"q{index + 1}";
+        string zVar = index < ZonaVarNames.Length ? ZonaVarNames[index] : $"zona{index + 1}";
+        string zuVar = index < ZonaUnderlineVarNames.Length ? ZonaUnderlineVarNames[index] : $"zona_{index + 1}";
+        variables[qVar] = value;
+        variables[zVar] = value;
+        variables[zuVar] = value;
+        string header = headers != null && index < headers.Length ? headers[index] : string.Empty;
+        string key = NormalizeVariableName(header);
+        if (QuantityFormulaService.IsValidVariableName(key))
+            variables[key] = value;
+    }
+
     private void AddZoneVariables(BudgetProjectSession session, string itemId, Dictionary<string, decimal> variables, decimal[] zoneValues, int qtyColumnCount)
     {
         string[] headers = GetHeaders(session, itemId, qtyColumnCount);
         for (int i = 0; i < zoneValues.Length; i++)
-        {
-            decimal value = zoneValues[i];
-            string qVar = i < QVarNames.Length ? QVarNames[i] : $"q{i + 1}";
-            string zVar = i < ZonaVarNames.Length ? ZonaVarNames[i] : $"zona{i + 1}";
-            string zuVar = i < ZonaUnderlineVarNames.Length ? ZonaUnderlineVarNames[i] : $"zona_{i + 1}";
-            variables[qVar] = value;
-            variables[zVar] = value;
-            variables[zuVar] = value;
-            string header = i < headers.Length ? headers[i] : string.Empty;
-            string key = NormalizeVariableName(header);
-            if (QuantityFormulaService.IsValidVariableName(key))
-                variables[key] = value;
-        }
+            PublishZoneVariable(variables, headers, i, zoneValues[i]);
         variables["zonas_total"] = zoneValues.Sum();
         variables["q_total"] = zoneValues.Sum();
     }
@@ -177,7 +196,8 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
     private decimal EvaluateStoredExpressionsCore(
         BudgetProjectSession session, CubicacionRow row, int qtyColumnCount,
         Dictionary<string, decimal>? baseVariables, string[]? headers,
-        Dictionary<string, decimal>? workVars = null)
+        Dictionary<string, decimal>? workVars = null,
+        Action<int, decimal>? onZoneComputed = null)
     {
         if (row == null) return 0m;
 
@@ -220,6 +240,11 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
         zoneValues.Clear();
         decimal total = 0m;
 
+        // Evaluar y publicar cada sector en el mismo recorrido (en vez de evaluar todos primero
+        // y publicar después): así una fórmula puede referenciar un sector ANTERIOR de la misma
+        // fila por su nombre (ej. sector "TA-P3" con "=ta_p1+ta_p2"), igual que una fórmula de
+        // Excel que referencia una celda a su izquierda. Un sector no puede referenciar uno
+        // posterior en la misma fila (aún no fue calculado); en ese caso lee 0.
         if (hasStoredExpressions)
         {
             int limit = Math.Min(exprLen, qtyColumnCount);
@@ -229,52 +254,34 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
                 if (string.IsNullOrWhiteSpace(expression))
                     continue;
 
-                var result = EvaluateSafe(expression, variables);
+                var result = EvaluateSafeWithRowReferences(expression, variables, session, row, i, depth: 0, visiting: null);
                 if (result.Success)
                 {
                     zoneValues[i] = result.Value;
                     total += result.Value;
+                    PublishZoneVariable(variables, headers, i, result.Value);
+                    onZoneComputed?.Invoke(i, result.Value);
+                }
+                else
+                {
+                    onZoneComputed?.Invoke(i, 0m);
                 }
             }
         }
 
-        // Publicar valores de zona en el dict de variables (para TotalExpression).
+        // Publicar el resto de zonas vacías/fuera de rango (para que TotalExpression y las
+        // fórmulas posteriores puedan referenciarlas sin error, aunque valgan 0).
         if (headers != null)
         {
             for (int i = 0; i < qtyColumnCount; i++)
             {
-                decimal value = zoneValues[i];
-                if (value == 0m && i >= exprLen) continue; // zona vacía fuera del rango: omitir
-                string qVar = i < QVarNames.Length ? QVarNames[i] : $"q{i + 1}";
-                string zVar = i < ZonaVarNames.Length ? ZonaVarNames[i] : $"zona{i + 1}";
-                string zuVar = i < ZonaUnderlineVarNames.Length ? ZonaUnderlineVarNames[i] : $"zona_{i + 1}";
-                variables[qVar] = value;
-                variables[zVar] = value;
-                variables[zuVar] = value;
-                string header = i < headers.Length ? headers[i] : string.Empty;
-                string key = NormalizeVariableName(header);
-                if (QuantityFormulaService.IsValidVariableName(key))
-                    variables[key] = value;
+                if (i < exprLen && !string.IsNullOrWhiteSpace(srcExpr![i]))
+                    continue; // ya publicada arriba
+                PublishZoneVariable(variables, headers, i, 0m);
             }
-            variables["zonas_total"] = total;
-            variables["q_total"] = total;
         }
-        else
-        {
-            // Sin headers externos: publicar al menos las variables de zona indexadas.
-            for (int i = 0; i < Math.Min(exprLen, qtyColumnCount); i++)
-            {
-                decimal value = zoneValues[i];
-                string qVar = i < QVarNames.Length ? QVarNames[i] : $"q{i + 1}";
-                string zVar = i < ZonaVarNames.Length ? ZonaVarNames[i] : $"zona{i + 1}";
-                string zuVar = i < ZonaUnderlineVarNames.Length ? ZonaUnderlineVarNames[i] : $"zona_{i + 1}";
-                variables[qVar] = value;
-                variables[zVar] = value;
-                variables[zuVar] = value;
-            }
-            variables["zonas_total"] = total;
-            variables["q_total"] = total;
-        }
+        variables["zonas_total"] = total;
+        variables["q_total"] = total;
 
         string totalFormula = (row.TotalExpression ?? string.Empty).Trim();
         if (!string.IsNullOrWhiteSpace(totalFormula))
@@ -297,7 +304,7 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
             {
                 result[i] = stored != null && i < stored.Length && stored[i] != null
                     ? stored[i]
-                    : "";
+                    : (i < DefaultHeaders300.Length ? DefaultHeaders300[i] : $"Zona {i + 1}");
             }
             return result;
         }
@@ -307,7 +314,7 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
 
         var defaults = new string[count];
         for (int i = 0; i < count; i++) 
-            defaults[i] = "";
+            defaults[i] = i < DefaultHeaders300.Length ? DefaultHeaders300[i] : $"Zona {i + 1}";
         return defaults;
     }
 
@@ -370,5 +377,85 @@ public sealed class CubicacionTakeoffQueryService : ICubicacionTakeoffQueryServi
         {
             return new QuantityFormulaResult(0m, false, ex.Message);
         }
+    }
+
+    private const int MaxRowReferenceDepth = 8;
+    private static readonly System.Text.RegularExpressions.Regex CellReferenceRegex =
+        new(@"[Ff](?<row>\d+)[Cc](?<col>\d+)", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    // Referencia viva a CUALQUIER celda de la partida (fila + sector) — el usuario arma tokens
+    // "F{fila}C{columna}" con las flechas (ver ApplySectorPick en la vista) apuntando a
+    // cualquier casilla visible, y esa referencia se recalcula sola porque en cada evaluación se
+    // vuelve a leer y evaluar la expresión CRUDA de esa otra celda, no un valor congelado. La
+    // fila usa el mismo orden "#" que ve el usuario en pantalla (session.Cubicacion filtrado por
+    // partida); la columna es el sector absoluto (1-300).
+    //
+    // Seguridad: solo se resuelven los tokens que aparecen textualmente en la expresión (evita
+    // evaluar celdas que nadie referencia — el caso común), y la recursión tiene límite de
+    // profundidad + detección de ciclos (A→B→A) vía "visiting": una celda que ya se está
+    // evaluando en la misma cadena de referencias lee 0 en vez de volver a entrar, así una
+    // referencia circular nunca cuelga ni revienta el stack.
+    private QuantityFormulaResult EvaluateSafeWithRowReferences(
+        string expression,
+        Dictionary<string, decimal> variables,
+        BudgetProjectSession session,
+        CubicacionRow row,
+        int offset,
+        int depth,
+        HashSet<(string RowId, int Offset)>? visiting)
+    {
+        var matches = CellReferenceRegex.Matches(expression);
+        if (matches.Count == 0)
+            return EvaluateSafe(expression, variables);
+
+        if (depth >= MaxRowReferenceDepth)
+            return new QuantityFormulaResult(0m, false, "Referencia entre casillas demasiado profunda o circular.");
+
+        var siblingRows = session.Cubicacion
+            .Where(x => string.Equals(x.ItemId, row.ItemId, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        visiting ??= new HashSet<(string, int)>();
+        bool addedSelf = visiting.Add((row.Id, offset));
+
+        var scoped = new Dictionary<string, decimal>(variables, StringComparer.OrdinalIgnoreCase);
+        foreach (System.Text.RegularExpressions.Match m in matches)
+        {
+            int targetRowNumber = int.Parse(m.Groups["row"].Value, CultureInfo.InvariantCulture);
+            int targetCol = int.Parse(m.Groups["col"].Value, CultureInfo.InvariantCulture);
+            string token = m.Value;
+
+            if (targetRowNumber < 1 || targetRowNumber > siblingRows.Count || targetCol < 1)
+            {
+                scoped[token] = 0m;
+                continue;
+            }
+
+            var targetRow = siblingRows[targetRowNumber - 1];
+            int targetOffset = targetCol - 1;
+            var key = (targetRow.Id, targetOffset);
+
+            decimal value = 0m;
+            if (!visiting.Contains(key))
+            {
+                string targetExpr = targetRow.QtyExpressions != null && targetOffset < targetRow.QtyExpressions.Length
+                    ? targetRow.QtyExpressions[targetOffset] ?? ""
+                    : "";
+                if (!string.IsNullOrWhiteSpace(targetExpr))
+                {
+                    visiting.Add(key);
+                    var nested = EvaluateSafeWithRowReferences(targetExpr, variables, session, targetRow, targetOffset, depth + 1, visiting);
+                    visiting.Remove(key);
+                    value = nested.Success ? nested.Value : 0m;
+                }
+            }
+
+            scoped[token] = value;
+        }
+
+        if (addedSelf)
+            visiting.Remove((row.Id, offset));
+
+        return EvaluateSafe(expression, scoped);
     }
 }

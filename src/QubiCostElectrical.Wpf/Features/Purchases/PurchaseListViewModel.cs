@@ -16,10 +16,9 @@ using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.Purchases;
 
-public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage, IDisposable
+public sealed class PurchaseListViewModel : SessionAwareViewModelBase, IRefreshablePage
 {
     private readonly WpfAppHost host;
-    private readonly EventHandler<ProjectSessionChangedEventArgs> sessionChangedHandler;
     private readonly IShellNavigationHost shell;
     private readonly IPurchaseListService purchaseList;
     private readonly IPurchaseListExcelExporter purchaseListExcel;
@@ -40,7 +39,7 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage, IDi
     private bool showEmptyState = true;
     private CompraMaterialViewModel? selectedRow;
 
-    public PurchaseListViewModel(IShellNavigationHost shell, WpfAppHost host)
+    public PurchaseListViewModel(IShellNavigationHost shell, WpfAppHost host) : base(host)
     {
         this.host = host;
         this.shell = shell;
@@ -57,14 +56,11 @@ public sealed class PurchaseListViewModel : ViewModelBase, IRefreshablePage, IDi
         rowsView.SortDescriptions.Add(new SortDescription(nameof(CompraMaterialViewModel.TotalCompraUf), ListSortDirection.Descending));
         rowsView.SortDescriptions.Add(new SortDescription(nameof(CompraMaterialViewModel.Codigo), ListSortDirection.Ascending));
 
-        sessionChangedHandler = (_, _) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
-        host.Session.Changed += sessionChangedHandler;
         Refresh();
     }
 
-    // host.Session vive toda la vida de la app: sin desuscribirse, cada ciclo de cerrar/abrir
-    // proyecto que recrea esta pantalla deja la instancia vieja retenida para siempre.
-    public void Dispose() => host.Session.Changed -= sessionChangedHandler;
+    protected override void OnSessionChanged(object? sender, ProjectSessionChangedEventArgs e) =>
+        System.Windows.Application.Current?.Dispatcher.InvokeAsync(Refresh);
 
     public ObservableCollection<CompraMaterialViewModel> Rows => rows;
     public ICollectionView FilteredRows => rowsView;

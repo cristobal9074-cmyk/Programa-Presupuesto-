@@ -12,7 +12,6 @@ public partial class ApuView : UserControl
     {
         InitializeComponent();
         DataContext = vm;
-        ResourceGrid.RowEditEnding += ResourceGrid_RowEditEnding;
     }
 
     internal ApuWorkspaceVm Vm => (ApuWorkspaceVm)DataContext;
@@ -22,7 +21,7 @@ public partial class ApuView : UserControl
         Vm.NavigateToItem(ctx.ItemId);
     }
 
-    private void ResourceGrid_RowEditEnding(object? sender, DataGridRowEditEndingEventArgs e)
+    private void OnRowEditEnding(object? sender, DataGridRowEditEndingEventArgs e)
     {
         if (e.EditAction == DataGridEditAction.Cancel) return;
         // Prioridad Normal: con Background, ediciones seguidas dejaban refrescos

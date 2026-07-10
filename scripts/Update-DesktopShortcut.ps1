@@ -6,7 +6,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$exe = Join-Path $root "src\QubiCostElectrical.Wpf\bin\$Configuration\net10.0-windows\QubiCostElectrical.exe"
+# RuntimeIdentifier=win-x64 fijo en el .csproj (evita que dotnet build arrastre binarios
+# nativos de Linux/Mac) mueve la salida a una subcarpeta win-x64\ dentro de net10.0-windows\.
+$exe = Join-Path $root "src\QubiCostElectrical.Wpf\bin\$Configuration\net10.0-windows\win-x64\QubiCostElectrical.exe"
 $solution = Join-Path $root "QubiCostElectrical.Wpf.sln"
 $propsPath = Join-Path $root "Directory.Build.props"
 

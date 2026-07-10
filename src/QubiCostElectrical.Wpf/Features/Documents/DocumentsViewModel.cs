@@ -267,12 +267,23 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         if (filePaths.Length == 0)
             return;
 
+        AddFiles(tipo, filePaths);
+    }
+
+    // Separado de AddNew() para poder testear el comportamiento de agregado masivo (dedup +
+    // un solo refiltrado al final) sin depender de los diálogos reales de carpeta/archivo.
+    internal void AddFiles(string tipo, string[] filePaths)
+    {
         var existingCodes = allRows
             .Where(x => string.Equals(x.Tipo, tipo, StringComparison.OrdinalIgnoreCase))
             .Select(x => x.Codigo?.Trim() ?? "")
             .Where(c => !string.IsNullOrWhiteSpace(c))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        // ApplyFilter() recorre y reordena TODA la lista (host.Documents.Filter). Llamarlo una
+        // vez POR ARCHIVO al importar una carpeta grande de planos (habitual: decenas o cientos
+        // de PDFs) es O(n²) y se siente lento/pegado; se agrega cada fila en crudo y se refiltra
+        // una sola vez al final.
         AntecedenteRowVm? last = null;
         int skipped = 0;
         foreach (var filePath in filePaths)
@@ -283,18 +294,24 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
                 skipped++;
                 continue;
             }
-            last = AddOneRow(tipo, filePath);
+            last = AddOneRowRaw(tipo, filePath);
             if (!string.IsNullOrWhiteSpace(codigo))
                 existingCodes.Add(codigo);
         }
 
         if (last != null)
+        {
+            EnsureVisibleInFilter(tipo);
+            ApplyFilter();
             SelectedRow = last;
+            MarkDirtyLocal();
+            NotifyKpisChanged();
+        }
         if (skipped > 0)
             StatusMessage = $"{skipped} archivo(s) omitido(s) por tener el mismo código que un registro \"{tipo}\" existente.";
     }
 
-    private AntecedenteRowVm AddOneRow(string tipo, string? filePath)
+    private AntecedenteRowVm AddOneRowRaw(string tipo, string? filePath)
     {
         var row = host.Documents.AddNew(tipo);
         var vm = new AntecedenteRowVm(row, OnRowEdited);
@@ -305,11 +322,6 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
                 vm.Codigo = System.IO.Path.GetFileNameWithoutExtension(filePath);
         }
         allRows.Add(vm);
-        EnsureVisibleInFilter(tipo);
-        ApplyFilter();
-        SelectedRow = vm;
-        MarkDirtyLocal();
-        NotifyKpisChanged();
         return vm;
     }
 

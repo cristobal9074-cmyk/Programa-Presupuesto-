@@ -15,7 +15,26 @@ public sealed class CircuitoSCRow
     public string Ubicacion { get; set; } = "";
 
     public decimal DistanciaTablero { get; set; }
+    // LEGACY: antes un circuito tenía un único largo, canalizado por bandeja O tubería según
+    // TipoRecorrido. Se conserva solo para migrar proyectos viejos — ProjectSnapshotIntegrity
+    // siembra MetrosBandeja/MetrosTuberia desde este valor la primera vez. El código nuevo usa
+    // los dos largos independientes de abajo; el ViewModel mantiene LargoCircuito = suma de ambos.
     public decimal LargoCircuito { get; set; }
+    // Largos independientes por tramo: un circuito puede correr parte por bandeja y parte por
+    // tubería/PVC, cada uno con su propio metraje editable (columnas L. Band / L. PVC) y su
+    // propio total de conductor. Ya no se excluyen mutuamente por TipoRecorrido.
+    // Cuando el circuito se cubica por piso (PisosTramos no vacío), estos dos campos se ignoran y
+    // el metraje efectivo es la suma de los tramos (MetrosBandejaEfectivo/MetrosTuberiaEfectivo).
+    public decimal MetrosBandeja { get; set; }
+    public decimal MetrosTuberia { get; set; }
+
+    // Desglose por piso: cuando un circuito abarca varios pisos (ej. "-1 al 10"), cada piso lleva
+    // su propio metraje de bandeja y tubería. Vacío = circuito de un solo largo (usa Metros*).
+    // Se persiste dentro del JSON del cuadro (retrocompatible, sin migración SQL).
+    public List<CircuitoPisoTramo> PisosTramos { get; set; } = new();
+    public bool TienePisos => PisosTramos.Count > 0;
+    public decimal MetrosBandejaEfectivo => TienePisos ? PisosTramos.Sum(t => t.MetrosBandeja) : MetrosBandeja;
+    public decimal MetrosTuberiaEfectivo => TienePisos ? PisosTramos.Sum(t => t.MetrosTuberia) : MetrosTuberia;
     // Recorrido: por defecto se canaliza en tubería; si es por bandeja, TipoTuberia/
     // SeccionTuberia no aplican y se usan TipoBandeja/AnchoBandeja en su lugar.
     public string TipoRecorrido { get; set; } = "Tubería";
@@ -27,7 +46,9 @@ public sealed class CircuitoSCRow
     public string SeccionDerivacion { get; set; } = "4mm2";
     public string ConductorDistribucion { get; set; } = "H07V-U";
     public string SeccionDistribucion { get; set; } = "1.5mm2";
-    public decimal NumConductores { get; set; } = 3.2m;
+    // Valor por defecto de respaldo (monofásico = 3). Lo normal es que el ViewModel lo sincronice
+    // con la alim/fase desde el catálogo (×3/×4/×5) apenas se carga/crea el circuito.
+    public decimal NumConductores { get; set; } = 3m;
     // "Sistema" es la FASE de alimentación (Monofásico/Trifásico): ver
     // CubicacionScConfig.Sistemas y CubicacionSCEngine.ApplySistema, que ya usa este campo
     // para derivar NumConductores/MermaPct automáticamente al elegir la fase.
@@ -45,11 +66,28 @@ public sealed class CircuitoSCRow
     public bool EsActivo => string.Equals(Estado, "Activo", StringComparison.OrdinalIgnoreCase);
     public bool EsReservaEquipada => Estado.StartsWith("Reserva", StringComparison.OrdinalIgnoreCase);
     public decimal FactorMerma => 1m + (MermaPct / 100m);
-    public decimal LargoDerivacion => EsActivo ? Math.Round(DistanciaTablero * NumConductores * FactorMerma, 2) : 0m;
-    public decimal LargoDistribucion => EsActivo ? Math.Round(LargoCircuito * NumConductores * FactorMerma, 2) : 0m;
-    public decimal LargoTuberia => EsActivo && !EsPorBandeja ? LargoCircuito : 0m;
-    public decimal LargoBandeja => EsActivo && EsPorBandeja ? LargoCircuito : 0m;
+    // Cada total sale de SU propio tramo × N° de conductores (que depende de la alim/fase) × merma,
+    // redondeado a entero (sin decimales .0): Total M PVC = L. PVC × conductores; Total M Band =
+    // L. Band × conductores. Como un circuito se canaliza por tubería O por bandeja (TipoRecorrido),
+    // solo uno de los dos largos es distinto de cero, así que solo aporta el conductor de ese tramo.
+    public decimal LargoDerivacion => EsActivo ? Math.Round(LargoTuberia * NumConductores * FactorMerma, 0, MidpointRounding.AwayFromZero) : 0m;
+    public decimal LargoDistribucion => EsActivo ? Math.Round(LargoBandeja * NumConductores * FactorMerma, 0, MidpointRounding.AwayFromZero) : 0m;
+    public decimal LargoTuberia => EsActivo ? MetrosTuberiaEfectivo : 0m;
+    public decimal LargoBandeja => EsActivo ? MetrosBandejaEfectivo : 0m;
+    // Largo total del circuito = suma de ambos tramos (para reportes que necesitan el metraje).
+    public decimal LargoTotal => LargoBandeja + LargoTuberia;
     public int TotalCajas => (int)Math.Round(Cajas58 + Cajas100x100 + Cajas100x65);
+}
+
+// Tramo de un circuito en una zona/piso específico del proyecto, con su metraje propio de
+// bandeja y tubería. ZonaId referencia una ZonaProyecto (las mismas zonas de Cubicación);
+// ZonaNombre queda cacheado para mostrar/agrupar aunque la zona se borre o renombre después.
+public sealed class CircuitoPisoTramo
+{
+    public string ZonaId { get; set; } = "";
+    public string ZonaNombre { get; set; } = "";
+    public decimal MetrosBandeja { get; set; }
+    public decimal MetrosTuberia { get; set; }
 }
 
 public sealed class ArtefactoSCRow
@@ -60,6 +98,11 @@ public sealed class ArtefactoSCRow
     // el costeo se hace aparte (APU) como hasta ahora.
     public string Categoria { get; set; } = "Otro";
     public decimal Cantidad { get; set; } = 1;
+    // Zona del proyecto (ZonaProyecto.Id) a la que pertenece este artefacto, para llevar el
+    // control por piso. Vacío = sin zona asignada (artefactos de proyectos anteriores a esta
+    // función, que se pueden reasignar). Se persiste dentro del JSON de CuadroCargaSCRow, así
+    // que agregar este campo es retrocompatible sin migración de esquema SQLite.
+    public string ZonaId { get; set; } = "";
 }
 
 public sealed class CuadroCargaSCRow

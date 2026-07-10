@@ -215,6 +215,9 @@
                     SelectionUnit="FullRow"
                     IsReadOnly="{Binding IsReadOnly}"
                     CanUserSortColumns="False"
+                    EnableRowVirtualization="True"
+                    VirtualizingStackPanel.IsVirtualizing="True"
+                    VirtualizingStackPanel.VirtualizationMode="Recycling"
                     AutomationProperties.Name="Grilla de itemizado"
                     BeginningEdit="OnGridBeginningEdit"
                     CellEditEnding="OnCellEditEnding"
@@ -227,6 +230,8 @@
                   <DataTrigger Binding="{Binding IsTitleRow}" Value="True">
                     <Setter Property="FontWeight" Value="SemiBold" />
                     <Setter Property="Background" Value="{DynamicResource Brush.ChapterRowBg}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Blue}" />
+                    <Setter Property="BorderThickness" Value="3,0,0,0" />
                   </DataTrigger>
                 </Style.Triggers>
               </Style>
@@ -256,7 +261,12 @@
                   <Style TargetType="TextBox" BasedOn="{StaticResource UnidadCellTextBox}" />
                 </DataGridTextColumn.EditingElementStyle>
               </DataGridTextColumn>
-              <DataGridTemplateColumn Header="ESTADO" Width="110" IsReadOnly="True" HeaderStyle="{StaticResource CenteredColumnHeader}">
+              <DataGridTemplateColumn IsReadOnly="True" HeaderStyle="{StaticResource CenteredColumnHeader}" Width="110">
+                <DataGridTemplateColumn.Header>
+                  <TextBlock Text="ESTADO"
+                             ToolTip="✅ Completo: ítem, descripción, unidad y precio OK&#x0a;⚠ Incompleto: falta ítem, descripción o unidad&#x0a;🔵 Sin precio: APU pendiente&#x0a;❌ Error: valor inválido"
+                             ToolTipService.ShowDuration="8000" />
+                </DataGridTemplateColumn.Header>
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StatusBadgeTemplate}" />

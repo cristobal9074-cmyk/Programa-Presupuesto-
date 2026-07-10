@@ -75,7 +75,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
 
         GenerarApuCommand = new RelayCommand(GenerarApu, () => CanEdit && SelectedPartida != null && !showEmptyState);
         SaveCommand = new RelayCommand(Save, () => hasPendingChanges && CanEdit);
-        AddRecursoCommand = new RelayCommand(AddRecurso, () => CanEdit && currentApu != null);
+        AddRecursoCommand = new RelayCommand<string>(AddRecurso, _ => CanEdit && currentApu != null);
         DeleteRecursoCommand = new RelayCommand<ApuRecursoVm>(DeleteRecurso, r => r != null && CanEdit && currentApu != null);
         DuplicateRecursoCommand = new RelayCommand<ApuRecursoVm>(DuplicateRecurso, r => r != null && CanEdit && currentApu != null);
         GoToCubicacionCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Takeoff));
@@ -147,6 +147,8 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     public decimal CostoDirecto { get => costoDirecto; private set => SetProperty(ref costoDirecto, value); }
     public decimal Imprevistos { get => imprevistos; private set => SetProperty(ref imprevistos, value); }
     public decimal PrecioUnit { get => precioUnit; private set => SetProperty(ref precioUnit, value); }
+    public decimal CostoMoTotal => currentApu != null ? (currentApu.CostoMoUf + currentApu.CostoHhUf) : 0m;
+    public decimal CostoTransporteTotal => currentApu != null ? currentApu.CostoTransporteRecursoUf : 0m;
     public decimal VentaUnit { get => ventaUnit; private set => SetProperty(ref ventaUnit, value); }
     public decimal TotalPartida { get => totalPartida; private set => SetProperty(ref totalPartida, value); }
 
@@ -337,6 +339,8 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
         TotalPartida = apu.TotalPartidaUf;
 
         selectedPartida?.Refresh(apu);
+        OnPropertyChanged(nameof(CostoMoTotal));
+        OnPropertyChanged(nameof(CostoTransporteTotal));
     }
 
     private void ClearApu()
@@ -358,13 +362,7 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
 
     private void BuildAlerts(ApuRow apu)
     {
-        var alerts = new List<string>();
-        if (apu.Recursos.Count == 0) alerts.Add("APU sin recursos.");
-        if (apu.Recursos.Any(r => r.PrecioBaseUf <= 0m)) alerts.Add("Hay recursos sin precio.");
-        if (apu.Recursos.Any(r => r.Rendimiento <= 0m)) alerts.Add("Hay recursos sin rendimiento.");
-        var diasDesde = (DateTime.Today - apu.FechaPrecio).TotalDays;
-        if (diasDesde > 90) alerts.Add($"Precios con {(int)diasDesde} días de antigüedad.");
-
+        var alerts = ApuAlertRules.Build(apu, AppClock.Now);
         AlertText = alerts.Count > 0 ? string.Join("  •  ", alerts) : "";
         HasAlerts = alerts.Count > 0;
     }
@@ -399,14 +397,25 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     }
 
     // ─── Edición de recursos (5B) ─────────────────────────────────────────────
-    private void AddRecurso()
+    private void AddRecurso(string? tipoStr)
     {
         if (!CanEdit || currentApu == null) return;
-        var recurso = new ApuRecursoRow { Tipo = ApuTipoRecurso.MAT, Descripcion = "Nuevo recurso" };
+        var tipo = ApuTipoRecurso.MAT;
+        if (!string.IsNullOrEmpty(tipoStr) && Enum.TryParse<ApuTipoRecurso>(tipoStr, true, out var t))
+            tipo = t;
+
+        var recurso = new ApuRecursoRow { Tipo = tipo, Descripcion = "Nuevo recurso" };
         currentApu.Recursos.Add(recurso);
         var vm = new ApuRecursoVm(recurso);
         Recursos.Add(vm);
-        RecursosMat.Add(vm);
+        switch (tipo)
+        {
+            case ApuTipoRecurso.MAT: RecursosMat.Add(vm); break;
+            case ApuTipoRecurso.MO or ApuTipoRecurso.HH: RecursosMo.Add(vm); break;
+            case ApuTipoRecurso.EQ: RecursosEquipo.Add(vm); break;
+            case ApuTipoRecurso.SC: RecursosSc.Add(vm); break;
+            default: RecursosOtros.Add(vm); break;
+        }
         OnRowEdited();
     }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure;
@@ -21,6 +22,7 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
 
     private readonly BudgetProjectSession session;
     private readonly CubicacionViewModel parent;
+    private readonly List<ZoneDistributionItem> allZonesMaster = new();
 
     public CubicacionRightPanelVm(BudgetProjectSession session, CubicacionViewModel parent)
     {
@@ -28,20 +30,22 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
         this.parent = parent;
         Mediciones = new CubicacionMedicionesVm(session, parent);
 
-        // Inicializar los 300 ítems una sola vez para alto rendimiento
-        var list = new List<ZoneDistributionItem>();
+        // Inicializar los 300 ítems una sola vez para la lista maestra
         for (int i = 0; i < 300; i++)
         {
-            list.Add(new ZoneDistributionItem(this, i + 1, $"Sector {i + 1:000}", string.Empty));
+            allZonesMaster.Add(new ZoneDistributionItem(this, i + 1, "", string.Empty));
         }
-        ZoneDistribution = list;
     }
 
     public CubicacionMedicionesVm Mediciones { get; }
 
     public CubicacionRowVm? CurrentRow => currentRow;
     public bool HasCurrentRow => currentRow != null;
-    public string CurrentRowTitle => currentRow == null ? "Sin recurso seleccionado" : $"{currentRow.Codigo} · {currentRow.Descripcion}";
+    public string CurrentRowTitle => currentRow == null
+        ? "Sin recurso seleccionado"
+        : string.IsNullOrWhiteSpace(currentRow.Codigo) && string.IsNullOrWhiteSpace(currentRow.Descripcion)
+            ? "Fila nueva — sin código ni descripción"
+            : $"{currentRow.Codigo} · {currentRow.Descripcion}";
     public string CurrentRowSubtitle => currentRow == null
         ? "Seleccione una fila para ver el contexto, las mediciones y los controles."
         : $"{currentRow.Unidad} · Cant. {currentRow.CantidadDisplay} · Área {currentRow.Area}";
@@ -154,7 +158,7 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
     public string ProveedorNombre => linkedMaterial?.Proveedor ?? "—";
     public string FechaPrecio => linkedMaterial != null ? linkedMaterial.FechaPrecio.ToString("dd/MM/yyyy") : "—";
     public string FuentePrecio => string.IsNullOrWhiteSpace(linkedMaterial?.OrigenPrecio) ? "—" : linkedMaterial.OrigenPrecio;
-    public bool PrecioVencido => linkedMaterial != null && linkedMaterial.FechaPrecio < DateTime.Today.AddDays(-180);
+    public bool PrecioVencido => linkedMaterial != null && session.ProjectInfo.IsPrecioVencido(linkedMaterial.FechaPrecio);
 
     public List<string> Alertas
     {
@@ -167,7 +171,18 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
     // Zonas
     public string[] QtyExpressions { get; private set; } = Array.Empty<string>();
     public string[] QtyHeaders { get; private set; } = Array.Empty<string>();
-    public List<ZoneDistributionItem> ZoneDistribution { get; private set; } = new();
+    public ObservableCollection<ZoneDistributionItem> ZoneDistribution { get; } = new();
+
+    // Controla el mensaje de ayuda de la pestaña Zonas: si el proyecto no tiene zonas
+    // nombradas todavía, la lista igual se llena con 15 filas vacías (para poder cubicar
+    // por sector sin forzar a configurar zonas antes) — sin este flag esas filas se ven
+    // como un menú vacío sin explicación.
+    private bool hasZonasConfiguradas;
+    public bool HasZonasConfiguradas
+    {
+        get => hasZonasConfiguradas;
+        private set => SetProperty(ref hasZonasConfiguradas, value);
+    }
 
     public void LoadRow(CubicacionRowVm? row)
     {
@@ -193,18 +208,52 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
             .Select(z => z.Nombre.Trim())
             .ToList();
 
-        // Actualizar los 300 ítems preexistentes en lugar de recrear la lista
+        // 1. Actualizar los 300 ítems en la lista maestra
         for (int i = 0; i < 300; i++)
         {
             string expr = i < QtyExpressions.Length ? QtyExpressions[i] : "";
             string headerName;
-            if (i < QtyHeaders.Length && !string.IsNullOrWhiteSpace(QtyHeaders[i]))
+            if (i < QtyHeaders.Length && !string.IsNullOrWhiteSpace(QtyHeaders[i]) && !QtyHeaders[i].StartsWith("Zona ", StringComparison.OrdinalIgnoreCase))
                 headerName = QtyHeaders[i].Trim();
             else if (i < zonasActivas.Count)
                 headerName = zonasActivas[i];
             else
-                headerName = $"Sector {i + 1:000}";
-            ZoneDistribution[i].Update(headerName, expr);
+                headerName = "";
+            allZonesMaster[i].Update(headerName, expr);
+        }
+
+        HasZonasConfiguradas = zonasActivas.Count > 0;
+
+        // 2. Filtrar dinámicamente qué mostrar en el panel derecho para evitar scroll innecesario
+        ZoneDistribution.Clear();
+        if (zonasActivas.Count > 0)
+        {
+            // Caso con zonas de proyecto: Mostrar zonas activas + cualquier zona inactiva que tenga contenido actual
+            for (int i = 0; i < 300; i++)
+            {
+                bool esZonaActiva = i < zonasActivas.Count;
+                bool tieneContenido = i < QtyExpressions.Length && !string.IsNullOrWhiteSpace(QtyExpressions[i]);
+
+                if (esZonaActiva || tieneContenido)
+                {
+                    ZoneDistribution.Add(allZonesMaster[i]);
+                }
+            }
+        }
+        else
+        {
+            // Caso sin zonas configuradas: Mostrar las primeras 15 zonas vacías por defecto,
+            // pero si hay contenido guardado más allá de las 15, mostrar también esos campos.
+            for (int i = 0; i < 300; i++)
+            {
+                bool esRangoPorDefecto = i < 15;
+                bool tieneContenido = i < QtyExpressions.Length && !string.IsNullOrWhiteSpace(QtyExpressions[i]);
+
+                if (esRangoPorDefecto || tieneContenido)
+                {
+                    ZoneDistribution.Add(allZonesMaster[i]);
+                }
+            }
         }
 
         SetIfChanged(ref comentario, LoadComment(row.Source), nameof(Comentario));
@@ -238,10 +287,19 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
         SetIfChanged(ref linkedMaterial, null, nameof(ProveedorNombre), nameof(FechaPrecio), nameof(PrecioVencido));
         QtyExpressions = Array.Empty<string>();
         QtyHeaders = Array.Empty<string>();
+
+        // Limpiar lista maestra y ajustar vista rápida a los primeros 15 vacíos
         for (int i = 0; i < 300; i++)
         {
-            ZoneDistribution[i].Update($"Sector {i + 1:000}", string.Empty);
+            allZonesMaster[i].Update("", string.Empty);
         }
+        HasZonasConfiguradas = false;
+        ZoneDistribution.Clear();
+        for (int i = 0; i < 15; i++)
+        {
+            ZoneDistribution.Add(allZonesMaster[i]);
+        }
+
         alertas = new List<string>();
         Mediciones.LoadForRow(null);
 
@@ -352,8 +410,8 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
         if (linkedMaterial == null && !string.IsNullOrWhiteSpace(row.Codigo))
             list.Add("Código no encontrado en el catálogo de materiales.");
 
-        if (linkedMaterial != null && linkedMaterial.FechaPrecio < DateTime.Today.AddDays(-180))
-            list.Add($"Precio con más de 180 días de antigüedad ({linkedMaterial.FechaPrecio:dd/MM/yyyy}).");
+        if (linkedMaterial != null && session.ProjectInfo.IsPrecioVencido(linkedMaterial.FechaPrecio))
+            list.Add($"Precio con más de {session.ProjectInfo.EffectivePriceExpiryCriticalDays} días de antigüedad ({linkedMaterial.FechaPrecio:dd/MM/yyyy}).");
 
         alertas = list;
     }
@@ -378,8 +436,16 @@ public sealed class ZoneDistributionItem : ViewModelBase
     public string ZoneName
     {
         get => zoneName;
-        private set => SetProperty(ref zoneName, value);
+        private set
+        {
+            if (SetProperty(ref zoneName, value))
+                OnPropertyChanged(nameof(ZoneDisplayName));
+        }
     }
+
+    // Fallback visible mientras el usuario no haya nombrado la zona en "Zonas…" —
+    // sin esto la fila se ve como una caja vacía sin ninguna etiqueta.
+    public string ZoneDisplayName => string.IsNullOrWhiteSpace(zoneName) ? $"Zona {Index}" : zoneName;
 
     public string Expression
     {
@@ -399,6 +465,7 @@ public sealed class ZoneDistributionItem : ViewModelBase
         {
             zoneName = newZoneName;
             OnPropertyChanged(nameof(ZoneName));
+            OnPropertyChanged(nameof(ZoneDisplayName));
         }
         if (expression != newExpression)
         {

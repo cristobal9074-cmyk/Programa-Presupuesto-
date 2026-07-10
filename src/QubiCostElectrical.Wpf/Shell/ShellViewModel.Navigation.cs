@@ -51,9 +51,7 @@ partial class ShellViewModel
     {
         if (!force && currentPageVm is IPageWithPendingChanges pending && pending.HasPendingChanges)
         {
-            if (!WpfDialogService.Confirm("Cambios sin guardar",
-                    "Hay cambios sin guardar en esta pantalla. ¿Desea descartarlos y continuar?", isWarning: true))
-                return false;
+            _ = SaveProjectAsync();
             pending.TryDiscardChanges();
         }
 

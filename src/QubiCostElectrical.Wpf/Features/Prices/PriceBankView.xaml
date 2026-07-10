@@ -94,19 +94,19 @@
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <Border Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Registros" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding SummaryText}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
-            <Border Grid.Column="1" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Grid.Column="1" Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Proyecto" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding ProjectSummary}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
-            <Border Grid.Column="2" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Grid.Column="2" Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Importación" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding ImportSummary}" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -140,31 +140,86 @@
                     SelectionMode="Single"
                     SelectionUnit="FullRow"
                     HeadersVisibility="Column"
+                    CanUserSortColumns="True"
+                    EnableRowVirtualization="True"
+                    VirtualizingStackPanel.IsVirtualizing="True"
+                    VirtualizingStackPanel.VirtualizationMode="Recycling"
                     Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
             <DataGrid.Columns>
-              <DataGridTextColumn Header="Código" Binding="{Binding Codigo, UpdateSourceTrigger=PropertyChanged}" Width="120" />
-              <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="240" />
-              <DataGridTextColumn Header="Ud." Binding="{Binding Unidad, UpdateSourceTrigger=PropertyChanged}" Width="64" />
-              <DataGridTextColumn Header="Categoría" Binding="{Binding Categoria, UpdateSourceTrigger=PropertyChanged}" Width="130" />
-              <DataGridTextColumn Header="Mat UF" Binding="{Binding MatUf, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:N4}}" Width="86">
+              <DataGridTextColumn Header="Código" Binding="{Binding Codigo, UpdateSourceTrigger=PropertyChanged}" Width="130">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                    <Setter Property="ToolTip" Value="{Binding Codigo}" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="240">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                    <Setter Property="ToolTip" Value="{Binding Descripcion}" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Ud." Binding="{Binding Unidad, UpdateSourceTrigger=PropertyChanged}" Width="64">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Categoría" Binding="{Binding Categoria, UpdateSourceTrigger=PropertyChanged}" Width="130">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                    <Setter Property="ToolTip" Value="{Binding Categoria}" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Mat UF" Binding="{Binding MatUf, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:N4}}" Width="94">
                 <DataGridTextColumn.ElementStyle>
                   <Style TargetType="TextBlock">
                     <Setter Property="HorizontalAlignment" Value="Right" />
                     <Setter Property="Margin" Value="0,0,8,0" />
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                    <Setter Property="ToolTip" Value="{Binding MatUf, StringFormat={}{0:N4} UF}" />
                   </Style>
                 </DataGridTextColumn.ElementStyle>
               </DataGridTextColumn>
-              <DataGridTextColumn Header="MO UF" Binding="{Binding MoUf, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:N4}}" Width="86">
+              <DataGridTextColumn Header="MO UF" Binding="{Binding MoUf, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:N4}}" Width="94">
                 <DataGridTextColumn.ElementStyle>
                   <Style TargetType="TextBlock">
                     <Setter Property="HorizontalAlignment" Value="Right" />
                     <Setter Property="Margin" Value="0,0,8,0" />
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                    <Setter Property="ToolTip" Value="{Binding MoUf, StringFormat={}{0:N4} UF}" />
                   </Style>
                 </DataGridTextColumn.ElementStyle>
               </DataGridTextColumn>
-              <DataGridTextColumn Header="Moneda" Binding="{Binding MonedaPrecio, UpdateSourceTrigger=PropertyChanged}" Width="76" />
-              <DataGridTextColumn Header="Proveedor" Binding="{Binding Proveedor, UpdateSourceTrigger=PropertyChanged}" Width="140" />
-              <DataGridTextColumn Header="Marca" Binding="{Binding Marca, UpdateSourceTrigger=PropertyChanged}" Width="120" />
+              <DataGridTextColumn Header="Moneda" Binding="{Binding MonedaPrecio, UpdateSourceTrigger=PropertyChanged}" Width="76">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Proveedor" Binding="{Binding Proveedor, UpdateSourceTrigger=PropertyChanged}" Width="140">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                    <Setter Property="ToolTip" Value="{Binding Proveedor}" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Marca" Binding="{Binding Marca, UpdateSourceTrigger=PropertyChanged}" Width="120">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                    <Setter Property="ToolTip" Value="{Binding Marca}" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
               <DataGridTextColumn Header="Fecha" Binding="{Binding FechaPrecio, StringFormat={}{0:dd/MM/yyyy}}" Width="92" IsReadOnly="True">
                 <DataGridTextColumn.ElementStyle>
                   <Style TargetType="TextBlock">
@@ -172,14 +227,15 @@
                     <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
                     <Setter Property="TextAlignment" Value="Right" />
                     <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}" />
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                   </Style>
                 </DataGridTextColumn.ElementStyle>
               </DataGridTextColumn>
-              <DataGridTemplateColumn Header="Vigencia" Width="100" IsReadOnly="True" SortMemberPath="FechaPrecio">
+              <DataGridTemplateColumn Header="Vigencia" Width="108" IsReadOnly="True" SortMemberPath="FechaPrecio">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
-                    <Border Style="{StaticResource VigenciaChipBorder}" Margin="4,2">
-                      <TextBlock Text="{Binding VigenciaLabel}" Style="{StaticResource VigenciaChipText}" />
+                    <Border Style="{StaticResource VigenciaChipBorder}" Margin="4,2" ToolTip="{Binding VigenciaLabel}">
+                      <TextBlock Text="{Binding VigenciaLabel}" Style="{StaticResource VigenciaChipText}" TextTrimming="CharacterEllipsis" />
                     </Border>
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
@@ -297,11 +353,49 @@
                         Style="{StaticResource DataGrid.Workspace}"
                         MinHeight="260">
                 <DataGrid.Columns>
-                  <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="90" />
-                  <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="*" />
-                  <DataGridTextColumn Header="Mat UF" Binding="{Binding MatUfAnterior, StringFormat=N4}" Width="80" />
-                  <DataGridTextColumn Header="Nuevo" Binding="{Binding MatUfNuevo, StringFormat=N4}" Width="80" />
-                  <DataGridTextColumn Header="Δ" Binding="{Binding MatUfDelta, StringFormat=N4}" Width="70" />
+                  <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="90">
+                    <DataGridTextColumn.ElementStyle>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                        <Setter Property="ToolTip" Value="{Binding Codigo}" />
+                      </Style>
+                    </DataGridTextColumn.ElementStyle>
+                  </DataGridTextColumn>
+                  <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="*">
+                    <DataGridTextColumn.ElementStyle>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                        <Setter Property="ToolTip" Value="{Binding Descripcion}" />
+                      </Style>
+                    </DataGridTextColumn.ElementStyle>
+                  </DataGridTextColumn>
+                  <DataGridTextColumn Header="Mat UF" Binding="{Binding MatUfAnterior, StringFormat=N4}" Width="80">
+                    <DataGridTextColumn.ElementStyle>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="HorizontalAlignment" Value="Right" />
+                        <Setter Property="Margin" Value="0,0,8,0" />
+                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                      </Style>
+                    </DataGridTextColumn.ElementStyle>
+                  </DataGridTextColumn>
+                  <DataGridTextColumn Header="Nuevo" Binding="{Binding MatUfNuevo, StringFormat=N4}" Width="80">
+                    <DataGridTextColumn.ElementStyle>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="HorizontalAlignment" Value="Right" />
+                        <Setter Property="Margin" Value="0,0,8,0" />
+                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                      </Style>
+                    </DataGridTextColumn.ElementStyle>
+                  </DataGridTextColumn>
+                  <DataGridTextColumn Header="Δ" Binding="{Binding MatUfDelta, StringFormat=N4}" Width="70">
+                    <DataGridTextColumn.ElementStyle>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="HorizontalAlignment" Value="Right" />
+                        <Setter Property="Margin" Value="0,0,8,0" />
+                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                      </Style>
+                    </DataGridTextColumn.ElementStyle>
+                  </DataGridTextColumn>
                 </DataGrid.Columns>
               </DataGrid>
             </StackPanel>

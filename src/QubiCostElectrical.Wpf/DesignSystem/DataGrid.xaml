@@ -26,6 +26,9 @@
     <Setter Property="SelectionUnit" Value="FullRow" />
     <Setter Property="EnableRowVirtualization" Value="True" />
     <Setter Property="EnableColumnVirtualization" Value="True" />
+    <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+    <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+    <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Contained" />
   </Style>
@@ -37,6 +40,17 @@
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Padding" Value="11,9" />
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
+    <Setter Property="BorderThickness" Value="0,0,1,1" />
+  </Style>
+
+  <!-- Encabezado "delgado": sin texto (Header queda en blanco desde code-behind) y una franja
+       mínima en vez del alto normal — usado en Cubicación modo Detalle, donde la fila de
+       partida ya hace de encabezado visual y no queremos duplicar los títulos, pero sí
+       conservar el tirador nativo del DataGrid para redimensionar columnas con el mouse. -->
+  <Style x:Key="DataGridColumnHeader.Thin" TargetType="DataGridColumnHeader" BasedOn="{StaticResource DataGridColumnHeader.Prototype}">
+    <Setter Property="Padding" Value="0,1" />
+    <Setter Property="MinHeight" Value="6" />
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
     <Setter Property="BorderThickness" Value="0,0,1,1" />
   </Style>
 
@@ -129,6 +143,54 @@
         <Setter Property="BorderThickness" Value="1.5" />
       </Trigger>
     </Style.Triggers>
+  </Style>
+
+  <!-- Editor de celda de grilla (DataGridTextColumn.EditingElementStyle o el TextBox de un
+       DataGridTemplateColumn) — usado en Cubic. SC (Sist./Alim./Ducto Ø, L.Band/L.PVC,
+       Montaje, Cajas). Form.TextBox está pensado para formularios (padding grande, esquinas
+       redondeadas) y se ve fuera de lugar dentro de una fila de grilla de ~36px — este estilo
+       llena la celda sin sobresalir, con el mismo fondo/tinta/acento azul de foco que el resto
+       del design system. -->
+  <Style x:Key="DataGrid.CellEditTextBox" TargetType="TextBox">
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
+    <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
+    <Setter Property="Padding" Value="4,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource Brush.BlueSoft}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="TextBox">
+          <Border x:Name="Bd"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{DynamicResource Brush.BlueFocus}"
+                  BorderThickness="1.5">
+            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Editor de celda de grilla con lista desplegable + filtro al escribir (ej. Conductor/
+       Sección/Ducto Ø en Cubic. SC). No re-skinea el chrome completo del ComboBox (flecha,
+       popup) — solo fondo/borde/tipografía para que no desentone con el resto de la celda;
+       el filtrado en sí lo hace el code-behind (ver CubicacionScView.xaml.cs). -->
+  <Style x:Key="DataGrid.CellEditCombo" TargetType="ComboBox">
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.BlueFocus}" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
+    <Setter Property="Padding" Value="4,2" />
+    <Setter Property="IsEditable" Value="True" />
+    <!-- False a propósito: la búsqueda incremental nativa de WPF peleaba con el filtro propio
+         del code-behind (FilterableCombo_TextChanged) — reasignar ItemsSource mientras
+         IsTextSearchEnabled trataba de auto-seleccionar la mejor coincidencia pisaba lo recién
+         tecleado ("escribo H, aparece otra letra"). El filtro propio ya cubre esa función. -->
+    <Setter Property="IsTextSearchEnabled" Value="False" />
+    <Setter Property="StaysOpenOnEdit" Value="True" />
   </Style>
 
 </ResourceDictionary>

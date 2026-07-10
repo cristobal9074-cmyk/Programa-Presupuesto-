@@ -418,31 +418,31 @@
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Border Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Proyecto" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding ProjectTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
               </StackPanel>
             </Border>
-            <Border Grid.Column="1" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Grid.Column="1" Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Cliente" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding ClientName}" FontWeight="SemiBold" TextWrapping="Wrap" />
               </StackPanel>
             </Border>
-            <Border Grid.Column="2" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Grid.Column="2" Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Estado" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding StateText}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
-            <Border Grid.Column="3" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Grid.Column="3" Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Revisión" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
-            <Border Grid.Column="4" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Grid.Column="4" Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Total UF" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding TotalUf, StringFormat={}{0:N3}}" FontWeight="SemiBold" />

@@ -51,6 +51,11 @@ public partial class ZonasProyectoDialog : Window
 
     private void OnAsistenteClick(object sender, RoutedEventArgs e)
     {
+        // Cancelar cualquier edición activa o pendiente en el DataGrid para evitar que
+        // WPF commitee valores residuales vacíos sobre el primer elemento de la nueva lista.
+        ZonasGrid.CancelEdit(System.Windows.Controls.DataGridEditingUnit.Cell);
+        ZonasGrid.CancelEdit(System.Windows.Controls.DataGridEditingUnit.Row);
+
         var assistant = new AsistenteEdificioDialog
         {
             Owner = this
@@ -58,16 +63,11 @@ public partial class ZonasProyectoDialog : Window
 
         if (assistant.ShowDialog() == true)
         {
-            MessageBoxResult answer = MessageBox.Show(
-                "¿Desea reemplazar todas las zonas actuales por las nuevas generadas?\n\nSi presiona 'No', se añadirán al final de la lista actual.",
+            bool replace = WpfDialogService.Confirm(
                 "Estructura de Edificio Generada",
-                MessageBoxButton.YesNoCancel,
-                MessageBoxImage.Question);
+                "¿Desea reemplazar todas las zonas actuales por las nuevas generadas?\n\nSi presiona 'No', las zonas se añadirán al final de la lista actual.");
 
-            if (answer == MessageBoxResult.Cancel)
-                return;
-
-            if (answer == MessageBoxResult.Yes)
+            if (replace)
             {
                 rows.Clear();
             }

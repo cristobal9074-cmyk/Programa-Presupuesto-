@@ -37,6 +37,7 @@ public sealed class DashboardWorkflowStepVm
     public string Detail { get; init; } = "";
     public bool IsComplete { get; init; }
     public bool IsCurrent { get; init; }
+    public bool IsLast { get; init; }
     public ICommand? NavigateCommand { get; init; }
 }
 
@@ -558,8 +559,9 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
         };
 
         WorkflowSteps.Clear();
-        foreach (var (title, detail, complete, current, route) in steps)
+        for (int i = 0; i < steps.Length; i++)
         {
+            var (title, detail, complete, current, route) = steps[i];
             var r = route;
             WorkflowSteps.Add(new DashboardWorkflowStepVm
             {
@@ -567,6 +569,7 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
                 Detail = detail,
                 IsComplete = complete,
                 IsCurrent = current,
+                IsLast = (i == steps.Length - 1),
                 NavigateCommand = new RelayCommand(() => shell.RequestNavigate(r), () => !ShowEmptyState)
             });
         }

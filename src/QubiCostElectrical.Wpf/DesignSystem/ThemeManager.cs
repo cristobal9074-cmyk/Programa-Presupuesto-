@@ -30,7 +30,10 @@ public static class ThemeManager
         if (isDark)
         {
             if (_darkDict != null && !Application.Current.Resources.MergedDictionaries.Contains(_darkDict))
-                Application.Current.Resources.MergedDictionaries.Add(_darkDict);
+            {
+                // Insert at the beginning or replace to ensure it overrides colors key-by-key
+                Application.Current.Resources.MergedDictionaries.Insert(0, _darkDict);
+            }
         }
         else
         {

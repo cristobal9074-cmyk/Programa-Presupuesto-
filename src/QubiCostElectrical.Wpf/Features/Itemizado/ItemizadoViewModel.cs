@@ -15,7 +15,7 @@ using QubiCostElectrical.Wpf.Shell;
 
 namespace QubiCostElectrical.Wpf.Features.Itemizado;
 
-public sealed partial class ItemizadoViewModel : ViewModelBase, IRefreshablePage, IDisposable
+public sealed partial class ItemizadoViewModel : SessionAwareViewModelBase, IRefreshablePage
 {
     private readonly IShellNavigationHost shell;
     private readonly WpfAppHost host;
@@ -46,7 +46,6 @@ public sealed partial class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     private readonly Dictionary<string, decimal> costTotalsByItem = new(StringComparer.OrdinalIgnoreCase);
     private bool hasPendingUndoForEdit;
     private readonly HashSet<ItemizadoRowVm> wiredRows = new();
-    private EventHandler<ProjectSessionChangedEventArgs>? sessionChangedHandler;
     private EventHandler<ProjectSessionChangedEventArgs>? sessionSavedHandler;
 
     // La vista se suscribe para entrar en modo edición automáticamente sobre la fila
@@ -55,7 +54,7 @@ public sealed partial class ItemizadoViewModel : ViewModelBase, IRefreshablePage
     // se modifica.
     public event Action<string>? RowAdded;
 
-    public ItemizadoViewModel(IShellNavigationHost shell, WpfAppHost host)
+    public ItemizadoViewModel(IShellNavigationHost shell, WpfAppHost host) : base(host)
     {
         this.shell = shell;
         this.host = host;
@@ -82,28 +81,41 @@ public sealed partial class ItemizadoViewModel : ViewModelBase, IRefreshablePage
         SetFilterCommand = new RelayCommand<ItemizadoFilterMode>(mode => FilterMode = mode);
         ClearSearchCommand = new RelayCommand(() => SearchText = "", () => !string.IsNullOrWhiteSpace(SearchText));
 
-        sessionChangedHandler = OnSessionChanged;
-        host.Session.Changed += sessionChangedHandler;
-        sessionSavedHandler = (_, _) =>
+        // Session.Saved/Changed pueden dispararse desde un hilo de fondo: ProjectWorkspaceService
+        // guarda con ConfigureAwait(false), así que su continuación final (Session.MarkSaved(),
+        // que dispara Saved sincrónicamente) puede correr en un hilo del thread pool en vez del
+        // hilo de UI. UpdateSaveState() termina tocando ObservableCollection ligadas a la UI
+        // (vía ShellViewModel.RefreshChrome), lo que lanza NotSupportedException si no se
+        // marshalla antes al Dispatcher. Se ejecuta sincrónico cuando ya se está en el hilo
+        // correcto (o no hay Application real, como en tests) para no romper ese comportamiento
+        // síncrono existente.
+        sessionSavedHandler = (_, _) => RunOnUiThread(() =>
         {
             hasPendingUndoForEdit = false;
             UpdateSaveState();
-        };
+        });
         host.Session.Saved += sessionSavedHandler;
 
         Reload(syncOnly: false);
         ProcessPendingShellAction();
     }
 
-    public void Dispose()
+    protected override void DisposeCore()
     {
-        if (sessionChangedHandler != null)
-            host.Session.Changed -= sessionChangedHandler;
         if (sessionSavedHandler != null)
             host.Session.Saved -= sessionSavedHandler;
         searchDebounceTimer?.Stop();
         foreach (var vm in wiredRows.ToList())
             UnwireRowVm(vm);
+    }
+
+    private static void RunOnUiThread(Action action)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher == null || dispatcher.CheckAccess())
+            action();
+        else
+            dispatcher.InvokeAsync(action);
     }
 
     public string FilteredCountLabel

@@ -27,6 +27,29 @@ public sealed class ProjectSnapshotIntegrityTests
     }
 
     [Fact]
+    public void Ensure_AgregaFasesEstandarFaltantes_AlCatalogoSC()
+    {
+        // Proyecto con un catálogo viejo: solo tenía fases con nombre largo, sin M/T/EM.
+        var data = new ProjectFileData
+        {
+            CubicacionScConfig = new CubicacionScConfig
+            {
+                Sistemas = [new SistemaSC { Nombre = "Trifásico", NumConductores = 5m, MermaPct = 8m }]
+            }
+        };
+
+        ProjectSnapshotIntegrity.Ensure(data);
+
+        var t = data.CubicacionScConfig.Sistemas.Find(s => s.Nombre == "T");
+        Assert.NotNull(t);
+        Assert.Equal(5m, t!.NumConductores); // T estándar = 5 conductores
+        Assert.Contains(data.CubicacionScConfig.Sistemas, s => s.Nombre == "M");
+        Assert.Contains(data.CubicacionScConfig.Sistemas, s => s.Nombre == "EM");
+        // No borra la fase antigua que ya tenía el usuario.
+        Assert.Contains(data.CubicacionScConfig.Sistemas, s => s.Nombre == "Trifásico");
+    }
+
+    [Fact]
     public void FromProjectFileData_CopiesExtendedFields()
     {
         var source = new ProjectFileData

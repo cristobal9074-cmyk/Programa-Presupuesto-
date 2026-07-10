@@ -273,10 +273,57 @@ internal static class SqliteCubicacionStore
 
     internal static void SaveZonas(SqliteConnection connection, SqliteTransaction transaction, List<ZonaProyecto> rows, string now)
     {
+        // Purgar todos los registros anteriores para evitar dejar zonas huérfanas en la base de datos
+        // cuando el usuario reduce el número de zonas del proyecto.
+        using (var deleteCmd = connection.CreateCommand())
+        {
+            deleteCmd.Transaction = transaction;
+            deleteCmd.CommandText = "DELETE FROM zonas;";
+            deleteCmd.ExecuteNonQuery();
+        }
+
         using var cmd = connection.CreateCommand();
         cmd.Transaction = transaction;
         cmd.CommandText = """
             INSERT INTO zonas (id, sort_order, json, updated_at)
+            VALUES ($id, $sort_order, $json, $updated_at)
+            ON CONFLICT(id) DO UPDATE SET
+                sort_order = excluded.sort_order,
+                json = excluded.json,
+                updated_at = excluded.updated_at;
+            """;
+        cmd.Parameters.Add("$id", SqliteType.Text);
+        cmd.Parameters.Add("$sort_order", SqliteType.Integer);
+        cmd.Parameters.Add("$json", SqliteType.Text);
+        cmd.Parameters.Add("$updated_at", SqliteType.Text);
+        cmd.Prepare();
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            cmd.Parameters["$id"].Value = row.Id;
+            cmd.Parameters["$sort_order"].Value = i;
+            cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, SqliteStoreHelpers.JsonOptions);
+            cmd.Parameters["$updated_at"].Value = now;
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    internal static void SaveHojaCubicacion(SqliteConnection connection, SqliteTransaction transaction, List<HojaCubicacionItem> rows, string now)
+    {
+        // Purgar y re-insertar todo, igual que Zonas: evita dejar ítems huérfanos cuando el
+        // usuario borra un ítem de la Hoja de Cubicación.
+        using (var deleteCmd = connection.CreateCommand())
+        {
+            deleteCmd.Transaction = transaction;
+            deleteCmd.CommandText = "DELETE FROM hoja_cubicacion;";
+            deleteCmd.ExecuteNonQuery();
+        }
+
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = """
+            INSERT INTO hoja_cubicacion (id, sort_order, json, updated_at)
             VALUES ($id, $sort_order, $json, $updated_at)
             ON CONFLICT(id) DO UPDATE SET
                 sort_order = excluded.sort_order,

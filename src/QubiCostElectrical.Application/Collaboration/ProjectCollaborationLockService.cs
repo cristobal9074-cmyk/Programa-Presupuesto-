@@ -25,7 +25,7 @@ public sealed class ProjectCollaborationLockService : IDisposable
 
     public ProjectCollaborationLockService()
     {
-        heartbeatTimer = new Timer(_ => UpdateHeartbeat(), null, HeartbeatInterval, HeartbeatInterval);
+        heartbeatTimer = new Timer(_ => Task.Run(() => UpdateHeartbeat()), null, HeartbeatInterval, HeartbeatInterval);
     }
 
     public string? CurrentLockPath => currentLockPath;

@@ -79,6 +79,10 @@ public static class SQLiteProjectStore
             SqliteCubicacionStore.SaveMediciones(connection, transaction, mediciones, now);
             SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "mediciones", "id", mediciones.Select(x => x.Id));
 
+            var hojaCubicacion = data.HojaCubicacion ?? new List<HojaCubicacionItem>();
+            SqliteCubicacionStore.SaveHojaCubicacion(connection, transaction, hojaCubicacion, now);
+            SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "hoja_cubicacion", "id", hojaCubicacion.Select(x => x.Id));
+
             var cubicacionSc = data.CubicacionSC ?? new List<CuadroCargaSCRow>();
             SqliteCubicacionStore.SaveSC(connection, transaction, cubicacionSc, now);
             SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "cubicacion_sc", "id", cubicacionSc.Select(x => x.Id));
@@ -255,6 +259,13 @@ public static class SQLiteProjectStore
                 SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "mediciones", "id", rows.Select(x => x.Id));
             }
 
+            if (scopes.Contains("hoja_cubicacion"))
+            {
+                var rows = data.HojaCubicacion ?? new List<HojaCubicacionItem>();
+                SqliteCubicacionStore.SaveHojaCubicacion(connection, transaction, rows, now);
+                SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "hoja_cubicacion", "id", rows.Select(x => x.Id));
+            }
+
             if (scopes.Contains("cubicacion_sc"))
             {
                 var rows = data.CubicacionSC ?? new List<CuadroCargaSCRow>();
@@ -303,6 +314,7 @@ public static class SQLiteProjectStore
             QtyHeadersByItem       = SqliteCubicacionStore.LoadQtyHeaders(connection),
             Zonas                  = SqliteStoreHelpers.ReadJsonRows<ZonaProyecto>(connection, "SELECT json FROM zonas ORDER BY sort_order, id;"),
             Mediciones             = SqliteStoreHelpers.ReadJsonRows<MeasurementLineRow>(connection, "SELECT json FROM mediciones ORDER BY sort_order, id;"),
+            HojaCubicacion         = SqliteStoreHelpers.ReadJsonRows<HojaCubicacionItem>(connection, "SELECT json FROM hoja_cubicacion ORDER BY sort_order, id;"),
             CubicacionSC           = SqliteStoreHelpers.ReadJsonRows<CuadroCargaSCRow>(connection, "SELECT json FROM cubicacion_sc ORDER BY sort_order, id;"),
             CubicacionScConfig     = SqliteCubicacionStore.LoadScConfig(connection),
             ActiveVersionId        = SqliteStoreHelpers.ReadMeta(connection, "active_version_id") ?? ""

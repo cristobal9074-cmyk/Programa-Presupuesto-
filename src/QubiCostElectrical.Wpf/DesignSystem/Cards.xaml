@@ -7,6 +7,27 @@
     <ResourceDictionary Source="Spacing.xaml" />
   </ResourceDictionary.MergedDictionaries>
 
+  <!-- ═══════════════════════════════════════════════════════════════════
+       LENGUAJE DE LAYOUT — reglas para toda pantalla de Wpf/Features/*.
+       No inventar Border ad-hoc (Background/BorderBrush/CornerRadius sueltos)
+       para estos casos: usar siempre uno de estos estilos.
+
+       - Card.Surface / Card.Section : panel flotante con margen y esquinas
+         redondeadas (tableros, listas, resúmenes independientes dentro de
+         una pantalla). Ej.: columnas de Cubicación SC, tarjetas KPI.
+       - Card.Header : encabezado de un bloque de contenido, borde inferior
+         solo, sin esquinas ni margen (título + acciones de una sección).
+       - Bar.Formula : barra de acciones ADOSADA al borde de un panel o
+         tabla (flush, sin radio, sin margen) — para barras de comandos que
+         viven pegadas a una grilla/tabla de trabajo (nav de Cubicación,
+         barra de acciones de Apu).
+       - Card.LeftPanelHeader : encabezado del panel lateral izquierdo
+         (lista de partidas) en pantallas con layout de 2-3 columnas.
+
+       Botones de una Bar.Formula: usar Button.Toolbar / Button.ToolbarPrimary
+       (Buttons.xaml), no crear alias locales (ActionButton, etc.) por pantalla.
+       ═══════════════════════════════════════════════════════════════════ -->
+
   <Style x:Key="Card.Surface" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
@@ -87,6 +108,27 @@
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
     <Setter Property="Padding" Value="8,6" />
+  </Style>
+
+  <!-- Píldora de estadística sin borde (encabezados de Review/Versions/Quotes/Purchases/
+       Prices/Export). Reemplaza al Border ad-hoc "Background=Surface CornerRadius=8
+       Padding=10,6" repetido idéntico en 6 pantallas. -->
+  <Style x:Key="Card.StatPill" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="10,6" />
+  </Style>
+
+  <!-- Sección de página tipo formulario (paneles apilados de Preferencias: Identidad,
+       Membrete, etc.). Radio más grande y padding generoso porque el contenido es
+       texto/formularios, no una grilla de trabajo. -->
+  <Style x:Key="Card.FormSection" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="20" />
+    <Setter Property="Margin" Value="0,0,0,16" />
   </Style>
 
 </ResourceDictionary>

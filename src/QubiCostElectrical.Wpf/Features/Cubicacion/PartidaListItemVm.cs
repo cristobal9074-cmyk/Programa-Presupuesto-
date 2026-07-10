@@ -13,7 +13,7 @@ public sealed class PartidaListItemVm : ViewModelBase
         Id = row.Id;
         Codigo = row.Item ?? "";
         Descripcion = row.Descripcion ?? "";
-        Unidad = row.Unidad ?? "";
+        unidad = row.Unidad ?? "";
         EsPartida = !row.EsTitulo;
         ExcluidoCubicacion = row.ExcluidoCubicacion;
         RecursoCount = recursoCount;
@@ -22,11 +22,16 @@ public sealed class PartidaListItemVm : ViewModelBase
     }
 
     private decimal cantidad;
+    private string unidad;
 
     public string Id { get; }
     public string Codigo { get; }
     public string Descripcion { get; }
-    public string Unidad { get; }
+    public string Unidad
+    {
+        get => unidad;
+        set => SetProperty(ref unidad, value);
+    }
     public bool EsPartida { get; }
     public bool ExcluidoCubicacion { get; }
     public decimal Cantidad

@@ -102,7 +102,15 @@ public static class ClosedXmlExportStyler
     {
         try
         {
-            ws.Columns().AdjustToContents();
+            int rowCount = ws.RowsUsed().Count();
+            if (rowCount > 150)
+            {
+                ws.Columns().AdjustToContents(1, 100);
+            }
+            else
+            {
+                ws.Columns().AdjustToContents();
+            }
             foreach (var col in ws.ColumnsUsed())
                 col.Width = Math.Min(60, Math.Max(8, col.Width));
         }

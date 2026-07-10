@@ -530,4 +530,19 @@ internal static class SqliteMigrationSteps
             update.ExecuteNonQuery();
         }
     }
+
+    // Hoja de Cubicación: herramienta de apoyo manual (ítems con filas de datos y fórmulas estilo
+    // Excel) para sumar mediciones antes de trasladarlas a la cubicación real. Antes vivía solo en
+    // memoria durante la sesión; esta tabla la persiste con el proyecto para trazabilidad futura.
+    internal static void Migration023_HojaCubicacion(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        SqliteMigratorHelpers.Execute(connection, transaction, """
+            CREATE TABLE IF NOT EXISTS hoja_cubicacion (
+                id          TEXT NOT NULL PRIMARY KEY,
+                sort_order  INTEGER NOT NULL DEFAULT 0,
+                json        TEXT NOT NULL,
+                updated_at  TEXT NOT NULL
+            );
+            """);
+    }
 }

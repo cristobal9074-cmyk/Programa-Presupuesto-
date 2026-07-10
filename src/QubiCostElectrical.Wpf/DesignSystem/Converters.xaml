@@ -8,5 +8,6 @@
   <infra:StringNotEmptyToBoolConverter x:Key="StringNotEmptyToBool" />
   <infra:StringNotEmptyToVisibilityConverter x:Key="StringNotEmptyToVisibility" />
   <infra:RowIndexConverter x:Key="RowIndexConverter" />
+  <infra:EmptyToPlaceholderConverter x:Key="EmptyToPlaceholder" />
 
 </ResourceDictionary>

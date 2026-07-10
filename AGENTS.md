@@ -90,6 +90,7 @@ Política en `UserRolePermissions` (Domain). La sesión aplica restricciones ví
 
 ## Reglas
 
+- **Restricción de Red:** No utilices herramientas de búsqueda web (`search_web` o `read_url_content`) ni consumas recursos externos de internet a menos que el usuario te lo solicite explícitamente. Trabaja únicamente con el código fuente local, la documentación interna y tus conocimientos base.
 - No cambiar SQLite, migraciones, cálculos ni fórmulas sin tarea explícita.
 - Lógica de negocio en Domain/Application, nunca en code-behind de vistas.
 - No reintroducir nombres `PresupuestoElectrico` en scripts operativos ni UI visible.

@@ -46,6 +46,119 @@ public sealed class CubicacionScViewModelTests
     }
 
     [Fact]
+    public void Ubicacion_EscrituraLibre_SeGuardaDirecto()
+    {
+        var vm = CreateWithProject("csc-ubic-libre");
+        vm.AddCircuitoCommand.Execute(null);
+        var c = vm.SelectedCircuito!;
+
+        c.Ubicacion = "-2";
+
+        Assert.Equal("-2", c.Ubicacion);
+        Assert.False(c.TienePisos);
+    }
+
+    [Fact]
+    public void PopulateYCommitZonaPisos_ConLargos_ActivaVariosPisos()
+    {
+        var vm = CreateWithProject("csc-zonas");
+        vm.AddCircuitoCommand.Execute(null);
+        var c = vm.SelectedCircuito!;
+        var zonas = new System.Collections.Generic.List<ZonaProyecto>
+        {
+            new() { Id = "z1", Nombre = "Piso 1", Orden = 1, Activa = true },
+            new() { Id = "z2", Nombre = "Piso 2", Orden = 2, Activa = true },
+        };
+
+        c.PopulateZonaPisos(zonas);
+        c.ZonaPisos[0].MetrosTuberia = 30m; // Piso 1
+        c.ZonaPisos[1].MetrosBandeja = 15m; // Piso 2
+        c.CommitZonaPisos();
+
+        Assert.True(c.TienePisos);
+        Assert.Equal("Piso 1, Piso 2", c.Ubicacion);
+        Assert.Equal(30m, c.LargoTuberia);
+        Assert.Equal(15m, c.LargoBandeja);
+    }
+
+    [Fact]
+    public void ZonaPisosTotal_SumaLargosDeTodasLasZonas()
+    {
+        var vm = CreateWithProject("csc-total-zonas");
+        vm.AddCircuitoCommand.Execute(null);
+        var c = vm.SelectedCircuito!;
+        var zonas = new System.Collections.Generic.List<ZonaProyecto>
+        {
+            new() { Id = "z1", Nombre = "Piso 1", Orden = 1, Activa = true },
+            new() { Id = "z2", Nombre = "Piso 2", Orden = 2, Activa = true },
+        };
+
+        c.PopulateZonaPisos(zonas);
+        Assert.Equal(0m, c.ZonaPisosTotal);
+
+        c.ZonaPisos[0].MetrosBandeja = 10m;
+        c.ZonaPisos[0].MetrosTuberia = 5m;
+        c.ZonaPisos[1].MetrosTuberia = 20m;
+
+        Assert.Equal(35m, c.ZonaPisosTotal);
+    }
+
+    [Fact]
+    public void CommitZonaPisos_SinLargos_VuelveAModoTextoLibre()
+    {
+        var vm = CreateWithProject("csc-zonas-vacio");
+        vm.AddCircuitoCommand.Execute(null);
+        var c = vm.SelectedCircuito!;
+        var zonas = new System.Collections.Generic.List<ZonaProyecto>
+        {
+            new() { Id = "z1", Nombre = "Piso 1", Orden = 1, Activa = true },
+        };
+        c.PopulateZonaPisos(zonas);
+        c.ZonaPisos[0].MetrosTuberia = 10m;
+        c.CommitZonaPisos();
+        Assert.True(c.TienePisos);
+
+        // El usuario borra el largo en el flyout → ninguna zona queda activa.
+        c.PopulateZonaPisos(zonas);
+        c.ZonaPisos[0].MetrosTuberia = 0m;
+        c.CommitZonaPisos();
+
+        Assert.False(c.TienePisos);
+    }
+
+    [Fact]
+    public void Ubicacion_MientrasTienePisos_EsDeSoloLecturaEnElSetter()
+    {
+        var vm = CreateWithProject("csc-readonly");
+        vm.AddCircuitoCommand.Execute(null);
+        var c = vm.SelectedCircuito!;
+        var zonas = new System.Collections.Generic.List<ZonaProyecto>
+        {
+            new() { Id = "z1", Nombre = "Piso 1", Orden = 1, Activa = true },
+        };
+        c.PopulateZonaPisos(zonas);
+        c.ZonaPisos[0].MetrosTuberia = 10m;
+        c.CommitZonaPisos();
+
+        c.Ubicacion = "intento manual"; // se ignora mientras TienePisos sea true
+
+        Assert.Equal("Piso 1", c.Ubicacion);
+    }
+
+    [Fact]
+    public void Circuito_AlConstruir_SincronizaConductoresYMermaConLaAlim()
+    {
+        // Un circuito guardado con el valor legacy 3,2 debe re-sincronizarse a lo que dicta su
+        // alim en el catálogo apenas se carga (no quedarse en 3,2).
+        var row = new CircuitoSCRow { Sistema = "T", NumConductores = 3.2m, MermaPct = 0m };
+
+        var vm = new CircuitoScRowVm(row, CubicacionScConfig.Default());
+
+        Assert.Equal(5m, vm.NumConductores); // T → 5 conductores
+        Assert.Equal(8m, vm.MermaPct);       // T → 8% de merma
+    }
+
+    [Fact]
     public void Fase_AlCambiar_AplicaNumConductoresYMermaDelSistema()
     {
         var vm = CreateWithProject("csc-fase");
@@ -56,6 +169,64 @@ public sealed class CubicacionScViewModelTests
 
         Assert.Equal(5m, circuito.NumConductores);
         Assert.Equal(8m, circuito.MermaPct);
+    }
+
+    // Regresión: pedido del usuario de poder escribir rápido a puro teclado en Sist./Alim./
+    // Ducto Ø (antes ComboBox, ahora texto libre — ver CubicacionScView.xaml). Minúscula o
+    // mayúscula, con espacios alrededor, debe normalizar al código válido.
+    [Theory]
+    [InlineData("e", "E")]
+    [InlineData("E", "E")]
+    [InlineData(" cl ", "CL")]
+    [InlineData("f", "F")]
+    public void Tipo_TextoLibre_NormalizaACodigoValido(string escrito, string esperado)
+    {
+        var vm = CreateWithProject("csc-tipo-texto-libre");
+        vm.AddCircuitoCommand.Execute(null);
+        var circuito = vm.SelectedCircuito!;
+
+        circuito.Tipo = escrito;
+
+        Assert.Equal(esperado, circuito.Tipo);
+    }
+
+    [Fact]
+    public void Tipo_TextoInvalido_SeDescartaYMantieneElValorAnterior()
+    {
+        var vm = CreateWithProject("csc-tipo-invalido");
+        vm.AddCircuitoCommand.Execute(null);
+        var circuito = vm.SelectedCircuito!;
+        circuito.Tipo = "E";
+
+        circuito.Tipo = "zzz";
+
+        Assert.Equal("E", circuito.Tipo);
+    }
+
+    [Fact]
+    public void Fase_TextoLibreMinuscula_NormalizaYAplicaSistema()
+    {
+        var vm = CreateWithProject("csc-fase-texto-libre");
+        vm.AddCircuitoCommand.Execute(null);
+        var circuito = vm.SelectedCircuito!;
+
+        circuito.Fase = "t";
+
+        Assert.Equal("T", circuito.Fase);
+        Assert.Equal(5m, circuito.NumConductores);
+        Assert.Equal(8m, circuito.MermaPct);
+    }
+
+    [Fact]
+    public void SeccionTuberia_SoloNumero_NormalizaAgregandoMm()
+    {
+        var vm = CreateWithProject("csc-ducto-numero");
+        vm.AddCircuitoCommand.Execute(null);
+        var circuito = vm.SelectedCircuito!;
+
+        circuito.SeccionTuberia = "32";
+
+        Assert.Equal("32mm", circuito.SeccionTuberia);
     }
 
     // Regresión: agregar un artefacto que YA existe en el catálogo del proyecto debe heredar

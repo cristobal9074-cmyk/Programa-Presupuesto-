@@ -23,8 +23,7 @@ partial class ShellViewModel
 
     public bool ShowContextBar => HasOpenProject && !IsLandingScreen && !IsWorkstationMode;
 
-    public bool ShowWorkflowStepper =>
-        HasOpenProject && !IsLandingScreen && !IsWorkstationMode && IsWorkflowFlowRoute(CurrentRoute);
+    public bool ShowWorkflowStepper => false;
 
     public bool ShowContextPageTitle => CurrentRoute switch
     {

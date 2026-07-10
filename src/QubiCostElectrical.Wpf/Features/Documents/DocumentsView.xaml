@@ -71,13 +71,12 @@
     <!-- Tarjeta a ancho completo: usa todo el espacio disponible de la página -->
     <Border HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
-            Background="{DynamicResource Brush.Surface}"
-            BorderBrush="{DynamicResource Brush.Line}"
-            BorderThickness="1"
-            CornerRadius="{StaticResource Radius.Md}"
+            Style="{StaticResource Card.Surface}"
+            Padding="0"
             Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
       <Grid>
         <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
@@ -85,7 +84,7 @@
         </Grid.RowDefinitions>
 
         <!-- Cabecera de la tarjeta: acción principal + contador (como el prototipo) -->
-        <Border Grid.Row="0" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,0,1" Padding="20,14">
+        <Border Grid.Row="0" Style="{StaticResource Card.Header}" Padding="20,14">
           <DockPanel LastChildFill="True">
             <Button DockPanel.Dock="Left" Style="{StaticResource Button.Primary}" Content="+ Agregar documento" Command="{Binding AddAntecedenteCommand}" />
             <TextBlock DockPanel.Dock="Right" Text="{Binding SummaryText}"
@@ -136,82 +135,243 @@
           </DockPanel>
         </Border>
 
-        <!-- Tabla de documentos -->
-        <DataGrid Grid.Row="2" ItemsSource="{Binding FilteredRows}" SelectedItem="{Binding SelectedRow}" AutoGenerateColumns="False"
-                  Style="{StaticResource DataGrid.Workspace}" MinHeight="260" BorderThickness="0"
-                  ColumnHeaderStyle="{StaticResource DocColumnHeader}"
-                  CellStyle="{StaticResource DocCell}"
-                  CellEditEnding="OnCellEditEnding">
-          <DataGrid.Columns>
-            <DataGridTextColumn Header="DOCUMENTO" Binding="{Binding Descripcion, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="220">
-              <DataGridTextColumn.ElementStyle>
-                <Style TargetType="TextBlock">
-                  <Setter Property="FontWeight" Value="Medium" />
-                  <Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}" />
-                </Style>
-              </DataGridTextColumn.ElementStyle>
-            </DataGridTextColumn>
-            <DataGridTemplateColumn Header="TIPO" Width="120" SortMemberPath="Tipo">
-              <DataGridTemplateColumn.CellTemplate>
-                <DataTemplate>
-                  <Border Style="{StaticResource TipoChipBorder}" Margin="4,2">
-                    <TextBlock Text="{Binding Tipo}" Style="{StaticResource TipoChipText}" />
+        <!-- Tarjetas KPI Superiores -->
+        <UniformGrid Grid.Row="2" Columns="4" Margin="20,12,20,12">
+          <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,0">
+            <StackPanel>
+              <TextBlock Text="PLANOS" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+              <TextBlock Text="{Binding KpiPlanosCount}" Style="{StaticResource Text.KpiValue}" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,0">
+            <StackPanel>
+              <TextBlock Text="ESPECIFICACIONES" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+              <TextBlock Text="{Binding KpiEspecCount}" Style="{StaticResource Text.KpiValue}" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card.Kpi}" Margin="0,0,8,0">
+            <StackPanel>
+              <TextBlock Text="ADDENDAS" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+              <TextBlock Text="{Binding KpiAddendasCount}" Style="{StaticResource Text.KpiValue}" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card.Kpi}">
+            <StackPanel>
+              <TextBlock Text="CONSULTAS ABIERTAS" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+              <TextBlock Text="{Binding KpiConsultasCount}" Style="{StaticResource Text.KpiValue}" />
+            </StackPanel>
+          </Border>
+        </UniformGrid>
+
+        <!-- Tabla de documentos + panel de detalle -->
+        <Grid Grid.Row="3">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="420" />
+            <ColumnDefinition Width="4" />
+            <ColumnDefinition Width="330" MinWidth="280" MaxWidth="420" />
+          </Grid.ColumnDefinitions>
+
+          <DataGrid Grid.Column="0" ItemsSource="{Binding FilteredRows}" SelectedItem="{Binding SelectedRow}" AutoGenerateColumns="False"
+                    Style="{StaticResource DataGrid.Workspace}" MinHeight="260" BorderThickness="0"
+                    ColumnHeaderStyle="{StaticResource DocColumnHeader}"
+                    CellStyle="{StaticResource DocCell}"
+                    CellEditEnding="OnCellEditEnding">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="DOCUMENTO" Binding="{Binding Descripcion, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="220">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="FontWeight" Value="Medium" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink2}" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTemplateColumn Header="TIPO" Width="120" SortMemberPath="Tipo">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <Border Style="{StaticResource TipoChipBorder}" Margin="4,2">
+                      <TextBlock Text="{Binding Tipo}" Style="{StaticResource TipoChipText}" />
+                    </Border>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+                <DataGridTemplateColumn.CellEditingTemplate>
+                  <DataTemplate>
+                    <ComboBox ItemsSource="{Binding DataContext.TipoChoices, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                              SelectedItem="{Binding Tipo, UpdateSourceTrigger=PropertyChanged}" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellEditingTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTextColumn Header="CÓDIGO" Binding="{Binding Codigo, UpdateSourceTrigger=PropertyChanged}" Width="90">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+                    <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="REV." Binding="{Binding Revision, UpdateSourceTrigger=PropertyChanged}" Width="60" />
+              <DataGridTextColumn Header="FECHA" Binding="{Binding FechaDocumentoText, UpdateSourceTrigger=PropertyChanged}" Width="90">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+                    <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
+                    <Setter Property="TextAlignment" Value="Right" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="ESTADO" Binding="{Binding EstadoLabel, Mode=OneWay}" Width="110" IsReadOnly="True">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <!-- Indicador compacto de archivo adjunto: el nombre completo y el resto de
+                   metadatos (disciplina, responsable, notas, rol del documento) viven en el
+                   panel de detalle de la derecha para no saturar la grilla de columnas angostas
+                   difíciles de leer. -->
+              <DataGridTemplateColumn Header="" Width="34" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="&#xE723;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               ToolTip="{Binding RutaArchivo}"
+                               Foreground="{DynamicResource Brush.Info}"
+                               Visibility="{Binding RutaArchivoNombre, Converter={StaticResource StringNotEmptyToVisibility}}" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+
+          <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch"
+                        Background="{DynamicResource Brush.Line}" Cursor="SizeWE" />
+
+          <!-- Panel de detalle -->
+          <Border Grid.Column="2" Background="{DynamicResource Brush.Surface2}"
+                  BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1,0,0,0">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+
+              <!-- Encabezado: documento seleccionado -->
+              <Border Grid.Row="0" Margin="12,12,12,8"
+                      Background="{DynamicResource Brush.Surface}"
+                      BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1"
+                      CornerRadius="10" Padding="12,10"
+                      Visibility="{Binding SelectedRow, Converter={StaticResource NullToVisibility}}">
+                <StackPanel>
+                  <TextBlock Text="{Binding SelectedRow.Descripcion}" FontSize="13" FontWeight="Bold"
+                             Foreground="{DynamicResource Brush.Navy}" TextWrapping="Wrap" />
+                  <TextBlock Margin="0,3,0,8" FontSize="10" Foreground="{DynamicResource Brush.Muted}">
+                    <Run Text="{Binding SelectedRow.Tipo, Mode=OneWay}" />
+                    <Run Text=" · Rev. " /><Run Text="{Binding SelectedRow.Revision, Mode=OneWay}" />
+                    <Run Text=" · " /><Run Text="{Binding SelectedRow.FechaDocumentoText, Mode=OneWay}" />
+                  </TextBlock>
+                  <Border CornerRadius="999" Padding="8,2" HorizontalAlignment="Left"
+                          Background="{DynamicResource Brush.BlueSoft}" BorderBrush="{DynamicResource Brush.Blue}" BorderThickness="1">
+                    <TextBlock Text="{Binding SelectedRow.EstadoLabel}" FontSize="10" FontWeight="Bold"
+                               Foreground="{DynamicResource Brush.Blue}" />
                   </Border>
-                </DataTemplate>
-              </DataGridTemplateColumn.CellTemplate>
-              <DataGridTemplateColumn.CellEditingTemplate>
-                <DataTemplate>
-                  <ComboBox ItemsSource="{Binding DataContext.TipoChoices, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                            SelectedItem="{Binding Tipo, UpdateSourceTrigger=PropertyChanged}" />
-                </DataTemplate>
-              </DataGridTemplateColumn.CellEditingTemplate>
-            </DataGridTemplateColumn>
-            <DataGridTextColumn Header="CÓDIGO" Binding="{Binding Codigo, UpdateSourceTrigger=PropertyChanged}" Width="90">
-              <DataGridTextColumn.ElementStyle>
-                <Style TargetType="TextBlock">
-                  <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
-                  <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
-                  <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}" />
-                </Style>
-              </DataGridTextColumn.ElementStyle>
-            </DataGridTextColumn>
-            <DataGridTextColumn Header="REV." Binding="{Binding Revision, UpdateSourceTrigger=PropertyChanged}" Width="60" />
-            <DataGridTextColumn Header="FECHA" Binding="{Binding FechaDocumentoText, UpdateSourceTrigger=PropertyChanged}" Width="90">
-              <DataGridTextColumn.ElementStyle>
-                <Style TargetType="TextBlock">
-                  <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
-                  <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
-                  <Setter Property="TextAlignment" Value="Right" />
-                  <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}" />
-                </Style>
-              </DataGridTextColumn.ElementStyle>
-            </DataGridTextColumn>
-            <DataGridTextColumn Header="ESTADO" Binding="{Binding EstadoLabel, Mode=OneWay}" Width="120" IsReadOnly="True">
-              <DataGridTextColumn.ElementStyle>
-                <Style TargetType="TextBlock">
-                  <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
-                  <Setter Property="Foreground" Value="{DynamicResource Brush.Ink3}" />
-                </Style>
-              </DataGridTextColumn.ElementStyle>
-            </DataGridTextColumn>
-            <DataGridCheckBoxColumn Header="PEND." Binding="{Binding EsPendienteMandante, UpdateSourceTrigger=PropertyChanged}" Width="50" />
-            <DataGridCheckBoxColumn Header="EXCL." Binding="{Binding EsExclusion, UpdateSourceTrigger=PropertyChanged}" Width="50" />
-            <DataGridCheckBoxColumn Header="SUPUESTO" Binding="{Binding EsSupuesto, UpdateSourceTrigger=PropertyChanged}" Width="65" />
-            <DataGridCheckBoxColumn Header="ALCANCE" Binding="{Binding IncluidoEnAlcance, UpdateSourceTrigger=PropertyChanged}" Width="65" />
-            <DataGridTextColumn Header="ARCHIVO" Binding="{Binding RutaArchivoNombre, Mode=OneWay}" Width="150" IsReadOnly="True">
-              <DataGridTextColumn.ElementStyle>
-                <Style TargetType="TextBlock">
-                  <Setter Property="ToolTip" Value="{Binding RutaArchivo}" />
-                  <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}" />
-                  <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
-                </Style>
-              </DataGridTextColumn.ElementStyle>
-            </DataGridTextColumn>
-          </DataGrid.Columns>
-        </DataGrid>
+                </StackPanel>
+              </Border>
+
+              <TextBlock Grid.Row="1" Text="Seleccione un documento para ver y editar su detalle."
+                         Style="{StaticResource Text.Body}" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Brush.Muted}" Margin="16,16,16,0" VerticalAlignment="Top"
+                         Visibility="{Binding SelectedRow, Converter={StaticResource NullToVisibility}, ConverterParameter=Inverse}" />
+
+              <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                            Visibility="{Binding SelectedRow, Converter={StaticResource NullToVisibility}}">
+                <StackPanel Margin="12,0,12,12">
+
+                  <!-- Clasificación -->
+                  <TextBlock Text="CLASIFICACIÓN" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,8" />
+                  <TextBlock Text="DISCIPLINA" Style="{StaticResource Form.Label}" />
+                  <TextBox Text="{Binding SelectedRow.Disciplina, UpdateSourceTrigger=LostFocus}"
+                           Style="{StaticResource Form.TextBox}" Margin="0,0,0,10" />
+                  <TextBlock Text="RESPONSABLE DE REVISIÓN" Style="{StaticResource Form.Label}" />
+                  <TextBox Text="{Binding SelectedRow.ResponsableRevision, UpdateSourceTrigger=LostFocus}"
+                           Style="{StaticResource Form.TextBox}" Margin="0,0,0,14" />
+
+                  <Border BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,0,1" Margin="0,0,0,14" />
+
+                  <!-- Rol del documento: antes eran 4 columnas angostas (PEND/EXCL/SUPUESTO/
+                       ALCANCE) en la grilla, difíciles de leer y marcar con precisión. Acá
+                       quedan como una lista clara con su significado explicado. -->
+                  <TextBlock Text="ROL DEL DOCUMENTO" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,8" />
+                  <StackPanel Margin="0,0,0,4">
+                    <CheckBox IsChecked="{Binding SelectedRow.EsPendienteMandante, UpdateSourceTrigger=PropertyChanged}"
+                              Margin="0,0,0,8">
+                      <StackPanel>
+                        <TextBlock Text="Pendiente del mandante" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}" />
+                        <TextBlock Text="Falta respuesta o confirmación externa para darlo por cerrado." FontSize="10" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding SelectedRow.EsExclusion, UpdateSourceTrigger=PropertyChanged}"
+                              Margin="0,0,0,8">
+                      <StackPanel>
+                        <TextBlock Text="Exclusión de la oferta" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}" />
+                        <TextBlock Text="Se incorpora al texto de exclusiones al sincronizar con la oferta." FontSize="10" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding SelectedRow.EsSupuesto, UpdateSourceTrigger=PropertyChanged}"
+                              Margin="0,0,0,8">
+                      <StackPanel>
+                        <TextBlock Text="Supuesto de la oferta" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}" />
+                        <TextBlock Text="Condición asumida que respalda el presupuesto entregado." FontSize="10" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding SelectedRow.IncluidoEnAlcance, UpdateSourceTrigger=PropertyChanged}">
+                      <StackPanel>
+                        <TextBlock Text="Incluido en el alcance" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}" />
+                        <TextBlock Text="Forma parte del alcance técnico comprometido con el mandante." FontSize="10" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </CheckBox>
+                  </StackPanel>
+
+                  <Border BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,0,1" Margin="0,10,0,14" />
+
+                  <!-- Archivo adjunto -->
+                  <TextBlock Text="ARCHIVO ADJUNTO" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,8" />
+                  <Border BorderBrush="{DynamicResource Brush.InputBorder}" BorderThickness="1" CornerRadius="9"
+                          Background="{DynamicResource Brush.Surface}" Padding="10,8" Margin="0,0,0,10">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Left" Text="&#xE723;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                 Foreground="{DynamicResource Brush.Info}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                 Visibility="{Binding SelectedRow.RutaArchivoNombre, Converter={StaticResource StringNotEmptyToVisibility}}" />
+                      <TextBlock Text="{Binding SelectedRow.RutaArchivoNombre}" FontSize="{StaticResource Font.Size.sm}"
+                                 Foreground="{DynamicResource Brush.Ink2}" TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding SelectedRow.RutaArchivo}" VerticalAlignment="Center"
+                                 Visibility="{Binding SelectedRow.RutaArchivoNombre, Converter={StaticResource StringNotEmptyToVisibility}}" />
+                      <TextBlock Text="Sin archivo adjunto" FontSize="{StaticResource Font.Size.sm}"
+                                 Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center"
+                                 Visibility="{Binding SelectedRow.RutaArchivoNombre, Converter={StaticResource StringNotEmptyToVisibility}, ConverterParameter=Inverse}" />
+                    </DockPanel>
+                  </Border>
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <Button Style="{StaticResource Button.Secondary}" Content="Adjuntar…" Command="{Binding AttachFileCommand}" Margin="0,0,6,0" />
+                    <Button Style="{StaticResource Button.Ghost}" Content="Abrir" Command="{Binding OpenAttachedFileCommand}" />
+                  </StackPanel>
+
+                  <!-- Notas -->
+                  <TextBlock Text="NOTAS" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,8" />
+                  <TextBox Text="{Binding SelectedRow.Notas, UpdateSourceTrigger=LostFocus}"
+                           Style="{StaticResource Form.TextBox}" AcceptsReturn="True" TextWrapping="Wrap"
+                           MinHeight="90" VerticalScrollBarVisibility="Auto" />
+
+                </StackPanel>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+        </Grid>
 
         <!-- Pie de la tarjeta: estado + acciones de guardado -->
-        <Border Grid.Row="3" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,1,0,0" Padding="20,12">
+        <Border Grid.Row="4" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,1,0,0" Padding="20,12">
           <DockPanel LastChildFill="True">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
               <Button Style="{StaticResource Button.Secondary}" Content="Cancelar" Command="{Binding CancelCommand}" Margin="0,0,8,0" />

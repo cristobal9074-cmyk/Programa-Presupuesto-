@@ -43,19 +43,19 @@
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Border Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Resumen" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding SummaryText}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
-            <Border Grid.Column="1" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Grid.Column="1" Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Activa" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding ActiveVersionText}" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
-            <Border Grid.Column="2" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+            <Border Grid.Column="2" Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
               <StackPanel>
                 <TextBlock Text="Actualizado" Style="{StaticResource Text.Caption}" />
                 <TextBlock Text="{Binding SelectedVersion.FechaModificacion, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontWeight="SemiBold" />
@@ -264,19 +264,19 @@
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Border Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+                <Border Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
                   <StackPanel>
                     <TextBlock Text="Resumen" Style="{StaticResource Text.Caption}" />
                     <TextBlock Text="{Binding ComparisonSummaryText}" FontWeight="SemiBold" />
                   </StackPanel>
                 </Border>
-                <Border Grid.Column="1" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+                <Border Grid.Column="1" Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
                   <StackPanel>
                     <TextBlock Text="Altas" Style="{StaticResource Text.Caption}" />
                     <TextBlock Text="{Binding ComparisonAddedText}" FontWeight="SemiBold" />
                   </StackPanel>
                 </Border>
-                <Border Grid.Column="2" Background="{DynamicResource Brush.Surface}" CornerRadius="8" Padding="10,6" Margin="0,0,10,0">
+                <Border Grid.Column="2" Style="{StaticResource Card.StatPill}" Margin="0,0,10,0">
                   <StackPanel>
                     <TextBlock Text="Cambios / bajas" Style="{StaticResource Text.Caption}" />
                     <TextBlock Text="{Binding ComparisonChangedText}" FontWeight="SemiBold" />

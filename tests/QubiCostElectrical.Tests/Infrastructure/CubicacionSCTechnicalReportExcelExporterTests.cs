@@ -38,7 +38,7 @@ public sealed class CubicacionSCTechnicalReportExcelExporterTests : IDisposable
                 Estado = "Activo",
                 Descripcion = "Circuito prueba",
                 DistanciaTablero = 12m,
-                LargoCircuito = 34m,
+                MetrosTuberia = 34m,
                 TipoTuberia = "PVC",
                 SeccionTuberia = "20mm",
                 ConductorDerivacion = "H07V-U",

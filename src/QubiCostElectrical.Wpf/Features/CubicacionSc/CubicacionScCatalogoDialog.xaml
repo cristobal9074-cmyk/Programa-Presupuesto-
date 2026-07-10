@@ -1,0 +1,144 @@
+<Window x:Class="QubiCostElectrical.Wpf.Features.CubicacionSc.CubicacionScCatalogoDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource Dialog.Window}"
+        Title="Catálogo C.SC"
+        Width="900" Height="620" MinWidth="760" MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        KeyDown="OnWindowKeyDown">
+  <Grid Margin="20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <StackPanel Grid.Row="0" Margin="0,0,0,12">
+      <TextBlock Text="Catálogo C.SC" Style="{StaticResource Text.ViewTitle}" />
+      <TextBlock Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}"
+                 Margin="0,4,0,0" TextWrapping="Wrap"
+                 Text="Conductores, tuberías, bandejas, cajas, fases y artefactos usados por Cubic. SC en este proyecto. Agregar/quitar filas con el botón + o la tecla Delete." />
+    </StackPanel>
+
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="200" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <!-- Sidebar de categorías -->
+      <Border Grid.Column="0"
+              Background="{DynamicResource Brush.SurfaceAlt}"
+              BorderBrush="{DynamicResource Brush.Border}"
+              BorderThickness="1" CornerRadius="8" Padding="8">
+        <ListBox x:Name="CategoriaList" BorderThickness="0" Background="Transparent"
+                  SelectionChanged="OnCategoriaChanged">
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem">
+              <Setter Property="Padding" Value="10,8" />
+              <Setter Property="Margin" Value="0,1" />
+              <Setter Property="Background" Value="Transparent" />
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ListBoxItem">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                      <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource Brush.BlueSoft}" />
+                      </Trigger>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource Brush.ChipBg}" />
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBoxItem Content="Conductores" Tag="Conductores" />
+          <ListBoxItem Content="Secciones de conductor" Tag="Secciones" />
+          <ListBoxItem Content="Tipos de tubería" Tag="TiposTuberia" />
+          <ListBoxItem Content="Diámetros de tubería" Tag="Diametros" />
+          <ListBoxItem Content="Tipos de bandeja" Tag="Bandejas" />
+          <ListBoxItem Content="Cajas" Tag="Cajas" />
+          <ListBoxItem Content="Sistemas / Fases" Tag="Sistemas" />
+          <ListBoxItem Content="Terminales flexibles" Tag="Flexibles" />
+          <ListBoxItem Content="Artefactos" Tag="Artefactos" />
+        </ListBox>
+      </Border>
+
+      <!-- Panel derecho -->
+      <Border Grid.Column="2"
+              Background="{DynamicResource Brush.Surface}"
+              BorderBrush="{DynamicResource Brush.Border}"
+              BorderThickness="1" CornerRadius="8" Padding="12">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="False">
+            <TextBlock x:Name="CategoriaTitulo" DockPanel.Dock="Left"
+                       FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}"
+                       VerticalAlignment="Center" />
+            <Button x:Name="AgregarFilaButton" DockPanel.Dock="Right"
+                    Style="{StaticResource Button.Secondary}" Content="+ Agregar fila"
+                    Click="OnAgregarFilaClick" />
+          </DockPanel>
+
+          <!-- Grilla genérica para listas simples de un solo texto (Conductores, Secciones,
+               Tipos de tubería, Diámetros, Bandejas, Cajas) -->
+          <DataGrid x:Name="SimpleGrid" AutoGenerateColumns="False"
+                     CanUserAddRows="False" CanUserDeleteRows="True"
+                     GridLinesVisibility="All" HeadersVisibility="Column" RowHeaderWidth="0"
+                     FontSize="11" SelectionMode="Extended">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Nombre" Binding="{Binding Value, UpdateSourceTrigger=LostFocus}" Width="*" />
+            </DataGrid.Columns>
+          </DataGrid>
+
+          <!-- Sistemas / Fases -->
+          <DataGrid x:Name="SistemasGrid" AutoGenerateColumns="False" Visibility="Collapsed"
+                     CanUserAddRows="False" CanUserDeleteRows="True"
+                     GridLinesVisibility="All" HeadersVisibility="Column" RowHeaderWidth="0"
+                     FontSize="11" SelectionMode="Extended">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Código (M/T/EM)" Binding="{Binding Nombre, UpdateSourceTrigger=LostFocus}" Width="140" />
+              <DataGridTextColumn Header="N° Conductores" Binding="{Binding NumConductores, UpdateSourceTrigger=LostFocus}" Width="130" />
+              <DataGridTextColumn Header="Merma %" Binding="{Binding MermaPct, UpdateSourceTrigger=LostFocus}" Width="100" />
+            </DataGrid.Columns>
+          </DataGrid>
+
+          <!-- Terminales flexibles -->
+          <DataGrid x:Name="FlexiblesGrid" AutoGenerateColumns="False" Visibility="Collapsed"
+                     CanUserAddRows="False" CanUserDeleteRows="True"
+                     GridLinesVisibility="All" HeadersVisibility="Column" RowHeaderWidth="0"
+                     FontSize="11" SelectionMode="Extended">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Diámetro ducto" Binding="{Binding Diametro, UpdateSourceTrigger=LostFocus}" Width="140" />
+              <DataGridTextColumn Header="Terminal flexible" Binding="{Binding TipoFlexible, UpdateSourceTrigger=LostFocus}" Width="*" />
+              <DataGridTextColumn Header="Metros por caja" Binding="{Binding MetrosPorCaja, UpdateSourceTrigger=LostFocus}" Width="130" />
+            </DataGrid.Columns>
+          </DataGrid>
+
+          <!-- Artefactos -->
+          <DataGrid x:Name="ArtefactosGrid" AutoGenerateColumns="False" Visibility="Collapsed"
+                     CanUserAddRows="False" CanUserDeleteRows="True"
+                     GridLinesVisibility="All" HeadersVisibility="Column" RowHeaderWidth="0"
+                     FontSize="11" SelectionMode="Extended">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre, UpdateSourceTrigger=LostFocus}" Width="*" />
+              <DataGridTextColumn Header="Categoría" Binding="{Binding Categoria, UpdateSourceTrigger=LostFocus}" Width="160" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </Border>
+    </Grid>
+
+    <DockPanel Grid.Row="2" Style="{StaticResource Dialog.Footer}" LastChildFill="False">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" Content="Guardar catálogo"
+              MinWidth="140" IsDefault="True" Click="OnAcceptClick" />
+      <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Content="Cancelar"
+              MinWidth="100" Margin="0,0,8,0" IsCancel="True" />
+    </DockPanel>
+  </Grid>
+</Window>

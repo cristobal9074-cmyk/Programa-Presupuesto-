@@ -14,6 +14,21 @@ namespace QubiCostElectrical;
 /// </summary>
 public sealed class ExcelExportInfrastructure : IExcelProjectExporter
 {
+    private static readonly Regex FormulaCharRegex = new(@"^[0-9qQzZoOnNaA_\.\s\+\-\*/\^\(\)]+$", RegexOptions.Compiled);
+    private static readonly Regex LetterRegex = new(@"[A-Za-z]", RegexOptions.Compiled);
+    private static readonly Regex[] QRegexes = new Regex[]
+    {
+        new(@"\bq_?1\b", RegexOptions.Compiled | RegexOptions.IgnoreCase),
+        new(@"\bq_?2\b", RegexOptions.Compiled | RegexOptions.IgnoreCase),
+        new(@"\bq_?3\b", RegexOptions.Compiled | RegexOptions.IgnoreCase)
+    };
+    private static readonly Regex[] ZonaRegexes = new Regex[]
+    {
+        new(@"\bzona_?1\b", RegexOptions.Compiled | RegexOptions.IgnoreCase),
+        new(@"\bzona_?2\b", RegexOptions.Compiled | RegexOptions.IgnoreCase),
+        new(@"\bzona_?3\b", RegexOptions.Compiled | RegexOptions.IgnoreCase)
+    };
+
     private readonly IBudgetCalculationService budgetCalculation;
     private readonly IFinalReviewService finalReview;
     private readonly IPriceTraceabilityService priceTraceability;
@@ -21,6 +36,8 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
     private readonly IPurchaseListService purchaseList = new PurchaseListService();
 
     private ExportProjectContext ctx = new();
+    private CostBreakdown? _cachedCost;
+    private FinalReviewSummary? _cachedReview;
 
     public ExcelExportInfrastructure()
         : this(new BudgetCalculationService(), new FinalReviewService(), new PriceTraceabilityService(), new CurrencyConversionService())
@@ -44,6 +61,9 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
     {
         ctx = context ?? throw new ArgumentNullException(nameof(context));
         if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Ruta de exportación vacía.", nameof(path));
+
+        _cachedCost = null;
+        _cachedReview = null;
 
         ClosedXmlExportStyler.ConfigureCorporateTheme(ctx.CorporateTheme);
         try
@@ -108,8 +128,8 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
     private string ProjectFmt => ClosedXmlExportStyler.ProjectCurrencyExcelFormat(Currency);
     private static double D(decimal value) => ClosedXmlExportStyler.ToDouble(value);
 
-    private CostBreakdown Cost() => budgetCalculation.CalculateBudget(ctx.Cubicacion, Settings, ctx.Apus, ctx.Itemizado);
-    private FinalReviewSummary Review() => ctx.ReviewSummary ?? finalReview.Build(ctx.Itemizado, ctx.Materiales, ctx.Cubicacion, ctx.Apus, Project, Settings);
+    private CostBreakdown Cost() => _cachedCost ??= budgetCalculation.CalculateBudget(ctx.Cubicacion, Settings, ctx.Apus, ctx.Itemizado);
+    private FinalReviewSummary Review() => _cachedReview ??= ctx.ReviewSummary ?? finalReview.Build(ctx.Itemizado, ctx.Materiales, ctx.Cubicacion, ctx.Apus, Project, Settings);
     private decimal ToCurrency(decimal uf) => currencyConversion.ConvertUfToCurrency(uf, Currency, Project.ValorUfClp, Project.TipoCambioUsdClp);
     private string Money(decimal uf) => currencyConversion.FormatMoneyFromUf(uf, Currency, Project.ValorUfClp, Project.TipoCambioUsdClp);
     private string FormulaCurrency(string ufCell) => string.Equals(Currency, CurrencyConversionService.CurrencyClp, StringComparison.OrdinalIgnoreCase)
@@ -238,7 +258,9 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
             ws.Cell(row, 4).SetValue(D(x.Cantidad));
             ws.Cell(row, 5).SetValue(D(x.TotalUf));
             ws.Cell(row, 6).SetValue(D(ToCurrency(x.TotalUf)));
-            ws.Cell(row, 7).Value = x.TotalUf > 0 ? "Valorizado" : "Título / sin valorización";
+            ws.Cell(row, 7).Value = string.IsNullOrWhiteSpace(x.Observaciones)
+                ? (x.TotalUf > 0 ? "Valorizado" : "Título / sin valorización")
+                : x.Observaciones;
             row++;
         }
         StyleTable(ws, 3, 1, Math.Max(row - 1, 3), 7, "tbl_itemizado_cliente");
@@ -311,19 +333,18 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
     private static string ToExcelQuantityFormula(string expression, int row)
     {
         string text = expression.Trim().Replace(',', '.');
-        if (!Regex.IsMatch(text, @"^[0-9qQzZoOnNaA_\.\s\+\-\*/\^\(\)]+$"))
+        if (!FormulaCharRegex.IsMatch(text))
             return "";
 
         string[] cols = { "L", "M", "N" };
         for (int i = 0; i < cols.Length; i++)
         {
             string cell = cols[i] + row.ToString(CultureInfo.InvariantCulture);
-            int n = i + 1;
-            text = Regex.Replace(text, $@"\bq_?{n}\b", cell, RegexOptions.IgnoreCase);
-            text = Regex.Replace(text, $@"\bzona_?{n}\b", cell, RegexOptions.IgnoreCase);
+            text = QRegexes[i].Replace(text, cell);
+            text = ZonaRegexes[i].Replace(text, cell);
         }
 
-        if (Regex.IsMatch(text, @"[A-Za-z]") || string.IsNullOrWhiteSpace(text))
+        if (LetterRegex.IsMatch(text) || string.IsNullOrWhiteSpace(text))
             return "";
 
         return "=" + text;
@@ -612,7 +633,8 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
                 Descripcion = r.Descripcion,
                 Unidad = r.Unidad,
                 Cantidad = r.Cantidad,
-                TotalUf = r.TotalUf
+                TotalUf = r.TotalUf,
+                Observaciones = r.Observaciones
             })
             .ToList();
     }
@@ -636,5 +658,6 @@ public sealed class ExcelExportInfrastructure : IExcelProjectExporter
         public string Unidad { get; set; } = "";
         public decimal Cantidad { get; set; }
         public decimal TotalUf { get; set; }
+        public string Observaciones { get; set; } = "";
     }
 }
