@@ -48,6 +48,41 @@ public sealed class PriceBankViewModelTests
         Assert.Equal(before, afterProviderFilter);
     }
 
+    // Regresión: Selector.SelectedItem es TwoWay por defecto en WPF. RebuildOptions() hacía
+    // categoryOptions.Clear() sobre la colección bindeada al ComboBox de filtro — WPF perdía la
+    // selección del combo y empujaba null de vuelta a SelectedCategory/Provider/Currency.
+    // FilterEntry() interpretaba ese null como "filtrar por nada", rechazando TODAS las filas:
+    // el usuario importaba un Excel con miles de precios y la grilla quedaba en "0 visibles"
+    // aunque el banco sí los hubiera cargado. Refresh() (llamado tras cada importación) es el
+    // camino real que dispara BuildFilterOptions con el banco ya lleno.
+    [Fact]
+    public void Refresh_NoPierdeLaSeleccionDeFiltros_YMantieneFilasVisibles()
+    {
+        var vm = new PriceBankViewModel(WpfAppHost.Current);
+        Assert.True(vm.Entries.Count > 0, "El banco de precios debe tener registros para esta prueba.");
+
+        vm.Refresh();
+
+        Assert.Equal("Todos", vm.SelectedCategory);
+        Assert.Equal("Todos", vm.SelectedProvider);
+        Assert.Equal("Todas", vm.SelectedCurrency);
+        Assert.True(vm.FilteredEntries.Cast<object>().Any(),
+            "Tras recargar el banco, la vista filtrada no debe quedar vacía si hay registros.");
+    }
+
+    // DeleteAllCommand pasa por WpfDialogService.Confirm (una ventana real) antes de tocar el
+    // store — no se puede Execute() en un test headless sin colgar la corrida (mismo motivo por
+    // el que DeleteSelectedCommand tampoco se ejecuta en tests). Solo se verifica el cableado del
+    // CanExecute; el borrado real ya está cubierto en PriceBankStoreTests.DeleteAll_*.
+    [Fact]
+    public void DeleteAllCommand_CanExecute_SoloConRegistrosYSinSoloLectura()
+    {
+        var vm = new PriceBankViewModel(WpfAppHost.Current);
+        Assert.True(vm.Entries.Count > 0, "El banco de precios debe tener registros para esta prueba.");
+
+        Assert.True(vm.DeleteAllCommand.CanExecute(null));
+    }
+
     [Fact]
     public void CreateNewEntry_IncrementsProviderCategoryCounts_WhenValuesAreUnique()
     {

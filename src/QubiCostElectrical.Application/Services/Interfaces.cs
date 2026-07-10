@@ -27,7 +27,7 @@ public interface ICubicacionService
     CubicacionRow GetOrCreateVisualRow(List<CubicacionRow> cubicacion, string itemId, int visualIndex);
     void ClearRow(CubicacionRow row);
     void RemoveEmptyRowsForItem(List<CubicacionRow> cubicacion, string itemId);
-    void ApplyMaterial(CubicacionRow row, MaterialRow material);
+    void ApplyMaterial(CubicacionRow row, MaterialRow material, decimal valorUfClp = 0m);
     CubicacionRow CloneRowForItem(CubicacionRow source, string targetItemId);
     CubicacionCloneResult CloneItemCubicacion(
         List<CubicacionRow> cubicacion,
@@ -107,6 +107,8 @@ public interface IPriceBankRepository
     System.Collections.Generic.IReadOnlyList<PriceBankEntry> Search(string text);
     void Upsert(PriceBankEntry entry);
     bool Delete(string codigo);
+    /// <summary>Elimina TODOS los precios del banco. Irreversible.</summary>
+    int DeleteAll();
     int UpsertMany(System.Collections.Generic.IEnumerable<PriceBankEntry> entries);
     int Count();
     int SeedIfEmpty(System.Collections.Generic.IEnumerable<PriceBankEntry> entries);
@@ -119,6 +121,8 @@ public interface IPriceBankStore
     System.Collections.Generic.IReadOnlyList<PriceBankEntry> Search(string text);
     void Upsert(PriceBankEntry entry);
     bool Delete(string codigo);
+    /// <summary>Elimina TODOS los precios del banco. Irreversible.</summary>
+    int DeleteAll();
     int UpsertMany(System.Collections.Generic.IEnumerable<PriceBankEntry> entries);
     int Count();
     /// <summary>Inserta las entradas solo si el banco está vacío. Idempotente: no actúa si ya hay datos.</summary>

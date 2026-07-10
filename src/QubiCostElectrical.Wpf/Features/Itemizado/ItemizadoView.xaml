@@ -261,6 +261,26 @@
                   <Style TargetType="TextBox" BasedOn="{StaticResource UnidadCellTextBox}" />
                 </DataGridTextColumn.EditingElementStyle>
               </DataGridTextColumn>
+              <!-- P.U. y Total en UF: el precio se ingresa en CLP en la lista de precios; el
+                   itemizado siempre muestra el valorizado en UF (motor sin cambios, ver
+                   ItemizadoRowVm.UnitPriceUf/TotalUf, ya calculados). -->
+              <DataGridTextColumn Header="P.U. (UF)" Binding="{Binding UnitPriceText}" Width="90" IsReadOnly="True" HeaderStyle="{StaticResource CenteredColumnHeader}">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Right" />
+                    <Setter Property="Margin" Value="0,0,8,0" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="TOTAL (UF)" Binding="{Binding TotalText}" Width="94" IsReadOnly="True" HeaderStyle="{StaticResource CenteredColumnHeader}">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Right" />
+                    <Setter Property="Margin" Value="0,0,8,0" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
               <DataGridTemplateColumn IsReadOnly="True" HeaderStyle="{StaticResource CenteredColumnHeader}" Width="110">
                 <DataGridTemplateColumn.Header>
                   <TextBlock Text="ESTADO"

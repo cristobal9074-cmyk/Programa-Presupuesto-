@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:QubiCostElectrical.Wpf.Features.Prices">
   <UserControl.Resources>
-    <!-- Chip de vigencia de cotización (verde vigente / ámbar por vencer / rojo vencido) -->
+    <!-- Chip "Vigente": verde si el precio tiene menos de 6 meses; ámbar "REVISAR" si no
+         (ver MaterialRow.RequiereRevisionPrecio / PriceBankEntryVm.VigenciaKind). -->
     <Style x:Key="VigenciaChipBorder" TargetType="Border">
       <Setter Property="CornerRadius" Value="{StaticResource Radius.Chip}" />
       <Setter Property="Padding" Value="9,3" />
@@ -11,11 +12,8 @@
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Background" Value="{DynamicResource Brush.SuccessBg}" />
       <Style.Triggers>
-        <DataTrigger Binding="{Binding VigenciaKind}" Value="PorVencer">
+        <DataTrigger Binding="{Binding VigenciaKind}" Value="Revisar">
           <Setter Property="Background" Value="{DynamicResource Brush.AmberSoft}" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding VigenciaKind}" Value="Vencido">
-          <Setter Property="Background" Value="{DynamicResource Brush.DangerBg}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -24,11 +22,8 @@
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Foreground" Value="{DynamicResource Brush.Success}" />
       <Style.Triggers>
-        <DataTrigger Binding="{Binding VigenciaKind}" Value="PorVencer">
+        <DataTrigger Binding="{Binding VigenciaKind}" Value="Revisar">
           <Setter Property="Foreground" Value="{DynamicResource Brush.Amber}" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding VigenciaKind}" Value="Vencido">
-          <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -65,24 +60,26 @@
             <Button Style="{StaticResource Button.Primary}" Content="Aplicar al proyecto" Command="{Binding ApplyProjectPricesCommand}" Margin="0,0,6,0" />
             <Button Style="{StaticResource Button.Secondary}" Content="Nuevo" Command="{Binding NewEntryCommand}" Margin="0,0,6,0" />
             <Button Style="{StaticResource Button.Secondary}" Content="Guardar" Command="{Binding SaveSelectedCommand}" Margin="0,0,6,0" />
-            <Button Style="{StaticResource Button.Secondary}" Content="Eliminar" Command="{Binding DeleteSelectedCommand}" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Eliminar" Command="{Binding DeleteSelectedCommand}" Margin="0,0,6,0" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Eliminar todo" Command="{Binding DeleteAllCommand}"
+                    Foreground="{DynamicResource Brush.Danger}" BorderBrush="{DynamicResource Brush.Danger}"
+                    ToolTip="Vacía por completo el banco de precios (irreversible)" />
           </StackPanel>
         </DockPanel>
 
+        <!-- Único filtro además del buscador: Familia (Proveedor/Marca ya no se muestran en la
+             grilla y Moneda quedó fija en CLP, así que se sacaron de acá). -->
         <Border Grid.Row="1" Style="{StaticResource Card.Section}" Padding="10" Margin="0,0,0,10">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="2*" />
-              <ColumnDefinition Width="160" />
-              <ColumnDefinition Width="160" />
-              <ColumnDefinition Width="160" />
+              <ColumnDefinition Width="200" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBox Grid.Column="0" Style="{StaticResource Form.SearchBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
-            <ComboBox Grid.Column="1" Style="{StaticResource Form.ComboBox}" ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory}" Margin="0,0,8,0" />
-            <ComboBox Grid.Column="2" Style="{StaticResource Form.ComboBox}" ItemsSource="{Binding ProviderOptions}" SelectedItem="{Binding SelectedProvider}" Margin="0,0,8,0" />
-            <ComboBox Grid.Column="3" Style="{StaticResource Form.ComboBox}" ItemsSource="{Binding CurrencyOptions}" SelectedItem="{Binding SelectedCurrency}" Margin="0,0,8,0" />
-            <Button Grid.Column="4" Style="{StaticResource Button.Ghost}" Content="Limpiar filtros" Command="{Binding ClearFiltersCommand}" />
+            <ComboBox Grid.Column="1" Style="{StaticResource Form.ComboBox}" ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory}" Margin="0,0,8,0"
+                      ToolTip="Filtrar por familia" />
+            <Button Grid.Column="2" Style="{StaticResource Button.Ghost}" Content="Limpiar filtros" Command="{Binding ClearFiltersCommand}" />
           </Grid>
         </Border>
 
@@ -146,6 +143,9 @@
                     VirtualizingStackPanel.VirtualizationMode="Recycling"
                     Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
             <DataGrid.Columns>
+              <!-- Orden fijo del modelo de costos: Código/Descripción/UN/Precio CLP/Familia/MO/Fecha/Vigente.
+                   El precio se ingresa SIEMPRE en pesos chilenos (Precio CLP / MO); la UF se
+                   deriva automáticamente con el valor de UF del proyecto (ver PriceBankEntryVm). -->
               <DataGridTextColumn Header="Código" Binding="{Binding Codigo, UpdateSourceTrigger=PropertyChanged}" Width="130">
                 <DataGridTextColumn.ElementStyle>
                   <Style TargetType="TextBlock">
@@ -154,7 +154,7 @@
                   </Style>
                 </DataGridTextColumn.ElementStyle>
               </DataGridTextColumn>
-              <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="240">
+              <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="220">
                 <DataGridTextColumn.ElementStyle>
                   <Style TargetType="TextBlock">
                     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -162,14 +162,24 @@
                   </Style>
                 </DataGridTextColumn.ElementStyle>
               </DataGridTextColumn>
-              <DataGridTextColumn Header="Ud." Binding="{Binding Unidad, UpdateSourceTrigger=PropertyChanged}" Width="64">
+              <DataGridTextColumn Header="UN" Binding="{Binding Unidad, UpdateSourceTrigger=PropertyChanged}" Width="60">
                 <DataGridTextColumn.ElementStyle>
                   <Style TargetType="TextBlock">
                     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                   </Style>
                 </DataGridTextColumn.ElementStyle>
               </DataGridTextColumn>
-              <DataGridTextColumn Header="Categoría" Binding="{Binding Categoria, UpdateSourceTrigger=PropertyChanged}" Width="130">
+              <DataGridTextColumn Header="Precio CLP" Binding="{Binding PrecioClp, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:N0}}" Width="100">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Right" />
+                    <Setter Property="Margin" Value="0,0,8,0" />
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                    <Setter Property="ToolTip" Value="{Binding PrecioUfCalculado, StringFormat={}≈ {0:N4} UF}" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Familia" Binding="{Binding Categoria, UpdateSourceTrigger=PropertyChanged}" Width="120">
                 <DataGridTextColumn.ElementStyle>
                   <Style TargetType="TextBlock">
                     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -177,46 +187,13 @@
                   </Style>
                 </DataGridTextColumn.ElementStyle>
               </DataGridTextColumn>
-              <DataGridTextColumn Header="Mat UF" Binding="{Binding MatUf, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:N4}}" Width="94">
+              <DataGridTextColumn Header="MO" Binding="{Binding MoClp, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:N0}}" Width="94">
                 <DataGridTextColumn.ElementStyle>
                   <Style TargetType="TextBlock">
                     <Setter Property="HorizontalAlignment" Value="Right" />
                     <Setter Property="Margin" Value="0,0,8,0" />
                     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                    <Setter Property="ToolTip" Value="{Binding MatUf, StringFormat={}{0:N4} UF}" />
-                  </Style>
-                </DataGridTextColumn.ElementStyle>
-              </DataGridTextColumn>
-              <DataGridTextColumn Header="MO UF" Binding="{Binding MoUf, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:N4}}" Width="94">
-                <DataGridTextColumn.ElementStyle>
-                  <Style TargetType="TextBlock">
-                    <Setter Property="HorizontalAlignment" Value="Right" />
-                    <Setter Property="Margin" Value="0,0,8,0" />
-                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                    <Setter Property="ToolTip" Value="{Binding MoUf, StringFormat={}{0:N4} UF}" />
-                  </Style>
-                </DataGridTextColumn.ElementStyle>
-              </DataGridTextColumn>
-              <DataGridTextColumn Header="Moneda" Binding="{Binding MonedaPrecio, UpdateSourceTrigger=PropertyChanged}" Width="76">
-                <DataGridTextColumn.ElementStyle>
-                  <Style TargetType="TextBlock">
-                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                  </Style>
-                </DataGridTextColumn.ElementStyle>
-              </DataGridTextColumn>
-              <DataGridTextColumn Header="Proveedor" Binding="{Binding Proveedor, UpdateSourceTrigger=PropertyChanged}" Width="140">
-                <DataGridTextColumn.ElementStyle>
-                  <Style TargetType="TextBlock">
-                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                    <Setter Property="ToolTip" Value="{Binding Proveedor}" />
-                  </Style>
-                </DataGridTextColumn.ElementStyle>
-              </DataGridTextColumn>
-              <DataGridTextColumn Header="Marca" Binding="{Binding Marca, UpdateSourceTrigger=PropertyChanged}" Width="120">
-                <DataGridTextColumn.ElementStyle>
-                  <Style TargetType="TextBlock">
-                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                    <Setter Property="ToolTip" Value="{Binding Marca}" />
+                    <Setter Property="ToolTip" Value="{Binding MoUfCalculado, StringFormat={}≈ {0:N4} UF}" />
                   </Style>
                 </DataGridTextColumn.ElementStyle>
               </DataGridTextColumn>
@@ -231,7 +208,7 @@
                   </Style>
                 </DataGridTextColumn.ElementStyle>
               </DataGridTextColumn>
-              <DataGridTemplateColumn Header="Vigencia" Width="108" IsReadOnly="True" SortMemberPath="FechaPrecio">
+              <DataGridTemplateColumn Header="Vigente" Width="100" IsReadOnly="True" SortMemberPath="FechaPrecio">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
                     <Border Style="{StaticResource VigenciaChipBorder}" Margin="4,2" ToolTip="{Binding VigenciaLabel}">
@@ -286,35 +263,29 @@
                 </StackPanel>
               </Grid>
 
+              <!-- El precio se ingresa SIEMPRE en pesos (CLP); la UF se muestra calculada al
+                   lado, de solo lectura, con el valor de UF del proyecto activo. -->
               <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,6,0">
-                  <TextBlock Text="Mat UF" Style="{StaticResource Text.Caption}" />
-                  <TextBox Text="{Binding SelectedEntry.MatUf, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" Margin="0,4,0,0" />
+                  <TextBlock Text="Precio CLP" Style="{StaticResource Text.Caption}" />
+                  <TextBox Text="{Binding SelectedEntry.PrecioClp, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" Margin="0,4,0,0" />
+                  <TextBlock Text="{Binding SelectedEntry.PrecioUfCalculado, StringFormat={}≈ {0:N4} UF}"
+                             Style="{StaticResource Text.Caption}" Margin="0,3,0,0" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="6,0,0,0">
-                  <TextBlock Text="MO UF" Style="{StaticResource Text.Caption}" />
-                  <TextBox Text="{Binding SelectedEntry.MoUf, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" Margin="0,4,0,0" />
+                  <TextBlock Text="MO" Style="{StaticResource Text.Caption}" />
+                  <TextBox Text="{Binding SelectedEntry.MoClp, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" Margin="0,4,0,0" />
+                  <TextBlock Text="{Binding SelectedEntry.MoUfCalculado, StringFormat={}≈ {0:N4} UF}"
+                             Style="{StaticResource Text.Caption}" Margin="0,3,0,0" />
                 </StackPanel>
               </Grid>
 
-              <Grid Margin="0,0,0,8">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Margin="0,0,6,0">
-                  <TextBlock Text="Moneda" Style="{StaticResource Text.Caption}" />
-                  <TextBox Text="{Binding SelectedEntry.MonedaPrecio, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" Margin="0,4,0,0" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Margin="6,0,0,0">
-                  <TextBlock Text="Fecha precio" Style="{StaticResource Text.Caption}" />
-                  <DatePicker SelectedDate="{Binding SelectedEntry.FechaPrecio, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" />
-                </StackPanel>
-              </Grid>
+              <TextBlock Text="Fecha precio" Style="{StaticResource Text.Caption}" />
+              <DatePicker SelectedDate="{Binding SelectedEntry.FechaPrecio, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,8" />
 
               <TextBlock Text="Proveedor" Style="{StaticResource Text.Caption}" />
               <TextBox Text="{Binding SelectedEntry.Proveedor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" Margin="0,4,0,8" />

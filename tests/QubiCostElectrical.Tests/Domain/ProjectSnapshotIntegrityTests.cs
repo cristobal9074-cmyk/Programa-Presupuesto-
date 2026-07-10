@@ -27,6 +27,50 @@ public sealed class ProjectSnapshotIntegrityTests
     }
 
     [Fact]
+    public void Ensure_MigraMaterialesLegadosDeUfAClp()
+    {
+        var data = new ProjectFileData
+        {
+            Proyecto = new ProjectInfoRow { ValorUfClp = 39000m },
+            Materiales = [new MaterialRow { Codigo = "A", MatUf = 0.1282m, MoUf = 0.0513m }]
+        };
+
+        ProjectSnapshotIntegrity.Ensure(data);
+
+        var m = data.Materiales[0];
+        Assert.Equal(5000m, m.MatClp);
+        Assert.Equal(2001m, m.MoClp); // 0.0513 * 39000 = 2000.7 -> redondeo AwayFromZero
+    }
+
+    [Fact]
+    public void Ensure_MaterialConClpYaCargado_NoLoPisa()
+    {
+        var data = new ProjectFileData
+        {
+            Proyecto = new ProjectInfoRow { ValorUfClp = 39000m },
+            Materiales = [new MaterialRow { Codigo = "A", MatClp = 9999m, MatUf = 0.1282m }]
+        };
+
+        ProjectSnapshotIntegrity.Ensure(data);
+
+        Assert.Equal(9999m, data.Materiales[0].MatClp); // no se sobreescribe
+    }
+
+    [Fact]
+    public void Ensure_SinValorUfClp_NoMigraMateriales()
+    {
+        var data = new ProjectFileData
+        {
+            Proyecto = new ProjectInfoRow { ValorUfClp = 0m },
+            Materiales = [new MaterialRow { Codigo = "A", MatUf = 0.1282m }]
+        };
+
+        ProjectSnapshotIntegrity.Ensure(data);
+
+        Assert.Equal(0m, data.Materiales[0].MatClp);
+    }
+
+    [Fact]
     public void Ensure_AgregaFasesEstandarFaltantes_AlCatalogoSC()
     {
         // Proyecto con un catálogo viejo: solo tenía fases con nombre largo, sin M/T/EM.

@@ -14,7 +14,7 @@ namespace QubiCostElectrical;
 /// </summary>
 public sealed class PriceBankStore : IPriceBankStore
 {
-    private const int LatestSchemaVersion = 2;
+    private const int LatestSchemaVersion = 3;
     private readonly string databasePath;
 
     public PriceBankStore(string? databasePath = null)
@@ -24,11 +24,16 @@ public sealed class PriceBankStore : IPriceBankStore
 
     public string DatabasePath => databasePath;
 
+    private const string SelectColumns =
+        "codigo, descripcion, unidad, categoria, mat_uf, mo_uf, moneda, proveedor, marca, fecha_precio, origen_precio, proyecto_origen, actualizado_en, mat_clp, mo_clp";
+
+    // orden ASC preserva el orden de llegada (import/creación) en vez de reordenar alfabético —
+    // pedido explícito del usuario: la lista se ve "tal cual como está en el Excel".
     public IReadOnlyList<PriceBankEntry> GetAll()
     {
         using var cn = Open();
         using var cmd = cn.CreateCommand();
-        cmd.CommandText = "SELECT codigo, descripcion, unidad, categoria, mat_uf, mo_uf, moneda, proveedor, marca, fecha_precio, origen_precio, proyecto_origen, actualizado_en FROM price_bank ORDER BY codigo;";
+        cmd.CommandText = $"SELECT {SelectColumns} FROM price_bank ORDER BY orden ASC, rowid ASC;";
         return ReadAll(cmd);
     }
 
@@ -39,7 +44,7 @@ public sealed class PriceBankStore : IPriceBankStore
 
         using var cn = Open();
         using var cmd = cn.CreateCommand();
-        cmd.CommandText = "SELECT codigo, descripcion, unidad, categoria, mat_uf, mo_uf, moneda, proveedor, marca, fecha_precio, origen_precio, proyecto_origen, actualizado_en FROM price_bank WHERE codigo = $c;";
+        cmd.CommandText = $"SELECT {SelectColumns} FROM price_bank WHERE codigo = $c;";
         cmd.Parameters.AddWithValue("$c", code);
         using var reader = cmd.ExecuteReader();
         return reader.Read() ? Map(reader) : null;
@@ -57,11 +62,11 @@ public sealed class PriceBankStore : IPriceBankStore
             string ftsQuery = BuildFtsQuery(q);
             using var cmd = cn.CreateCommand();
             cmd.CommandText = """
-                SELECT p.codigo, p.descripcion, p.unidad, p.categoria, p.mat_uf, p.mo_uf, p.moneda, p.proveedor, p.marca, p.fecha_precio, p.origen_precio, p.proyecto_origen, p.actualizado_en
+                SELECT p.codigo, p.descripcion, p.unidad, p.categoria, p.mat_uf, p.mo_uf, p.moneda, p.proveedor, p.marca, p.fecha_precio, p.origen_precio, p.proyecto_origen, p.actualizado_en, p.mat_clp, p.mo_clp
                 FROM price_bank p
                 JOIN price_bank_fts f ON p.rowid = f.rowid
                 WHERE price_bank_fts MATCH $q
-                ORDER BY p.codigo;
+                ORDER BY p.orden ASC, p.rowid ASC;
                 """;
             cmd.Parameters.AddWithValue("$q", ftsQuery);
             return ReadAll(cmd);
@@ -108,7 +113,8 @@ public sealed class PriceBankStore : IPriceBankStore
         return parts.ToString();
     }
 
-    /// <summary>Inserta o actualiza una entrada (upsert por código).</summary>
+    /// <summary>Inserta o actualiza una entrada (upsert por código). Conserva su orden si ya
+    /// existía; si es nueva, la agrega al final de la lista.</summary>
     public void Upsert(PriceBankEntry entry)
     {
         if (entry == null) return;
@@ -116,7 +122,7 @@ public sealed class PriceBankStore : IPriceBankStore
         using var tx = cn.BeginTransaction();
         try
         {
-            UpsertCore(cn, tx, entry);
+            UpsertCore(cn, tx, entry, orden: null);
             tx.Commit();
         }
         catch (Exception ex)
@@ -152,7 +158,32 @@ public sealed class PriceBankStore : IPriceBankStore
         }
     }
 
-    /// <summary>Upsert masivo en una sola transacción (importar un proyecto al banco).</summary>
+    /// <summary>Elimina TODOS los precios del banco. Irreversible — la UI debe confirmar antes.</summary>
+    public int DeleteAll()
+    {
+        using var cn = Open();
+        using var tx = cn.BeginTransaction();
+        try
+        {
+            using var cmd = cn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "DELETE FROM price_bank;";
+            int rows = cmd.ExecuteNonQuery();
+            tx.Commit();
+            return rows;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("BancoPrecios", "Falló vaciar el banco de precios; se revierte la transacción", ex);
+            tx.Rollback();
+            throw;
+        }
+    }
+
+    /// <summary>Upsert masivo en una sola transacción (importar un proyecto/archivo al banco).
+    /// Asigna a cada entrada un "orden" creciente en el mismo orden en que aparece en
+    /// <paramref name="entries"/> — así la grilla queda "tal cual como está en el Excel", no
+    /// reordenada alfabéticamente.</summary>
     public int UpsertMany(IEnumerable<PriceBankEntry> entries)
     {
         if (entries == null) return 0;
@@ -161,10 +192,11 @@ public sealed class PriceBankStore : IPriceBankStore
         int count = 0;
         try
         {
+            int nextOrden = NextOrden(cn, tx);
             foreach (var entry in entries)
             {
                 if (entry == null || string.IsNullOrWhiteSpace(entry.Codigo)) continue;
-                UpsertCore(cn, tx, entry);
+                UpsertCore(cn, tx, entry, orden: nextOrden++);
                 count++;
             }
             tx.Commit();
@@ -176,6 +208,14 @@ public sealed class PriceBankStore : IPriceBankStore
             tx.Rollback();
             throw;
         }
+    }
+
+    private static int NextOrden(SqliteConnection cn, SqliteTransaction tx)
+    {
+        using var cmd = cn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT COALESCE(MAX(orden), 0) + 1 FROM price_bank;";
+        return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
     public int Count()
@@ -211,13 +251,17 @@ public sealed class PriceBankStore : IPriceBankStore
         return UpsertMany(entries);
     }
 
-    private void UpsertCore(SqliteConnection cn, SqliteTransaction tx, PriceBankEntry entry)
+    // orden: posición explícita (p. ej. UpsertMany asignando el orden del Excel importado) o
+    // null para conservar/asignar automático (Upsert de una sola fila: mantiene su posición si
+    // ya existía, o se agrega al final si es nueva) — ver comentario de NextOrden más abajo.
+    private void UpsertCore(SqliteConnection cn, SqliteTransaction tx, PriceBankEntry entry, int? orden)
     {
         using var cmd = cn.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = """
-            INSERT INTO price_bank (codigo, descripcion, unidad, categoria, mat_uf, mo_uf, moneda, proveedor, marca, fecha_precio, origen_precio, proyecto_origen, actualizado_en)
-            VALUES ($codigo, $descripcion, $unidad, $categoria, $mat, $mo, $moneda, $proveedor, $marca, $fecha, $origen, $proyecto, $actualizado)
+            INSERT INTO price_bank (codigo, descripcion, unidad, categoria, mat_uf, mo_uf, moneda, proveedor, marca, fecha_precio, origen_precio, proyecto_origen, actualizado_en, mat_clp, mo_clp, orden)
+            VALUES ($codigo, $descripcion, $unidad, $categoria, $mat, $mo, $moneda, $proveedor, $marca, $fecha, $origen, $proyecto, $actualizado, $matclp, $moclp,
+                COALESCE($orden, (SELECT orden FROM price_bank WHERE codigo = $codigo), (SELECT COALESCE(MAX(orden), 0) + 1 FROM price_bank)))
             ON CONFLICT(codigo) DO UPDATE SET
                 descripcion = excluded.descripcion,
                 unidad = excluded.unidad,
@@ -230,7 +274,10 @@ public sealed class PriceBankStore : IPriceBankStore
                 fecha_precio = excluded.fecha_precio,
                 origen_precio = excluded.origen_precio,
                 proyecto_origen = excluded.proyecto_origen,
-                actualizado_en = excluded.actualizado_en;
+                actualizado_en = excluded.actualizado_en,
+                mat_clp = excluded.mat_clp,
+                mo_clp = excluded.mo_clp,
+                orden = CASE WHEN $orden IS NOT NULL THEN excluded.orden ELSE price_bank.orden END;
             """;
         cmd.Parameters.AddWithValue("$codigo", (entry.Codigo ?? "").Trim().ToUpperInvariant());
         cmd.Parameters.AddWithValue("$descripcion", entry.Descripcion ?? "");
@@ -238,13 +285,16 @@ public sealed class PriceBankStore : IPriceBankStore
         cmd.Parameters.AddWithValue("$categoria", entry.Categoria ?? "");
         cmd.Parameters.AddWithValue("$mat", entry.MatUf);
         cmd.Parameters.AddWithValue("$mo", entry.MoUf);
-        cmd.Parameters.AddWithValue("$moneda", string.IsNullOrWhiteSpace(entry.MonedaPrecio) ? "UF" : entry.MonedaPrecio);
+        cmd.Parameters.AddWithValue("$matclp", entry.MatClp);
+        cmd.Parameters.AddWithValue("$moclp", entry.MoClp);
+        cmd.Parameters.AddWithValue("$moneda", string.IsNullOrWhiteSpace(entry.MonedaPrecio) ? "CLP" : entry.MonedaPrecio);
         cmd.Parameters.AddWithValue("$proveedor", entry.Proveedor ?? "");
         cmd.Parameters.AddWithValue("$marca", entry.Marca ?? "");
         cmd.Parameters.AddWithValue("$fecha", entry.FechaPrecio.ToString("o", CultureInfo.InvariantCulture));
         cmd.Parameters.AddWithValue("$origen", string.IsNullOrWhiteSpace(entry.OrigenPrecio) ? "Banco de precios" : entry.OrigenPrecio);
         cmd.Parameters.AddWithValue("$proyecto", entry.ProyectoOrigen ?? "");
         cmd.Parameters.AddWithValue("$actualizado", AppClock.Now.ToString("o", CultureInfo.InvariantCulture));
+        cmd.Parameters.AddWithValue("$orden", (object?)orden ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 
@@ -270,7 +320,9 @@ public sealed class PriceBankStore : IPriceBankStore
         FechaPrecio = ReadDate(r, 9),
         OrigenPrecio = ReadText(r, 10),
         ProyectoOrigen = ReadText(r, 11),
-        ActualizadoEn = ReadDate(r, 12)
+        ActualizadoEn = ReadDate(r, 12),
+        MatClp = ReadDecimal(r, 13),
+        MoClp = ReadDecimal(r, 14)
     };
 
     private SqliteConnection Open()
@@ -419,6 +471,31 @@ public sealed class PriceBankStore : IPriceBankStore
             catch (Exception ex)
             {
                 AppLog.Critical("BancoPrecios", "Falló la migración FTS5 del banco de precios; se revierte", ex);
+                tx.Rollback();
+                throw;
+            }
+        }
+
+        if (version < 3)
+        {
+            // mat_clp/mo_clp: fuente en pesos del modelo de costos (antes solo se guardaba la UF
+            // derivada — se perdía el precio en pesos al reabrir la app). orden: preserva el
+            // orden de llegada (import/creación) para que la grilla se vea "tal cual como está
+            // en el Excel" en vez de reordenarse alfabéticamente por código.
+            using var tx = cn.BeginTransaction();
+            try
+            {
+                Execute(cn, tx, """
+                    ALTER TABLE price_bank ADD COLUMN mat_clp REAL NOT NULL DEFAULT 0;
+                    ALTER TABLE price_bank ADD COLUMN mo_clp REAL NOT NULL DEFAULT 0;
+                    ALTER TABLE price_bank ADD COLUMN orden INTEGER NOT NULL DEFAULT 0;
+                    """);
+                Execute(cn, tx, "PRAGMA user_version = 3;");
+                tx.Commit();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Critical("BancoPrecios", "Falló la migración v3 (orden/CLP) del banco de precios; se revierte", ex);
                 tx.Rollback();
                 throw;
             }

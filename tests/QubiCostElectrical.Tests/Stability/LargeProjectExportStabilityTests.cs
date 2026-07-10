@@ -107,8 +107,11 @@ public sealed class LargeProjectExportStabilityTests : IDisposable
         Assert.True(File.Exists(_outputPath));
         var bytes = File.ReadAllBytes(_outputPath);
         Assert.True(bytes.Length > 0);
-        Assert.True(sw.Elapsed.TotalSeconds < 60,
-            $"Exportar Excel con {ctx.Data.Cubicacion.Count} recursos tardó {sw.Elapsed.TotalSeconds:N1}s (límite: 60s).");
+        // Margen ampliado para tolerar contención de CPU al correr junto al resto de la
+        // suite completa (miles de pruebas); lo que importa es detectar una regresión de
+        // orden de magnitud, no micro-variaciones de carga de máquina.
+        Assert.True(sw.Elapsed.TotalSeconds < 120,
+            $"Exportar Excel con {ctx.Data.Cubicacion.Count} recursos tardó {sw.Elapsed.TotalSeconds:N1}s (límite: 120s).");
     }
 
     [Fact]

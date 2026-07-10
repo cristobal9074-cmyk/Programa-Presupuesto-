@@ -71,6 +71,7 @@ internal sealed class CubicacionSessionCoordinator : IDisposable
             case ProjectSessionChangeKind.Itemizado:
             case ProjectSessionChangeKind.ProjectInfo:
                 ReloadPartidasFromSession();
+                parent.RefreshValorUfEnFilasCargadas();
                 break;
             case ProjectSessionChangeKind.Cubicacion:
             case ProjectSessionChangeKind.QtyHeaders:

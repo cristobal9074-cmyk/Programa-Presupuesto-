@@ -129,22 +129,29 @@ public static class PriceBankSeeder
         string? codigo = Get("codigo", "code", "cod");
         if (string.IsNullOrWhiteSpace(codigo)) return null;
 
-        return new PriceBankEntry
+        // El precio se ingresa SIEMPRE en pesos chilenos: PRECIO CLP (material) y MO (mano de
+        // obra). Se acepta también el header legado "matuf"/"mouf" como pesos (no como UF) para
+        // no romper archivos ya preparados con esos nombres de columna — el valor numérico se
+        // interpreta igual, solo cambia el significado (antes UF, ahora CLP). MatUf/MoUf quedan
+        // en 0 aquí; se derivan más adelante con el valor de UF vigente (ver
+        // MaterialRow/PriceBankEntry.RecalcularUf, PriceBankEntryVm).
+        var entry = new PriceBankEntry
         {
             Codigo = codigo.ToUpperInvariant(),
             Descripcion = Get("descripcion", "description", "nombre", "material", "item") ?? "",
-            Unidad = Get("unidad", "unit", "um", "ud") ?? "",
-            Categoria = Get("categoria", "category", "familia", "rubro", "tipo") ?? "",
-            MatUf = ParseDecimal(Get("matuf", "mat_uf", "mat uf", "material uf", "precio mat", "costo mat")),
-            MoUf = ParseDecimal(Get("mouf", "mo_uf", "mo uf", "mano obra uf", "mano de obra uf", "costo mo")),
-            MonedaPrecio = "UF",
+            Unidad = Get("unidad", "unit", "um", "ud", "un") ?? "",
+            Categoria = Get("familia", "categoria", "category", "rubro", "tipo") ?? "",
+            MatClp = ParseDecimal(Get("precioclp", "precio_clp", "precio clp", "preciomaterial", "precio mat", "precio", "matuf", "mat_uf", "mat uf", "costo mat")),
+            MoClp = ParseDecimal(Get("mo", "moclp", "mo_clp", "mo clp", "manoobra", "mano obra", "mano de obra", "mouf", "mo_uf", "mo uf", "costo mo")),
+            MonedaPrecio = "CLP",
             Proveedor = Get("proveedor", "supplier", "vendor") ?? "",
             Marca = Get("marca", "brand") ?? "",
-            FechaPrecio = ParseDate(Get("fechaprecio", "fecha_precio", "fecha precio", "fecha")) ?? DateTime.Today,
+            FechaPrecio = ParseDate(Get("fecha", "fechaprecio", "fecha_precio", "fecha precio")) ?? DateTime.Today,
             OrigenPrecio = "Banco inicial",
             ProyectoOrigen = "",
             ActualizadoEn = DateTime.Now
         };
+        return entry;
     }
 
     private static char DetectSeparator(string header)

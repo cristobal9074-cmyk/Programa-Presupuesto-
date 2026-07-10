@@ -220,15 +220,27 @@
           </Border>
           <!-- Etiquetas de columna (estos títulos no tienen fila de encabezado aparte en Detalle) -->
           <Border x:Name="ItemRowMatCell" DockPanel.Dock="Left" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,1,0">
-            <TextBlock Text="MAT UF" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink3}"
+            <TextBlock Text="MAT" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink3}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" />
           </Border>
           <Border x:Name="ItemRowMoCell" DockPanel.Dock="Left" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,1,0">
-            <TextBlock Text="MO UF" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink3}"
+            <TextBlock Text="MO" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink3}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" />
           </Border>
           <Border x:Name="ItemRowTotalCell" DockPanel.Dock="Left" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,1,0">
-            <TextBlock Text="TOTAL UF" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink3}"
+            <TextBlock Text="$ UNIT" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink3}"
+                       VerticalAlignment="Center" HorizontalAlignment="Center" />
+          </Border>
+          <Border x:Name="ItemRowSubtotalCell" DockPanel.Dock="Left" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,1,0">
+            <TextBlock Text="SUBTOTAL" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink3}"
+                       VerticalAlignment="Center" HorizontalAlignment="Center" />
+          </Border>
+          <Border x:Name="ItemRowGgUtCell" DockPanel.Dock="Left" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,1,0">
+            <TextBlock Text="GG+UT" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink3}"
+                       VerticalAlignment="Center" HorizontalAlignment="Center" />
+          </Border>
+          <Border x:Name="ItemRowUfUnitCell" DockPanel.Dock="Left" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,1,0">
+            <TextBlock Text="UF UNIT" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink3}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" />
           </Border>
           <!-- Observación de la partida — editable, viaja al Resumen/oferta (ámbar) -->
@@ -393,9 +405,10 @@
               </Style>
             </DataGridTextColumn.ElementStyle>
           </DataGridTextColumn>
-          <!-- Mat UF (exclusiva de Detalle) -->
-          <DataGridTextColumn x:Name="MaterialPriceColumn" Header="MAT UF" Binding="{Binding MatUfDisplay}"
-                              Width="56">
+          <!-- MAT: precio del material en CLP, editable — precargado desde la lista de precios
+               al elegir el material, pero se puede sobreescribir por fila (exclusiva de Detalle). -->
+          <DataGridTextColumn x:Name="MaterialPriceColumn" Header="MAT" Binding="{Binding MatClp, UpdateSourceTrigger=LostFocus, StringFormat=N0}"
+                              Width="70">
             <DataGridTextColumn.ElementStyle>
               <Style TargetType="TextBlock">
                 <Setter Property="HorizontalAlignment" Value="Center" />
@@ -403,9 +416,9 @@
               </Style>
             </DataGridTextColumn.ElementStyle>
           </DataGridTextColumn>
-          <!-- MO UF (exclusiva de Detalle) -->
-          <DataGridTextColumn x:Name="LaborPriceColumn" Header="MO UF" Binding="{Binding MoUfDisplay}"
-                              Width="56">
+          <!-- MO: mano de obra en CLP, editable (exclusiva de Detalle) -->
+          <DataGridTextColumn x:Name="LaborPriceColumn" Header="MO" Binding="{Binding MoClp, UpdateSourceTrigger=LostFocus, StringFormat=N0}"
+                              Width="70">
             <DataGridTextColumn.ElementStyle>
               <Style TargetType="TextBlock">
                 <Setter Property="HorizontalAlignment" Value="Center" />
@@ -413,9 +426,43 @@
               </Style>
             </DataGridTextColumn.ElementStyle>
           </DataGridTextColumn>
-          <!-- Total UF (exclusiva de Detalle) -->
-          <DataGridTextColumn x:Name="TotalPriceColumn" Header="TOTAL UF" Binding="{Binding UfTotalDisplay}"
-                              Width="70" IsReadOnly="True">
+          <!-- $ UNIT: MAT + MO en CLP, calculado (exclusiva de Detalle) -->
+          <DataGridTextColumn x:Name="TotalPriceColumn" Header="$ UNIT" Binding="{Binding PrecioUnitClpDisplay}"
+                              Width="76" IsReadOnly="True">
+            <DataGridTextColumn.ElementStyle>
+              <Style TargetType="TextBlock">
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="#2563B0" />
+              </Style>
+            </DataGridTextColumn.ElementStyle>
+          </DataGridTextColumn>
+          <!-- SUBTOTAL: $ UNIT × cantidad, en CLP (exclusiva de Detalle) -->
+          <DataGridTextColumn x:Name="SubtotalColumn" Header="SUBTOTAL" Binding="{Binding SubtotalClpDisplay}"
+                              Width="86" IsReadOnly="True">
+            <DataGridTextColumn.ElementStyle>
+              <Style TargetType="TextBlock">
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="#2563B0" />
+              </Style>
+            </DataGridTextColumn.ElementStyle>
+          </DataGridTextColumn>
+          <!-- GG+UT: fijo en 1 por ahora — no conectado todavía a los % reales del proyecto
+               (exclusiva de Detalle). -->
+          <DataGridTextColumn x:Name="GgUtColumn" Header="GG+UT" Binding="{Binding GgUtFactor, StringFormat=N0}"
+                              Width="56" IsReadOnly="True">
+            <DataGridTextColumn.ElementStyle>
+              <Style TargetType="TextBlock">
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="Foreground" Value="#5C6A7C" />
+              </Style>
+            </DataGridTextColumn.ElementStyle>
+          </DataGridTextColumn>
+          <!-- UF UNIT = REDONDEAR($ UNIT × GG+UT / valor UF ; 3) — el valor UF sale del proyecto
+               (pestaña Moneda). Exclusiva de Detalle. -->
+          <DataGridTextColumn x:Name="UfUnitColumn" Header="UF UNIT" Binding="{Binding UfUnitCalculadoDisplay}"
+                              Width="76" IsReadOnly="True">
             <DataGridTextColumn.ElementStyle>
               <Style TargetType="TextBlock">
                 <Setter Property="HorizontalAlignment" Value="Center" />
@@ -585,9 +632,14 @@
               <DataTemplate DataType="{x:Type local:AutocompleteSuggestionVm}">
                 <StackPanel Margin="8,4">
                   <DockPanel LastChildFill="True">
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding MatUf, StringFormat='UF {0:N4}'}"
-                               FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Blue}"
-                               VerticalAlignment="Center" Margin="6,0,0,0" />
+                    <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="6,0,0,0">
+                      <TextBlock Text="{Binding MatClp, StringFormat='$ {0:N0}'}"
+                                 FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}"
+                                 HorizontalAlignment="Right" />
+                      <TextBlock Text="{Binding MatUf, StringFormat='UF {0:N4}'}"
+                                 FontSize="10" Foreground="{DynamicResource Brush.Muted}"
+                                 HorizontalAlignment="Right" />
+                    </StackPanel>
                     <TextBlock Text="{Binding Codigo}" FontSize="12" FontWeight="SemiBold"
                                Foreground="{DynamicResource Brush.Ink}" />
                   </DockPanel>

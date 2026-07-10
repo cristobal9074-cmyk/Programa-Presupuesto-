@@ -33,6 +33,7 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
     private readonly RelayCommand importProjectCommand;
     private readonly RelayCommand saveSelectedCommand;
     private readonly RelayCommand deleteSelectedCommand;
+    private readonly RelayCommand deleteAllCommand;
     private readonly RelayCommand newEntryCommand;
     private readonly RelayCommand applyProjectPricesCommand;
     private readonly RelayCommand clearFiltersCommand;
@@ -63,13 +64,17 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
         importProjectCommand = new RelayCommand(ImportCurrentProject, CanImportCurrentProject);
         saveSelectedCommand = new RelayCommand(SaveSelectedEntry, () => SelectedEntry != null && !host.Session.IsReadOnly);
         deleteSelectedCommand = new RelayCommand(DeleteSelectedEntry, () => SelectedEntry != null && !host.Session.IsReadOnly);
+        deleteAllCommand = new RelayCommand(DeleteAllEntries, () => entries.Count > 0 && !host.Session.IsReadOnly);
         newEntryCommand = new RelayCommand(CreateNewEntry, () => !host.Session.IsReadOnly);
         applyProjectPricesCommand = new RelayCommand(ApplyProjectPrices, CanApplyProjectPrices);
         clearFiltersCommand = new RelayCommand(ClearFilters);
 
+        // Sin SortDescriptions: la lista se muestra en el orden en que llegó (import/creación —
+        // ver PriceBankStore, columna "orden"), no reordenada alfabéticamente por código. El
+        // usuario puede seguir ordenando a mano haciendo clic en una cabecera de columna
+        // (CanUserSortColumns="True" en la grilla).
         entriesView = CollectionViewSource.GetDefaultView(entries);
         entriesView.Filter = FilterEntry;
-        entriesView.SortDescriptions.Add(new SortDescription(nameof(PriceBankEntryVm.Codigo), ListSortDirection.Ascending));
 
         Refresh();
     }
@@ -189,6 +194,7 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
     public ICommand ImportProjectCommand => importProjectCommand;
     public ICommand SaveSelectedCommand => saveSelectedCommand;
     public ICommand DeleteSelectedCommand => deleteSelectedCommand;
+    public ICommand DeleteAllCommand => deleteAllCommand;
     public ICommand NewEntryCommand => newEntryCommand;
     public ICommand ApplyProjectPricesCommand => applyProjectPricesCommand;
     public ICommand ClearFiltersCommand => clearFiltersCommand;
@@ -207,7 +213,8 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
             var selectedCode = SelectedEntry?.Codigo;
             SelectedEntry = null;
             entries.Clear();
-            foreach (var item in store.GetAll().Select(x => new PriceBankEntryVm(x)))
+            decimal valorUf = HasProject ? host.Session.ProjectInfo.ValorUfClp : 0m;
+            foreach (var item in store.GetAll().Select(x => new PriceBankEntryVm(x, valorUf)))
                 entries.Add(item);
 
             BuildFilterOptions();
@@ -221,6 +228,7 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
                 ? "El banco de precios está vacío."
                 : $"Banco cargado con {entries.Count} registros.";
             ShowEmptyState = entries.Count == 0;
+            deleteAllCommand.RaiseCanExecuteChanged();
         }
         catch (Exception ex)
         {
@@ -245,8 +253,20 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
 
     protected override void OnSessionChanged(object? sender, ProjectSessionChangedEventArgs e)
     {
+        if (e.Kind == ProjectSessionChangeKind.ProjectInfo)
+            RefreshValorUfEnTodasLasFilas();
         if (e.Kind is ProjectSessionChangeKind.ProjectInfo or ProjectSessionChangeKind.Materiales or ProjectSessionChangeKind.Reset or ProjectSessionChangeKind.Saved)
             ReloadProjectPreview();
+    }
+
+    // El precio fuente de cada fila es CLP; la UF que se muestra se deriva del valor de UF del
+    // proyecto (pestaña Moneda). Si ese valor cambia, toda la lista recalcula su UF al instante
+    // — sin esto, la UF mostrada quedaría pegada al valor viejo hasta reabrir el banco.
+    private void RefreshValorUfEnTodasLasFilas()
+    {
+        decimal valorUf = HasProject ? host.Session.ProjectInfo.ValorUfClp : 0m;
+        foreach (var entry in entries)
+            entry.ValorUfClp = valorUf;
     }
 
     // entriesView.Refresh() recorre y refiltra TODO el banco de precios cargado en memoria.
@@ -273,11 +293,25 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
         UpdateSummary();
     }
 
+    // Selector.SelectedItem es TwoWay por defecto: al hacer target.Clear() sobre la colección
+    // bindeada a ItemsSource, WPF pierde la selección del ComboBox y empuja null de vuelta a
+    // SelectedCategory/Provider/Currency — que FilterEntry() interpreta como "filtrar por null",
+    // rechazando TODAS las filas (0 visibles aunque el banco tenga miles de registros). Por eso
+    // se guarda la selección antes de reconstruir las listas y se restaura después (o "Todos"/
+    // "Todas" si esa opción ya no existe, ej. tras eliminar la única fila de una categoría).
     private void BuildFilterOptions()
     {
+        var prevCategory = SelectedCategory;
+        var prevProvider = SelectedProvider;
+        var prevCurrency = SelectedCurrency;
+
         RebuildOptions(categoryOptions, entries.Select(x => x.Categoria));
         RebuildOptions(providerOptions, entries.Select(x => x.Proveedor));
         RebuildOptions(currencyOptions, entries.Select(x => x.MonedaPrecio));
+
+        SelectedCategory = categoryOptions.Contains(prevCategory) ? prevCategory : "Todos";
+        SelectedProvider = providerOptions.Contains(prevProvider) ? prevProvider : "Todos";
+        SelectedCurrency = currencyOptions.Contains(prevCurrency) ? prevCurrency : "Todas";
     }
 
     private static void RebuildOptions(ObservableCollection<string> target, IEnumerable<string> source)
@@ -316,16 +350,10 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
                 return false;
         }
 
+        // El único filtro (además del buscador) es Familia — Proveedor/Marca ya no se muestran
+        // en la grilla y Moneda quedó fija en CLP, así que dejaron de servir como filtro.
         if (!string.Equals(SelectedCategory, "Todos", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(entry.Categoria ?? "—", SelectedCategory, StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        if (!string.Equals(SelectedProvider, "Todos", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(entry.Proveedor ?? "—", SelectedProvider, StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        if (!string.Equals(SelectedCurrency, "Todas", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(entry.MonedaPrecio ?? "—", SelectedCurrency, StringComparison.OrdinalIgnoreCase))
             return false;
 
         return true;
@@ -390,15 +418,15 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
             Descripcion = "Nuevo material",
             Unidad = "",
             Categoria = "General",
-            MatUf = 0m,
-            MoUf = 0m,
-            MonedaPrecio = Moneda.UF,
+            MatClp = 0m,
+            MoClp = 0m,
+            MonedaPrecio = Moneda.CLP,
             FechaPrecio = DateTime.Today,
             OrigenPrecio = "Edición manual",
             ProyectoOrigen = HasProject ? host.Session.ProjectInfo.Nombre : ""
         };
 
-        var vm = new PriceBankEntryVm(entry);
+        var vm = new PriceBankEntryVm(entry, HasProject ? host.Session.ProjectInfo.ValorUfClp : 0m);
         entries.Insert(0, vm);
         entriesView.Refresh();
         SelectedEntry = vm;
@@ -406,6 +434,7 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
         ShowEmptyState = false;
         RecomputeEntryStats();
         UpdateSummary();
+        deleteAllCommand.RaiseCanExecuteChanged();
     }
 
     private void SaveSelectedEntry()
@@ -462,6 +491,34 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
         ReloadProjectPreview();
         StatusMessage = $"'{codigo}' fue eliminado.";
         ShowEmptyState = entries.Count == 0;
+        deleteAllCommand.RaiseCanExecuteChanged();
+    }
+
+    // Botón "Eliminar todo": vacía por completo el banco de precios central (compartido entre
+    // todos los proyectos). Irreversible — confirmación explícita con el conteo de registros
+    // antes de tocar la base de datos.
+    private void DeleteAllEntries()
+    {
+        if (host.Session.IsReadOnly || entries.Count == 0)
+            return;
+
+        int total = entries.Count;
+        if (!WpfDialogService.Confirm("Eliminar todo el banco de precios",
+                $"Se eliminarán los {total:N0} precios del banco de forma permanente. Esta acción NO se puede deshacer.\n\n¿Continuar?",
+                isWarning: true))
+            return;
+
+        store.DeleteAll();
+        entries.Clear();
+        SelectedEntry = null;
+        entriesView.Refresh();
+        BuildFilterOptions();
+        RecomputeEntryStats();
+        UpdateSummary();
+        ReloadProjectPreview();
+        StatusMessage = $"Se eliminaron {total:N0} precios del banco.";
+        ShowEmptyState = true;
+        deleteAllCommand.RaiseCanExecuteChanged();
     }
 
     private void ClearFilters()
@@ -605,9 +662,11 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
         Descripcion = entry.Descripcion ?? "",
         Unidad = entry.Unidad ?? "",
         Categoria = entry.Categoria ?? "",
+        MatClp = entry.MatClp,
+        MoClp = entry.MoClp,
         MatUf = entry.MatUf,
         MoUf = entry.MoUf,
-        MonedaPrecio = string.IsNullOrWhiteSpace(entry.MonedaPrecio) ? Moneda.UF : entry.MonedaPrecio,
+        MonedaPrecio = string.IsNullOrWhiteSpace(entry.MonedaPrecio) ? Moneda.CLP : entry.MonedaPrecio,
         Proveedor = entry.Proveedor ?? "",
         Marca = entry.Marca ?? "",
         FechaPrecio = entry.FechaPrecio == default ? DateTime.Today : entry.FechaPrecio,

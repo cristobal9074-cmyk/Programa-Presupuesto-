@@ -50,6 +50,9 @@ public sealed class PriceBankSeederTests
     [Fact]
     public void ParseCsv_ConComa_ParseaCorrectamente()
     {
+        // El precio se ingresa SIEMPRE en pesos (CLP): el header "MatUF/MoUF" se acepta por
+        // compatibilidad pero el valor cae en MatClp/MoClp (fuente), no en MatUf/MoUf (derivado,
+        // se calcula recién al abrir con un valor de UF — ver PriceBankEntryVm.RecalcularUf).
         string csv = """
             Codigo,Descripcion,Unidad,Categoria,MatUF,MoUF
             CABLE-16,Cable Cu 16mm2,m,Conductores,0.05,0.01
@@ -62,8 +65,9 @@ public sealed class PriceBankSeederTests
         Assert.Equal(2, entries.Count);
         Assert.Equal("CABLE-16", entries[0].Codigo);
         Assert.Equal("Cable Cu 16mm2", entries[0].Descripcion);
-        Assert.Equal(0.05m, entries[0].MatUf);
-        Assert.Equal(0.01m, entries[0].MoUf);
+        Assert.Equal(0.05m, entries[0].MatClp);
+        Assert.Equal(0.01m, entries[0].MoClp);
+        Assert.Equal(0m, entries[0].MatUf); // aún no derivado, se calcula al cargar
         Assert.Equal("Conductores", entries[0].Categoria);
     }
 
@@ -80,7 +84,7 @@ public sealed class PriceBankSeederTests
 
         Assert.Single(entries);
         Assert.Equal("BREAKER-1P", entries[0].Codigo);
-        Assert.Equal(0.12m, entries[0].MatUf);
+        Assert.Equal(0.12m, entries[0].MatClp);
     }
 
     [Fact]
@@ -121,7 +125,25 @@ public sealed class PriceBankSeederTests
 
         Assert.Single(entries);
         Assert.Equal("TERRA-4", entries[0].Codigo);
-        Assert.Equal(0.03m, entries[0].MatUf);
+        Assert.Equal(0.03m, entries[0].MatClp);
+    }
+
+    [Fact]
+    public void ParseCsv_ConHeaderPrecioClpYMo_ParseaCorrectamente()
+    {
+        string csv = """
+            Codigo,Descripcion,Unidad,Familia,Precio CLP,MO,Fecha
+            ENCH-D16,Enchufe doble 16A,un,Enchufes,4990,3200,2026-05-01
+            """;
+        string path = CsvTempFile(csv);
+
+        var entries = PriceBankSeeder.ParseCsv(path);
+
+        Assert.Single(entries);
+        Assert.Equal("ENCH-D16", entries[0].Codigo);
+        Assert.Equal(4990m, entries[0].MatClp);
+        Assert.Equal(3200m, entries[0].MoClp);
+        Assert.Equal("Enchufes", entries[0].Categoria);
     }
 
     [Fact]

@@ -101,6 +101,16 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         RightPanel = new CubicacionRightPanelVm(session, this);
         Partidas = new ObservableCollection<PartidaListItemVm>();
         Rows = new ObservableCollection<CubicacionRowVm>();
+        // Un solo punto de entrada para propagar el valor de UF del proyecto a cada fila que se
+        // agrega a Rows (sin importar cuál de los ~8 sitios la crea: carga inicial, pegado,
+        // duplicar, deshacer, etc.) — evita tener que tocar cada uno de esos sitios a mano y
+        // olvidar alguno (una fila con ValorUfClp=0 mostraría UF UNIT siempre en 0).
+        Rows.CollectionChanged += (_, e) =>
+        {
+            if (e.NewItems == null) return;
+            foreach (CubicacionRowVm vm in e.NewItems)
+                vm.ValorUfClp = session.ProjectInfo.ValorUfClp;
+        };
         FilteredPartidas = new ObservableCollection<PartidaListItemVm>();
 
         AddRowCommand = new RelayCommand(() => rowMutationService.AddRow(), () => CanEdit && SelectedPartida?.EsPartida == true);
@@ -146,6 +156,16 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     public ObservableCollection<PartidaListItemVm> Partidas { get; }
     public ObservableCollection<PartidaListItemVm> FilteredPartidas { get; }
     public ObservableCollection<CubicacionRowVm> Rows { get; }
+
+    // Llamado cuando cambia ValorUfClp (pestaña Moneda) — ver CubicacionSessionCoordinator,
+    // ProjectSessionChangeKind.ProjectInfo. Empuja el nuevo valor a las filas YA cargadas (las
+    // que se cargan después ya lo reciben solas vía Rows.CollectionChanged, arriba).
+    internal void RefreshValorUfEnFilasCargadas()
+    {
+        decimal valorUf = session.ProjectInfo.ValorUfClp;
+        foreach (var row in Rows)
+            row.ValorUfClp = valorUf;
+    }
 
     public PartidaListItemVm? SelectedPartida
     {

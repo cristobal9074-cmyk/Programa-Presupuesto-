@@ -223,8 +223,8 @@ internal sealed class CubicacionRowMutationService
                 ?? ResolveFromPriceBank(row.Codigo);
             if (material == null) continue;
 
-            row.MatUf = material.MatUf;
-            row.MoUf = material.MoUf;
+            row.MatClp = material.MatClp;
+            row.MoClp = material.MoClp;
             // Ver comentario en CubicacionRowMutationService.ApplyMaterial: sin sincronizar, el
             // próximo CreateSnapshot() revertiría este precio actualizado usando la composición
             // normalizada vieja.
@@ -261,12 +261,11 @@ internal sealed class CubicacionRowMutationService
         // La sugerencia puede venir del Banco de Precios (no del catálogo del proyecto);
         // copiarla al proyecto para que quede disponible de aquí en adelante.
         EnsureMaterialInProjectCatalog(material);
-        cubSvc.ApplyMaterial(parent.SelectedRow.Source, material);
+        cubSvc.ApplyMaterial(parent.SelectedRow.Source, material, parent.SelectedRow.ValorUfClp);
         parent.SelectedRow.Codigo = material.Codigo;
         parent.SelectedRow.Descripcion = material.Descripcion;
         parent.SelectedRow.Unidad = material.Unidad;
-        parent.SelectedRow.MatUf = material.MatUf;
-        parent.SelectedRow.MoUf = material.MoUf;
+        parent.SelectedRow.RefreshDisplayProperties();
         parent.SelectedRow.Tipo = string.Equals(material.Categoria, "Equipo", StringComparison.OrdinalIgnoreCase) ? "EQ" : "MAT";
         parent.AutocompleteVisible = false;
         parent.RightPanel.LoadRow(parent.SelectedRow);
@@ -347,10 +346,10 @@ internal sealed class CubicacionRowMutationService
             row.Descripcion = material.Descripcion;
         if (string.IsNullOrWhiteSpace(row.Unidad))
             row.Unidad = material.Unidad;
-        if (row.MatUf == 0m)
-            row.MatUf = material.MatUf;
-        if (row.MoUf == 0m)
-            row.MoUf = material.MoUf;
+        if (row.MatClp == 0m)
+            row.MatClp = material.MatClp;
+        if (row.MoClp == 0m)
+            row.MoClp = material.MoClp;
     }
 
     private MaterialRow? ResolveFromPriceBank(string codigo)

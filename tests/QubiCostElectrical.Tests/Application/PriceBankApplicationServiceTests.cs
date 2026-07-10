@@ -18,6 +18,7 @@ public sealed class PriceBankApplicationServiceTests
         public IReadOnlyList<PriceBankEntry> Search(string text) => Data.Values.Where(e => e.Codigo.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
         public void Upsert(PriceBankEntry entry) => Data[entry.Codigo] = entry;
         public bool Delete(string codigo) => Data.Remove(codigo);
+        public int DeleteAll() { int n = Data.Count; Data.Clear(); return n; }
         public int UpsertMany(IEnumerable<PriceBankEntry> entries)
         {
             int n = 0;

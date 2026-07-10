@@ -107,8 +107,8 @@ public sealed class CubicacionServiceTests
     public void ApplyMaterial_SetsFields()
     {
         var row = new CubicacionRow();
-        var mat = new MaterialRow { Codigo = "PVC20", Descripcion = "PVC 20mm", Unidad = "ML", MatUf = 0.35m, MoUf = 0.1m };
-        _service.ApplyMaterial(row, mat);
+        var mat = new MaterialRow { Codigo = "PVC20", Descripcion = "PVC 20mm", Unidad = "ML", MatClp = 350m, MoClp = 100m };
+        _service.ApplyMaterial(row, mat, valorUfClp: 1000m);
         Assert.Equal("PVC20", row.Codigo);
         Assert.Equal(0.35m, row.MatUf);
     }

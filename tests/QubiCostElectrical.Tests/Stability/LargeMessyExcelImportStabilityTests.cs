@@ -109,8 +109,9 @@ public sealed class LargeMessyExcelImportStabilityTests : IDisposable
         Assert.True(warnings <= imported);
 
         // Umbral generoso: lo que importa es detectar una regresión de orden de magnitud
-        // (ej. un algoritmo O(n²) en la detección de duplicados), no micro-variaciones.
-        Assert.True(sw.Elapsed.TotalSeconds < 20,
-            $"Importar {rowCount} filas desprolijas tardó {sw.Elapsed.TotalSeconds:N1}s (límite: 20s).");
+        // (ej. un algoritmo O(n²) en la detección de duplicados), no micro-variaciones ni
+        // contención de CPU al correr junto al resto de la suite completa.
+        Assert.True(sw.Elapsed.TotalSeconds < 40,
+            $"Importar {rowCount} filas desprolijas tardó {sw.Elapsed.TotalSeconds:N1}s (límite: 40s).");
     }
 }

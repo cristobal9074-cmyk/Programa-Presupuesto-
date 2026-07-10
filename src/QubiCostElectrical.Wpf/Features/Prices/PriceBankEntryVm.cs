@@ -9,12 +9,41 @@ public sealed class PriceBankEntryVm : ViewModelBase
     private readonly PriceBankEntry source;
     private string originalCodigo;
     private bool hasChanges;
+    private decimal valorUfClp;
 
-    public PriceBankEntryVm(PriceBankEntry source)
+    public PriceBankEntryVm(PriceBankEntry source, decimal valorUfClp = 0m)
     {
         this.source = source ?? throw new ArgumentNullException(nameof(source));
         originalCodigo = NormalizeCode(source.Codigo);
         hasChanges = false;
+        this.valorUfClp = valorUfClp;
+
+        // Migración perezosa: filas de proyectos/bancos guardados antes de este cambio traían el
+        // precio directo en MatUf/MoUf (sin MatClp/MoClp). Se siembra una sola vez al cargar, sin
+        // marcar la fila como modificada, para no perder el precio ya cargado.
+        if (source.MatClp == 0m && source.MoClp == 0m && (source.MatUf > 0m || source.MoUf > 0m) && valorUfClp > 0m)
+        {
+            source.MatClp = Math.Round(source.MatUf * valorUfClp, 0, MidpointRounding.AwayFromZero);
+            source.MoClp = Math.Round(source.MoUf * valorUfClp, 0, MidpointRounding.AwayFromZero);
+        }
+        source.RecalcularUf(valorUfClp);
+    }
+
+    /// <summary>
+    /// Valor de la UF del proyecto activo, usado para derivar MatUf/MoUf desde MatClp/MoClp.
+    /// Al cambiar, recalcula y refresca la fila (ver PriceBankViewModel).
+    /// </summary>
+    public decimal ValorUfClp
+    {
+        get => valorUfClp;
+        set
+        {
+            if (valorUfClp == value) return;
+            valorUfClp = value;
+            source.RecalcularUf(valorUfClp);
+            OnPropertyChanged(nameof(PrecioUfCalculado));
+            OnPropertyChanged(nameof(MoUfCalculado));
+        }
     }
 
     public PriceBankEntry Source => source;
@@ -81,29 +110,44 @@ public sealed class PriceBankEntryVm : ViewModelBase
         }
     }
 
-    public decimal MatUf
+    // Precio fuente: SIEMPRE en pesos chilenos (columna "PRECIO CLP" de la lista de precios).
+    // Al editarlo se recalcula MatUf al instante con el valor de UF vigente.
+    public decimal PrecioClp
     {
-        get => source.MatUf;
+        get => source.MatClp;
         set
         {
-            if (source.MatUf == value) return;
-            source.MatUf = value;
+            if (source.MatClp == value) return;
+            source.MatClp = value;
+            source.RecalcularUf(valorUfClp);
             MarkChanged();
             OnPropertyChanged();
+            OnPropertyChanged(nameof(PrecioUfCalculado));
         }
     }
 
-    public decimal MoUf
+    // Mano de obra fuente: SIEMPRE en pesos chilenos (columna "MO").
+    public decimal MoClp
     {
-        get => source.MoUf;
+        get => source.MoClp;
         set
         {
-            if (source.MoUf == value) return;
-            source.MoUf = value;
+            if (source.MoClp == value) return;
+            source.MoClp = value;
+            source.RecalcularUf(valorUfClp);
             MarkChanged();
             OnPropertyChanged();
+            OnPropertyChanged(nameof(MoUfCalculado));
         }
     }
+
+    // UF derivada, de solo lectura — el motor (APU/presupuesto/resumen/itemizado) sigue
+    // consumiendo MatUf/MoUf sin cambios; esto es solo lo que se le muestra al usuario.
+    public decimal PrecioUfCalculado => source.MatUf;
+    public decimal MoUfCalculado => source.MoUf;
+
+    // Compatibilidad interna: algunos consumidores (PriceBankService, exportadores) siguen
+    // leyendo MatUf/MoUf directo del modelo — no de este VM — así que no se tocan.
 
     public string MonedaPrecio
     {
@@ -155,23 +199,10 @@ public sealed class PriceBankEntryVm : ViewModelBase
         }
     }
 
-    // Vigencia de la cotización: > 60 días se considera vencida (umbral del flujo de revisión).
-    private const int VigenciaDias = 60;
-    private const int VigenciaAvisoDias = 15;
+    // Columna "VIGENTE": a los 6 meses (180 días) de la fecha de precio, hay que revisarlo.
+    public string VigenciaKind => source.RequiereRevisionPrecio ? "Revisar" : "Vigente";
 
-    private int EdadDias => source.FechaPrecio == default ? 0 : Math.Max(0, (int)(DateTime.Today - source.FechaPrecio.Date).TotalDays);
-
-    public string VigenciaKind =>
-        EdadDias > VigenciaDias ? "Vencido"
-        : EdadDias > VigenciaDias - VigenciaAvisoDias ? "PorVencer"
-        : "Vigente";
-
-    public string VigenciaLabel => VigenciaKind switch
-    {
-        "Vencido" => "Vencido",
-        "PorVencer" => $"Vence {VigenciaDias - EdadDias} d",
-        _ => "Vigente",
-    };
+    public string VigenciaLabel => VigenciaKind == "Revisar" ? "REVISAR" : "Vigente";
 
     public string OrigenPrecio
     {

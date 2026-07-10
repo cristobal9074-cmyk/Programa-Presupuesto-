@@ -24,6 +24,7 @@ public sealed class AutocompleteSuggestionVm
     public string Unidad => Material.Unidad;
     public string Proveedor => Material.Proveedor;
     public decimal MatUf => Material.MatUf;
+    public decimal MatClp => Material.MatClp;
 }
 
 /// <summary>

@@ -30,6 +30,41 @@ public static class ProjectSnapshotIntegrity
         EnsureApus(value.Apus);
         EnsureConjuntos(value.ConjuntosElectricos);
         EnsureCubicacionSC(value.CubicacionSC);
+        EnsureMaterialesClp(value.Materiales, value.Proyecto.ValorUfClp);
+        EnsureCubicacionClp(value.Cubicacion, value.Proyecto.ValorUfClp);
+    }
+
+    // Mismo patrón que EnsureMaterialesClp, pero para las líneas ya cubicadas (recursos por
+    // partida): siembra MatClp/MoClp desde MatUf/MoUf × ValorUfClp una sola vez, para no perder
+    // el precio de recursos ya cubicados antes de este cambio.
+    private static void EnsureCubicacionClp(IEnumerable<CubicacionRow> filas, decimal valorUfClp)
+    {
+        foreach (var r in filas)
+        {
+            if (r.MatClp == 0m && r.MoClp == 0m && (r.MatUf > 0m || r.MoUf > 0m) && valorUfClp > 0m)
+            {
+                r.MatClp = Math.Round(r.MatUf * valorUfClp, 0, MidpointRounding.AwayFromZero);
+                r.MoClp = Math.Round(r.MoUf * valorUfClp, 0, MidpointRounding.AwayFromZero);
+            }
+        }
+    }
+
+    // Migra la lista de precios de proyectos anteriores al modelo "CLP es la fuente": si un
+    // material ya tenía MatUf/MoUf cargado (en UF, como funcionaba antes) pero todavía no tiene
+    // MatClp/MoClp, se siembra MatClp = MatUf × ValorUfClp para no perder el precio ya cargado.
+    // Solo corre una vez por material (mientras MatClp/MoClp sigan en 0); de ahí en adelante
+    // MatClp/MoClp son la fuente y MatUf/MoUf se recalculan desde ellos (ver
+    // MaterialRow.RecalcularUf), así que esta siembra no vuelve a pisar ediciones del usuario.
+    private static void EnsureMaterialesClp(IEnumerable<MaterialRow> materiales, decimal valorUfClp)
+    {
+        foreach (var m in materiales)
+        {
+            if (m.MatClp == 0m && m.MoClp == 0m && (m.MatUf > 0m || m.MoUf > 0m) && valorUfClp > 0m)
+            {
+                m.MatClp = Math.Round(m.MatUf * valorUfClp, 0, MidpointRounding.AwayFromZero);
+                m.MoClp = Math.Round(m.MoUf * valorUfClp, 0, MidpointRounding.AwayFromZero);
+            }
+        }
     }
 
     // Sana el catálogo de fases/alim: garantiza que existan las fases estándar (M/T/EM) con su

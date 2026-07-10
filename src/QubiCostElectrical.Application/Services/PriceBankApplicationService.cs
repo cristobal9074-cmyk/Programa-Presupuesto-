@@ -5,7 +5,7 @@ using System.Linq;
 namespace QubiCostElectrical;
 
 /// <summary>
-/// Resumen de una importación de precios de proyecto al banco central.
+/// Resumen de una importaciï¿½n de precios de proyecto al banco central.
 /// </summary>
 public sealed record PriceBankImportResult(int MaterialesProcesados, int EntradasGuardadas);
 
@@ -19,7 +19,7 @@ public enum PriceBankApplyStatus
 public sealed record PriceBankApplyResult(PriceBankApplyStatus Status, int AppliedCount);
 
 /// <summary>
-/// Orquesta el banco de precios reutilizable: combina la lógica pura (<see cref="PriceBankService"/>)
+/// Orquesta el banco de precios reutilizable: combina la lï¿½gica pura (<see cref="PriceBankService"/>)
 /// con la persistencia (<see cref="IPriceBankRepository"/>). Es el punto de entrada para la UI.
 /// </summary>
 public sealed class PriceBankApplicationService
@@ -80,15 +80,21 @@ public sealed class PriceBankApplicationService
             string code = _domain.NormalizeCode(material.Codigo);
             if (!updates.TryGetValue(code, out var update)) continue;
 
-            material.MatUf = update.MatUfNuevo;
-            material.MoUf = update.MoUfNuevo;
+            // El precio fuente que se aplica es CLP (bank.MatClp/MoClp); MatUf/MoUf se derivan al
+            // instante con el valor de UF del proyecto â€” asÃ­ RecalcularUf nunca revierte esto.
+            material.MatClp = update.MatClpNuevo;
+            material.MoClp = update.MoClpNuevo;
+            decimal valorUfEfectivo = valorUfProyecto > 0m ? valorUfProyecto : update.UfUsadaClpNuevo;
+            if (valorUfEfectivo > 0m)
+                material.RecalcularUf(valorUfEfectivo);
+            else
+            {
+                material.MatUf = update.MatUfNuevo;
+                material.MoUf = update.MoUfNuevo;
+            }
             material.FechaPrecio = update.FechaPrecioNuevo;
             material.Proveedor = update.ProveedorNuevo;
             material.MonedaPrecio = update.MonedaNueva;
-            if (valorUfProyecto > 0m)
-                material.UfUsadaClp = valorUfProyecto;
-            else if (update.UfUsadaClpNuevo > 0m)
-                material.UfUsadaClp = update.UfUsadaClpNuevo;
             material.OrigenPrecio = "Banco de precios";
             material.UltimaActualizacionPrecio = AppClock.Now;
             if (_freeze.IsFrozen(proyecto))
@@ -102,4 +108,7 @@ public sealed class PriceBankApplicationService
     public IReadOnlyList<PriceBankEntry> Search(string text) => _repository.Search(text);
 
     public int Count() => _repository.Count();
+
+    /// <summary>Elimina TODOS los precios del banco central. Irreversible â€” la UI debe confirmar.</summary>
+    public int DeleteAll() => _repository.DeleteAll();
 }

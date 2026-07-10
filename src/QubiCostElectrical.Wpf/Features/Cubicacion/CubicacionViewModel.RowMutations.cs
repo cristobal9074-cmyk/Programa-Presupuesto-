@@ -28,6 +28,8 @@ public sealed partial class CubicacionViewModel
         Descripcion = entry.Descripcion,
         Unidad = entry.Unidad,
         Categoria = entry.Categoria,
+        MatClp = entry.MatClp,
+        MoClp = entry.MoClp,
         MatUf = entry.MatUf,
         MoUf = entry.MoUf,
         MonedaPrecio = entry.MonedaPrecio,

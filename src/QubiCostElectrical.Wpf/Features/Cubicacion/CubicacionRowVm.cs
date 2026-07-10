@@ -199,6 +199,8 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
                 Source.Cantidad = value;
                 OnPropertyChanged(nameof(UfTotal));
                 OnPropertyChanged(nameof(CantidadDisplay));
+                OnPropertyChanged(nameof(SubtotalClp));
+                OnPropertyChanged(nameof(SubtotalClpDisplay));
             }
         }
     }
@@ -229,6 +231,86 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
                 OnPropertyChanged(nameof(UfTotal));
             }
         }
+    }
+
+    // ── Precio en CLP: fuente editable del recurso (columna MAT/MO de Detalle) ────────────
+    // MatUf/MoUf quedan derivados de estos — se recalculan al instante con ValorUfClp, igual
+    // que MaterialRow.MatClp/MoClp (mismo patrón de todo el modelo de costos).
+    public decimal MatClp
+    {
+        get => Source.MatClp;
+        set
+        {
+            if (Source.MatClp == value) return;
+            Source.MatClp = value;
+            Source.RecalcularUf(valorUfClp);
+            matUf = Source.MatUf;
+            OnPropertyChanged();
+            NotifyPreciosDerivados();
+        }
+    }
+
+    public decimal MoClp
+    {
+        get => Source.MoClp;
+        set
+        {
+            if (Source.MoClp == value) return;
+            Source.MoClp = value;
+            Source.RecalcularUf(valorUfClp);
+            moUf = Source.MoUf;
+            OnPropertyChanged();
+            NotifyPreciosDerivados();
+        }
+    }
+
+    // $ UNIT = MAT + MO (CLP). SUBTOTAL = $ UNIT × cantidad.
+    public decimal PrecioUnitClp => Source.PrecioUnitClp;
+    public decimal SubtotalClp => Source.SubtotalClp;
+
+    // GG+UT: fijo en 1 por ahora (ver comentario en CubicacionRow.GgUtFactor) — no editable
+    // todavía desde acá, pero queda expuesto para cuando se conecte a los % reales del proyecto.
+    public decimal GgUtFactor => Source.GgUtFactor;
+
+    // Valor de UF del proyecto (pestaña Moneda), propagado desde CubicacionViewModel — ver
+    // Rows.CollectionChanged / RefreshValorUfEnFilasCargadas(). UF UNIT = REDONDEAR($ UNIT ×
+    // GG+UT / valor UF ; 3).
+    private decimal valorUfClp;
+    public decimal ValorUfClp
+    {
+        get => valorUfClp;
+        set
+        {
+            if (valorUfClp == value) return;
+            valorUfClp = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(UfUnitCalculado));
+            OnPropertyChanged(nameof(UfUnitCalculadoDisplay));
+        }
+    }
+
+    public decimal UfUnitCalculado => Source.CalcularUfUnit(valorUfClp);
+    public string UfUnitCalculadoDisplay => FormatUf(UfUnitCalculado);
+
+    public string MatClpDisplay => FormatClp(MatClp);
+    public string MoClpDisplay => FormatClp(MoClp);
+    public string PrecioUnitClpDisplay => FormatClp(PrecioUnitClp);
+    public string SubtotalClpDisplay => FormatClp(SubtotalClp);
+
+    private void NotifyPreciosDerivados()
+    {
+        OnPropertyChanged(nameof(MatUf));
+        OnPropertyChanged(nameof(MoUf));
+        OnPropertyChanged(nameof(UfUnit));
+        OnPropertyChanged(nameof(UfTotal));
+        OnPropertyChanged(nameof(PrecioUnitClp));
+        OnPropertyChanged(nameof(SubtotalClp));
+        OnPropertyChanged(nameof(UfUnitCalculado));
+        OnPropertyChanged(nameof(MatClpDisplay));
+        OnPropertyChanged(nameof(MoClpDisplay));
+        OnPropertyChanged(nameof(PrecioUnitClpDisplay));
+        OnPropertyChanged(nameof(SubtotalClpDisplay));
+        OnPropertyChanged(nameof(UfUnitCalculadoDisplay));
     }
 
     public string Area
@@ -332,12 +414,30 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
 
     public void RefreshDisplayProperties()
     {
+        // Resincroniza el cache de MAT UF/MO UF por si Source fue modificado directamente
+        // (p. ej. CubicacionService.ApplyMaterial), sin pasar por los setters de este VM.
+        matUf = Source.MatUf;
+        moUf = Source.MoUf;
         OnPropertyChanged(nameof(HasFormula));
         OnPropertyChanged(nameof(CantidadDisplay));
+        OnPropertyChanged(nameof(MatClp));
+        OnPropertyChanged(nameof(MoClp));
+        OnPropertyChanged(nameof(MatUf));
+        OnPropertyChanged(nameof(MoUf));
         OnPropertyChanged(nameof(UfUnit));
         OnPropertyChanged(nameof(UfTotal));
         OnPropertyChanged(nameof(UfUnitDisplay));
         OnPropertyChanged(nameof(UfTotalDisplay));
+        OnPropertyChanged(nameof(PrecioUnitClp));
+        OnPropertyChanged(nameof(SubtotalClp));
+        OnPropertyChanged(nameof(MatClpDisplay));
+        OnPropertyChanged(nameof(MoClpDisplay));
+        OnPropertyChanged(nameof(PrecioUnitClpDisplay));
+        OnPropertyChanged(nameof(SubtotalClpDisplay));
+        OnPropertyChanged(nameof(UfUnitCalculado));
+        OnPropertyChanged(nameof(UfUnitCalculadoDisplay));
+        OnPropertyChanged(nameof(MatUfDisplay));
+        OnPropertyChanged(nameof(MoUfDisplay));
     }
 
     internal void LoadSectorWindow(int start)
@@ -392,4 +492,5 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
         => Math.Round(v, MidpointRounding.AwayFromZero).ToString("N0", CultureInfo.CurrentCulture);
 
     private static string FormatUf(decimal v) => v.ToString("N4", CultureInfo.CurrentCulture);
+    private static string FormatClp(decimal v) => v.ToString("N0", CultureInfo.CurrentCulture);
 }

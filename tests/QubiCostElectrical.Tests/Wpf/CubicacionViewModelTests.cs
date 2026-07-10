@@ -321,6 +321,10 @@ public sealed class CubicacionViewModelTests
     {
         var host = WpfAppHost.Current;
         host.Session.NewProject("cubicacion-sync-composicion-precio");
+        // El precio se ingresa SIEMPRE en pesos (MatClp/MoClp) — ver MaterialRow.RecalcularUf;
+        // MatUf/MoUf quedan derivados con el valor de UF del proyecto. Con ValorUfClp=1, MatClp
+        // y MatUf coinciden numéricamente, así que el resto del test (pensado en UF) no cambia.
+        host.Session.ProjectInfo.ValorUfClp = 1m;
         host.Session.Itemizado.Add(new ItemizadoRow
         {
             Id = "P1",
@@ -335,7 +339,7 @@ public sealed class CubicacionViewModelTests
         var padding = vm.Rows[0];
         vm.SelectedRow = padding;
 
-        var material = new MaterialRow { Codigo = "PVC20", Descripcion = "PVC 20 mm", Unidad = "ML", MatUf = 1m, MoUf = 0.5m };
+        var material = new MaterialRow { Codigo = "PVC20", Descripcion = "PVC 20 mm", Unidad = "ML", MatClp = 1m, MoClp = 0.5m };
         vm.ApplyMaterialCommand.Execute(material);
 
         // Primer CreateSnapshot(): bootstrapea el recurso normalizado (rama "descomponer TODO
@@ -347,8 +351,8 @@ public sealed class CubicacionViewModelTests
         // partir de aquí la fila ya tiene un recurso normalizado (no es huérfana), así que si
         // RefreshPricesForSelectedRows no sincroniza explícitamente, el recurso se queda con el
         // precio viejo.
-        material.MatUf = 3m;
-        material.MoUf = 1.5m;
+        material.MatClp = 3m;
+        material.MoClp = 1.5m;
         padding.IsSelected = true;
         vm.RefreshPricesCommand.Execute(null);
 
@@ -1042,10 +1046,13 @@ public sealed class CubicacionViewModelTests
     {
         var host = WpfAppHost.Current;
         host.Session.NewProject("auto-resolve-test");
+        // ValorUfClp=1 para que MatClp (fuente del precio) y MatUf (derivado) coincidan
+        // numéricamente — ver comentario equivalente en RefreshPricesCommand_ThenCreateSnapshot_*.
+        host.Session.ProjectInfo.ValorUfClp = 1m;
         host.Session.Itemizado.Add(new ItemizadoRow { Id = "P1", Item = "1.1", Descripcion = "Partida", Unidad = "GL", Cantidad = 1m });
-        
+
         // Agregar material al catálogo
-        var mat = new MaterialRow { Codigo = "M1", Descripcion = "Catalogo Desc", Unidad = "UD", MatUf = 10m };
+        var mat = new MaterialRow { Codigo = "M1", Descripcion = "Catalogo Desc", Unidad = "UD", MatClp = 10m };
         host.Session.Materiales.Add(mat);
         
         var vm = new CubicacionPageVm(new FakeShell(), host);

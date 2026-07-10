@@ -4,37 +4,53 @@ namespace QubiCostElectrical;
 
 /// <summary>
 /// Entrada del banco de precios central, reutilizable entre proyectos (equivalente al
-/// "cuadro de precios" / banco de Presto y Arquímedes). Es un material deduplicado por
-/// código con su mejor precio conocido y trazabilidad de origen.
+/// "cuadro de precios" / banco de Presto y Arquï¿½medes). Es un material deduplicado por
+/// cï¿½digo con su mejor precio conocido y trazabilidad de origen.
 /// </summary>
 public sealed class PriceBankEntry
 {
-    /// <summary>Código normalizado (clave única en el banco).</summary>
+    /// <summary>Cï¿½digo normalizado (clave ï¿½nica en el banco).</summary>
     public string Codigo { get; set; } = "";
 
     public string Descripcion { get; set; } = "";
     public string Unidad { get; set; } = "";
     public string Categoria { get; set; } = "";
 
+    // Fuente del precio: SIEMPRE en pesos chilenos (ver MaterialRow.MatClp para el mismo patrÃ³n
+    // en la lista de precios del proyecto). MatUf/MoUf quedan como valor derivado, recalculado
+    // con RecalcularUf cuando cambia el valor de la UF.
+    public decimal MatClp { get; set; }
+    public decimal MoClp { get; set; }
     public decimal MatUf { get; set; }
     public decimal MoUf { get; set; }
 
-    public string MonedaPrecio { get; set; } = "UF";
+    public string MonedaPrecio { get; set; } = "CLP";
     public string Proveedor { get; set; } = "";
     public string Marca { get; set; } = "";
 
-    /// <summary>Fecha del precio (no del registro). Define qué precio es "más nuevo".</summary>
+    /// <summary>Fecha del precio (no del registro). Define quï¿½ precio es "mï¿½s nuevo".</summary>
     public DateTime FechaPrecio { get; set; } = DateTime.Today;
 
     public string OrigenPrecio { get; set; } = "Banco de precios";
 
-    /// <summary>Proyecto que aportó por última vez este precio (para auditar la fuente).</summary>
+    /// <summary>Proyecto que aportï¿½ por ï¿½ltima vez este precio (para auditar la fuente).</summary>
     public string ProyectoOrigen { get; set; } = "";
 
-    /// <summary>Marca de tiempo del último upsert en el banco (metadato de persistencia).</summary>
+    /// <summary>Marca de tiempo del ï¿½ltimo upsert en el banco (metadato de persistencia).</summary>
     public DateTime ActualizadoEn { get; set; } = AppClock.Now;
 
     public PriceBankEntry Clone() => (PriceBankEntry)MemberwiseClone();
+
+    /// <summary>Recalcula MatUf/MoUf desde MatClp/MoClp con el valor de UF vigente.</summary>
+    public void RecalcularUf(decimal valorUfClp)
+    {
+        MatUf = PriceConversion.ClpToUf(MatClp, valorUfClp);
+        MoUf = PriceConversion.ClpToUf(MoClp, valorUfClp);
+    }
+
+    /// <summary>Vigente si el precio tiene menos de 6 meses; si no, hay que revisarlo.</summary>
+    public bool RequiereRevisionPrecio =>
+        FechaPrecio != default && (DateTime.Today - FechaPrecio.Date).Days >= PriceConversion.VigenteDiasUmbral;
 }
 
 /// <summary>
@@ -54,4 +70,10 @@ public sealed record PriceBankPriceUpdate(
     string MonedaAnterior,
     string MonedaNueva,
     decimal UfUsadaClpAnterior,
-    decimal UfUsadaClpNuevo);
+    decimal UfUsadaClpNuevo,
+    // Precio fuente (CLP) del banco â€” lo que realmente se aplica al material; MatUfNuevo/MoUfNuevo
+    // quedan solo para mostrar la comparaciÃ³n en la UI. Sin esto, aplicar un precio del banco
+    // dejaba el MatUf del material correcto pero su MatClp desactualizado, y el prÃ³ximo
+    // RecalcularUf (p. ej. al cambiar el valor UF) revertÃ­a el precio aplicado en silencio.
+    decimal MatClpNuevo,
+    decimal MoClpNuevo);

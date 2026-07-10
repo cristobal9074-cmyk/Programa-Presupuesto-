@@ -61,6 +61,8 @@ public sealed class CubicacionService : ICubicacionService
         row.Descripcion = "";
         row.Unidad = "";
         row.Cantidad = 0m;
+        row.MatClp = 0m;
+        row.MoClp = 0m;
         row.MatUf = 0m;
         row.MoUf = 0m;
         row.Tipo = "MAT";
@@ -82,13 +84,16 @@ public sealed class CubicacionService : ICubicacionService
             (x.QtyExpressions == null || !x.QtyExpressions.Any(v => !string.IsNullOrWhiteSpace(v))));
     }
 
-    public void ApplyMaterial(CubicacionRow row, MaterialRow material)
+    public void ApplyMaterial(CubicacionRow row, MaterialRow material, decimal valorUfClp = 0m)
     {
         row.Codigo = CodeHelper.Normalize(material.Codigo);
         row.Descripcion = material.Descripcion;
         row.Unidad = material.Unidad;
-        row.MatUf = material.MatUf;
-        row.MoUf = material.MoUf;
+        row.MatClp = material.MatClp;
+        row.MoClp = material.MoClp;
+        // El UF se deriva siempre del CLP con el valor UF vigente del proyecto, nunca se
+        // copia el UF del material (puede venir en 0 o calculado con otro valor UF).
+        row.RecalcularUf(valorUfClp);
         row.Tipo = string.Equals(material.Categoria, "Equipo", StringComparison.OrdinalIgnoreCase) ? "EQ" : "MAT";
     }
 

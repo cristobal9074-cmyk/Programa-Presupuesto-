@@ -5,13 +5,13 @@ using System.Linq;
 namespace QubiCostElectrical;
 
 /// <summary>
-/// Lógica pura del banco de precios: normalización de códigos, fusión de precios por
-/// antigüedad y cálculo de qué precios del banco deberían actualizar un proyecto.
+/// Lï¿½gica pura del banco de precios: normalizaciï¿½n de cï¿½digos, fusiï¿½n de precios por
+/// antigï¿½edad y cï¿½lculo de quï¿½ precios del banco deberï¿½an actualizar un proyecto.
 /// No conoce SQLite ni UI, por lo que es totalmente testeable.
 /// </summary>
 public sealed class PriceBankService
 {
-    /// <summary>Normaliza un código para usarlo como clave del banco (trim + mayúsculas).</summary>
+    /// <summary>Normaliza un cï¿½digo para usarlo como clave del banco (trim + mayï¿½sculas).</summary>
     public string NormalizeCode(string? codigo)
         => (codigo ?? string.Empty).Trim().ToUpperInvariant();
 
@@ -25,9 +25,11 @@ public sealed class PriceBankService
             Descripcion = material.Descripcion ?? "",
             Unidad = material.Unidad ?? "",
             Categoria = material.Categoria ?? "",
+            MatClp = material.MatClp,
+            MoClp = material.MoClp,
             MatUf = material.MatUf,
             MoUf = material.MoUf,
-            MonedaPrecio = string.IsNullOrWhiteSpace(material.MonedaPrecio) ? "UF" : material.MonedaPrecio,
+            MonedaPrecio = string.IsNullOrWhiteSpace(material.MonedaPrecio) ? "CLP" : material.MonedaPrecio,
             Proveedor = material.Proveedor ?? "",
             Marca = material.Marca ?? "",
             FechaPrecio = material.FechaPrecio == default ? DateTime.Today : material.FechaPrecio,
@@ -39,7 +41,7 @@ public sealed class PriceBankService
 
     /// <summary>
     /// El precio entrante reemplaza al existente solo si su fecha de precio es estrictamente
-    /// más reciente. Empates y precios más viejos conservan el banco (evita pisar con datos rancios).
+    /// mï¿½s reciente. Empates y precios mï¿½s viejos conservan el banco (evita pisar con datos rancios).
     /// </summary>
     public bool IsNewer(PriceBankEntry incoming, PriceBankEntry? existing)
     {
@@ -58,7 +60,7 @@ public sealed class PriceBankService
         if (!IsNewer(incoming, existing)) return existing;
 
         var merged = incoming.Clone();
-        // Conserva descripción/categoría del banco si la entrante viene vacía.
+        // Conserva descripciï¿½n/categorï¿½a del banco si la entrante viene vacï¿½a.
         if (string.IsNullOrWhiteSpace(merged.Descripcion)) merged.Descripcion = existing.Descripcion;
         if (string.IsNullOrWhiteSpace(merged.Categoria)) merged.Categoria = existing.Categoria;
         if (string.IsNullOrWhiteSpace(merged.Unidad)) merged.Unidad = existing.Unidad;
@@ -66,7 +68,7 @@ public sealed class PriceBankService
     }
 
     /// <summary>
-    /// Deduplica una lista de materiales por código, conservando el precio más reciente de cada uno.
+    /// Deduplica una lista de materiales por cï¿½digo, conservando el precio mï¿½s reciente de cada uno.
     /// </summary>
     public IReadOnlyList<PriceBankEntry> Consolidate(IEnumerable<MaterialRow>? materiales, string proyectoOrigen = "")
     {
@@ -84,8 +86,8 @@ public sealed class PriceBankService
     }
 
     /// <summary>
-    /// Calcula qué materiales del proyecto deberían actualizarse porque el banco tiene un precio
-    /// más reciente. No muta el proyecto: devuelve la lista de cambios propuestos para que la UI
+    /// Calcula quï¿½ materiales del proyecto deberï¿½an actualizarse porque el banco tiene un precio
+    /// mï¿½s reciente. No muta el proyecto: devuelve la lista de cambios propuestos para que la UI
     /// los confirme y aplique.
     /// </summary>
     public IReadOnlyList<PriceBankPriceUpdate> BuildProjectUpdates(
@@ -103,13 +105,24 @@ public sealed class PriceBankService
             if (string.IsNullOrEmpty(code)) continue;
             if (!bankByCode.TryGetValue(code, out var bank)) continue;
 
-            // El banco solo manda si su precio es más reciente que el del material.
+            // El banco solo manda si su precio es mï¿½s reciente que el del material.
             if (bank.FechaPrecio.Date <= (material.FechaPrecio == default ? DateTime.MinValue : material.FechaPrecio.Date))
                 continue;
             if (bank.MatUf == material.MatUf && bank.MoUf == material.MoUf)
                 continue;
 
             decimal ufNuevo = material.UfUsadaClp > 0m ? material.UfUsadaClp : valorUfProyecto;
+
+            // MigraciÃ³n perezosa a nivel de dominio: una entrada del banco cargada antes de este
+            // cambio (o creada directo sin pasar por la UI, que migra al vuelo) puede traer
+            // MatUf/MoUf pero MatClp/MoClp en 0. Se deriva el CLP desde la UF del banco para que
+            // el precio aplicado al proyecto no quede en 0.
+            decimal matClpNuevo = bank.MatClp > 0m || bank.MoClp > 0m
+                ? bank.MatClp
+                : Math.Round(bank.MatUf * ufNuevo, 0, MidpointRounding.AwayFromZero);
+            decimal moClpNuevo = bank.MatClp > 0m || bank.MoClp > 0m
+                ? bank.MoClp
+                : Math.Round(bank.MoUf * ufNuevo, 0, MidpointRounding.AwayFromZero);
 
             updates.Add(new PriceBankPriceUpdate(
                 code,
@@ -125,7 +138,9 @@ public sealed class PriceBankService
                 string.IsNullOrWhiteSpace(material.MonedaPrecio) ? Moneda.UF : material.MonedaPrecio,
                 string.IsNullOrWhiteSpace(bank.MonedaPrecio) ? Moneda.UF : bank.MonedaPrecio,
                 material.UfUsadaClp,
-                ufNuevo));
+                ufNuevo,
+                matClpNuevo,
+                moClpNuevo));
         }
         return updates;
     }

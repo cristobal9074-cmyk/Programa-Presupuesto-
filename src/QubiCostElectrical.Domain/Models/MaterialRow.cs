@@ -24,10 +24,28 @@ public sealed class MaterialRow
     public string Subcategoria2 { get; set; } = "";
     public string TipoInstalacion { get; set; } = "";
     public string EspecificacionTecnica { get; set; } = "";
+    // Fuente del precio: SIEMPRE en pesos chilenos — es lo único que se escribe a mano en la
+    // lista de precios (columna "Precio CLP" / "MO"). MatUf/MoUf quedan como valor DERIVADO
+    // (RecalcularUf), y son los que sigue consumiendo el resto del motor (APU, presupuesto,
+    // resumen, itemizado) sin cambios.
+    public decimal MatClp { get; set; }
+    public decimal MoClp { get; set; }
     public decimal MatUf { get; set; }
     public decimal MoUf { get; set; }
-    public string MonedaPrecio { get; set; } = Moneda.UF;
+    public string MonedaPrecio { get; set; } = Moneda.CLP;
     public decimal UfUsadaClp { get; set; }
+
+    /// <summary>Recalcula MatUf/MoUf desde MatClp/MoClp con el valor de UF vigente.</summary>
+    public void RecalcularUf(decimal valorUfClp)
+    {
+        MatUf = PriceConversion.ClpToUf(MatClp, valorUfClp);
+        MoUf = PriceConversion.ClpToUf(MoClp, valorUfClp);
+        if (valorUfClp > 0m) UfUsadaClp = valorUfClp;
+    }
+
+    /// <summary>Vigente si el precio tiene menos de 6 meses; si no, hay que revisarlo.</summary>
+    public bool RequiereRevisionPrecio =>
+        FechaPrecio != default && (DateTime.Today - FechaPrecio.Date).Days >= PriceConversion.VigenteDiasUmbral;
     public string Proveedor { get; set; } = "";
     public string Marca { get; set; } = "";
     public string EquivalenciaKey { get; set; } = "";

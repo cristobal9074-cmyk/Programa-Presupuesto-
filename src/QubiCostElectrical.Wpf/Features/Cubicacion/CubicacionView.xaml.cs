@@ -176,6 +176,9 @@ public partial class CubicacionView : UserControl
         BindCellWidth(ItemRowMatCell, MaterialPriceColumn);
         BindCellWidth(ItemRowMoCell, LaborPriceColumn);
         BindCellWidth(ItemRowTotalCell, TotalPriceColumn);
+        BindCellWidth(ItemRowSubtotalCell, SubtotalColumn);
+        BindCellWidth(ItemRowGgUtCell, GgUtColumn);
+        BindCellWidth(ItemRowUfUnitCell, UfUnitColumn);
     }
 
     private static void BindCellWidth(FrameworkElement cell, DataGridColumn column)
@@ -1068,9 +1071,12 @@ public partial class CubicacionView : UserControl
         SetColumnHeader(DescripcionColumn, thin, "DESCRIPCIÓN", thinStyle);
         SetColumnHeader(UnidadColumn, thin, "UD", thinStyle);
         SetColumnHeader(CantidadColumn, thin, "CANT", thinStyle);
-        SetColumnHeader(MaterialPriceColumn, thin, "MAT UF", thinStyle);
-        SetColumnHeader(LaborPriceColumn, thin, "MO UF", thinStyle);
-        SetColumnHeader(TotalPriceColumn, thin, "TOTAL UF", thinStyle);
+        SetColumnHeader(MaterialPriceColumn, thin, "MAT", thinStyle);
+        SetColumnHeader(LaborPriceColumn, thin, "MO", thinStyle);
+        SetColumnHeader(TotalPriceColumn, thin, "$ UNIT", thinStyle);
+        SetColumnHeader(SubtotalColumn, thin, "SUBTOTAL", thinStyle);
+        SetColumnHeader(GgUtColumn, thin, "GG+UT", thinStyle);
+        SetColumnHeader(UfUnitColumn, thin, "UF UNIT", thinStyle);
         SetColumnHeader(ObservacionesColumn, thin, "OBSERVACIONES", thinStyle);
     }
 
@@ -1088,20 +1094,40 @@ public partial class CubicacionView : UserControl
 
         if (!Vm.IsSectorMatrixMode)
         {
-            // Modo Detalle: la tabla del boceto. Se ocultan los encabezados nativos del DataGrid
-            // (la fila de partida de arriba hace de encabezado + datos editables), la columna "#"
-            // y el panel/totales de abajo. Se agregan MAT UF / MO UF / TOTAL UF / OBSERVACIONES.
+            // Modo Detalle: la tabla del boceto — orden ITEM/DESCRIPCIÓN/UNIDAD/CANTIDAD/MAT/MO/
+            // $ UNIT/SUBTOTAL/GG+UT/UF UNIT. Se ocultan los encabezados nativos del DataGrid (la
+            // fila de partida de arriba hace de encabezado + datos editables) y el panel/totales
+            // de abajo.
             if (!ResourceGrid.Columns.Contains(MaterialPriceColumn)) ResourceGrid.Columns.Insert(5, MaterialPriceColumn);
             if (!ResourceGrid.Columns.Contains(LaborPriceColumn)) ResourceGrid.Columns.Insert(6, LaborPriceColumn);
             if (!ResourceGrid.Columns.Contains(TotalPriceColumn)) ResourceGrid.Columns.Insert(7, TotalPriceColumn);
+            if (!ResourceGrid.Columns.Contains(SubtotalColumn)) ResourceGrid.Columns.Insert(8, SubtotalColumn);
+            if (!ResourceGrid.Columns.Contains(GgUtColumn)) ResourceGrid.Columns.Insert(9, GgUtColumn);
+            if (!ResourceGrid.Columns.Contains(UfUnitColumn)) ResourceGrid.Columns.Insert(10, UfUnitColumn);
             if (!ResourceGrid.Columns.Contains(ObservacionesColumn)) ResourceGrid.Columns.Add(ObservacionesColumn);
             MaterialPriceColumn.Visibility = Visibility.Visible;
             LaborPriceColumn.Visibility = Visibility.Visible;
             TotalPriceColumn.Visibility = Visibility.Visible;
+            SubtotalColumn.Visibility = Visibility.Visible;
+            GgUtColumn.Visibility = Visibility.Visible;
+            UfUnitColumn.Visibility = Visibility.Visible;
             ObservacionesColumn.Visibility = Visibility.Visible;
-            IndexColumn.Visibility = Visibility.Collapsed;
-            UnidadColumn.Visibility = Visibility.Visible;      // unidad del recurso
-            CantidadColumn.Visibility = Visibility.Visible;    // cantidad del recurso
+            // ITEM: la columna "#" queda visible en Detalle (a pedido explícito, primera
+            // columna de la tabla — antes se ocultaba).
+            IndexColumn.Visibility = Visibility.Visible;
+            IndexColumn.Header = "ITEM";
+            UnidadColumn.Visibility = Visibility.Visible;      // unidad del recurso — editable
+            CantidadColumn.Visibility = Visibility.Visible;    // cantidad del recurso — editable
+            // CANTIDAD editable en Detalle: bindea directo a Cantidad (decimal, TwoWay) en vez de
+            // CantidadDisplay (string de solo lectura, usado en Casillas donde la cantidad se
+            // arma sola desde las casillas de sector).
+            CantidadColumn.IsReadOnly = false;
+            CantidadColumn.Binding = new Binding(nameof(CubicacionRowVm.Cantidad))
+            {
+                Mode = BindingMode.TwoWay,
+                UpdateSourceTrigger = UpdateSourceTrigger.LostFocus,
+                StringFormat = "N2"
+            };
             // Encabezados nativos "delgados" y sin texto (la fila de partida ya hace de
             // encabezado) — pero SIGUEN VISIBLES para no perder el tirador de redimensionar
             // columnas con el mouse, que HeadersVisibility="None" eliminaba por completo.
@@ -1128,10 +1154,18 @@ public partial class CubicacionView : UserControl
         ResourceGrid.Columns.Remove(MaterialPriceColumn);
         ResourceGrid.Columns.Remove(LaborPriceColumn);
         ResourceGrid.Columns.Remove(TotalPriceColumn);
+        ResourceGrid.Columns.Remove(SubtotalColumn);
+        ResourceGrid.Columns.Remove(GgUtColumn);
+        ResourceGrid.Columns.Remove(UfUnitColumn);
         ResourceGrid.Columns.Remove(ObservacionesColumn);
         IndexColumn.Visibility = Visibility.Visible;
+        IndexColumn.Header = "#";
         UnidadColumn.Visibility = Visibility.Visible;
         CantidadColumn.Visibility = Visibility.Visible;
+        // CANTIDAD vuelve a ser de solo lectura: en Casillas se arma sola desde las celdas de
+        // sector (S1/S2/P1...), no se escribe directo acá.
+        CantidadColumn.IsReadOnly = true;
+        CantidadColumn.Binding = new Binding(nameof(CubicacionRowVm.CantidadDisplay));
         ResourceGrid.HeadersVisibility = DataGridHeadersVisibility.Column;
         SetSharedColumnHeaders(thin: false);
         CancelCantPick();
