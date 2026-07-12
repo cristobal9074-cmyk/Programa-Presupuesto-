@@ -260,7 +260,7 @@ public sealed class BudgetProjectSessionTests
         Assert.Equal("Sin ubicación", session.ProjectInfo.Ubicacion);
         Assert.Equal("Juan Perez", session.ProjectInfo.UsuarioNombre);
         Assert.Equal("Arquitecto", session.ProjectInfo.UsuarioRol);
-        Assert.Equal("UF", session.ProjectInfo.MonedaPresupuesto);
+        Assert.Equal("CLP", session.ProjectInfo.MonedaPresupuesto);
         Assert.Equal("Borrador", session.ProjectInfo.EstadoPresupuesto);
         Assert.Equal(14m, session.ProjectInfo.GastosGeneralesPct);
         Assert.Equal(18m, session.ProjectInfo.UtilidadPct);

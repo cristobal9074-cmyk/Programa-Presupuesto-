@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Propuesta - Solicitud de Materiales y EPP | Qubi Cost</title>
+  <!-- Google Fonts Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-primary: #0b1329;
+      --bg-secondary: #1c2541;
+      --bg-tertiary: #3a506b;
+      --accent-blue: #3a86ff;
+      --accent-purple: #8338ec;
+      --accent-pink: #ff006e;
+      --accent-green: #06d6a0;
+      --accent-amber: #ffbe0b;
+      --text-main: #f8f9fa;
+      --text-muted: #94a3b8;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --glass-bg: rgba(28, 37, 65, 0.7);
+      --glass-border: rgba(255, 255, 255, 0.05);
+      --card-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+    }
+
+    /* Header styling with glassmorphism */
+    header {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 16px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 20px;
+      box-shadow: 0 4px 15px rgba(58, 134, 255, 0.4);
+    }
+
+    .logo-text h1 {
+      font-size: 20px;
+      letter-spacing: 0.5px;
+      background: linear-gradient(to right, #ffffff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-text p {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 15px;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+      color: white;
+      box-shadow: 0 4px 12px rgba(58, 134, 255, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(58, 134, 255, 0.5);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+      transform: translateY(-2px);
+    }
+
+    /* Layout structure */
+    .main-container {
+      display: flex;
+      flex: 1;
+      padding: 30px 40px;
+      gap: 30px;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Navigation Sidebar */
+    .sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .sidebar-menu {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 15px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      padding: 14px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-weight: 500;
+      transition: all 0.2s ease;
+      margin-bottom: 6px;
+      gap: 12px;
+    }
+
+    .menu-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .menu-item:hover, .menu-item.active {
+      color: white;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .menu-item.active {
+      border-left: 4px solid var(--accent-blue);
+      background: rgba(58, 134, 255, 0.1);
+    }
+
+    .menu-icon {
+      font-size: 18px;
+    }
+
+    /* Sidebar info card */
+    .proposal-card {
+      background: linear-gradient(135deg, rgba(131, 56, 236, 0.15), rgba(58, 134, 255, 0.1));
+      border: 1px solid rgba(131, 56, 236, 0.2);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .proposal-card h3 {
+      font-size: 16px;
+      margin-bottom: 10px;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .proposal-card p {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .idea-badge {
+      display: inline-block;
+      padding: 4px 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent-amber);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    /* Content Area */
+    .content-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+      min-width: 0;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+
+    .stat-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--card-shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+    }
+
+    .stat-blue::before { background-color: var(--accent-blue); }
+    .stat-purple::before { background-color: var(--accent-purple); }
+    .stat-amber::before { background-color: var(--accent-amber); }
+    .stat-green::before { background-color: var(--accent-green); }
+
+    .stat-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .stat-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Work panel */
+    .panel {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Controls block */
+    .controls-block {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+
+    .search-input-wrapper {
+      position: relative;
+      flex: 1;
+    }
+
+    .search-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 10px 16px;
+      color: white;
+      font-size: 13px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 2px rgba(58, 134, 255, 0.2);
+    }
+
+    /* Auto-complete suggestions box */
+    .suggestions-box {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 100%;
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      margin-top: 4px;
+      max-height: 200px;
+      overflow-y: auto;
+      z-index: 10;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      display: none;
+    }
+
+    .suggestion-item {
+      padding: 10px 16px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .suggestion-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .suggestion-item .item-code {
+      color: var(--accent-blue);
+      font-weight: 600;
+    }
+
+    /* Custom Tables */
+    .table-container {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      padding: 12px 16px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-color);
+      font-weight: 600;
+    }
+
+    td {
+      padding: 14px 16px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    .col-code { font-family: 'SFMono-Regular', Consolas, Courier, monospace; color: var(--accent-blue); font-weight: 600; }
+    .col-desc { font-weight: 500; }
+    .col-qty { font-weight: 600; text-align: right; }
+    
+    .qty-input {
+      width: 70px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--glass-border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      color: white;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .select-input {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--glass-border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      color: white;
+      outline: none;
+      font-size: 13px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .badge-blue { background: rgba(58, 134, 255, 0.15); color: var(--accent-blue); }
+    .badge-purple { background: rgba(131, 56, 236, 0.15); color: var(--accent-purple); }
+    .badge-green { background: rgba(6, 214, 160, 0.15); color: var(--accent-green); }
+    .badge-pink { background: rgba(255, 0, 110, 0.15); color: var(--accent-pink); }
+    .badge-amber { background: rgba(255, 190, 11, 0.15); color: var(--accent-amber); }
+
+    .control-qty-comparison {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .qty-bar-bg {
+      width: 80px;
+      height: 4px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .qty-bar-fill {
+      height: 100%;
+      background: var(--accent-green);
+    }
+
+    .qty-bar-fill.overflow {
+      background: var(--accent-pink);
+    }
+
+    .btn-delete {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+      transition: all 0.2s;
+      font-size: 14px;
+    }
+
+    .btn-delete:hover {
+      color: var(--accent-pink);
+      background: rgba(255, 0, 110, 0.1);
+    }
+
+    /* EPP Presets Grid */
+    .presets-container {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 15px;
+      margin-bottom: 10px;
+    }
+
+    .preset-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 15px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preset-card:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: var(--accent-purple);
+      transform: translateY(-2px);
+    }
+
+    .preset-icon {
+      font-size: 28px;
+    }
+
+    .preset-name {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .preset-cat {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* Grouping Table styles */
+    .group-header {
+      background: rgba(255, 255, 255, 0.02);
+      font-weight: 600;
+      color: white;
+    }
+
+    .group-name-td {
+      font-size: 14px;
+      color: var(--accent-amber);
+      font-weight: 700;
+      padding: 12px 16px;
+    }
+
+    /* Modal / Tab panes */
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Better Ideas Section */
+    .ideas-section {
+      background: linear-gradient(180deg, var(--bg-secondary), rgba(28, 37, 65, 0.4));
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 30px;
+      margin-top: 20px;
+    }
+
+    .ideas-title {
+      font-size: 20px;
+      color: var(--accent-amber);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ideas-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .idea-item-card {
+      background: rgba(0, 0, 0, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 12px;
+      padding: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .idea-item-card:hover {
+      border-color: var(--accent-blue);
+      background: rgba(58, 134, 255, 0.04);
+    }
+
+    .idea-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .idea-number {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .idea-item-card.purple .idea-number { background: var(--accent-purple); }
+    .idea-item-card.green .idea-number { background: var(--accent-green); }
+
+    .idea-item-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: white;
+    }
+
+    .idea-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* Print styling */
+    @media print {
+      body {
+        background: white;
+        color: black;
+      }
+      header, .sidebar, .btn, .controls-block, .presets-container, .ideas-section {
+        display: none !important;
+      }
+      .main-container {
+        padding: 0;
+      }
+      .content-area {
+        width: 100%;
+      }
+      .panel {
+        border: none;
+        box-shadow: none;
+        background: white;
+        color: black;
+      }
+      td, th {
+        border-bottom: 1px solid #ddd;
+        color: black !important;
+      }
+      .col-code {
+        color: black !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header bar -->
+  <header>
+    <div class="logo-container">
+      <div class="logo-icon">Q</div>
+      <div class="logo-text">
+        <h1>QUBI COST</h1>
+        <p>Electrical Estimator</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" onclick="window.print()">
+        🖨️ Imprimir Propuesta
+      </button>
+      <button class="btn btn-primary" onclick="alert('Esta es una propuesta visual interactiva. El diseño está listo para ser traspasado a WPF.')">
+        🚀 Aprobar Diseño de Propuesta
+      </button>
+    </div>
+  </header>
+
+  <!-- Content Workspace -->
+  <div class="main-container">
+    
+    <!-- Sidebar Navigation -->
+    <div class="sidebar">
+      <div class="sidebar-menu">
+        <div class="menu-item active" id="tab-btn-materials" onclick="switchTab('materials')">
+          <span class="menu-icon">📦</span>
+          <span>Solicitud de Materiales</span>
+        </div>
+        <div class="menu-item" id="tab-btn-epp" onclick="switchTab('epp')">
+          <span class="menu-icon">🛡️</span>
+          <span>Solicitud de EPP</span>
+        </div>
+        <div class="menu-item" id="tab-btn-hardware" onclick="switchTab('hardware')">
+          <span class="menu-icon">🏪</span>
+          <span>Ferretería Local</span>
+        </div>
+      </div>
+
+      <div class="proposal-card">
+        <div class="idea-badge">Propuesta UI/UX</div>
+        <h3>💡 Valor Agregado</h3>
+        <p>Integrar el catálogo de materiales del presupuesto directamente para evitar duplicaciones.</p>
+        <p>La vista de ferretería consolida en tiempo real todos los materiales misceláneos de consumo diario en obra.</p>
+      </div>
+    </div>
+
+    <!-- Main Dynamic Content Area -->
+    <div class="content-area">
+      
+      <!-- KPIs Dashboard cards -->
+      <div class="stats-grid">
+        <div class="stat-card stat-blue">
+          <div class="stat-title">Materiales Solicitados</div>
+          <div class="stat-value" id="stat-total-items">4 ítems</div>
+          <div class="stat-desc">Consumidos del presupuesto</div>
+        </div>
+        <div class="stat-card stat-purple">
+          <div class="stat-title">EPP Solicitado</div>
+          <div class="stat-value" id="stat-epp-count">24 unidades</div>
+          <div class="stat-desc">Para personal en terreno</div>
+        </div>
+        <div class="stat-card stat-amber">
+          <div class="stat-title">Ferretería Local</div>
+          <div class="stat-value" id="stat-hardware-vendors">2 locales</div>
+          <div class="stat-desc">Sodimac & Ferretería La Obra</div>
+        </div>
+        <div class="stat-card stat-green">
+          <div class="stat-title">Costo Estimado Solicitud</div>
+          <div class="stat-value" id="stat-total-cost">UF 52.40</div>
+          <div class="stat-desc">Total en pesos: $1.980.000</div>
+        </div>
+      </div>
+
+      <!-- PANEL 1: Solicitud de Materiales -->
+      <div class="panel tab-content active" id="tab-materials">
+        <div class="panel-header">
+          <h2 class="panel-title">📦 Solicitud de Materiales de Presupuesto</h2>
+          <span class="badge badge-blue">Materiales Activos</span>
+        </div>
+
+        <!-- Add Material Controls -->
+        <div class="controls-block">
+          <div class="search-input-wrapper">
+            <input type="text" class="search-input" id="material-search" placeholder="Escribe el código o nombre del material del presupuesto para agregar..." oninput="onSearchInput(this.value)">
+            <div class="suggestions-box" id="suggestions">
+              <!-- Suggestion items will be populated by JS -->
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="addCustomMaterial()">+ Agregar Item</button>
+        </div>
+
+        <!-- Materials Table -->
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Descripción</th>
+                <th>Unidad</th>
+                <th style="text-align: right;">Cantidad Pedida</th>
+                <th>Ferretería / Proveedor</th>
+                <th style="text-align: right;">Consumo vs Presupuesto</th>
+                <th style="width: 50px;"></th>
+              </tr>
+            </thead>
+            <tbody id="materials-table-body">
+              <!-- JS will populate -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PANEL 2: Solicitud de EPP -->
+      <div class="panel tab-content" id="tab-epp">
+        <div class="panel-header">
+          <h2 class="panel-title">🛡️ Solicitud de Elementos de Protección Personal (EPP)</h2>
+          <span class="badge badge-purple">Seguridad Terreno</span>
+        </div>
+
+        <!-- Quick EPP Presets -->
+        <div class="presets-container">
+          <div class="preset-card" onclick="addEPP('Casco de Seguridad Blanco', 'Cabezal', 'UN', 10)">
+            <span class="preset-icon">🪖</span>
+            <span class="preset-name">Casco Blanco</span>
+            <span class="preset-cat">Cabezal</span>
+          </div>
+          <div class="preset-card" onclick="addEPP('Guantes de Cabritilla', 'Manos', 'PAR', 20)">
+            <span class="preset-icon">🧤</span>
+            <span class="preset-name">Guantes Cabritilla</span>
+            <span class="preset-cat">Manos</span>
+          </div>
+          <div class="preset-card" onclick="addEPP('Zapatos de Seguridad Diag.', 'Pies', 'PAR', 5)">
+            <span class="preset-icon">🥾</span>
+            <span class="preset-name">Zapatos Seg.</span>
+            <span class="preset-cat">Pies</span>
+          </div>
+          <div class="preset-card" onclick="addEPP('Lentes de Seguridad Claros', 'Ojos', 'UN', 15)">
+            <span class="preset-icon">👓</span>
+            <span class="preset-name">Lentes Claros</span>
+            <span class="preset-cat">Ojos</span>
+          </div>
+          <div class="preset-card" onclick="addEPP('Chaleco Reflectante Geólogo', 'Cuerpo', 'UN', 10)">
+            <span class="preset-icon">🦺</span>
+            <span class="preset-name">Chaleco Refl.</span>
+            <span class="preset-cat">Cuerpo</span>
+          </div>
+          <div class="preset-card" onclick="addEPP('Arnés de Seguridad 4 Argollas', 'Cuerpo', 'UN', 2)">
+            <span class="preset-icon">🧗</span>
+            <span class="preset-name">Arnés Seg.</span>
+            <span class="preset-cat">Cuerpo</span>
+          </div>
+        </div>
+
+        <!-- Custom Add EPP -->
+        <div class="controls-block">
+          <input type="text" class="search-input" id="epp-name" placeholder="Nombre de elemento EPP personalizado..." style="flex: 2;">
+          <select class="select-input" id="epp-unit">
+            <option value="UN">UN (Unidad)</option>
+            <option value="PAR">PAR (Par)</option>
+            <option value="CJA">CJA (Caja)</option>
+          </select>
+          <input type="number" class="qty-input" id="epp-qty" value="1" min="1" placeholder="Cant.">
+          <button class="btn btn-primary" onclick="addCustomEPP()">+ Agregar EPP</button>
+        </div>
+
+        <!-- EPP Table -->
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Descripción EPP</th>
+                <th>Unidad</th>
+                <th style="text-align: right;">Cantidad Pedida</th>
+                <th>Proveedor EPP Sugerido</th>
+                <th style="width: 50px;"></th>
+              </tr>
+            </thead>
+            <tbody id="epp-table-body">
+              <!-- JS will populate -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PANEL 3: Consolidado Ferretería Local -->
+      <div class="panel tab-content" id="tab-hardware">
+        <div class="panel-header">
+          <h2 class="panel-title">🏪 Consolidado por Ferretería y Compras Locales</h2>
+          <span class="badge badge-amber">Agrupación Automática</span>
+        </div>
+
+        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">
+          Esta vista agrupa automáticamente todos los materiales y elementos asignados a compras en <strong>Ferreterías Locales</strong>. Facilita la generación de órdenes de compra consolidadas por local comercial.
+        </div>
+
+        <!-- Hardware Table -->
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Categoría / Item</th>
+                <th>Descripción</th>
+                <th>Unidad</th>
+                <th style="text-align: right;">Cantidad Acumulada</th>
+                <th style="text-align: right;">Costo Est. Unitario</th>
+                <th style="text-align: right;">Subtotal Est.</th>
+              </tr>
+            </thead>
+            <tbody id="hardware-table-body">
+              <!-- JS will populate by grouping data -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Section: Ideas de Valor Agregado para el Desarrollo Real -->
+      <div class="ideas-section">
+        <h2 class="ideas-title">💡 Ideas de Valor Agregado propuestas por la IA</h2>
+        <div class="ideas-grid">
+          
+          <div class="idea-item-card">
+            <div class="idea-header">
+              <div class="idea-number">1</div>
+              <h3 class="idea-item-title">Control de Consumo vs Presupuesto</h3>
+            </div>
+            <p class="idea-desc">
+              Un indicador visual (barra de progreso) que advierte al usuario si la cantidad solicitada excede la cubicación total presupuestada para la partida. Evita compras excesivas e imprevistos financieros.
+            </p>
+          </div>
+
+          <div class="idea-item-card purple">
+            <div class="idea-header">
+              <div class="idea-number">2</div>
+              <h3 class="idea-item-title">Flujo de Estados de Aprobación</h3>
+            </div>
+            <p class="idea-desc">
+              Controlar el estado de cada solicitud desde su origen: <strong>Borrador</strong> (creado por estimador), <strong>Solicitado</strong>, <strong>Aprobado</strong> (administrador), <strong>Comprado/OC</strong> y <strong>Recibido en Obra</strong>.
+            </p>
+          </div>
+
+          <div class="idea-item-card green">
+            <div class="idea-header">
+              <div class="idea-number">3</div>
+              <h3 class="idea-item-title">Asociación a Fechas y Hitos</h3>
+            </div>
+            <p class="idea-desc">
+              Permitir asignar fechas de entrega deseadas a cada ítem o grupo, vinculándolos a las etapas de la carta Gantt o hitos del proyecto (Obra gruesa, canalizaciones, cableado, tableros).
+            </p>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // Mock Catalog of project materials
+    const projectCatalog = [
+      { codigo: "PVC-20MM", descripcion: "Tubo PVC Conduit 20mm x 3m", unidad: "UN", precioUnit: 1200 },
+      { codigo: "THHN-14-ROJO", descripcion: "Conductor THHN 14 AWG Rojo", unidad: "M", precioUnit: 350 },
+      { codigo: "THHN-14-BLANCO", descripcion: "Conductor THHN 14 AWG Blanco", unidad: "M", precioUnit: 350 },
+      { codigo: "CJ-DER-PVC", descripcion: "Caja Derivación PVC 100x100x50", unidad: "UN", precioUnit: 1800 },
+      { codigo: "DISY-16A-1P", descripcion: "Disyuntor Monofásico 16A Curva C", unidad: "UN", precioUnit: 4500 },
+      { codigo: "INT-EMB-1P", descripcion: "Interruptor Embutido Simple 9/12", unidad: "UN", precioUnit: 2200 },
+      { codigo: "ABR-COP-20", descripcion: "Abrazadera Copla 20mm zincada", unidad: "UN", precioUnit: 250 }
+    ];
+
+    // Current State
+    let materialsList = [
+      { id: 1, codigo: "PVC-20MM", descripcion: "Tubo PVC Conduit 20mm x 3m", unidad: "UN", cantidad: 120, vendor: "Sodimac Constructor", presupuestado: 100, precioUnit: 1200 },
+      { id: 2, codigo: "THHN-14-ROJO", descripcion: "Conductor THHN 14 AWG Rojo", unidad: "M", cantidad: 300, vendor: "Ferretería La Obra", presupuestado: 500, precioUnit: 350 },
+      { id: 3, codigo: "CJ-DER-PVC", descripcion: "Caja Derivación PVC 100x100x50", unidad: "UN", cantidad: 25, vendor: "Sodimac Constructor", presupuestado: 25, precioUnit: 1800 }
+    ];
+
+    let eppList = [
+      { id: 1, descripcion: "Casco de Seguridad Blanco", unidad: "UN", cantidad: 10, vendor: "Ferretería Industrial Seg." },
+      { id: 2, descripcion: "Guantes de Cabritilla", unidad: "PAR", cantidad: 20, vendor: "Ferretería Industrial Seg." }
+    ];
+
+    // Initialize UI
+    document.addEventListener("DOMContentLoaded", () => {
+      renderMaterials();
+      renderEPP();
+      renderHardwareGroups();
+      updateGlobalStats();
+    });
+
+    // Tab switcher logic
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".menu-item").forEach(el => el.classList.remove("active"));
+      
+      document.getElementById("tab-" + tabId).classList.add("active");
+      document.getElementById("tab-btn-" + tabId).classList.add("active");
+
+      // Re-run grouping calculation if entering hardware tab
+      if (tabId === "hardware") {
+        renderHardwareGroups();
+      }
+    }
+
+    // Render Materials Table
+    function renderMaterials() {
+      const tbody = document.getElementById("materials-table-body");
+      tbody.innerHTML = "";
+
+      materialsList.forEach(item => {
+        const pct = Math.min((item.cantidad / item.presupuestado) * 100, 150);
+        const isOverflow = item.cantidad > item.presupuestado;
+        
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="col-code">${item.codigo}</td>
+          <td class="col-desc">${item.descripcion}</td>
+          <td>${item.unidad}</td>
+          <td class="col-qty">
+            <input type="number" class="qty-input" value="${item.cantidad}" min="1" onchange="updateMatQty(${item.id}, this.value)">
+          </td>
+          <td>
+            <select class="select-input" onchange="updateMatVendor(${item.id}, this.value)">
+              <option value="Sodimac Constructor" ${item.vendor === "Sodimac Constructor" ? 'selected' : ''}>Sodimac Constructor</option>
+              <option value="Ferretería La Obra" ${item.vendor === "Ferretería La Obra" ? 'selected' : ''}>Ferretería La Obra</option>
+              <option value="Easy Industrial" ${item.vendor === "Easy Industrial" ? 'selected' : ''}>Easy Industrial</option>
+              <option value="Distribuidora Eléctrica" ${item.vendor === "Distribuidora Eléctrica" ? 'selected' : ''}>Distribuidora Eléctrica</option>
+            </select>
+          </td>
+          <td>
+            <div class="control-qty-comparison">
+              <span style="font-size: 11px; font-weight: 600; color: ${isOverflow ? 'var(--accent-pink)' : 'var(--accent-green)'}">
+                ${item.cantidad} / ${item.presupuestado} ${item.unidad}
+              </span>
+              <div class="qty-bar-bg">
+                <div class="qty-bar-fill ${isOverflow ? 'overflow' : ''}" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <button class="btn-delete" onclick="deleteMat(${item.id})">🗑️</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Render EPP Table
+    function renderEPP() {
+      const tbody = document.getElementById("epp-table-body");
+      tbody.innerHTML = "";
+
+      eppList.forEach(item => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="col-desc" style="font-weight:600;">🛡️ ${item.descripcion}</td>
+          <td>${item.unidad}</td>
+          <td class="col-qty">
+            <input type="number" class="qty-input" value="${item.cantidad}" min="1" onchange="updateEppQty(${item.id}, this.value)">
+          </td>
+          <td>
+            <select class="select-input" onchange="updateEppVendor(${item.id}, this.value)">
+              <option value="Ferretería Industrial Seg." ${item.vendor === "Ferretería Industrial Seg." ? 'selected' : ''}>Ferretería Industrial Seg.</option>
+              <option value="Sodimac Constructor" ${item.vendor === "Sodimac Constructor" ? 'selected' : ''}>Sodimac Constructor</option>
+              <option value="Ferretería La Obra" ${item.vendor === "Ferretería La Obra" ? 'selected' : ''}>Ferretería La Obra</option>
+            </select>
+          </td>
+          <td>
+            <button class="btn-delete" onclick="deleteEpp(${item.id})">🗑️</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Render Hardware local consolidated report
+    function renderHardwareGroups() {
+      const tbody = document.getElementById("hardware-table-body");
+      tbody.innerHTML = "";
+
+      // Combine both lists and filter for local hardware vendors
+      const allItems = [
+        ...materialsList.map(m => ({ ...m, type: "Material" })),
+        ...eppList.map(e => ({ ...e, type: "EPP", codigo: "EPP-SAFE", precioUnit: 6500 }))
+      ];
+
+      // Group by vendor
+      const groups = {};
+      allItems.forEach(item => {
+        if (!groups[item.vendor]) {
+          groups[item.vendor] = [];
+        }
+        groups[item.vendor].push(item);
+      });
+
+      // Render grouped rows
+      Object.keys(groups).forEach(vendor => {
+        // Group Header row
+        const headerTr = document.createElement("tr");
+        headerTr.className = "group-header";
+        headerTr.innerHTML = `
+          <td colspan="6" class="group-name-td">🏪 Proveedor: ${vendor}</td>
+        `;
+        tbody.appendChild(headerTr);
+
+        let groupTotal = 0;
+
+        groups[vendor].forEach(item => {
+          const subtotal = item.cantidad * (item.precioUnit || 1000);
+          groupTotal += subtotal;
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><span class="badge ${item.type === 'Material' ? 'badge-blue' : 'badge-purple'}">${item.type}</span> ${item.codigo || ''}</td>
+            <td>${item.descripcion}</td>
+            <td>${item.unidad}</td>
+            <td style="text-align: right; font-weight:600;">${item.cantidad}</td>
+            <td style="text-align: right;">$${(item.precioUnit || 1000).toLocaleString('es-CL')}</td>
+            <td style="text-align: right; font-weight: 600;">$${subtotal.toLocaleString('es-CL')}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        // Group footer subtotal row
+        const footerTr = document.createElement("tr");
+        footerTr.style.background = "rgba(0,0,0,0.15)";
+        footerTr.innerHTML = `
+          <td colspan="5" style="text-align: right; font-weight: 600; color: var(--text-muted);">Subtotal Consolidado ${vendor}:</td>
+          <td style="text-align: right; font-weight: bold; color: var(--accent-amber); font-size:14px;">$${groupTotal.toLocaleString('es-CL')}</td>
+        `;
+        tbody.appendChild(footerTr);
+      });
+    }
+
+    // Material search auto-complete
+    function onSearchInput(query) {
+      const box = document.getElementById("suggestions");
+      if (!query.trim()) {
+        box.style.display = "none";
+        return;
+      }
+
+      const filtered = projectCatalog.filter(m => 
+        m.codigo.toLowerCase().includes(query.toLowerCase()) || 
+        m.descripcion.toLowerCase().includes(query.toLowerCase())
+      );
+
+      if (filtered.length === 0) {
+        box.innerHTML = `<div style="padding: 10px 16px; color: var(--text-muted);">No se encontraron coincidencias en el presupuesto</div>`;
+      } else {
+        box.innerHTML = filtered.map(m => `
+          <div class="suggestion-item" onclick="selectSuggestion('${m.codigo}')">
+            <span><span class="item-code">${m.codigo}</span> - ${m.descripcion}</span>
+            <span style="color: var(--text-muted); font-size: 11px;">Presupuestado (${m.unidad})</span>
+          </div>
+        `).join("");
+      }
+      box.style.display = "block";
+    }
+
+    function selectSuggestion(code) {
+      const match = projectCatalog.find(m => m.codigo === code);
+      if (match) {
+        const exists = materialsList.find(m => m.codigo === code);
+        if (exists) {
+          exists.cantidad += 10;
+        } else {
+          materialsList.push({
+            id: Date.now(),
+            codigo: match.codigo,
+            descripcion: match.descripcion,
+            unidad: match.unidad,
+            cantidad: 10,
+            vendor: "Sodimac Constructor",
+            presupuestado: 100,
+            precioUnit: match.precioUnit
+          });
+        }
+        renderMaterials();
+        updateGlobalStats();
+        document.getElementById("material-search").value = "";
+        document.getElementById("suggestions").style.display = "none";
+      }
+    }
+
+    // Add custom/miscellaneous material
+    function addCustomMaterial() {
+      const searchVal = document.getElementById("material-search").value.trim();
+      if (!searchVal) return;
+
+      materialsList.push({
+        id: Date.now(),
+        codigo: "MISC-" + Math.floor(Math.random() * 100),
+        descripcion: searchVal,
+        unidad: "UN",
+        cantidad: 1,
+        vendor: "Sodimac Constructor",
+        presupuestado: 10,
+        precioUnit: 1500
+      });
+
+      renderMaterials();
+      updateGlobalStats();
+      document.getElementById("material-search").value = "";
+    }
+
+    // Add EPP from presets
+    function addEPP(desc, category, unit, defaultQty) {
+      const exists = eppList.find(e => e.descripcion === desc);
+      if (exists) {
+        exists.cantidad += defaultQty;
+      } else {
+        eppList.push({
+          id: Date.now(),
+          descripcion: desc,
+          unidad: unit,
+          cantidad: defaultQty,
+          vendor: "Ferretería Industrial Seg."
+        });
+      }
+      renderEPP();
+      updateGlobalStats();
+    }
+
+    // Add Custom EPP
+    function addCustomEPP() {
+      const name = document.getElementById("epp-name").value.trim();
+      const unit = document.getElementById("epp-unit").value;
+      const qty = parseInt(document.getElementById("epp-qty").value) || 1;
+
+      if (!name) return;
+
+      eppList.push({
+        id: Date.now(),
+        descripcion: name,
+        unidad: unit,
+        cantidad: qty,
+        vendor: "Ferretería Industrial Seg."
+      });
+
+      renderEPP();
+      updateGlobalStats();
+
+      document.getElementById("epp-name").value = "";
+      document.getElementById("epp-qty").value = 1;
+    }
+
+    // Remove actions
+    function deleteMat(id) {
+      materialsList = materialsList.filter(m => m.id !== id);
+      renderMaterials();
+      updateGlobalStats();
+    }
+
+    function deleteEpp(id) {
+      eppList = eppList.filter(e => e.id !== id);
+      renderEPP();
+      updateGlobalStats();
+    }
+
+    // Update handlers
+    function updateMatQty(id, val) {
+      const match = materialsList.find(m => m.id === id);
+      if (match) match.cantidad = parseInt(val) || 0;
+      updateGlobalStats();
+      renderMaterials();
+    }
+
+    function updateMatVendor(id, val) {
+      const match = materialsList.find(m => m.id === id);
+      if (match) match.vendor = val;
+      updateGlobalStats();
+    }
+
+    function updateEppQty(id, val) {
+      const match = eppList.find(e => e.id === id);
+      if (match) match.cantidad = parseInt(val) || 0;
+      updateGlobalStats();
+      renderEPP();
+    }
+
+    function updateEppVendor(id, val) {
+      const match = eppList.find(e => e.id === id);
+      if (match) match.vendor = val;
+      updateGlobalStats();
+    }
+
+    // Update global dashboard stats
+    function updateGlobalStats() {
+      document.getElementById("stat-total-items").innerText = `${materialsList.length} ítems`;
+
+      const totalEppUnits = eppList.reduce((sum, e) => sum + e.cantidad, 0);
+      document.getElementById("stat-epp-count").innerText = `${totalEppUnits} unidades`;
+
+      const uniqueVendors = new Set([
+        ...materialsList.map(m => m.vendor),
+        ...eppList.map(e => e.vendor)
+      ]);
+      document.getElementById("stat-hardware-vendors").innerText = `${uniqueVendors.size} locales`;
+
+      const totalMatCost = materialsList.reduce((sum, m) => sum + (m.cantidad * m.precioUnit), 0);
+      const totalEppCost = eppList.reduce((sum, e) => sum + (e.cantidad * 6500), 0);
+      const grandTotalClp = totalMatCost + totalEppCost;
+      
+      const valorUf = 37900;
+      const grandTotalUf = grandTotalClp / valorUf;
+
+      document.getElementById("stat-total-cost").innerText = `UF ${grandTotalUf.toFixed(2)}`;
+      document.getElementById("stat-total-cost").nextElementSibling.innerText = `Total en pesos: $${grandTotalClp.toLocaleString('es-CL')}`;
+    }
+  </script>
+</body>
+</html>

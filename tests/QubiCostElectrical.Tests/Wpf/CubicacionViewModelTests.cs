@@ -1154,4 +1154,39 @@ public sealed class CubicacionViewModelTests
         Assert.Equal("R1", vm.Rows[1].Id);
         Assert.Equal("R2", vm.Rows[2].Id);
     }
+
+    [Fact]
+    public void UfSubtotalCalculado_IsCalculatedAndNotifiedCorrectly()
+    {
+        var host = WpfAppHost.Current;
+        host.Session.NewProject("uf-subtotal-test");
+        host.Session.Data.Proyecto.ValorUfClp = 40000m;
+
+        var row = new CubicacionRow
+        {
+            Id = "R1",
+            ItemId = "P1",
+            Codigo = "C1",
+            Cantidad = 5m,
+            MatClp = 40000m,
+            MoClp = 0m
+        };
+
+        var rowVm = new QubiCostElectrical.Wpf.Features.Cubicacion.CubicacionRowVm(row, true);
+        rowVm.ValorUfClp = 40000m;
+        
+        Assert.Equal(1m, rowVm.UfUnitCalculado);
+        Assert.Equal(5m, rowVm.UfSubtotalCalculado);
+
+        bool subtotalNotified = false;
+        rowVm.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName == nameof(rowVm.UfSubtotalCalculado))
+                subtotalNotified = true;
+        };
+
+        rowVm.Cantidad = 10m;
+        Assert.Equal(10m, rowVm.UfSubtotalCalculado);
+        Assert.True(subtotalNotified);
+    }
 }

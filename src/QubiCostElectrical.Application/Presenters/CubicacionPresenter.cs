@@ -113,8 +113,11 @@ public sealed class CubicacionPresenter
             errors.Add(cantidadError);
         }
 
-        if (row.MatUf == 0m && row.MoUf == 0m && tieneCodigo)
+        if (row.MatClpConFallback == 0m && row.MoClpConFallback == 0m && tieneCodigo)
+        {
+            codigoError = string.IsNullOrWhiteSpace(codigoError) ? "El precio del material es 0." : codigoError + " / El precio del material es 0.";
             errors.Add("Precio unitario es cero.");
+        }
 
         // Antes esta alerta solo aparecía si se abría el panel derecho → Recurso → Datos
         // secundarios de la fila seleccionada; en una grilla de 50 filas era invisible

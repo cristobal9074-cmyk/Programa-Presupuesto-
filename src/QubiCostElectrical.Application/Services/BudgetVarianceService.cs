@@ -63,7 +63,9 @@ public sealed class BudgetVarianceService
         foreach (var id in actualByItem.Keys) if (!string.IsNullOrWhiteSpace(id)) itemIds.Add(id);
         foreach (var id in realByItem.Keys) if (!string.IsNullOrWhiteSpace(id)) itemIds.Add(id);
 
-        var itemMap = itemizado.Where(x => !string.IsNullOrWhiteSpace(x.Id)).ToDictionary(x => x.Id, x => x, StringComparer.OrdinalIgnoreCase);
+        var itemMap = itemizado.Where(x => !string.IsNullOrWhiteSpace(x.Id))
+            .GroupBy(x => x.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         var rows = new List<BudgetVarianceRow>();
 
         foreach (string itemId in itemIds)

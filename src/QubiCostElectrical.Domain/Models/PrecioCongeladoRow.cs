@@ -9,7 +9,7 @@ public sealed class PrecioCongeladoRow
     public decimal MoUf { get; set; }
     public string Proveedor { get; set; } = "";
     public DateTime FechaPrecio { get; set; } = DateTime.Today;
-    public string MonedaPrecio { get; set; } = Moneda.UF;
+    public string MonedaPrecio { get; set; } = Moneda.CLP;
     public decimal UfUsadaClp { get; set; }
     public decimal TipoCambioUsdClp { get; set; }
     public DateTime CongeladoEn { get; set; } = AppClock.Now;

@@ -37,6 +37,7 @@ public static class SQLiteSchemaMigrator
         new(21, "Registro de auditoría colaborativa del proyecto",                                       SqliteMigrationSteps.Migration021_ProjectAuditLog),
         new(22, "Comentarios de celda de cubicación: referencia estable a CubicacionRow.Id",             SqliteMigrationSteps.Migration022_CubicacionCellCommentsRowId),
         new(23, "Hoja de Cubicación: ítems y filas persistentes con el proyecto",                       SqliteMigrationSteps.Migration023_HojaCubicacion),
+        new(24, "Solicitudes de materiales y EPP del proyecto",                                         SqliteMigrationSteps.Migration024_Solicitudes),
     };
 
     public static void MigrateToLatest(SqliteConnection connection)

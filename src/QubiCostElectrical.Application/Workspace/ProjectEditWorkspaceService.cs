@@ -8,7 +8,7 @@ public sealed class ProjectEditSnapshot
     public string TipoProyecto { get; set; } = "";
     public string UsuarioNombre { get; set; } = "";
     public string UsuarioRol { get; set; } = "";
-    public string MonedaPresupuesto { get; set; } = "UF";
+    public string MonedaPresupuesto { get; set; } = "CLP";
     public string EstadoPresupuesto { get; set; } = "Borrador";
     public decimal ValorUfClp { get; set; }
     public decimal TipoCambioUsdClp { get; set; }
@@ -122,7 +122,7 @@ public sealed class ProjectEditWorkspaceService : IProjectEditWorkspaceService
         project.TipoProyecto = ProjectTextValidator.NormalizeText(snapshot.TipoProyecto, "Edificio habitacional", 80);
         project.UsuarioNombre = ProjectTextValidator.NormalizeText(snapshot.UsuarioNombre, Environment.UserName, 80);
         project.UsuarioRol = ProjectTextValidator.NormalizeText(snapshot.UsuarioRol, "Usuario", 40);
-        project.MonedaPresupuesto = string.IsNullOrWhiteSpace(snapshot.MonedaPresupuesto) ? "UF" : snapshot.MonedaPresupuesto.Trim().ToUpperInvariant();
+        project.MonedaPresupuesto = string.IsNullOrWhiteSpace(snapshot.MonedaPresupuesto) ? "CLP" : snapshot.MonedaPresupuesto.Trim().ToUpperInvariant();
         project.EstadoPresupuesto = string.IsNullOrWhiteSpace(snapshot.EstadoPresupuesto) ? "Borrador" : snapshot.EstadoPresupuesto.Trim();
         project.ValorUfClp = snapshot.ValorUfClp;
         project.TipoCambioUsdClp = snapshot.TipoCambioUsdClp;

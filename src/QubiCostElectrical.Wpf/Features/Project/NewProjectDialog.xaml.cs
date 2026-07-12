@@ -35,7 +35,7 @@ public sealed partial class NewProjectDialog : Window, INotifyPropertyChanged
     public string ProjectName => NameBox.Text.Trim();
     public string Client => ClientBox.Text.Trim();
     public string Location => LocationBox.Text.Trim();
-    public string Currency => (CurrencyBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "UF";
+    public string Currency => (CurrencyBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "CLP";
     public string TargetFolder => FolderBox.Text.Trim();
     public string FileName => FileNameBox.Text.Trim();
 

@@ -24,6 +24,7 @@ public static class ProjectSnapshotIntegrity
         value.CubicacionScConfig ??= CubicacionScConfig.Default();
         EnsureScConfigSistemas(value.CubicacionScConfig);
         value.HojaCubicacion ??= new List<HojaCubicacionItem>();
+        value.Solicitudes ??= new List<SolicitudItemRow>();
         value.ActiveVersionId ??= "";
 
         EnsureProjectInfo(value.Proyecto);
@@ -31,20 +32,35 @@ public static class ProjectSnapshotIntegrity
         EnsureConjuntos(value.ConjuntosElectricos);
         EnsureCubicacionSC(value.CubicacionSC);
         EnsureMaterialesClp(value.Materiales, value.Proyecto.ValorUfClp);
-        EnsureCubicacionClp(value.Cubicacion, value.Proyecto.ValorUfClp);
+        EnsureCubicacionClp(value);
     }
 
-    // Mismo patrón que EnsureMaterialesClp, pero para las líneas ya cubicadas (recursos por
-    // partida): siembra MatClp/MoClp desde MatUf/MoUf × ValorUfClp una sola vez, para no perder
-    // el precio de recursos ya cubicados antes de este cambio.
-    private static void EnsureCubicacionClp(IEnumerable<CubicacionRow> filas, decimal valorUfClp)
+    private static void EnsureCubicacionClp(ProjectFileData data)
     {
-        foreach (var r in filas)
+        decimal uf = data.Proyecto.ValorUfClp > 0m ? data.Proyecto.ValorUfClp : 39000m;
+        bool isMonedaUf = string.Equals(data.Proyecto.MonedaPresupuesto, "UF", StringComparison.OrdinalIgnoreCase);
+
+        if (isMonedaUf)
         {
-            if (r.MatClp == 0m && r.MoClp == 0m && (r.MatUf > 0m || r.MoUf > 0m) && valorUfClp > 0m)
+            foreach (var v in data.CubicacionValorizaciones)
             {
-                r.MatClp = Math.Round(r.MatUf * valorUfClp, 0, MidpointRounding.AwayFromZero);
-                r.MoClp = Math.Round(r.MoUf * valorUfClp, 0, MidpointRounding.AwayFromZero);
+                if (v.MatUf > 0m && v.MatUf < 150m)
+                {
+                    v.MatUf = Math.Round(v.MatUf * uf, 0, MidpointRounding.AwayFromZero);
+                }
+                if (v.MoUf > 0m && v.MoUf < 150m)
+                {
+                    v.MoUf = Math.Round(v.MoUf * uf, 0, MidpointRounding.AwayFromZero);
+                }
+            }
+        }
+
+        foreach (var r in data.Cubicacion)
+        {
+            if (r.MatClp == 0m && r.MoClp == 0m && (r.MatUf > 0m || r.MoUf > 0m))
+            {
+                r.MatClp = Math.Round(r.MatUf * uf, 0, MidpointRounding.AwayFromZero);
+                r.MoClp = Math.Round(r.MoUf * uf, 0, MidpointRounding.AwayFromZero);
             }
         }
     }
@@ -57,12 +73,13 @@ public static class ProjectSnapshotIntegrity
     // MaterialRow.RecalcularUf), así que esta siembra no vuelve a pisar ediciones del usuario.
     private static void EnsureMaterialesClp(IEnumerable<MaterialRow> materiales, decimal valorUfClp)
     {
+        decimal uf = valorUfClp > 0m ? valorUfClp : 39000m;
         foreach (var m in materiales)
         {
-            if (m.MatClp == 0m && m.MoClp == 0m && (m.MatUf > 0m || m.MoUf > 0m) && valorUfClp > 0m)
+            if (m.MatClp == 0m && m.MoClp == 0m && (m.MatUf > 0m || m.MoUf > 0m))
             {
-                m.MatClp = Math.Round(m.MatUf * valorUfClp, 0, MidpointRounding.AwayFromZero);
-                m.MoClp = Math.Round(m.MoUf * valorUfClp, 0, MidpointRounding.AwayFromZero);
+                m.MatClp = Math.Round(m.MatUf * uf, 0, MidpointRounding.AwayFromZero);
+                m.MoClp = Math.Round(m.MoUf * uf, 0, MidpointRounding.AwayFromZero);
             }
         }
     }

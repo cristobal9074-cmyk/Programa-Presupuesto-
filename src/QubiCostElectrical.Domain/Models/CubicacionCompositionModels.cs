@@ -19,7 +19,7 @@ public sealed class CubicacionRecursoRow
     public int Orden { get; set; }
 }
 
-/// <summary>Desglose secundario por zona: cantidad o expresión, sin precio.</summary>
+/// <summary>Desglose secundario por zona: cantidad o expresiÃ³n, sin precio.</summary>
 public sealed class CubicacionZonaCantidadRow
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
@@ -31,7 +31,7 @@ public sealed class CubicacionZonaCantidadRow
     public string Expresion { get; set; } = "";
 }
 
-/// <summary>Valorización con snapshot de precio usado en el presupuesto.</summary>
+/// <summary>ValorizaciÃ³n con snapshot de precio usado en el presupuesto.</summary>
 public sealed class CubicacionValorizacionRow
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
@@ -49,7 +49,7 @@ public sealed class CubicacionValorizacionRow
     public PrecioCongeladoRow? PrecioSnapshot { get; set; }
 }
 
-/// <summary>Relación explícita partida ? APU principal.</summary>
+/// <summary>RelaciÃ³n explÃ­cita partida ? APU principal.</summary>
 public sealed class PartidaApuVinculoRow
 {
     public string ItemId { get; set; } = "";

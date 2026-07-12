@@ -14,6 +14,8 @@ public sealed class CubicacionRow
     // del motor (UfUnit/UfTotal, APU, presupuesto, resumen).
     public decimal MatClp { get; set; }
     public decimal MoClp { get; set; }
+    public decimal MatClpConFallback => MatClp == 0m ? MatUf : MatClp;
+    public decimal MoClpConFallback => MoClp == 0m ? MoUf : MoClp;
     public decimal MatUf { get; set; }
     public decimal MoUf { get; set; }
     // Factor GG+UT (Gastos Generales + Utilidad) de esta línea. Fijo en 1 por ahora — pedido

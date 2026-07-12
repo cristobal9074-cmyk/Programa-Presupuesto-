@@ -262,4 +262,27 @@ public sealed class CubicacionRowVmTests
         Assert.Equal("2", vm.SectorValues[1]);
         Assert.Equal("3", vm.SectorValues[2]);
     }
+
+    [Fact]
+    public void Codigo_Clearing_ResetsDescriptionUnitAndPrices()
+    {
+        var vm = Make();
+        vm.Codigo = "M001";
+        vm.Descripcion = "Cable";
+        vm.Unidad = "ML";
+        vm.MatClp = 1000m;
+        vm.MoClp = 500m;
+
+        // Act
+        vm.Codigo = "";
+
+        // Assert
+        Assert.Equal("", vm.Codigo);
+        Assert.Equal("", vm.Descripcion);
+        Assert.Equal("", vm.Unidad);
+        Assert.Equal(0m, vm.MatClp);
+        Assert.Equal(0m, vm.MoClp);
+        Assert.Equal(0m, vm.MatUf);
+        Assert.Equal(0m, vm.MoUf);
+    }
 }

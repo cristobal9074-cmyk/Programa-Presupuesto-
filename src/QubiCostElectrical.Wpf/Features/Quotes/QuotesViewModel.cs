@@ -484,7 +484,7 @@ public sealed class QuotesViewModel : SessionAwareViewModelBase, IRefreshablePag
 
         material.MatUf = row.PrecioMejor;
         host.Session.MarkDirty("materiales");
-        StatusMessage = $"Precio aplicado a {row.Codigo}: {row.PrecioMejor:N4} UF (proveedor {row.ProveedorMejor}).";
+        StatusMessage = $"Precio aplicado a {row.Codigo}: $ {row.PrecioMejor:N0} CLP (proveedor {row.ProveedorMejor}).";
     }
 
     private static string Normalize(string? value) => (value ?? "").Trim().ToUpperInvariant();

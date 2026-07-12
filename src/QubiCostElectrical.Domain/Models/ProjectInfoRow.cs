@@ -1,4 +1,4 @@
-﻿namespace QubiCostElectrical;
+namespace QubiCostElectrical;
 
 public sealed class TasaCambioHistorialRow
 {
@@ -34,7 +34,7 @@ public sealed class ProjectInfoRow
     public DateTime FechaCreacion { get; set; } = AppClock.Now;
     public DateTime FechaModificacion { get; set; } = AppClock.Now;
     public decimal ValorUfClp { get; set; }
-    public string MonedaPresupuesto { get; set; } = "UF";
+    public string MonedaPresupuesto { get; set; } = "CLP";
     public decimal TipoCambioUsdClp { get; set; }
     public DateTime FechaTipoCambio { get; set; } = DateTime.MinValue;
     public List<TasaCambioHistorialRow> HistorialTasas { get; set; } = new();
@@ -65,6 +65,7 @@ public sealed class ProjectInfoRow
     public LaborDaySettingsRow LaborDaySettings { get; set; } = new();
     public int PriceExpiryWarningDays { get; set; } = 150;
     public int PriceExpiryCriticalDays { get; set; } = 180;
+    public int SolicitudCorrelativo { get; set; } = 1;
 
     /// <summary>Umbral de vencimiento efectivo (nunca 0 o negativo, aunque el proyecto lo tenga mal configurado).</summary>
     public int EffectivePriceExpiryCriticalDays => PriceExpiryCriticalDays <= 0 ? 180 : PriceExpiryCriticalDays;

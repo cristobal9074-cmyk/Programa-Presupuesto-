@@ -112,8 +112,9 @@ public sealed class DashboardExecutiveService
     public IReadOnlyList<DashboardExecutivePartidaRow> RankPartidas(CostBreakdown cost, IEnumerable<ItemizadoRow> itemizado)
     {
         var items = (itemizado ?? Enumerable.Empty<ItemizadoRow>())
-            .Where(i => !i.EsTitulo)
-            .ToDictionary(i => i.Id, i => i, StringComparer.OrdinalIgnoreCase);
+            .Where(i => !i.EsTitulo && !string.IsNullOrWhiteSpace(i.Id))
+            .GroupBy(i => i.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
         return (cost.Origenes ?? Enumerable.Empty<CostOriginBreakdown>())
             .Where(x => x.TotalUf > 0m)
@@ -185,7 +186,7 @@ public sealed class DashboardExecutiveService
     private static string NormalizeCurrencyLabel(string currencyLabel)
     {
         string label = (currencyLabel ?? "").Trim().ToUpperInvariant();
-        return string.IsNullOrWhiteSpace(label) ? "UF" : label;
+        return string.IsNullOrWhiteSpace(label) ? "CLP" : label;
     }
 
     private static string ShortLabel(string text, int max)

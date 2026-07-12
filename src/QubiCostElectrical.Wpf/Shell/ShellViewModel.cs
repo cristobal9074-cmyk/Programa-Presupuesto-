@@ -528,8 +528,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
         string moneda = string.IsNullOrWhiteSpace(host.Session.ProjectInfo.MonedaPresupuesto)
             ? "CLP"
             : host.Session.ProjectInfo.MonedaPresupuesto;
+        // UF es tasa opcional de referencia; no es requerida para calcular en CLP
         CurrencyChip = host.Session.ProjectInfo.ValorUfClp > 0
-            ? $"{moneda} · UF {host.Session.ProjectInfo.ValorUfClp:N0}"
+            ? $"{moneda} (UF={host.Session.ProjectInfo.ValorUfClp:N0})"
             : moneda;
         RefreshContext();
     }

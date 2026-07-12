@@ -22,9 +22,14 @@
         <TextBlock Text="Vista previa PDF" Style="{StaticResource Text.SectionLabel}" />
       </DockPanel>
 
-      <Border Grid.Row="1" Background="#F8FAFC" Margin="10,0">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-          <Image Source="{Binding CurrentPageImage}" Stretch="Uniform" MaxWidth="680" HorizontalAlignment="Center" />
+      <Border Grid.Row="1" Background="{DynamicResource Brush.Surface2}" Padding="16,10">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="{DynamicResource Brush.Surface2}">
+          <Border Background="White" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="1" Margin="20" HorizontalAlignment="Center" VerticalAlignment="Top">
+            <Border.Effect>
+              <DropShadowEffect BlurRadius="12" Color="#000000" Opacity="0.12" ShadowDepth="3" Direction="270" />
+            </Border.Effect>
+            <Image Source="{Binding CurrentPageImage}" Stretch="Uniform" MaxWidth="780" HorizontalAlignment="Center" />
+          </Border>
         </ScrollViewer>
       </Border>
 

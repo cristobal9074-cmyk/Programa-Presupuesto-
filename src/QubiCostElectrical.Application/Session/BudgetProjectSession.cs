@@ -156,7 +156,7 @@ public sealed class BudgetProjectSession
     public string ProjectCurrency
     {
         get => ProjectInfo.MonedaPresupuesto;
-        set => ProjectInfo.MonedaPresupuesto = string.IsNullOrWhiteSpace(value) ? "UF" : value;
+        set => ProjectInfo.MonedaPresupuesto = string.IsNullOrWhiteSpace(value) ? "CLP" : value;
     }
 
     public decimal TipoCambioUsdClp
@@ -299,6 +299,7 @@ public sealed class BudgetProjectSession
     public List<ZonaProyecto> ZonasProyecto => Data.Zonas;
     public List<MeasurementLineRow> Mediciones => Data.Mediciones;
     public List<HojaCubicacionItem> HojaCubicacion => Data.HojaCubicacion;
+    public List<SolicitudItemRow> Solicitudes => Data.Solicitudes;
     public List<BudgetStatusHistoryRow> BudgetStatusHistory => ProjectInfo.HistorialEstados;
     public List<CubicacionCellCommentRow> CubicacionCellComments => ProjectInfo.CubicacionCellComments;
     public List<TechnicalValidationRuleRow> TechnicalValidationRules => ProjectInfo.TechnicalValidationRules;
@@ -452,7 +453,7 @@ public sealed class BudgetProjectSession
                 UsuarioRol = string.IsNullOrWhiteSpace(userRole) ? "Usuario" : userRole,
                 FechaCreacion = AppClock.Now,
                 FechaModificacion = AppClock.Now,
-                MonedaPresupuesto = "UF",
+                MonedaPresupuesto = "CLP",
                 EstadoPresupuesto = "Borrador",
                 GastosGeneralesPct = 14m,
                 UtilidadPct = 18m,
@@ -650,7 +651,7 @@ public sealed class BudgetProjectSession
         project.Ubicacion = string.IsNullOrWhiteSpace(project.Ubicacion) ? "Sin ubicación" : project.Ubicacion;
         project.UsuarioNombre = string.IsNullOrWhiteSpace(project.UsuarioNombre) ? Environment.UserName : project.UsuarioNombre;
         project.UsuarioRol = string.IsNullOrWhiteSpace(project.UsuarioRol) ? "Usuario" : project.UsuarioRol;
-        project.MonedaPresupuesto = string.IsNullOrWhiteSpace(project.MonedaPresupuesto) ? "UF" : project.MonedaPresupuesto;
+        project.MonedaPresupuesto = string.IsNullOrWhiteSpace(project.MonedaPresupuesto) ? "CLP" : project.MonedaPresupuesto;
         project.EstadoPresupuesto = string.IsNullOrWhiteSpace(project.EstadoPresupuesto) ? "Borrador" : project.EstadoPresupuesto;
         project.FechaCreacion = project.FechaCreacion == default ? AppClock.Now : project.FechaCreacion;
         project.FechaModificacion = project.FechaModificacion == default ? AppClock.Now : project.FechaModificacion;

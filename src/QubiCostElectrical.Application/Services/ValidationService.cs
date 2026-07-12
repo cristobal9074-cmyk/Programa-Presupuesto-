@@ -213,12 +213,13 @@ public sealed class ValidationService : IValidationService
         if (proyecto.MetrosCuadrados < 0m)
             result.Add(BudgetValidationSeverity.Error, "Proyecto", "VAL-PRJ-005", "Los m² no pueden ser negativos.");
 
-        string moneda = string.IsNullOrWhiteSpace(proyecto.MonedaPresupuesto) ? "UF" : proyecto.MonedaPresupuesto.Trim().ToUpperInvariant();
+        string moneda = string.IsNullOrWhiteSpace(proyecto.MonedaPresupuesto) ? "CLP" : proyecto.MonedaPresupuesto.Trim().ToUpperInvariant();
         if (moneda is not ("UF" or "CLP" or "USD"))
             result.Add(BudgetValidationSeverity.Error, "Proyecto", "VAL-PRJ-006", $"Moneda no soportada: {proyecto.MonedaPresupuesto}");
 
-        if ((moneda == "CLP" || moneda == "USD") && proyecto.ValorUfClp <= 0m)
-            result.Add(BudgetValidationSeverity.Error, "Proyecto", "VAL-PRJ-007", "Para CLP/USD debes configurar valor UF en CLP.");
+        // CLP no requiere UF; solo USD necesita ambas tasas para convertir correctamente
+        if (moneda == "USD" && proyecto.ValorUfClp <= 0m)
+            result.Add(BudgetValidationSeverity.Error, "Proyecto", "VAL-PRJ-007", "Para USD debes configurar valor UF en CLP.");
 
         if (moneda == "USD" && proyecto.TipoCambioUsdClp <= 0m)
             result.Add(BudgetValidationSeverity.Error, "Proyecto", "VAL-PRJ-008", "Para USD debes configurar tipo de cambio USD/CLP.");

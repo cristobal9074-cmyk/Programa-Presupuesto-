@@ -21,6 +21,8 @@ public sealed class PriceBankEntry
     // con RecalcularUf cuando cambia el valor de la UF.
     public decimal MatClp { get; set; }
     public decimal MoClp { get; set; }
+    public decimal MatClpConFallback => MatClp == 0m ? MatUf : MatClp;
+    public decimal MoClpConFallback => MoClp == 0m ? MoUf : MoClp;
     public decimal MatUf { get; set; }
     public decimal MoUf { get; set; }
 
@@ -76,4 +78,6 @@ public sealed record PriceBankPriceUpdate(
     // dejaba el MatUf del material correcto pero su MatClp desactualizado, y el próximo
     // RecalcularUf (p. ej. al cambiar el valor UF) revertía el precio aplicado en silencio.
     decimal MatClpNuevo,
-    decimal MoClpNuevo);
+    decimal MoClpNuevo,
+    decimal MatClpAnterior,
+    decimal MoClpAnterior);

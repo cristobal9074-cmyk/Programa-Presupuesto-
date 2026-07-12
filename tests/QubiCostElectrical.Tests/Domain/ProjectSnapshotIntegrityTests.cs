@@ -67,7 +67,7 @@ public sealed class ProjectSnapshotIntegrityTests
 
         ProjectSnapshotIntegrity.Ensure(data);
 
-        Assert.Equal(0m, data.Materiales[0].MatClp);
+        Assert.Equal(5000m, data.Materiales[0].MatClp); // Se migra usando el fallback de 39000
     }
 
     [Fact]

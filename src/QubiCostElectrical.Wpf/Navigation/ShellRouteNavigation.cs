@@ -7,7 +7,7 @@ public static class ShellRouteNavigation
 
     public static bool IsBudgetRoute(ShellRoute route) =>
         route is ShellRoute.Itemized or ShellRoute.Takeoff or ShellRoute.CubicacionSc
-            or ShellRoute.Apu or ShellRoute.Templates;
+            or ShellRoute.Apu or ShellRoute.Templates or ShellRoute.FloorSummary or ShellRoute.Solicitudes;
 
     public static bool IsPricesRoute(ShellRoute route) =>
         route is ShellRoute.Prices or ShellRoute.Quotes or ShellRoute.Purchases;

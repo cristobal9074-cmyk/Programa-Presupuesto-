@@ -95,7 +95,17 @@ public sealed class CubicacionCompositionService
 
             valorizacionByRecursoId.TryGetValue(recurso.Id, out var valorizacion);
             zonasByRecursoId.TryGetValue(recurso.Id, out var zonasForRecurso);
-            ComposeLegacyRow(recurso, row, valorizacion, zonasForRecurso);
+            ComposeLegacyRow(recurso, row, valorizacion, zonasForRecurso, data.Proyecto.ValorUfClp);
+            if (row.MatClp == 0m && row.MoClp == 0m && !string.IsNullOrWhiteSpace(recurso.Codigo))
+            {
+                var material = data.Materiales.FirstOrDefault(m => string.Equals(m.Codigo, recurso.Codigo, StringComparison.OrdinalIgnoreCase));
+                if (material != null && (material.MatClp > 0m || material.MoClp > 0m))
+                {
+                    row.MatClp = material.MatClp;
+                    row.MoClp = material.MoClp;
+                    row.RecalcularUf(data.Proyecto.ValorUfClp);
+                }
+            }
         }
     }
 
@@ -103,8 +113,8 @@ public sealed class CubicacionCompositionService
     {
         if (data == null || row == null || material == null) return;
 
-        decimal matUf = material.MatUf;
-        decimal moUf = material.MoUf;
+        decimal matClp = Math.Round(material.MatClp, 0, MidpointRounding.AwayFromZero);
+        decimal moClp = Math.Round(material.MoClp, 0, MidpointRounding.AwayFromZero);
         PrecioCongeladoRow? snapshot = null;
         string fuente = "Lista de precios";
         DateTime fecha = DateTime.Today;
@@ -113,17 +123,18 @@ public sealed class CubicacionCompositionService
         {
             snapshot = material.PrecioCongelado ?? new PrecioCongeladoRow
             {
-                MatUf = material.MatUf,
-                MoUf = material.MoUf,
+                // MIGRACIÓN CLP: El material ya no posee campos UF (retornan 0m). Usamos MatClp/MoClp.
+                MatUf = Math.Round(material.MatClp, 0, MidpointRounding.AwayFromZero),
+                MoUf = Math.Round(material.MoClp, 0, MidpointRounding.AwayFromZero),
                 Proveedor = material.Proveedor ?? "",
                 FechaPrecio = material.FechaPrecio == default ? DateTime.Today : material.FechaPrecio,
-                MonedaPrecio = string.IsNullOrWhiteSpace(material.MonedaPrecio) ? Moneda.UF : material.MonedaPrecio,
+                MonedaPrecio = string.IsNullOrWhiteSpace(material.MonedaPrecio) ? Moneda.CLP : material.MonedaPrecio,
                 UfUsadaClp = data.Proyecto.ValorUfClpCongelado,
                 TipoCambioUsdClp = data.Proyecto.TipoCambioUsdClpCongelado,
                 CongeladoEn = data.Proyecto.FechaCongelamientoPrecios ?? AppClock.Now
             };
-            matUf = snapshot.MatUf;
-            moUf = snapshot.MoUf;
+            matClp = snapshot.MatUf;
+            moClp = snapshot.MoUf;
             fuente = "Precio congelado";
             fecha = snapshot.FechaPrecio;
         }
@@ -131,8 +142,10 @@ public sealed class CubicacionCompositionService
         row.Codigo = CodeHelper.Normalize(material.Codigo);
         row.Descripcion = material.Descripcion;
         row.Unidad = material.Unidad;
-        row.MatUf = matUf;
-        row.MoUf = moUf;
+        row.MatClp = matClp;
+        row.MoClp = moClp;
+        row.RecalcularUf(data.Proyecto.ValorUfClp);
+        
         row.Tipo = string.Equals(material.Categoria, "Equipo", StringComparison.OrdinalIgnoreCase) ? "EQ" : "MAT";
         if (!string.IsNullOrWhiteSpace(material.Categoria))
             row.Area = material.Categoria;
@@ -143,8 +156,8 @@ public sealed class CubicacionCompositionService
             string.Equals(v.RecursoId, row.Id, StringComparison.OrdinalIgnoreCase));
         if (valorizacion != null)
         {
-            valorizacion.MatUf = matUf;
-            valorizacion.MoUf = moUf;
+            valorizacion.MatUf = matClp;
+            valorizacion.MoUf = moClp;
             valorizacion.FuentePrecio = fuente;
             valorizacion.FechaPrecio = fecha;
             valorizacion.PrecioSnapshot = snapshot;
@@ -336,8 +349,8 @@ public sealed class CubicacionCompositionService
             Id = Guid.NewGuid().ToString("N"),
             RecursoId = recursoId,
             ItemId = row.ItemId ?? "",
-            MatUf = row.MatUf,
-            MoUf = row.MoUf,
+            MatUf = (row.MatClp == 0m && row.MoClp == 0m) ? row.MatUf : row.MatClp,
+            MoUf = (row.MatClp == 0m && row.MoClp == 0m) ? row.MoUf : row.MoClp,
             MermaPctOverride = row.MermaPctOverride,
             HerramientasPctOverride = row.HerramientasPctOverride,
             RedondeoMultiplo = row.RedondeoMultiplo,
@@ -357,8 +370,8 @@ public sealed class CubicacionCompositionService
         }
 
         valorizacion.ItemId = row.ItemId ?? "";
-        valorizacion.MatUf = row.MatUf;
-        valorizacion.MoUf = row.MoUf;
+        valorizacion.MatUf = (row.MatClp == 0m && row.MoClp == 0m) ? row.MatUf : row.MatClp;
+        valorizacion.MoUf = (row.MatClp == 0m && row.MoClp == 0m) ? row.MoUf : row.MoClp;
         valorizacion.MermaPctOverride = row.MermaPctOverride;
         valorizacion.HerramientasPctOverride = row.HerramientasPctOverride;
         valorizacion.RedondeoMultiplo = row.RedondeoMultiplo;
@@ -445,7 +458,8 @@ public sealed class CubicacionCompositionService
         CubicacionRecursoRow recurso,
         CubicacionRow row,
         CubicacionValorizacionRow? valorizacion,
-        List<CubicacionZonaCantidadRow>? zonasUnordered)
+        List<CubicacionZonaCantidadRow>? zonasUnordered,
+        decimal valorUfClp)
     {
         row.Id = recurso.Id;
         row.ItemId = recurso.ItemId;
@@ -457,8 +471,9 @@ public sealed class CubicacionCompositionService
 
         if (valorizacion != null)
         {
-            row.MatUf = valorizacion.MatUf;
-            row.MoUf = valorizacion.MoUf;
+            row.MatClp = valorizacion.MatUf;
+            row.MoClp = valorizacion.MoUf;
+            row.RecalcularUf(valorUfClp);
             row.MermaPctOverride = valorizacion.MermaPctOverride;
             row.HerramientasPctOverride = valorizacion.HerramientasPctOverride;
             row.RedondeoMultiplo = valorizacion.RedondeoMultiplo;

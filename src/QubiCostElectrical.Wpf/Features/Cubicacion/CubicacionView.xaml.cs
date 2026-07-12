@@ -37,6 +37,18 @@ public partial class CubicacionView : UserControl
     // no seguiga agregando referencias sobre un valor que el usuario da por terminado.
     private bool _cantEditingStarted;
 
+    private readonly Dictionary<TextBox, bool> _fieldEditingState = new();
+    private void SetFieldEditingState(TextBox tb, bool isEditing)
+    {
+        _fieldEditingState[tb] = isEditing;
+        if (tb == CantHeaderBox)
+            _cantEditingStarted = isEditing;
+    }
+    private bool IsFieldEditing(TextBox tb)
+    {
+        return _fieldEditingState.TryGetValue(tb, out var isEditing) && isEditing;
+    }
+
     public CubicacionView(CubicacionViewModel vm)
     {
         InitializeComponent();
@@ -169,7 +181,7 @@ public partial class CubicacionView : UserControl
     // una columna. La última celda (Observaciones) llena el resto vía DockPanel.LastChildFill.
     private void BindItemRowCellWidths()
     {
-        BindCellWidth(ItemRowCodigoCell, CodigoColumn);
+        BindCellWidth(ItemRowCodigoCell, IndexColumn);
         BindCellWidth(ItemRowDescCell, DescripcionColumn);
         BindCellWidth(ItemRowUiCell, UnidadColumn);
         BindCellWidth(ItemRowCantCell, CantidadColumn);
@@ -179,6 +191,7 @@ public partial class CubicacionView : UserControl
         BindCellWidth(ItemRowSubtotalCell, SubtotalColumn);
         BindCellWidth(ItemRowGgUtCell, GgUtColumn);
         BindCellWidth(ItemRowUfUnitCell, UfUnitColumn);
+        BindCellWidth(ItemRowSubtotalUfCell, SubtotalUfColumn);
     }
 
     private static void BindCellWidth(FrameworkElement cell, DataGridColumn column)
@@ -203,35 +216,101 @@ public partial class CubicacionView : UserControl
     // Ctrl+←/→ recorre las 3 casillas editables de la fila de partida (Unidad, Cantidad,
     // Observaciones) — las únicas editables de esa fila; todo lo demás es solo texto. Al llegar
     // a una casilla queda todo el texto seleccionado, igual que al hacer clic en ella.
-    private bool TryHandlePartidaFieldNavigation(TextBox current, KeyEventArgs e)
+    private bool HandleExcelFieldPreviewKeyDown(TextBox tb, KeyEventArgs e)
     {
-        if (Keyboard.Modifiers != ModifierKeys.Control) return false;
-        if (e.Key != Key.Left && e.Key != Key.Right) return false;
+        if (e.Key == Key.F2)
+        {
+            SetFieldEditingState(tb, true);
+            tb.SelectionLength = 0;
+            tb.CaretIndex = tb.Text.Length;
+            e.Handled = true;
+            return true;
+        }
 
-        var fields = new[] { UnidadHeaderBox, CantHeaderBox, ObservacionHeaderBox };
-        int index = Array.IndexOf(fields, current);
-        if (index < 0) return false;
+        if (e.Key == Key.Escape)
+        {
+            if (tb == CantHeaderBox)
+            {
+                CancelCantPick();
+            }
+            SetFieldEditingState(tb, false);
+            BindingOperations.GetBindingExpression(tb, TextBox.TextProperty)?.UpdateTarget();
+            tb.SelectAll();
+            e.Handled = true;
+            return true;
+        }
 
-        int next = Math.Clamp(index + (e.Key == Key.Right ? 1 : -1), 0, fields.Length - 1);
-        fields[next].Focus();
-        fields[next].SelectAll();
-        e.Handled = true;
-        return true;
+        if (e.Key is Key.Enter or Key.Return)
+        {
+            if (tb == CantHeaderBox)
+            {
+                CommitCantHeaderBox();
+            }
+            else
+            {
+                BindingOperations.GetBindingExpression(tb, TextBox.TextProperty)?.UpdateSource();
+            }
+            SetFieldEditingState(tb, false);
+            tb.SelectAll();
+            e.Handled = true;
+            return true;
+        }
+
+        if (!IsFieldEditing(tb) && e.Key is Key.Delete or Key.Back)
+        {
+            tb.Text = "";
+            SetFieldEditingState(tb, true);
+            e.Handled = true;
+            return true;
+        }
+
+        if (Keyboard.Modifiers == ModifierKeys.Control || !IsFieldEditing(tb))
+        {
+            if (e.Key is Key.Left or Key.Right)
+            {
+                var fields = new[] { UnidadHeaderBox, CantHeaderBox, ObservacionHeaderBox };
+                int idx = Array.IndexOf(fields, tb);
+                if (idx >= 0)
+                {
+                    int next = idx + (e.Key == Key.Right ? 1 : -1);
+                    if (next >= 0 && next < fields.Length)
+                    {
+                        fields[next].Focus();
+                    }
+                }
+                e.Handled = true;
+                return true;
+            }
+        }
+
+        bool isModifierOrNavigation = e.Key is Key.LeftShift or Key.RightShift or Key.LeftCtrl or Key.RightCtrl or
+                                              Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin or Key.Tab or
+                                              Key.Left or Key.Right or Key.Up or Key.Down or Key.F2 or Key.Enter or Key.Escape;
+
+        if (!isModifierOrNavigation && !IsFieldEditing(tb))
+        {
+            SetFieldEditingState(tb, true);
+        }
+
+        return false;
     }
 
     // Unidad y Observaciones de la partida: al entrar queda todo seleccionado (como Excel) y
-    // Ctrl+←/→ navega entre las 3 casillas editables. No arman fórmula (eso es exclusivo de
+    // se navega con flechas directas (o Ctrl+←/→). No arman fórmula (eso es exclusivo de
     // Cantidad, ver OnCantHeaderBoxPreviewKeyDown).
     private void OnPartidaFieldGotFocus(object sender, RoutedEventArgs e)
     {
         if (sender is TextBox tb)
+        {
+            SetFieldEditingState(tb, false);
             SelectAllDeferred(tb);
+        }
     }
 
     private void OnPartidaFieldPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (sender is TextBox tb)
-            TryHandlePartidaFieldNavigation(tb, e);
+            HandleExcelFieldPreviewKeyDown(tb, e);
     }
 
     // Un SelectAll() llamado directo dentro de GotFocus es poco confiable con foco por CLIC:
@@ -245,7 +324,7 @@ public partial class CubicacionView : UserControl
 
     private void OnCantHeaderBoxGotFocus(object sender, RoutedEventArgs e)
     {
-        _cantEditingStarted = false;
+        SetFieldEditingState(CantHeaderBox, false);
         CancelCantPick();
         SelectAllDeferred(CantHeaderBox);
     }
@@ -258,34 +337,14 @@ public partial class CubicacionView : UserControl
 
     private void OnCantHeaderBoxPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (TryHandlePartidaFieldNavigation(CantHeaderBox, e)) return;
+        if (HandleExcelFieldPreviewKeyDown(CantHeaderBox, e)) return;
 
         // Sin recursos no hay nada que "pickear" con ↓/↑, pero eso no debe bloquear Enter ni
         // Escape — antes un "return" temprano acá dejaba la Cantidad oficial sin poder
         // confirmarse con Enter en una partida sin recursos todavía.
         bool canPickRows = Vm.Rows.Count > 0;
 
-        if (e.Key is Key.Enter or Key.Return)
-        {
-            CommitCantHeaderBox();
-            CantHeaderBox.SelectAll();
-            e.Handled = true;
-            return;
-        }
-
-        if (e.Key == Key.Escape)
-        {
-            CancelCantPick();
-            _cantEditingStarted = false;
-            BindingOperations.GetBindingExpression(CantHeaderBox, TextBox.TextProperty)?.UpdateTarget();
-            CantHeaderBox.SelectAll();
-            e.Handled = true;
-            return;
-        }
-
-        // Recién seleccionada (sin editar todavía): Supr/Backspace borra todo de un tiro — como
-        // ya está todo resaltado (ver OnCantHeaderBoxGotFocus), esto es simplemente "reemplazar
-        // la selección por nada", igual que Excel. ↓/↑ acá NO arma fórmula todavía.
+        // Recién seleccionada (sin editar todavía): ↓/↑ acá NO arma fórmula todavía.
         if (!_cantEditingStarted)
         {
             if (e.Key is Key.Down or Key.Up)
@@ -295,18 +354,6 @@ public partial class CubicacionView : UserControl
                 e.Handled = true;
                 return;
             }
-
-            if (e.Key is Key.Delete or Key.Back)
-            {
-                CantHeaderBox.Text = "";
-                _cantEditingStarted = true;
-                e.Handled = true;
-                return;
-            }
-
-            // Cualquier otro carácter: arranca la edición recién ahora (se deja pasar la tecla
-            // para que el TextBox la escriba con normalidad, reemplazando la selección).
-            _cantEditingStarted = true;
             return;
         }
 
@@ -658,17 +705,9 @@ public partial class CubicacionView : UserControl
                         {
                             if (row != null)
                             {
-                                Vm.TryAutoResolveFromPriceBank(row);
-                                Vm.ValidateRow(row);
+                                Vm.OnRowEdited(row);
                             }
                         }
-                        if (Vm.SelectedRow != null && rows.Contains(Vm.SelectedRow))
-                            Vm.RightPanel.LoadRow(Vm.SelectedRow);
-                        Vm.ScheduleRefreshTotals();
-                        Vm.UpdatePartidaCount(Vm.SelectedPartida);
-                        Vm.NotifyCubicacionSummaryChanged();
-                        Vm.MarkDirty();
-                        Vm.NotifyIsEmptyChanged();
                     });
                     CommandManager.InvalidateRequerySuggested();
                 }
@@ -690,17 +729,9 @@ public partial class CubicacionView : UserControl
                     {
                         if (row != null)
                         {
-                            Vm.TryAutoResolveFromPriceBank(row);
-                            Vm.ValidateRow(row);
+                            Vm.OnRowEdited(row);
                         }
                     }
-                    if (Vm.SelectedRow != null && rows.Contains(Vm.SelectedRow))
-                        Vm.RightPanel.LoadRow(Vm.SelectedRow);
-                    Vm.ScheduleRefreshTotals();
-                    Vm.UpdatePartidaCount(Vm.SelectedPartida);
-                    Vm.NotifyCubicacionSummaryChanged();
-                    Vm.MarkDirty();
-                    Vm.NotifyIsEmptyChanged();
                 });
                 CommandManager.InvalidateRequerySuggested();
                 e.Handled = true;
@@ -898,11 +929,22 @@ public partial class CubicacionView : UserControl
         if (!showPreview)
         {
             bool pasted = false;
+            var selectedCells = ResourceGrid.SelectedCells.Where(c => c.IsValid && c.Column != null).ToList();
+            var rows = selectedCells.Select(c => c.Item as CubicacionRowVm).Where(r => r != null).Distinct().ToList();
+
             Vm.RunBatchedEdit("Pegar celdas", () =>
             {
                 pasted = DataGridExcelNavigation.TryPasteIntoSelection(
                     ResourceGrid, text,
                     col => CubicacionViewModel.ResolveAnchoredPasteColumn(col.Header?.ToString() ?? "") >= 0);
+                if (pasted)
+                {
+                    foreach (var row in rows)
+                    {
+                        if (row != null)
+                            Vm.OnRowEdited(row);
+                    }
+                }
             });
             if (pasted)
             {
@@ -1077,6 +1119,7 @@ public partial class CubicacionView : UserControl
         SetColumnHeader(SubtotalColumn, thin, "SUBTOTAL", thinStyle);
         SetColumnHeader(GgUtColumn, thin, "GG+UT", thinStyle);
         SetColumnHeader(UfUnitColumn, thin, "UF UNIT", thinStyle);
+        SetColumnHeader(SubtotalUfColumn, thin, "SUBTOTAL UF", thinStyle);
         SetColumnHeader(ObservacionesColumn, thin, "OBSERVACIONES", thinStyle);
     }
 
@@ -1098,12 +1141,14 @@ public partial class CubicacionView : UserControl
             // $ UNIT/SUBTOTAL/GG+UT/UF UNIT. Se ocultan los encabezados nativos del DataGrid (la
             // fila de partida de arriba hace de encabezado + datos editables) y el panel/totales
             // de abajo.
-            if (!ResourceGrid.Columns.Contains(MaterialPriceColumn)) ResourceGrid.Columns.Insert(5, MaterialPriceColumn);
-            if (!ResourceGrid.Columns.Contains(LaborPriceColumn)) ResourceGrid.Columns.Insert(6, LaborPriceColumn);
-            if (!ResourceGrid.Columns.Contains(TotalPriceColumn)) ResourceGrid.Columns.Insert(7, TotalPriceColumn);
-            if (!ResourceGrid.Columns.Contains(SubtotalColumn)) ResourceGrid.Columns.Insert(8, SubtotalColumn);
-            if (!ResourceGrid.Columns.Contains(GgUtColumn)) ResourceGrid.Columns.Insert(9, GgUtColumn);
-            if (!ResourceGrid.Columns.Contains(UfUnitColumn)) ResourceGrid.Columns.Insert(10, UfUnitColumn);
+            if (ResourceGrid.Columns.Contains(CodigoColumn)) ResourceGrid.Columns.Remove(CodigoColumn);
+            if (!ResourceGrid.Columns.Contains(MaterialPriceColumn)) ResourceGrid.Columns.Insert(4, MaterialPriceColumn);
+            if (!ResourceGrid.Columns.Contains(LaborPriceColumn)) ResourceGrid.Columns.Insert(5, LaborPriceColumn);
+            if (!ResourceGrid.Columns.Contains(TotalPriceColumn)) ResourceGrid.Columns.Insert(6, TotalPriceColumn);
+            if (!ResourceGrid.Columns.Contains(SubtotalColumn)) ResourceGrid.Columns.Insert(7, SubtotalColumn);
+            if (!ResourceGrid.Columns.Contains(GgUtColumn)) ResourceGrid.Columns.Insert(8, GgUtColumn);
+            if (!ResourceGrid.Columns.Contains(UfUnitColumn)) ResourceGrid.Columns.Insert(9, UfUnitColumn);
+            if (!ResourceGrid.Columns.Contains(SubtotalUfColumn)) ResourceGrid.Columns.Insert(10, SubtotalUfColumn);
             if (!ResourceGrid.Columns.Contains(ObservacionesColumn)) ResourceGrid.Columns.Add(ObservacionesColumn);
             MaterialPriceColumn.Visibility = Visibility.Visible;
             LaborPriceColumn.Visibility = Visibility.Visible;
@@ -1111,11 +1156,9 @@ public partial class CubicacionView : UserControl
             SubtotalColumn.Visibility = Visibility.Visible;
             GgUtColumn.Visibility = Visibility.Visible;
             UfUnitColumn.Visibility = Visibility.Visible;
+            SubtotalUfColumn.Visibility = Visibility.Visible;
             ObservacionesColumn.Visibility = Visibility.Visible;
-            // ITEM: la columna "#" queda visible en Detalle (a pedido explícito, primera
-            // columna de la tabla — antes se ocultaba).
             IndexColumn.Visibility = Visibility.Visible;
-            IndexColumn.Header = "ITEM";
             UnidadColumn.Visibility = Visibility.Visible;      // unidad del recurso — editable
             CantidadColumn.Visibility = Visibility.Visible;    // cantidad del recurso — editable
             // CANTIDAD editable en Detalle: bindea directo a Cantidad (decimal, TwoWay) en vez de
@@ -1128,10 +1171,8 @@ public partial class CubicacionView : UserControl
                 UpdateSourceTrigger = UpdateSourceTrigger.LostFocus,
                 StringFormat = "N2"
             };
-            // Encabezados nativos "delgados" y sin texto (la fila de partida ya hace de
-            // encabezado) — pero SIGUEN VISIBLES para no perder el tirador de redimensionar
-            // columnas con el mouse, que HeadersVisibility="None" eliminaba por completo.
-            ResourceGrid.HeadersVisibility = DataGridHeadersVisibility.Column;
+            // Encabezados nativos invisibles en Detalle (la fila de partida ya hace de encabezado)
+            ResourceGrid.HeadersVisibility = DataGridHeadersVisibility.None;
             SetSharedColumnHeaders(thin: true);
             ResourceGrid.FrozenColumnCount = 5;
             SetBottomChromeVisible(false);
@@ -1157,7 +1198,10 @@ public partial class CubicacionView : UserControl
         ResourceGrid.Columns.Remove(SubtotalColumn);
         ResourceGrid.Columns.Remove(GgUtColumn);
         ResourceGrid.Columns.Remove(UfUnitColumn);
+        ResourceGrid.Columns.Remove(SubtotalUfColumn);
         ResourceGrid.Columns.Remove(ObservacionesColumn);
+        if (!ResourceGrid.Columns.Contains(CodigoColumn)) ResourceGrid.Columns.Insert(1, CodigoColumn);
+        CodigoColumn.Visibility = Visibility.Visible;
         IndexColumn.Visibility = Visibility.Visible;
         IndexColumn.Header = "#";
         UnidadColumn.Visibility = Visibility.Visible;

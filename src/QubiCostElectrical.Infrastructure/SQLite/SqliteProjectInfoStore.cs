@@ -49,7 +49,7 @@ internal static class SqliteProjectInfoStore
 
         cmd.Parameters.AddWithValue("$nombre", row.Nombre ?? "Proyecto sin nombre");
         cmd.Parameters.AddWithValue("$cliente", row.Cliente ?? "Cliente sin nombre");
-        cmd.Parameters.AddWithValue("$moneda", row.MonedaPresupuesto ?? Moneda.UF);
+        cmd.Parameters.AddWithValue("$moneda", row.MonedaPresupuesto ?? Moneda.CLP);
         cmd.Parameters.AddWithValue("$estado", row.EstadoPresupuesto ?? EstadoPartida.Borrador);
         cmd.Parameters.AddWithValue("$ubicacion", row.Ubicacion ?? "");
         cmd.Parameters.AddWithValue("$fecha_modificacion", fechaMod);

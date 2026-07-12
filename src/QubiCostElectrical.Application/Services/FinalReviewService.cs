@@ -283,10 +283,11 @@ public sealed class FinalReviewService : IFinalReviewService
     {
         proyecto ??= new ProjectInfoRow();
         settings ??= BudgetSettings.FromProject(proyecto);
-        var currency = (settings.Currency?.MonedaPresupuesto ?? proyecto.MonedaPresupuesto ?? "UF").Trim().ToUpperInvariant();
+        var currency = (settings.Currency?.MonedaPresupuesto ?? proyecto.MonedaPresupuesto ?? "CLP").Trim().ToUpperInvariant();
 
-        if ((currency == "CLP" || currency == "$" || currency == "PESOS" || currency == "USD") && (settings.Currency?.ValorUfClp ?? proyecto.ValorUfClp) <= 0m)
-            issues.Add(new FinalReviewIssue("CURRENCY|UF", FinalReviewSeverity.Blocker, FinalReviewCategory.MissingCurrencyUf, "", "", "Datos del proyecto", "UF", "Valor UF", 1, "La moneda requiere valor UF, pero no está configurado.", "Configurar valor UF vigente antes de exportar en CLP/USD."));
+        // CLP no requiere UF — solo USD necesita ambas tasas para la conversión de moneda
+        if (currency == "USD" && (settings.Currency?.ValorUfClp ?? proyecto.ValorUfClp) <= 0m)
+            issues.Add(new FinalReviewIssue("CURRENCY|UF", FinalReviewSeverity.Blocker, FinalReviewCategory.MissingCurrencyUf, "", "", "Datos del proyecto", "UF", "Valor UF", 1, "La exportación en USD requiere valor UF, pero no está configurado.", "Configurar valor UF vigente antes de exportar en USD."));
 
         if (currency == "USD" && (settings.Currency?.TipoCambioUsdClp ?? proyecto.TipoCambioUsdClp) <= 0m)
             issues.Add(new FinalReviewIssue("CURRENCY|USD", FinalReviewSeverity.Blocker, FinalReviewCategory.MissingCurrencyUf, "", "", "Datos del proyecto", "USD", "Tipo de cambio USD", 1, "La exportación USD requiere tipo de cambio USD/CLP.", "Configurar tipo de cambio USD/CLP en Monedas."));

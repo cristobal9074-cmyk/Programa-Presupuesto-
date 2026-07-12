@@ -131,9 +131,9 @@
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left">
             <TextBlock FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}"
                        Text="{Binding PartidaCodigo}" VerticalAlignment="Center" Margin="0,0,8,0" />
-            <TextBlock Style="{StaticResource Text.ViewTitle}" FontSize="17" FontWeight="Bold"
+            <TextBlock Style="{StaticResource Text.ViewTitle}" FontSize="15" FontWeight="Bold"
                        Foreground="{DynamicResource Brush.Navy}" VerticalAlignment="Center"
-                       Text="{Binding PartidaDescripcion}" TextTrimming="CharacterEllipsis" MaxWidth="650" />
+                       Text="{Binding PartidaDescripcion}" TextTrimming="CharacterEllipsis" MaxWidth="900" />
           </StackPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
             <Button Style="{StaticResource Button.Secondary}" Content="📊 Hoja de Cubicación" Height="28"
@@ -243,6 +243,10 @@
             <TextBlock Text="UF UNIT" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink3}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" />
           </Border>
+          <Border x:Name="ItemRowSubtotalUfCell" DockPanel.Dock="Left" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,1,0">
+            <TextBlock Text="SUBTOTAL UF" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink3}"
+                       VerticalAlignment="Center" HorizontalAlignment="Center" />
+          </Border>
           <!-- Observación de la partida — editable, viaja al Resumen/oferta (ámbar) -->
           <Border Background="{DynamicResource Brush.AmberSoft}" Padding="4,2">
             <TextBox x:Name="ObservacionHeaderBox"
@@ -279,7 +283,7 @@
                 CurrentCellChanged="OnGridCurrentCellChanged">
         <DataGrid.Columns>
           <!-- # / indicador error -->
-          <DataGridTemplateColumn x:Name="IndexColumn" Header="#" Width="36" CanUserResize="False" CanUserSort="False">
+          <DataGridTemplateColumn x:Name="IndexColumn" Header="#" Width="44" CanUserResize="False" CanUserSort="False">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
                 <Grid>
@@ -385,6 +389,7 @@
               </Style>
             </DataGridTextColumn.EditingElementStyle>
           </DataGridTextColumn>
+    
           <!-- Cantidad -->
           <DataGridTextColumn x:Name="CantidadColumn" Header="CANT" Binding="{Binding CantidadDisplay}" Width="56" IsReadOnly="True">
             <DataGridTextColumn.ElementStyle>
@@ -463,6 +468,17 @@
                (pestaña Moneda). Exclusiva de Detalle. -->
           <DataGridTextColumn x:Name="UfUnitColumn" Header="UF UNIT" Binding="{Binding UfUnitCalculadoDisplay}"
                               Width="76" IsReadOnly="True">
+            <DataGridTextColumn.ElementStyle>
+              <Style TargetType="TextBlock">
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="#2563B0" />
+              </Style>
+            </DataGridTextColumn.ElementStyle>
+          </DataGridTextColumn>
+          <!-- SUBTOTAL UF = UF UNIT x CANTIDAD. Exclusiva de Detalle. -->
+          <DataGridTextColumn x:Name="SubtotalUfColumn" Header="SUBTOTAL UF" Binding="{Binding UfSubtotalCalculadoDisplay}"
+                              Width="90" IsReadOnly="True">
             <DataGridTextColumn.ElementStyle>
               <Style TargetType="TextBlock">
                 <Setter Property="HorizontalAlignment" Value="Center" />
@@ -635,9 +651,6 @@
                     <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="6,0,0,0">
                       <TextBlock Text="{Binding MatClp, StringFormat='$ {0:N0}'}"
                                  FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}"
-                                 HorizontalAlignment="Right" />
-                      <TextBlock Text="{Binding MatUf, StringFormat='UF {0:N4}'}"
-                                 FontSize="10" Foreground="{DynamicResource Brush.Muted}"
                                  HorizontalAlignment="Right" />
                     </StackPanel>
                     <TextBlock Text="{Binding Codigo}" FontSize="12" FontWeight="SemiBold"

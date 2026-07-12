@@ -227,7 +227,7 @@ public sealed class PurchaseListViewModel : SessionAwareViewModelBase, IRefresha
         SummaryText = $"{visible:N0} visibles · {rows.Count:N0} total · {missingPrices:N0} sin precio";
         StatusMessage = rows.Count == 0
             ? "No hay recursos comprables en la cubicación actual."
-            : $"Lista consolidada: {totalNeto:N3} UF neto · {totalCompra:N3} UF compra.";
+            : $"Lista consolidada: $ {totalNeto:N0} neto · $ {totalCompra:N0} compra.";
         exportExcelCommand.RaiseCanExecuteChanged();
     }
 

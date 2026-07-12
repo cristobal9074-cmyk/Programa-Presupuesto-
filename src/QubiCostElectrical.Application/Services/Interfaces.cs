@@ -28,6 +28,10 @@ public interface ICubicacionService
     void ClearRow(CubicacionRow row);
     void RemoveEmptyRowsForItem(List<CubicacionRow> cubicacion, string itemId);
     void ApplyMaterial(CubicacionRow row, MaterialRow material, decimal valorUfClp = 0m);
+    /// <summary>Resincroniza MAT/MO de todas las filas cuyo código coincide con el catálogo del
+    /// proyecto — se usa cuando cambia un precio en Materiales (p. ej. al aplicar el Banco de
+    /// Precios) para que las líneas ya cubicadas reflejen el precio nuevo automáticamente.</summary>
+    int SyncPricesFromCatalog(IEnumerable<CubicacionRow> cubicacion, IEnumerable<MaterialRow> materiales, decimal valorUfClp);
     CubicacionRow CloneRowForItem(CubicacionRow source, string targetItemId);
     CubicacionCloneResult CloneItemCubicacion(
         List<CubicacionRow> cubicacion,
@@ -191,8 +195,10 @@ public interface ICurrencyConversionService
     decimal ConvertUsdToUf(decimal usd, decimal valorUfClp, decimal tipoCambioUsdClp);
     decimal ConvertUfToCurrency(decimal uf, string? currency, decimal valorUfClp, decimal tipoCambioUsdClp);
     decimal ConvertCurrencyToUf(decimal value, string? currency, decimal valorUfClp, decimal tipoCambioUsdClp);
+    decimal ConvertClpToCurrency(decimal clp, string? currency, decimal valorUfClp, decimal tipoCambioUsdClp);
     string FormatMoneyFromUf(decimal uf, string? currency, decimal valorUfClp, decimal tipoCambioUsdClp);
     string FormatMoneyFromUfCompact(decimal uf, string? currency, decimal valorUfClp, decimal tipoCambioUsdClp);
+    string FormatMoneyFromClp(decimal clp, string? currency, decimal valorUfClp, decimal tipoCambioUsdClp);
 }
 
 public interface ICubicacionViewModelService

@@ -418,7 +418,7 @@ public sealed class PriceBankStore : IPriceBankStore
                         categoria TEXT NOT NULL DEFAULT '',
                         mat_uf REAL NOT NULL DEFAULT 0,
                         mo_uf REAL NOT NULL DEFAULT 0,
-                        moneda TEXT NOT NULL DEFAULT 'UF',
+                        moneda TEXT NOT NULL DEFAULT 'CLP',
                         proveedor TEXT NOT NULL DEFAULT '',
                         marca TEXT NOT NULL DEFAULT '',
                         fecha_precio TEXT NOT NULL DEFAULT '',

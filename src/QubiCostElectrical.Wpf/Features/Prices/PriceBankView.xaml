@@ -175,7 +175,6 @@
                     <Setter Property="HorizontalAlignment" Value="Right" />
                     <Setter Property="Margin" Value="0,0,8,0" />
                     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                    <Setter Property="ToolTip" Value="{Binding PrecioUfCalculado, StringFormat={}≈ {0:N4} UF}" />
                   </Style>
                 </DataGridTextColumn.ElementStyle>
               </DataGridTextColumn>
@@ -193,7 +192,6 @@
                     <Setter Property="HorizontalAlignment" Value="Right" />
                     <Setter Property="Margin" Value="0,0,8,0" />
                     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                    <Setter Property="ToolTip" Value="{Binding MoUfCalculado, StringFormat={}≈ {0:N4} UF}" />
                   </Style>
                 </DataGridTextColumn.ElementStyle>
               </DataGridTextColumn>
@@ -263,8 +261,7 @@
                 </StackPanel>
               </Grid>
 
-              <!-- El precio se ingresa SIEMPRE en pesos (CLP); la UF se muestra calculada al
-                   lado, de solo lectura, con el valor de UF del proyecto activo. -->
+              <!-- El precio se ingresa SIEMPRE en pesos (CLP) -->
               <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*" />
@@ -273,14 +270,10 @@
                 <StackPanel Grid.Column="0" Margin="0,0,6,0">
                   <TextBlock Text="Precio CLP" Style="{StaticResource Text.Caption}" />
                   <TextBox Text="{Binding SelectedEntry.PrecioClp, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" Margin="0,4,0,0" />
-                  <TextBlock Text="{Binding SelectedEntry.PrecioUfCalculado, StringFormat={}≈ {0:N4} UF}"
-                             Style="{StaticResource Text.Caption}" Margin="0,3,0,0" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="6,0,0,0">
                   <TextBlock Text="MO" Style="{StaticResource Text.Caption}" />
                   <TextBox Text="{Binding SelectedEntry.MoClp, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" Margin="0,4,0,0" />
-                  <TextBlock Text="{Binding SelectedEntry.MoUfCalculado, StringFormat={}≈ {0:N4} UF}"
-                             Style="{StaticResource Text.Caption}" Margin="0,3,0,0" />
                 </StackPanel>
               </Grid>
 
@@ -340,7 +333,7 @@
                       </Style>
                     </DataGridTextColumn.ElementStyle>
                   </DataGridTextColumn>
-                  <DataGridTextColumn Header="Mat UF" Binding="{Binding MatUfAnterior, StringFormat=N4}" Width="80">
+                  <DataGridTextColumn Header="Mat CLP" Binding="{Binding MatClpAnterior, StringFormat=N0}" Width="80">
                     <DataGridTextColumn.ElementStyle>
                       <Style TargetType="TextBlock">
                         <Setter Property="HorizontalAlignment" Value="Right" />
@@ -349,7 +342,7 @@
                       </Style>
                     </DataGridTextColumn.ElementStyle>
                   </DataGridTextColumn>
-                  <DataGridTextColumn Header="Nuevo" Binding="{Binding MatUfNuevo, StringFormat=N4}" Width="80">
+                  <DataGridTextColumn Header="Nuevo" Binding="{Binding MatClpNuevo, StringFormat=N0}" Width="80">
                     <DataGridTextColumn.ElementStyle>
                       <Style TargetType="TextBlock">
                         <Setter Property="HorizontalAlignment" Value="Right" />
@@ -358,7 +351,7 @@
                       </Style>
                     </DataGridTextColumn.ElementStyle>
                   </DataGridTextColumn>
-                  <DataGridTextColumn Header="Δ" Binding="{Binding MatUfDelta, StringFormat=N4}" Width="70">
+                  <DataGridTextColumn Header="Δ" Binding="{Binding MatClpDelta, StringFormat=N0}" Width="70">
                     <DataGridTextColumn.ElementStyle>
                       <Style TargetType="TextBlock">
                         <Setter Property="HorizontalAlignment" Value="Right" />

@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Propuesta Premium Simplificada - Solicitud de Materiales y EPP | Qubi Cost</title>
+  <!-- Google Fonts Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      /* Dark Theme Premium Colors */
+      --bg-main: #0B0F19;
+      --bg-panel: #111827;
+      --bg-card: #1F2937;
+      --bg-input: #111827;
+      --bg-hover: #374151;
+      
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-focus: #3B82F6;
+      
+      --text-main: #F3F4F6;
+      --text-secondary: #9CA3AF;
+      --text-muted: #6B7280;
+      
+      /* Vibrant Semantic Accents */
+      --blue: #3B82F6;
+      --blue-glow: rgba(59, 130, 246, 0.35);
+      
+      --purple: #8B5CF6;
+      --purple-glow: rgba(139, 92, 246, 0.35);
+      
+      --green: #10B981;
+      --green-glow: rgba(16, 185, 129, 0.3);
+      
+      --amber: #F59E0B;
+      --amber-glow: rgba(245, 158, 11, 0.3);
+      
+      --red: #EF4444;
+      --red-glow: rgba(239, 68, 68, 0.35);
+
+      --radius-xl: 18px;
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+      
+      --shadow-premium: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+      --shadow-glow: 0 0 15px rgba(59, 130, 246, 0.15);
+      
+      --font-ui: 'Inter', system-ui, sans-serif;
+      --font-brand: 'Outfit', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      
+      --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-main);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--bg-hover);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4B5563;
+    }
+
+    /* Topbar Header */
+    .app-header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-color);
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-brand);
+      font-weight: 800;
+      color: white;
+      font-size: 18px;
+      box-shadow: 0 4px 14px var(--blue-glow);
+    }
+
+    .brand-text h1 {
+      font-family: var(--font-brand);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: white;
+      line-height: 1;
+    }
+
+    .brand-text p {
+      font-size: 9px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-top: 2px;
+    }
+
+    .action-header-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 13px;
+      font-family: var(--font-ui);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: var(--transition);
+      user-select: none;
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      border-color: var(--border-color);
+      color: var(--text-main);
+    }
+    .btn-secondary:hover {
+      background: var(--bg-hover);
+      border-color: rgba(255,255,255,0.15);
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: white;
+      box-shadow: 0 4px 14px var(--blue-glow);
+    }
+    .btn-primary:hover {
+      background: #2563EB;
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
+    }
+
+    .btn-accent {
+      background: var(--purple);
+      color: white;
+      box-shadow: 0 4px 14px var(--purple-glow);
+    }
+    .btn-accent:hover {
+      background: #7C3AED;
+      box-shadow: 0 6px 20px rgba(139, 92, 246, 0.5);
+    }
+
+    /* Workspace Layout */
+    .workspace {
+      flex: 1;
+      padding: 32px;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 32px;
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    /* Sidebar - Left Pane */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .sidebar-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      box-shadow: var(--shadow-premium);
+    }
+
+    .sidebar-title {
+      font-family: var(--font-brand);
+      font-size: 15px;
+      font-weight: 600;
+      color: white;
+      margin-bottom: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 10px;
+    }
+
+    /* Form Fields */
+    .form-group {
+      margin-bottom: 20px;
+    }
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .form-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      color: white;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      transition: var(--transition);
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    .form-static {
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.03);
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      color: white;
+      border: 1px solid var(--border-color);
+    }
+
+    /* Right Pane - Content Workspace */
+    .content-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Tabs Styling */
+    .tabs-container {
+      display: flex;
+      background: var(--bg-panel);
+      padding: 6px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-color);
+      width: fit-content;
+    }
+
+    .tab-btn {
+      padding: 10px 24px;
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn:hover {
+      color: white;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: white;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .tab-pill {
+      font-size: 10px;
+      background: var(--blue);
+      color: white;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    /* Workspace Content Cards */
+    .workspace-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-premium);
+      overflow: hidden;
+      animation: fadeUp 0.4s ease forwards;
+    }
+
+    /* Data Table / Grid */
+    .table-header-bar {
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .table-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .premium-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    .premium-table th {
+      text-align: left;
+      padding: 14px 20px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border-bottom: 1px solid var(--border-color);
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .premium-table td {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: center;
+    }
+
+    .premium-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .premium-table tbody tr:hover td {
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    /* Editable Input inside Grid */
+    .cell-input {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 8px 12px;
+      color: white;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+      transition: var(--transition);
+    }
+
+    .cell-input:hover {
+      border-color: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .cell-input:focus {
+      outline: none;
+      background: var(--bg-input);
+      border-color: var(--border-focus);
+      box-shadow: 0 0 8px rgba(59, 130, 246, 0.25);
+    }
+
+    .cell-input.mono {
+      font-family: var(--font-mono);
+      font-weight: 500;
+    }
+
+    .cell-input.qty {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    .cell-um {
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-align: center;
+      display: block;
+    }
+
+    /* Action Buttons in Grid */
+    .btn-delete {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+    }
+
+    .btn-delete:hover {
+      background: var(--red-glow);
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    /* Bottom Status Bar */
+    .bottom-bar {
+      margin-top: auto;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-color);
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="brand-section">
+      <div class="brand-logo">Q</div>
+      <div class="brand-text">
+        <h1>Qubi Cost Electrical</h1>
+        <p>Sistema de Solicitud y Logística</p>
+      </div>
+    </div>
+    
+    <div class="action-header-group">
+      <button class="btn btn-secondary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+        Guardar Cambios
+      </button>
+      <button class="btn btn-primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+        Exportar PDF / Imprimir
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <div class="workspace">
+    
+    <!-- Sidebar: Metadata of Request -->
+    <aside class="sidebar">
+      <div class="sidebar-card">
+        <h2 class="sidebar-title">Datos del Pedido</h2>
+        
+        <div class="form-group">
+          <label class="form-label">Obra / Proyecto</label>
+          <input type="text" class="form-input" value="Clínica Meds - La Dehesa" />
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Solicitado Por</label>
+          <input type="text" class="form-input" value="Sebastián Meza" />
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Fecha Solicitud</label>
+          <div class="form-static">12/07/2026</div>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Tipo Documento</label>
+          <div class="form-static" style="color: var(--blue);">Planilla de Pedido Interno</div>
+        </div>
+      </div>
+    </aside>
+    
+    <!-- Right Content Pane -->
+    <main class="content-pane">
+      
+      <!-- Tab Control Tabs -->
+      <div class="tabs-container">
+        <button class="tab-btn active">
+          📦 Materiales y Herramientas
+          <span class="tab-pill">12</span>
+        </button>
+        <button class="tab-btn">
+          🛡️ EPP (Seguridad)
+          <span class="tab-pill">5</span>
+        </button>
+      </div>
+      
+      <!-- Tab Content Materiales -->
+      <div class="workspace-card">
+        <div class="table-header-bar">
+          <h3 class="table-title">Listado de Insumos y Herramientas</h3>
+          <button class="btn btn-accent">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            Agregar Fila
+          </button>
+        </div>
+        
+        <table class="premium-table">
+          <thead>
+            <tr>
+              <th style="width: 130px;">Código</th>
+              <th>Descripción Material / Insumo</th>
+              <th style="width: 70px; text-align: center;">U.M.</th>
+              <th style="width: 90px; text-align: right;">Cantidad</th>
+              <th style="width: 220px;">Enlace / Referencia</th>
+              <th>Observaciones</th>
+              <th style="width: 50px;"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><input type="text" class="cell-input mono" value="MAT-COND-01" /></td>
+              <td><input type="text" class="cell-input" value="CONDUCTOR SUPERFLEX H07V-K 2.5MM ROJO" /></td>
+              <td><span class="cell-um">ML</span></td>
+              <td><input type="text" class="cell-input qty" value="300" /></td>
+              <td><input type="text" class="cell-input mono" value="https://sodimac.cl/conduct..." /></td>
+              <td><input type="text" class="cell-input" value="Para circuitos de alumbrado general" /></td>
+              <td>
+                <button class="btn-delete">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td><input type="text" class="cell-input mono" value="MAT-TUB-12" /></td>
+              <td><input type="text" class="cell-input" value="TUBERIA CONDUIT PVC ELECTRICO 20MM 3M" /></td>
+              <td><span class="cell-um">UN</span></td>
+              <td><input type="text" class="cell-input qty" value="100" /></td>
+              <td><input type="text" class="cell-input mono" value="https://sodimac.cl/tuberias..." /></td>
+              <td><input type="text" class="cell-input" value="Instalaciones bajo losa" /></td>
+              <td>
+                <button class="btn-delete">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      
+    </main>
+  </div>
+
+  <!-- Bottom Info Footer -->
+  <footer class="bottom-bar">
+    <div class="status-indicator">
+      <div class="status-dot"></div>
+      <span>Sesión sincronizada y conectada al proyecto local</span>
+    </div>
+    <div style="font-size: 11px; color: var(--text-muted);">
+      Qubi Cost Electrical v1.0.0
+    </div>
+  </footer>
+
+</body>
+</html>

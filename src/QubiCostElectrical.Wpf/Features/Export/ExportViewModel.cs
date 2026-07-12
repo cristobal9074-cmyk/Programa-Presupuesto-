@@ -315,10 +315,11 @@ public sealed partial class ExportViewModel : SessionAwareViewModelBase, IRefres
         : "Precios sin congelar";
 
     public string FreezeBannerDetail => PreciosCongelados
-        ? $"Congelados el {host.Session.ProjectInfo.FechaCongelamientoPrecios:dd-MM-yyyy} con UF {host.Session.ProjectInfo.ValorUfClpCongelado:N0} · los cambios del banco de precios no afectan esta oferta."
+        ? $"Congelados el {host.Session.ProjectInfo.FechaCongelamientoPrecios:dd-MM-yyyy} · los cambios del banco de precios no afectan esta oferta."
         : "Los cambios del banco de precios todavía afectan esta oferta. Al exportar se ofrecerá congelarlos.";
 
-    public string TotalOfertaDisplay => $"{TotalUf:N3} UF";
+    // TotalUf contiene CLP desde la migración (nombre legado)
+    public string TotalOfertaDisplay => $"$ {TotalUf:N0} CLP";
 
     public ICommand RefreshCommand => refreshCommand;
     public ICommand ExportOfferPdfCommand => exportOfferPdfCommand;
@@ -356,7 +357,7 @@ public sealed partial class ExportViewModel : SessionAwareViewModelBase, IRefres
         if (!host.ProjectWorkspace.HasOpenProject)
             ResetPreviewState();
         SummaryText = host.ProjectWorkspace.HasOpenProject
-            ? $"{dashboard.Cost.TotalVentaUf:N3} UF · {dashboard.Alerts.TotalIssues:N0} alertas · {dashboard.Alerts.WarningCount:N0} advertencias"
+            ? $"$ {dashboard.Cost.TotalVentaUf:N0} CLP · {dashboard.Alerts.TotalIssues:N0} alertas · {dashboard.Alerts.WarningCount:N0} advertencias"
             : "Sin proyecto abierto.";
         LoadScopeOptions(partidaOptionsSnapshot, areaOptionsSnapshot);
         StatusMessage = host.ProjectWorkspace.HasOpenProject
@@ -728,7 +729,7 @@ public sealed partial class ExportViewModel : SessionAwareViewModelBase, IRefres
                     $"Cliente: {ClientName}{Environment.NewLine}" +
                     $"Estado: {StateText}{Environment.NewLine}" +
                     $"Revisión: {VersionText}{Environment.NewLine}" +
-                    $"Total UF: {TotalUf:N3}{Environment.NewLine}" +
+                    $"Total CLP: $ {TotalUf:N0}{Environment.NewLine}" +
                     $"Exportado: {AppClock.Now:yyyy-MM-dd HH:mm:ss}",
                     System.Text.Encoding.UTF8);
 

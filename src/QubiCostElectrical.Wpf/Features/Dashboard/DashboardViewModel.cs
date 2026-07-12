@@ -308,8 +308,8 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
 
         var state = host.Dashboard.BuildPageState();
         var project = state.Project;
-        string FormatMoney(decimal uf) =>
-            host.Currency.FormatMoneyFromUf(uf, project.MonedaPresupuesto, project.ValorUfClp, project.TipoCambioUsdClp);
+        string FormatMoney(decimal clp) =>
+            host.Currency.FormatMoneyFromClp(clp, project.MonedaPresupuesto, project.ValorUfClp, project.TipoCambioUsdClp);
 
         KpiCards.Clear();
         foreach (var kpi in state.Executive.Kpis)

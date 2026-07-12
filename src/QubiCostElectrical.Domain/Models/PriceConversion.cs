@@ -12,5 +12,5 @@ public static class PriceConversion
     public const int VigenteDiasUmbral = 180;
 
     public static decimal ClpToUf(decimal clp, decimal valorUfClp) =>
-        valorUfClp > 0m ? Math.Round(clp / valorUfClp, 4, MidpointRounding.AwayFromZero) : 0m;
+        valorUfClp > 0m ? Math.Round(clp / valorUfClp, 4, MidpointRounding.AwayFromZero) : clp;
 }

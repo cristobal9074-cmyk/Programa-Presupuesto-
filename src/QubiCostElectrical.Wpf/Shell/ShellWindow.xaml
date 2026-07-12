@@ -658,7 +658,12 @@
                     Tag="{x:Static nav:ShellRoute.Apu}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
             <Button x:Name="NavTemplatesTab" Style="{StaticResource Button.NavHome}" Content="Plantillas"
                     Tag="{x:Static nav:ShellRoute.Templates}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
+            <Button x:Name="NavFloorSummaryTab" Style="{StaticResource Button.NavHome}" Content="Resumen x Piso"
+                    Tag="{x:Static nav:ShellRoute.FloorSummary}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
+            <Button x:Name="NavSolicitudesTab" Style="{StaticResource Button.NavHome}" Content="Solicitudes"
+                    Tag="{x:Static nav:ShellRoute.Solicitudes}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
           </StackPanel>
+
           <shell:NavDropdownGroup x:Name="NavPricesGroup" GroupTitle="Precios y compras" SectionLabel="Costos y abastecimiento" Margin="3,0,0,0" />
           <shell:NavDropdownGroup x:Name="NavCloseGroup" GroupTitle="Cierre y oferta" SectionLabel="Control, versiones y exportación" Margin="3,0,0,0" />
         </DockPanel>

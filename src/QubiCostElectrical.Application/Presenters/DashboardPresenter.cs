@@ -42,7 +42,7 @@ public sealed class DashboardPresenter
         var completion = services.PartidaCompletion.Build(data.Itemizado, data.Cubicacion);
 
         var project = data.Proyecto ?? new ProjectInfoRow();
-        string currencyLabel = string.IsNullOrWhiteSpace(project.MonedaPresupuesto) ? "UF" : project.MonedaPresupuesto.Trim();
+        string currencyLabel = string.IsNullOrWhiteSpace(project.MonedaPresupuesto) ? "CLP" : project.MonedaPresupuesto.Trim();
         var executive = services.Executive.BuildViewModel(cost, alerts, data.Itemizado, project, currencyLabel);
 
         return new DashboardPageState(

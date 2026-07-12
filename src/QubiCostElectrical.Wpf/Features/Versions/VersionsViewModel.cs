@@ -250,8 +250,9 @@ public sealed class VersionsViewModel : SessionAwareViewModelBase, IRefreshableP
         private set => SetProperty(ref comparisonDeltaPct, value);
     }
 
+    // DeltaUf contiene CLP desde la migración (nombre legado)
     public string ComparisonDeltaText => ComparisonDeltaUf == 0m ? "—"
-        : $"{(ComparisonDeltaUf > 0m ? "+" : string.Empty)}{ComparisonDeltaUf:N1} UF";
+        : $"{(ComparisonDeltaUf > 0m ? "+" : string.Empty)}$ {ComparisonDeltaUf:N0}";
     public string ComparisonDeltaPctText => ComparisonDeltaPct == 0m ? "—"
         : $"{(ComparisonDeltaPct > 0m ? "+" : string.Empty)}{ComparisonDeltaPct:N2}%";
 
@@ -435,7 +436,8 @@ public sealed class VersionsViewModel : SessionAwareViewModelBase, IRefreshableP
         ComparisonStatusText = summary.Rows.Count == 0
             ? "No hay diferencias entre la versión seleccionada y el estado actual."
             : $"Comparando {summary.BaselineLabel} contra {summary.CurrentLabel}.";
-        ComparisonTotalsText = $"Base {summary.BaselineUf:N3} UF · Actual {summary.CurrentUf:N3} UF · Delta {summary.DeltaUf:N3} UF ({summary.DeltaPct:N2}%)";
+        // BaselineUf/CurrentUf/DeltaUf contienen CLP desde la migración
+        ComparisonTotalsText = $"Base $ {summary.BaselineUf:N0} · Actual $ {summary.CurrentUf:N0} · Delta $ {summary.DeltaUf:N0} ({summary.DeltaPct:N2}%)";
         ComparisonAddedText = $"{summary.AddedCount:N0} nuevas";
         ComparisonChangedText = $"{summary.ChangedCount:N0} modificadas";
         ComparisonRemovedText = $"{summary.RemovedCount:N0} eliminadas";

@@ -53,7 +53,7 @@ public sealed class PriceTraceabilityService : IPriceTraceabilityService
                 Descripcion = material?.Descripcion ?? first.Descripcion ?? "",
                 Unidad = material?.Unidad ?? first.Unidad ?? "",
                 PrecioUf = precioUf,
-                Moneda = "UF",
+                Moneda = material?.MonedaPrecio ?? Moneda.CLP,
                 UfUsadaClp = proyecto.ValorUfClp,
                 Proveedor = material?.Proveedor ?? "",
                 Origen = material?.OrigenPrecio ?? (material != null ? "Lista de precios" : "Cubicaci�n manual"),
@@ -77,7 +77,7 @@ public sealed class PriceTraceabilityService : IPriceTraceabilityService
                     Descripcion = recurso.Descripcion ?? apu.Descripcion ?? "",
                     Unidad = recurso.Unidad ?? apu.Unidad ?? "",
                     PrecioUf = recurso.PrecioBaseUf,
-                    Moneda = "UF",
+                    Moneda = Moneda.CLP,  // APU: PrecioUf contiene CLP desde la migración
                     UfUsadaClp = proyecto.ValorUfClp,
                     Proveedor = recurso.Proveedor ?? apu.Proveedor ?? "",
                     Origen = string.IsNullOrWhiteSpace(recurso.FuentePrecio) ? "APU" : recurso.FuentePrecio,

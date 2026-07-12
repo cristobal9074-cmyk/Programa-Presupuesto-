@@ -97,6 +97,28 @@ public sealed class CubicacionService : ICubicacionService
         row.Tipo = string.Equals(material.Categoria, "Equipo", StringComparison.OrdinalIgnoreCase) ? "EQ" : "MAT";
     }
 
+    public int SyncPricesFromCatalog(IEnumerable<CubicacionRow> cubicacion, IEnumerable<MaterialRow> materiales, decimal valorUfClp)
+    {
+        var byCode = (materiales ?? Enumerable.Empty<MaterialRow>())
+            .Where(m => !string.IsNullOrWhiteSpace(m.Codigo))
+            .GroupBy(m => CodeHelper.Normalize(m.Codigo))
+            .ToDictionary(g => g.Key, g => g.First());
+
+        int updated = 0;
+        foreach (var row in cubicacion ?? Enumerable.Empty<CubicacionRow>())
+        {
+            if (string.IsNullOrWhiteSpace(row.Codigo)) continue;
+            if (!byCode.TryGetValue(CodeHelper.Normalize(row.Codigo), out var material)) continue;
+            if (row.MatClp == material.MatClp && row.MoClp == material.MoClp) continue;
+
+            row.MatClp = material.MatClp;
+            row.MoClp = material.MoClp;
+            row.RecalcularUf(valorUfClp);
+            updated++;
+        }
+        return updated;
+    }
+
     public CubicacionRow CloneRowForItem(CubicacionRow source, string targetItemId)
     {
         if (source == null) throw new ArgumentNullException(nameof(source));

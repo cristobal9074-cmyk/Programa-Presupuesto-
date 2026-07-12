@@ -404,7 +404,7 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
         if (row.Cantidad == 0m && !row.HasFormula)
             list.Add("Cantidad es cero.");
 
-        if (row.MatUf == 0m && row.MoUf == 0m)
+        if (row.MatClp == 0m && row.MoClp == 0m && row.MatUf == 0m && row.MoUf == 0m)
             list.Add("Precio unitario es cero.");
 
         if (linkedMaterial == null && !string.IsNullOrWhiteSpace(row.Codigo))

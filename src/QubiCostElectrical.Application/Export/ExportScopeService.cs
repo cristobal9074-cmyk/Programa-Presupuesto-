@@ -134,7 +134,8 @@ public static class ExportScopeService
 
         var byId = source
             .WhereItemizadoById()
-            .ToDictionary(x => x.Id, StringComparer.OrdinalIgnoreCase);
+            .GroupBy(x => x.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         var childrenByParent = source
             .Itemizado
             .Where(item => !string.IsNullOrWhiteSpace(item.ParentId))
@@ -168,7 +169,8 @@ public static class ExportScopeService
 
         var byId = source
             .WhereItemizadoById()
-            .ToDictionary(x => x.Id, StringComparer.OrdinalIgnoreCase);
+            .GroupBy(x => x.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
         var contextIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var id in matchedIds)

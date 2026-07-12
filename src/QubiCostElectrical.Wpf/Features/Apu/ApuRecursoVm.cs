@@ -132,8 +132,9 @@ public sealed class ApuRecursoVm : ViewModelBase
         _ => "#9A6A10"
     };
 
-    public string PrecioFormatted => $"{Source.PrecioBaseUf:N4} UF";
-    public string CostoFormatted => $"{Source.CostoUnitUf:N4} UF";
+    // Tras migración CLP: PrecioBaseUf y CostoUnitUf contienen CLP (nombre legado)
+    public string PrecioFormatted => $"$ {Source.PrecioBaseUf:N0}";
+    public string CostoFormatted  => $"$ {Source.CostoUnitUf:N0}";
 
     public bool EsManodeObra => Source.Tipo is ApuTipoRecurso.MO or ApuTipoRecurso.HH;
 

@@ -332,13 +332,27 @@ internal sealed class CubicacionRowMutationService
         // escribía el código en toda la partida. Ahora se busca primero en el proyecto y
         // se cae al banco solo si no está, pero SIEMPRE se completa la fila si hay match.
         parent.GetValidationMaterialesIndex().TryGetValue(row.Codigo, out var material);
-        if (material == null)
+        if (material == null || (material.MatClp == 0m && material.MoClp == 0m))
         {
-            material = ResolveFromPriceBank(row.Codigo);
-            if (material == null)
-                return;
-            EnsureMaterialInProjectCatalog(material);
+            var bankMaterial = ResolveFromPriceBank(row.Codigo);
+            if (bankMaterial != null)
+            {
+                if (material == null)
+                {
+                    material = bankMaterial;
+                    EnsureMaterialInProjectCatalog(material);
+                }
+                else
+                {
+                    material.MatClp = bankMaterial.MatClp;
+                    material.MoClp = bankMaterial.MoClp;
+                    material.RecalcularUf(session.ProjectInfo.ValorUfClp);
+                }
+            }
         }
+
+        if (material == null)
+            return;
 
         // Solo completar campos que el usuario dejó vacíos/en cero: no pisar datos
         // que ya haya escrito a mano en la fila.

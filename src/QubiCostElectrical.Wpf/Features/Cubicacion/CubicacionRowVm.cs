@@ -161,10 +161,18 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
         set
         {
             var normalized = CodeHelper.Normalize(value);
+            string old = codigo;
             if (SetProperty(ref codigo, normalized))
             {
                 Source.Codigo = normalized;
                 OnPropertyChanged(nameof(HasContent));
+                if (string.IsNullOrWhiteSpace(normalized) && !string.IsNullOrWhiteSpace(old))
+                {
+                    Descripcion = "";
+                    Unidad = "";
+                    MatClp = 0m;
+                    MoClp = 0m;
+                }
             }
         }
     }
@@ -201,6 +209,8 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
                 OnPropertyChanged(nameof(CantidadDisplay));
                 OnPropertyChanged(nameof(SubtotalClp));
                 OnPropertyChanged(nameof(SubtotalClpDisplay));
+                OnPropertyChanged(nameof(UfSubtotalCalculado));
+                OnPropertyChanged(nameof(UfSubtotalCalculadoDisplay));
             }
         }
     }
@@ -286,11 +296,16 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
             OnPropertyChanged();
             OnPropertyChanged(nameof(UfUnitCalculado));
             OnPropertyChanged(nameof(UfUnitCalculadoDisplay));
+            OnPropertyChanged(nameof(UfSubtotalCalculado));
+            OnPropertyChanged(nameof(UfSubtotalCalculadoDisplay));
         }
     }
 
     public decimal UfUnitCalculado => Source.CalcularUfUnit(valorUfClp);
     public string UfUnitCalculadoDisplay => FormatUf(UfUnitCalculado);
+
+    public decimal UfSubtotalCalculado => UfUnitCalculado * Cantidad;
+    public string UfSubtotalCalculadoDisplay => FormatUf(UfSubtotalCalculado);
 
     public string MatClpDisplay => FormatClp(MatClp);
     public string MoClpDisplay => FormatClp(MoClp);
@@ -311,6 +326,8 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
         OnPropertyChanged(nameof(PrecioUnitClpDisplay));
         OnPropertyChanged(nameof(SubtotalClpDisplay));
         OnPropertyChanged(nameof(UfUnitCalculadoDisplay));
+        OnPropertyChanged(nameof(UfSubtotalCalculado));
+        OnPropertyChanged(nameof(UfSubtotalCalculadoDisplay));
     }
 
     public string Area
@@ -323,6 +340,7 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
                 Source.Area = v;
         }
     }
+
 
     // Nota interna del recurso — solo para revisión del equipo, nunca se exporta a la oferta.
     public string NotaInterna

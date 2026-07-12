@@ -3,12 +3,12 @@ using System;
 namespace QubiCostElectrical;
 
 /// <summary>
-/// Política de moneda. El motor calcula siempre en UF; la conversión visual se mantiene
-/// en CurrencyConversionService para no mezclar presentación con cálculo base.
+/// Política de moneda. El motor calcula siempre en CLP (moneda base); la conversión visual
+/// a otras monedas se mantiene en CurrencyConversionService. UF queda para resúmenes de partidas.
 /// </summary>
 public sealed class CurrencyPolicy
 {
-    public string MonedaPresupuesto { get; set; } = "UF";
+    public string MonedaPresupuesto { get; set; } = "CLP";
     public decimal ValorUfClp { get; set; }
     public decimal TipoCambioUsdClp { get; set; }
 }
@@ -33,7 +33,7 @@ public sealed class BudgetSettings
     /// </summary>
     public BudgetApuMode ApuMode { get; set; } = BudgetApuMode.CubicacionMasApuComplementarios;
 
-    // Modo Manual: útil para ofertas cerradas o presupuestos importados desde otro sistema.
+    // Modo Manual (valores en CLP — moneda base del motor).
     public decimal ManualMaterialesUf { get; set; }
     public decimal ManualManoObraUf { get; set; }
     public decimal ManualEquiposUf { get; set; }
@@ -62,7 +62,7 @@ public sealed class BudgetSettings
             },
             Currency = new CurrencyPolicy
             {
-                MonedaPresupuesto = string.IsNullOrWhiteSpace(project.MonedaPresupuesto) ? "UF" : project.MonedaPresupuesto.Trim().ToUpperInvariant(),
+                MonedaPresupuesto = string.IsNullOrWhiteSpace(project.MonedaPresupuesto) ? "CLP" : project.MonedaPresupuesto.Trim().ToUpperInvariant(),
                 ValorUfClp = project.ValorUfClp,
                 TipoCambioUsdClp = project.TipoCambioUsdClp
             }

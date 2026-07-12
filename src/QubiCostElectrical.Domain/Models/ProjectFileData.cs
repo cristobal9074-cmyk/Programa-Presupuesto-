@@ -1,4 +1,4 @@
-﻿namespace QubiCostElectrical;
+namespace QubiCostElectrical;
 
 public sealed class BudgetVersionData
 {
@@ -19,6 +19,7 @@ public sealed class BudgetVersionData
     public List<ChangeOrderRow> OrdenesCambio { get; set; } = new();
     public List<CuadroCargaSCRow> CubicacionSC { get; set; } = new();
     public CubicacionScConfig CubicacionScConfig { get; set; } = CubicacionScConfig.Default();
+    public List<SolicitudItemRow> Solicitudes { get; set; } = new();
 
     public static BudgetVersionData FromProjectFileData(ProjectFileData source)
     {
@@ -42,7 +43,8 @@ public sealed class BudgetVersionData
             Apus = source.Apus,
             OrdenesCambio = source.OrdenesCambio,
             CubicacionSC = source.CubicacionSC,
-            CubicacionScConfig = source.CubicacionScConfig
+            CubicacionScConfig = source.CubicacionScConfig,
+            Solicitudes = source.Solicitudes
         };
     }
 }
@@ -113,5 +115,6 @@ public sealed class ProjectFileData
     public List<CuadroCargaSCRow> CubicacionSC { get; set; } = new();
     public CubicacionScConfig CubicacionScConfig { get; set; } = CubicacionScConfig.Default();
     public List<HojaCubicacionItem> HojaCubicacion { get; set; } = new();
+    public List<SolicitudItemRow> Solicitudes { get; set; } = new();
     public string ActiveVersionId { get; set; } = "";
 }

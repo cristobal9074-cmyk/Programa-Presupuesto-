@@ -78,6 +78,12 @@ internal sealed class CubicacionSessionCoordinator : IDisposable
             case ProjectSessionChangeKind.Zonas:
                 RefreshCubicacionFromSession();
                 break;
+            case ProjectSessionChangeKind.Materiales:
+                // Un precio del catálogo cambió (p. ej. se aplicó el Banco de Precios): las
+                // líneas ya cubicadas con ese código deben reflejarlo sin que el usuario tenga
+                // que hacer nada — ver CubicacionViewModel.RefreshPricesFromMaterialesCatalog.
+                parent.RefreshPricesFromMaterialesCatalog();
+                break;
         }
     }
 

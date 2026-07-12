@@ -13,9 +13,9 @@ public sealed class PriceConversionTests
     }
 
     [Fact]
-    public void ClpToUf_ValorUfCero_RetornaCero()
+    public void ClpToUf_ValorUfCero_RetornaClp()
     {
-        Assert.Equal(0m, PriceConversion.ClpToUf(5000m, 0m));
+        Assert.Equal(5000m, PriceConversion.ClpToUf(5000m, 0m));
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class PriceConversionTests
 
         m.RecalcularUf(0m);
 
-        Assert.Equal(0m, m.MatUf);
+        Assert.Equal(5000m, m.MatUf);
         Assert.Equal(38000m, m.UfUsadaClp); // conserva el último valor válido
     }
 

@@ -206,7 +206,7 @@ internal static class SqliteMigrationSteps
 
     internal static void Migration010_TrazabilidadPrecios(SqliteConnection connection, SqliteTransaction transaction)
     {
-        SqliteMigratorHelpers.AddColumnIfMissing(connection, transaction, "materiales", "moneda_precio", "TEXT NOT NULL DEFAULT 'UF'");
+        SqliteMigratorHelpers.AddColumnIfMissing(connection, transaction, "materiales", "moneda_precio", "TEXT NOT NULL DEFAULT 'CLP'");
         SqliteMigratorHelpers.AddColumnIfMissing(connection, transaction, "materiales", "uf_usada_clp", "REAL NOT NULL DEFAULT 0");
         SqliteMigratorHelpers.AddColumnIfMissing(connection, transaction, "materiales", "proveedor", "TEXT NOT NULL DEFAULT ''");
         SqliteMigratorHelpers.AddColumnIfMissing(connection, transaction, "materiales", "origen_precio", "TEXT NOT NULL DEFAULT 'Lista de precios'");
@@ -538,6 +538,18 @@ internal static class SqliteMigrationSteps
     {
         SqliteMigratorHelpers.Execute(connection, transaction, """
             CREATE TABLE IF NOT EXISTS hoja_cubicacion (
+                id          TEXT NOT NULL PRIMARY KEY,
+                sort_order  INTEGER NOT NULL DEFAULT 0,
+                json        TEXT NOT NULL,
+                updated_at  TEXT NOT NULL
+            );
+            """);
+    }
+
+    internal static void Migration024_Solicitudes(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        SqliteMigratorHelpers.Execute(connection, transaction, """
+            CREATE TABLE IF NOT EXISTS solicitudes (
                 id          TEXT NOT NULL PRIMARY KEY,
                 sort_order  INTEGER NOT NULL DEFAULT 0,
                 json        TEXT NOT NULL,

@@ -47,7 +47,7 @@ public sealed class ProyectoViewModelService : IProyectoViewModelService
             string.IsNullOrWhiteSpace(ubicacion) ? "Sin ubicación" : ubicacion.Trim(),
             string.IsNullOrWhiteSpace(usuarioNombre) ? Environment.UserName : usuarioNombre.Trim(),
             string.IsNullOrWhiteSpace(usuarioRol) ? "Usuario" : usuarioRol.Trim(),
-            string.IsNullOrWhiteSpace(moneda) ? "UF" : moneda.Trim().ToUpperInvariant(),
+            string.IsNullOrWhiteSpace(moneda) ? "CLP" : moneda.Trim().ToUpperInvariant(),
             string.IsNullOrWhiteSpace(estadoPresupuesto) ? "Borrador" : estadoPresupuesto.Trim(),
             fechaCreacion,
             fechaModificacion,

@@ -271,6 +271,12 @@ public sealed class PriceBankUpdateVm
     public decimal MoUfAnterior => Source.MoUfAnterior;
     public decimal MoUfNuevo => Source.MoUfNuevo;
     public decimal MoUfDelta => Source.MoUfNuevo - Source.MoUfAnterior;
+    public decimal MatClpAnterior => Source.MatClpAnterior;
+    public decimal MatClpNuevo => Source.MatClpNuevo;
+    public decimal MatClpDelta => Source.MatClpNuevo - Source.MatClpAnterior;
+    public decimal MoClpAnterior => Source.MoClpAnterior;
+    public decimal MoClpNuevo => Source.MoClpNuevo;
+    public decimal MoClpDelta => Source.MoClpNuevo - Source.MoClpAnterior;
     public string ProveedorAnterior => Source.ProveedorAnterior;
     public string ProveedorNuevo => Source.ProveedorNuevo;
     public string MonedaAnterior => Source.MonedaAnterior;

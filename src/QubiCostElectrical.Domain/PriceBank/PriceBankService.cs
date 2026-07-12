@@ -140,7 +140,9 @@ public sealed class PriceBankService
                 material.UfUsadaClp,
                 ufNuevo,
                 matClpNuevo,
-                moClpNuevo));
+                moClpNuevo,
+                material.MatClp,
+                material.MoClp));
         }
         return updates;
     }

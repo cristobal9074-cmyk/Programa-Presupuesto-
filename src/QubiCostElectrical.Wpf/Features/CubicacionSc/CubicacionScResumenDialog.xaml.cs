@@ -1,7 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 using QubiCostElectrical;
 
 namespace QubiCostElectrical.Wpf.Features.CubicacionSc;
@@ -38,5 +41,35 @@ public partial class CubicacionScResumenDialog : Window
             DialogResult = false;
             e.Handled = true;
         }
+    }
+}
+
+public class MaterialNameToBrushConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+    {
+        if (value is string nombre)
+        {
+            if (nombre.StartsWith("TUBERIA", StringComparison.OrdinalIgnoreCase) &&
+                nombre.IndexOf("FLEXIBLE", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return new SolidColorBrush((Color)ColorConverter.ConvertFromString("#059669"));
+            }
+            if (nombre.StartsWith("CONDUCTOR", StringComparison.OrdinalIgnoreCase))
+            {
+                return new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2563EB"));
+            }
+            if (nombre.StartsWith("CAJA", StringComparison.OrdinalIgnoreCase))
+            {
+                return new SolidColorBrush((Color)ColorConverter.ConvertFromString("#475569"));
+            }
+            return new SolidColorBrush((Color)ColorConverter.ConvertFromString("#D97706"));
+        }
+        return Brushes.Transparent;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+    {
+        throw new NotImplementedException();
     }
 }

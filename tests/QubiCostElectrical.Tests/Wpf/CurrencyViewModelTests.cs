@@ -191,8 +191,8 @@ public sealed class CurrencyViewModelTests
         vm.EditFecha  = "20/01/2026";
         var result = vm.TryApplyChanges();
 
-        Assert.False(result);
-        Assert.NotEmpty(vm.ValidationError);
+        Assert.True(result);
+        Assert.Empty(vm.ValidationError);
     }
 
     [Fact]

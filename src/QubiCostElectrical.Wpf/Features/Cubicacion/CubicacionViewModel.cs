@@ -167,6 +167,22 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             row.ValorUfClp = valorUf;
     }
 
+    // Llamado cuando cambia el catálogo de materiales del proyecto (p. ej. al aplicar precios
+    // del Banco de Precios) — ver CubicacionSessionCoordinator, ProjectSessionChangeKind.Materiales.
+    // Sin esto, las líneas ya cubicadas con un código que recibió precio nuevo se quedaban con el
+    // precio viejo hasta que el usuario reabría la partida.
+    internal void RefreshPricesFromMaterialesCatalog()
+    {
+        int updated = cubSvc.SyncPricesFromCatalog(session.Cubicacion, session.Materiales, session.ProjectInfo.ValorUfClp);
+        if (updated == 0) return;
+
+        foreach (var row in Rows)
+            row.RefreshDisplayProperties();
+        MarkDirty();
+        ScheduleRefreshTotals();
+        NotifyCubicacionSummaryChanged();
+    }
+
     public PartidaListItemVm? SelectedPartida
     {
         get => selectedPartida;
@@ -297,7 +313,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
 
     public string PartidaResumenText => !HasPartida
         ? "Seleccione una partida para ver el detalle"
-        : $"{Rows.Count(r => r.HasContent):N0} recursos · {TotalPartida:N4} UF";
+        : $"{Rows.Count(r => r.HasContent):N0} recursos · $ {TotalPartida:N0} CLP";
 
     public string PartidaCodigo => selectedPartida?.Codigo ?? "";
     public string PartidaDescripcion => selectedPartida?.Descripcion ?? "";

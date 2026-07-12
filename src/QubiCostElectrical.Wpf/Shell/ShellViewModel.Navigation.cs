@@ -13,6 +13,8 @@ using QuotesFeature = QubiCostElectrical.Wpf.Features.Quotes;
 using PurchasesFeature = QubiCostElectrical.Wpf.Features.Purchases;
 using TemplatesFeature = QubiCostElectrical.Wpf.Features.Templates;
 using QubiCostElectrical.Wpf.Features.Itemizado;
+using QubiCostElectrical.Wpf.Features.FloorSummary;
+using QubiCostElectrical.Wpf.Features.Solicitudes;
 using QubiCostElectrical.Wpf.Features.Prices;
 using QubiCostElectrical.Wpf.Features.Project;
 using QubiCostElectrical.Wpf.Infrastructure;
@@ -198,6 +200,16 @@ partial class ShellViewModel
             {
                 var vm = new ChangeOrdersViewModel(appHost);
                 return (new ChangeOrdersView { DataContext = vm }, vm);
+            }
+            case ShellRoute.FloorSummary:
+            {
+                var vm = new FloorSummaryViewModel(shell, appHost);
+                return (new FloorSummaryView { DataContext = vm }, vm);
+            }
+            case ShellRoute.Solicitudes:
+            {
+                var vm = new SolicitudesViewModel(shell, appHost);
+                return (new SolicitudesView { DataContext = vm }, vm);
             }
             default:
                 throw new InvalidOperationException($"La ruta {route} no tiene vista registrada.");

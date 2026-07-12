@@ -267,7 +267,7 @@ public sealed partial class ItemizadoViewModel
         SummarySinPrecio = state.Summary.SinPrecio.ToString("N0");
         int pct = state.Summary.TotalPartidas > 0 ? (int)Math.Round(state.Summary.CompletedPct) : 0;
         SummaryStripText =
-            $"{state.Summary.TotalPartidas:N0} partidas · {state.Summary.Completas:N0} completas · {pct}% listo · {state.Summary.TotalUfCubicadas:N3} UF cubicadas";
+            $"{state.Summary.TotalPartidas:N0} partidas · {state.Summary.Completas:N0} completas · {pct}% listo · $ {state.Summary.TotalUfCubicadas:N0} CLP cubicado";
         InvalidateFilterPresentationCache();
         if (refreshView)
             SafeRefreshView();

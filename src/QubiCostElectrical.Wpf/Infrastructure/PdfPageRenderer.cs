@@ -13,20 +13,21 @@ public static class PdfPageRenderer
         if (!File.Exists(pdfPath))
             return 0;
 
-        return Conversion.GetPageCount(pdfPath);
+        using var stream = File.OpenRead(pdfPath);
+        return Conversion.GetPageCount(stream);
     }
 
-    public static ImageSource? RenderPage(string pdfPath, int pageIndex, int width = 720)
+    public static ImageSource? RenderPage(string pdfPath, int pageIndex, int width = 1800)
     {
         if (!File.Exists(pdfPath))
             return null;
 
-        int pageCount = Conversion.GetPageCount(pdfPath);
+        int pageCount = GetPageCount(pdfPath);
         if (pageIndex < 0 || pageIndex >= pageCount)
             return null;
 
         using var stream = File.OpenRead(pdfPath);
-        using var bitmap = Conversion.ToImage(stream, page: pageIndex, options: new(Dpi: 120, Width: width));
+        using var bitmap = Conversion.ToImage(stream, page: pageIndex, options: new(Dpi: 200));
         if (bitmap == null)
             return null;
 

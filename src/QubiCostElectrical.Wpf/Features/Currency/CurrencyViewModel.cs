@@ -11,8 +11,8 @@ public sealed class CurrencyViewModel : ViewModelBase, IPageWithPendingChanges, 
     private readonly WpfAppHost _host;
     private readonly CurrencyConversionService _svc = new();
 
-    private string _monedaBase = "UF";
-    private string _monedaSeleccionada = "UF";
+    private string _monedaBase = "CLP";
+    private string _monedaSeleccionada = "CLP";
     private decimal _valorUfClp;
     private decimal _tipoCambioUsdClp;
     private DateTime _fechaVigencia = DateTime.Today;
@@ -142,7 +142,7 @@ public sealed class CurrencyViewModel : ViewModelBase, IPageWithPendingChanges, 
         : FechaVigencia.ToString("dd/MM/yyyy");
 
     public ObservableCollection<string> MonedasDisponibles { get; } =
-        new(["UF", "CLP", "USD"]);
+        new(["CLP", "UF", "USD"]);
 
     // ─── Historial ──────────────────────────────────────────────────────────
 
@@ -191,13 +191,8 @@ public sealed class CurrencyViewModel : ViewModelBase, IPageWithPendingChanges, 
 
         if (parsedFecha == null) return false;
 
-        // Validación de moneda: CLP requiere UF, USD requiere UF y USD
+        // Validación de moneda: solo USD requiere ambas tasas configuradas
         var moneda = _svc.NormalizeCurrency(MonedaSeleccionada);
-        if (moneda == CurrencyConversionService.CurrencyClp && (parsedUf == null || parsedUf <= 0))
-        {
-            ValidationError = "Para usar CLP debes indicar el valor UF en pesos.";
-            return false;
-        }
         if (moneda == CurrencyConversionService.CurrencyUsd && ((parsedUf == null || parsedUf <= 0) || (parsedUsd == null || parsedUsd <= 0)))
         {
             ValidationError = "Para usar USD debes indicar UF en CLP y dólar observado.";
