@@ -23,6 +23,7 @@ public sealed class ApuRecursoRow
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public ApuTipoRecurso Tipo { get; set; } = ApuTipoRecurso.MAT;
     public string CodigoMaterial { get; set; } = "";
+    public string Codigo { get => CodigoMaterial; set => CodigoMaterial = value ?? ""; }
     public string Descripcion { get; set; } = "";
     public string Unidad { get; set; } = "";
     public decimal Rendimiento { get; set; } = 1m;

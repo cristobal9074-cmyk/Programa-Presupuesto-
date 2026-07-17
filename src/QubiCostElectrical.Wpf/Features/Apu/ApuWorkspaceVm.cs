@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Windows.Input;
@@ -84,6 +85,8 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
         GuardarComoPlantillaCommand = new RelayCommand(GuardarComoPlantilla, () => CanEdit && currentApu != null && templateStore != null);
         AplicarPlantillaCommand = new RelayCommand(AplicarPlantilla, () => CanEdit && currentApu != null && templateStore != null);
         CrearConjuntoCommand = new RelayCommand(CrearConjunto, () => CanEdit && currentApu != null && currentApu.Recursos.Count > 0);
+        ToggleCoefficientsCommand = new RelayCommand(() => IsShowCoefficients = !IsShowCoefficients);
+        ResetMarkupsCommand = new RelayCommand(ResetMarkups, () => CanEdit);
 
         Load();
     }
@@ -114,6 +117,10 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
         set
         {
             if (!SetProperty(ref selectedPartida, value)) return;
+            if (value != null)
+            {
+                IsShowCoefficients = false;
+            }
             LoadApu(value);
             CommandManager.InvalidateRequerySuggested();
         }
@@ -187,6 +194,8 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
     public ICommand GuardarComoPlantillaCommand { get; }
     public ICommand AplicarPlantillaCommand { get; }
     public ICommand CrearConjuntoCommand { get; }
+    public ICommand ToggleCoefficientsCommand { get; }
+    public ICommand ResetMarkupsCommand { get; }
 
     // ─── IRefreshablePage ────────────────────────────────────────────────────
     public void Refresh() => Load();
@@ -396,7 +405,6 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
         LoadApu(selectedPartida);
     }
 
-    // ─── Edición de recursos (5B) ─────────────────────────────────────────────
     private void AddRecurso(string? tipoStr)
     {
         if (!CanEdit || currentApu == null) return;
@@ -404,17 +412,52 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
         if (!string.IsNullOrEmpty(tipoStr) && Enum.TryParse<ApuTipoRecurso>(tipoStr, true, out var t))
             tipo = t;
 
-        var recurso = new ApuRecursoRow { Tipo = tipo, Descripcion = "Nuevo recurso" };
-        currentApu.Recursos.Add(recurso);
-        var vm = new ApuRecursoVm(recurso);
-        Recursos.Add(vm);
+        if (tipo == ApuTipoRecurso.MAT)
+        {
+            var dialog = new Templates.MaterialPickerDialog(session.Materiales);
+            if (System.Windows.Application.Current.MainWindow != null)
+            {
+                dialog.Owner = System.Windows.Application.Current.MainWindow;
+            }
+
+            if (dialog.ShowDialog() == true && dialog.SelectedMaterials.Count > 0)
+            {
+                foreach (var mat in dialog.SelectedMaterials)
+                {
+                    var recurso = new ApuRecursoRow
+                    {
+                        Tipo = ApuTipoRecurso.MAT,
+                        CodigoMaterial = mat.Codigo,
+                        Descripcion = mat.Descripcion,
+                        Unidad = mat.Unidad,
+                        Rendimiento = 1m,
+                        PrecioUf = mat.MatUf,
+                        MermaPct = 0m,
+                        ImprevistosPct = 0m,
+                        FuentePrecio = "Banco de precios",
+                        FechaPrecio = AppClock.Now
+                    };
+                    currentApu.Recursos.Add(recurso);
+                    var vm = new ApuRecursoVm(recurso);
+                    Recursos.Add(vm);
+                    RecursosMat.Add(vm);
+                }
+                OnRowEdited();
+            }
+            return;
+        }
+
+        // Para otros recursos no materiales, se mantiene el comportamiento de agregar una fila vacía
+        var recursoVacio = new ApuRecursoRow { Tipo = tipo, Descripcion = "Nuevo recurso" };
+        currentApu.Recursos.Add(recursoVacio);
+        var vmVacio = new ApuRecursoVm(recursoVacio);
+        Recursos.Add(vmVacio);
         switch (tipo)
         {
-            case ApuTipoRecurso.MAT: RecursosMat.Add(vm); break;
-            case ApuTipoRecurso.MO or ApuTipoRecurso.HH: RecursosMo.Add(vm); break;
-            case ApuTipoRecurso.EQ: RecursosEquipo.Add(vm); break;
-            case ApuTipoRecurso.SC: RecursosSc.Add(vm); break;
-            default: RecursosOtros.Add(vm); break;
+            case ApuTipoRecurso.MO or ApuTipoRecurso.HH: RecursosMo.Add(vmVacio); break;
+            case ApuTipoRecurso.EQ: RecursosEquipo.Add(vmVacio); break;
+            case ApuTipoRecurso.SC: RecursosSc.Add(vmVacio); break;
+            default: RecursosOtros.Add(vmVacio); break;
         }
         OnRowEdited();
     }
@@ -637,5 +680,175 @@ public sealed class ApuWorkspaceVm : ViewModelBase, IRefreshablePage, IPageWithP
         session.MarkDirty("conjuntos");
         WpfDialogService.Info("Conjunto creado",
             $"Conjunto '{conjunto.Nombre}' creado con {conjunto.Recursos.Count} recursos.");
+    }
+
+    private bool isShowCoefficients;
+    public bool IsShowCoefficients
+    {
+        get => isShowCoefficients;
+        set
+        {
+            if (SetProperty(ref isShowCoefficients, value))
+            {
+                OnPropertyChanged(nameof(TieneApu));
+                OnPropertyChanged(nameof(ShowEmptyState));
+                if (value)
+                {
+                    selectedPartida = null;
+                    OnPropertyChanged(nameof(SelectedPartida));
+                }
+            }
+        }
+    }
+
+    public string MarkupConductoresText
+    {
+        get => host.Session.GetFamilyMarkup("Conductores").ToString("N2", CultureInfo.CurrentCulture);
+        set
+        {
+            if (decimal.TryParse(value.Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var v))
+            {
+                host.Session.SetFamilyMarkup("Conductores", v);
+                OnPropertyChanged();
+                MarkDirty();
+            }
+        }
+    }
+
+    public string MarkupCanalizacionText
+    {
+        get => host.Session.GetFamilyMarkup("Canalización").ToString("N2", CultureInfo.CurrentCulture);
+        set
+        {
+            if (decimal.TryParse(value.Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var v))
+            {
+                host.Session.SetFamilyMarkup("Canalización", v);
+                OnPropertyChanged();
+                MarkDirty();
+            }
+        }
+    }
+
+    public string MarkupTablerosText
+    {
+        get => host.Session.GetFamilyMarkup("Tableros").ToString("N2", CultureInfo.CurrentCulture);
+        set
+        {
+            if (decimal.TryParse(value.Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var v))
+            {
+                host.Session.SetFamilyMarkup("Tableros", v);
+                OnPropertyChanged();
+                MarkDirty();
+            }
+        }
+    }
+
+    public string MarkupProteccionesText
+    {
+        get => host.Session.GetFamilyMarkup("Protecciones").ToString("N2", CultureInfo.CurrentCulture);
+        set
+        {
+            if (decimal.TryParse(value.Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var v))
+            {
+                host.Session.SetFamilyMarkup("Protecciones", v);
+                OnPropertyChanged();
+                MarkDirty();
+            }
+        }
+    }
+
+    public string MarkupIluminacionText
+    {
+        get => host.Session.GetFamilyMarkup("Iluminación").ToString("N2", CultureInfo.CurrentCulture);
+        set
+        {
+            if (decimal.TryParse(value.Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var v))
+            {
+                host.Session.SetFamilyMarkup("Iluminación", v);
+                OnPropertyChanged();
+                MarkDirty();
+            }
+        }
+    }
+
+    public string MarkupEquiposText
+    {
+        get => host.Session.GetFamilyMarkup("Equipos").ToString("N2", CultureInfo.CurrentCulture);
+        set
+        {
+            if (decimal.TryParse(value.Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var v))
+            {
+                host.Session.SetFamilyMarkup("Equipos", v);
+                OnPropertyChanged();
+                MarkDirty();
+            }
+        }
+    }
+
+    public string MarkupEnchufesText
+    {
+        get => host.Session.GetFamilyMarkup("Enchufes y tomacorrientes").ToString("N2", CultureInfo.CurrentCulture);
+        set
+        {
+            if (decimal.TryParse(value.Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var v))
+            {
+                host.Session.SetFamilyMarkup("Enchufes y tomacorrientes", v);
+                OnPropertyChanged();
+                MarkDirty();
+            }
+        }
+    }
+
+    public string MarkupPuestaTierraText
+    {
+        get => host.Session.GetFamilyMarkup("Puesta a tierra").ToString("N2", CultureInfo.CurrentCulture);
+        set
+        {
+            if (decimal.TryParse(value.Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var v))
+            {
+                host.Session.SetFamilyMarkup("Puesta a tierra", v);
+                OnPropertyChanged();
+                MarkDirty();
+            }
+        }
+    }
+
+    public string MarkupAccesoriosText
+    {
+        get => host.Session.GetFamilyMarkup("Accesorios").ToString("N2", CultureInfo.CurrentCulture);
+        set
+        {
+            if (decimal.TryParse(value.Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var v))
+            {
+                host.Session.SetFamilyMarkup("Accesorios", v);
+                OnPropertyChanged();
+                MarkDirty();
+            }
+        }
+    }
+
+    private void ResetMarkups()
+    {
+        host.Session.SetFamilyMarkup("Conductores", 1.00m);
+        host.Session.SetFamilyMarkup("Canalización", 1.00m);
+        host.Session.SetFamilyMarkup("Tableros", 1.00m);
+        host.Session.SetFamilyMarkup("Protecciones", 1.00m);
+        host.Session.SetFamilyMarkup("Iluminación", 1.00m);
+        host.Session.SetFamilyMarkup("Equipos", 1.00m);
+        host.Session.SetFamilyMarkup("Enchufes y tomacorrientes", 1.00m);
+        host.Session.SetFamilyMarkup("Puesta a tierra", 1.00m);
+        host.Session.SetFamilyMarkup("Accesorios", 1.00m);
+
+        OnPropertyChanged(nameof(MarkupConductoresText));
+        OnPropertyChanged(nameof(MarkupCanalizacionText));
+        OnPropertyChanged(nameof(MarkupTablerosText));
+        OnPropertyChanged(nameof(MarkupProteccionesText));
+        OnPropertyChanged(nameof(MarkupIluminacionText));
+        OnPropertyChanged(nameof(MarkupEquiposText));
+        OnPropertyChanged(nameof(MarkupEnchufesText));
+        OnPropertyChanged(nameof(MarkupPuestaTierraText));
+        OnPropertyChanged(nameof(MarkupAccesoriosText));
+
+        MarkDirty();
     }
 }

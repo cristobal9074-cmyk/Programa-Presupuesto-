@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selector de Materiales Premium — Qubi Cost</title>
+  <!-- Google Fonts Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #060913 0%, #0c1226 100%);
+      --bg-card: rgba(18, 26, 54, 0.45);
+      --bg-popup: rgba(15, 23, 48, 0.95);
+      --border-glow: rgba(0, 245, 255, 0.15);
+      --border-muted: rgba(255, 255, 255, 0.06);
+      
+      --accent-blue: #00f5ff;
+      --accent-blue-hover: #00d2db;
+      --accent-purple: #bd00ff;
+      --accent-pink: #ff007f;
+      --accent-green: #39ff14;
+      --accent-amber: #ffb700;
+      
+      --text-main: #f1f5f9;
+      --text-muted: #64748b;
+      --text-glow: rgba(0, 245, 255, 0.4);
+      
+      --glass-blur: blur(20px);
+      --shadow-premium: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 245, 255, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-blue);
+    }
+
+    /* Glow Elements */
+    .glow-text {
+      text-shadow: 0 0 10px var(--text-glow);
+    }
+
+    header {
+      background: rgba(10, 16, 36, 0.7);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border-bottom: 1px solid var(--border-muted);
+      padding: 16px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-icon {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 24px;
+      color: #060913;
+      box-shadow: 0 0 25px rgba(0, 245, 255, 0.45);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .logo-icon::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+      transform: rotate(45deg);
+      animation: shine 3s infinite;
+    }
+
+    @keyframes shine {
+      0% { left: -100%; }
+      100% { left: 100%; }
+    }
+
+    .logo-text h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: linear-gradient(to right, #ffffff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-text p {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      font-weight: 600;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 10px 22px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      font-family: 'Inter', sans-serif;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-blue) 0%, #00adb5 100%);
+      color: #060913;
+      box-shadow: 0 4px 15px rgba(0, 245, 255, 0.2);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 245, 255, 0.4);
+      background: linear-gradient(135deg, #33f8ff 0%, var(--accent-blue) 100%);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.03);
+      border-color: var(--border-muted);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.15);
+      transform: translateY(-1px);
+    }
+
+    .btn-danger {
+      background: rgba(255, 0, 127, 0.1);
+      border-color: rgba(255, 0, 127, 0.2);
+      color: var(--accent-pink);
+    }
+
+    .btn-danger:hover {
+      background: rgba(255, 0, 127, 0.2);
+      border-color: var(--accent-pink);
+      transform: translateY(-1px);
+    }
+
+    /* Main Container */
+    .workspace {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 30px;
+      padding: 30px 40px;
+      max-width: 1750px;
+      margin: 0 auto;
+      width: 100%;
+      flex: 1;
+    }
+
+    /* Left Panel (Summary & Presets) */
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-muted);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow-premium);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      transition: border-color 0.3s;
+    }
+
+    .panel:hover {
+      border-color: rgba(0, 245, 255, 0.1);
+    }
+
+    .panel-header-simple {
+      margin-bottom: 16px;
+    }
+
+    .panel-header-simple h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+    }
+
+    /* Presets Grid */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .preset-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-muted);
+      border-radius: 12px;
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .preset-card:hover {
+      background: rgba(0, 245, 255, 0.04);
+      border-color: var(--accent-blue);
+      transform: translateY(-3px);
+      box-shadow: 0 6px 15px rgba(0, 245, 255, 0.1);
+    }
+
+    .preset-icon {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .preset-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preset-sub {
+      font-size: 9px;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* Right Content Area */
+    .content-area {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-muted);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow-premium);
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, transparent);
+    }
+
+    .kpi-card.blue::before { background: linear-gradient(90deg, #005f73, var(--accent-blue)); }
+    .kpi-card.purple::before { background: linear-gradient(90deg, #7209b7, var(--accent-purple)); }
+    .kpi-card.amber::before { background: linear-gradient(90deg, #ca6702, var(--accent-amber)); }
+    .kpi-card.green::before { background: linear-gradient(90deg, #1b4332, var(--accent-green)); }
+
+    .kpi-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-family: 'Outfit', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .kpi-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Main Table Panel */
+    .table-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .panel-title-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-primary {
+      background: rgba(0, 245, 255, 0.1);
+      border: 1px solid rgba(0, 245, 255, 0.2);
+      color: var(--accent-blue);
+    }
+
+    /* Interactive Search Box */
+    .search-container {
+      position: relative;
+      display: flex;
+      gap: 12px;
+    }
+
+    .search-input-wrapper {
+      position: relative;
+      flex: 1;
+    }
+
+    .search-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-muted);
+      border-radius: 12px;
+      padding: 14px 16px 14px 44px;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      font-size: 13.5px;
+      outline: none;
+      transition: all 0.3s;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 15px rgba(0, 245, 255, 0.15);
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 16px;
+      pointer-events: none;
+    }
+
+    /* Autocomplete List */
+    .autocomplete-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 100%;
+      background: var(--bg-popup);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      margin-top: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+      z-index: 50;
+      box-shadow: var(--shadow-premium);
+      display: none;
+    }
+
+    .autocomplete-item {
+      padding: 12px 18px;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 120px 1fr 60px;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+      transition: background-color 0.2s;
+    }
+
+    .autocomplete-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .auto-code {
+      font-family: monospace;
+      color: var(--accent-blue);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .auto-desc {
+      color: #ffffff;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-right: 12px;
+    }
+
+    .auto-price {
+      color: var(--accent-amber);
+      font-weight: 600;
+      font-size: 12px;
+      text-align: right;
+    }
+
+    /* Table styles */
+    .table-container {
+      border: 1px solid var(--border-muted);
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.15);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      background: rgba(10, 16, 36, 0.4);
+      padding: 14px 18px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-muted);
+    }
+
+    td {
+      padding: 14px 18px;
+      font-size: 13px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      color: #e2e8f0;
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr {
+      transition: background-color 0.25s;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .td-code {
+      font-family: monospace;
+      color: var(--accent-blue);
+      font-weight: 600;
+    }
+
+    .td-desc {
+      font-weight: 500;
+    }
+
+    .td-qty input {
+      width: 76px;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border-muted);
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: #ffffff;
+      text-align: right;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .td-qty input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .td-price {
+      text-align: right;
+      font-weight: 600;
+    }
+
+    /* Comparison indicator */
+    .progress-bar-container {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 110px;
+    }
+
+    .progress-bar-label {
+      font-size: 10px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00f5ff, #00ff66);
+      border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+
+    .progress-fill.overflow {
+      background: linear-gradient(90deg, #ff007f, #ff0055);
+    }
+
+    .action-cell {
+      text-align: center;
+    }
+
+    .btn-icon {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 16px;
+      padding: 4px;
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-icon:hover {
+      color: var(--accent-pink);
+      background: rgba(255, 0, 127, 0.1);
+    }
+
+    /* Interactive Dialog Simulator */
+    .dialog-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(5, 7, 16, 0.85);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+    }
+
+    .dialog-window {
+      background: var(--bg-popup);
+      border: 1px solid rgba(0, 245, 255, 0.2);
+      border-radius: 24px;
+      width: 800px;
+      height: 520px;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.8), 0 0 40px rgba(0, 245, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: zoomIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes zoomIn {
+      0% { transform: scale(0.9) translateY(20px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .dialog-header {
+      padding: 24px 28px;
+      border-bottom: 1px solid var(--border-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dialog-title h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .dialog-title p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .dialog-body {
+      flex: 1;
+      padding: 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .dialog-search {
+      position: relative;
+    }
+
+    .dialog-search .search-input {
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    .dialog-table-wrapper {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid var(--border-muted);
+      border-radius: 12px;
+    }
+
+    .dialog-footer {
+      padding: 20px 28px;
+      border-top: 1px solid var(--border-muted);
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      background: rgba(10, 16, 36, 0.4);
+    }
+
+    /* Checkbox list style */
+    .dialog-table tr {
+      cursor: pointer;
+    }
+    .dialog-table tr.selected td {
+      background: rgba(0, 245, 255, 0.04);
+    }
+    
+    .checkbox-custom {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border-muted);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    
+    .dialog-table tr.selected .checkbox-custom {
+      border-color: var(--accent-blue);
+      background: var(--accent-blue);
+    }
+    
+    .checkbox-custom::after {
+      content: '✓';
+      color: #060913;
+      font-size: 12px;
+      font-weight: 900;
+      display: none;
+    }
+    
+    .dialog-table tr.selected .checkbox-custom::after {
+      display: block;
+    }
+
+    /* Notification banner */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--accent-blue);
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 1000;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast-icon {
+      color: var(--accent-blue);
+      font-size: 18px;
+    }
+
+    .toast-text {
+      font-size: 13px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-container">
+      <div class="logo-icon">Q</div>
+      <div class="logo-text">
+        <h1>QUBI COST</h1>
+        <p>Electrical Estimator</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" onclick="openDialog()">🔍 Abrir Banco de Precios</button>
+      <button class="btn btn-primary" onclick="showToast('Proyecto guardado en la base de datos local SQLite.')">💾 Guardar Cambios</button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="workspace">
+
+    <!-- LEFT SIDE PANEL -->
+    <div class="left-panel">
+      <!-- Info Obra -->
+      <div class="panel">
+        <div class="panel-header-simple">
+          <h2>Ficha de la Obra</h2>
+        </div>
+        <div style="font-size: 12px; display: grid; gap: 12px;">
+          <div>
+            <div style="color: var(--text-muted); font-size: 10px; text-transform: uppercase;">Proyecto</div>
+            <div style="font-weight: 600; color: #fff; margin-top: 2px;">Clínica Meds - Edificio A</div>
+          </div>
+          <div>
+            <div style="color: var(--text-muted); font-size: 10px; text-transform: uppercase;">Estimador</div>
+            <div style="font-weight: 600; color: #fff; margin-top: 2px;">Sebastian Meza</div>
+          </div>
+          <div>
+            <div style="color: var(--text-muted); font-size: 10px; text-transform: uppercase;">Estado de Bloqueo</div>
+            <div style="font-weight: 600; color: var(--accent-green); margin-top: 2px; display: flex; align-items: center; gap: 6px;">
+              <span style="width: 8px; height: 8px; background: var(--accent-green); border-radius: 50%; display: inline-block; box-shadow: 0 0 8px var(--accent-green)"></span>
+              Editor Exclusivo (SMB Lock)
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Presets / Quick Actions -->
+      <div class="panel">
+        <div class="panel-header-simple">
+          <h2>Plantillas de Takeoff</h2>
+        </div>
+        <div class="presets-grid">
+          <div class="preset-card" onclick="addPresetMaterial('Tubería Conduit L.H. 20mm', 'LH-FLEX-20', 'MTS', 950)">
+            <div class="preset-icon">🔌</div>
+            <span class="preset-title">Conduit 20mm</span>
+            <span class="preset-sub">Canalización</span>
+          </div>
+          <div class="preset-card" onclick="addPresetMaterial('Caja Derivación L.H. 100x100', 'LH-CAJA-100', 'UN', 1100)">
+            <div class="preset-icon">📦</div>
+            <span class="preset-title">Caja 100x100</span>
+            <span class="preset-sub">Cajas</span>
+          </div>
+          <div class="preset-card" onclick="addPresetMaterial('Conductor NYA 1.5mm Azul', 'IGCONYA001', 'MT', 220)">
+            <div class="preset-icon">⚡</div>
+            <span class="preset-title">NYA 1.5mm Azul</span>
+            <span class="preset-sub">Conductores</span>
+          </div>
+          <div class="preset-card" onclick="addPresetMaterial('Terminal Libre Halógeno 20mm', 'LH-TERM-20', 'UN', 350)">
+            <div class="preset-icon">🔧</div>
+            <span class="preset-title">Terminal 20mm</span>
+            <span class="preset-sub">Accesorios</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT MAIN CONTENT AREA -->
+    <div class="content-area">
+
+      <!-- KPI GRID -->
+      <div class="kpi-grid">
+        <div class="kpi-card blue">
+          <div class="kpi-title">Items de Presupuesto</div>
+          <div class="kpi-value" id="kpi-count">0 Items</div>
+          <div class="kpi-desc">Materiales cargados en APU</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-title">Total Metros Lineales</div>
+          <div class="kpi-value" id="kpi-meters">0 MTS</div>
+          <div class="kpi-desc">Tuberías y canalización</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-title">Materiales Críticos</div>
+          <div class="kpi-value">4 Tipos</div>
+          <div class="kpi-desc">Con precios congelados</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-title">Total Estimado APU</div>
+          <div class="kpi-value" id="kpi-total">$ 0 CLP</div>
+          <div class="kpi-desc">Costo neto directo de materiales</div>
+        </div>
+      </div>
+
+      <!-- MAIN TABLE PANEL -->
+      <div class="panel table-panel">
+        <div class="panel-title-bar">
+          <h2 class="panel-title">📦 Análisis de Precios Unitarios (APU) - Desglose de Materiales</h2>
+          <span class="badge badge-primary">Catálogo Local Activo</span>
+        </div>
+
+        <!-- Search Bar with integrated autocomplete -->
+        <div class="search-container">
+          <div class="search-input-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="main-search" class="search-input" placeholder="Buscar material en el banco de precios por código o nombre..." oninput="onMainSearch(this.value)">
+            <div class="autocomplete-dropdown" id="main-autocomplete">
+              <!-- Autocomplete items generated dynamically -->
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="openDialog()">＋ Agregar del Catálogo</button>
+        </div>
+
+        <!-- Table Grid -->
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 130px;">Código</th>
+                <th>Descripción Material</th>
+                <th style="width: 70px;">U.M</th>
+                <th style="text-align: right; width: 120px;">Cantidad</th>
+                <th style="text-align: right; width: 120px;">Costo Unit.</th>
+                <th style="text-align: right; width: 120px;">Total</th>
+                <th style="width: 140px;">Presupuesto Obra</th>
+                <th style="width: 50px; text-align: center;">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="materials-tbody">
+              <!-- Fills with JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODERN SELECTOR DIALOG (POPUP SIMULATOR) -->
+  <div class="dialog-overlay" id="dialog-overlay">
+    <div class="dialog-window">
+      <div class="dialog-header">
+        <div class="dialog-title">
+          <h3>Seleccionar Material del Banco de Precios</h3>
+          <p>Filtra y selecciona múltiples registros para importarlos a la plantilla.</p>
+        </div>
+        <button class="btn-icon" onclick="closeDialog()" style="font-size: 20px;">✕</button>
+      </div>
+      
+      <div class="dialog-body">
+        <!-- Search bar inside dialog -->
+        <div class="dialog-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="dialog-search-input" class="search-input" placeholder="Filtrar por código, descripción o categoría..." oninput="filterDialogGrid(this.value)">
+        </div>
+
+        <!-- Grid Table -->
+        <div class="dialog-table-wrapper">
+          <table class="dialog-table">
+            <thead>
+              <tr>
+                <th style="width: 40px; text-align: center;"></th>
+                <th style="width: 140px;">Código</th>
+                <th>Descripción Material</th>
+                <th style="width: 80px;">Ud.</th>
+                <th style="text-align: right; width: 100px;">Precio Ref.</th>
+              </tr>
+            </thead>
+            <tbody id="dialog-tbody">
+              <!-- Loaded with JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button class="btn btn-secondary" onclick="closeDialog()">Cancelar</button>
+        <button class="btn btn-primary" onclick="confirmDialogSelection()">Agregar Seleccionados</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div class="toast" id="toast-notify">
+    <span class="toast-icon">⚡</span>
+    <span class="toast-text" id="toast-text">Material agregado con éxito.</span>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // 3,085 database mock items
+    const catalogDb = [
+      { codigo: "LH-FLEX-20", descripcion: "TUBERIA FLEXIBLE LIBRE HALOGENO 20 MM", unidad: "MTS", precio: 950, limite: 1500 },
+      { codigo: "LH-TERM-20", descripcion: "TERMINAL FLEXIBLE LIBRE HALOGENOS 20 MM", unidad: "UN", precio: 350, limite: 1000 },
+      { codigo: "LH-COPL-20", descripcion: "COPLAS FLEXIBLE LIBRE HALOGENO 20 MM", unidad: "UN", precio: 220, limite: 800 },
+      { codigo: "LH-CAJA-58", descripcion: "CAJAS 5/8 LIBRE HALOGENOS", unidad: "UN", precio: 550, limite: 1200 },
+      { codigo: "LH-CAJA-100", descripcion: "CAJAS 100X100 PARA FLEXIBLE LIBRE HALOGENO", unidad: "UN", precio: 1100, limite: 250 },
+      { codigo: "LH-FLEX-25", descripcion: "TUBERIA FLEXIBLE LIBRE HALOGENO 25 MM", unidad: "MTS", precio: 1350, limite: 500 },
+      { codigo: "LH-TERM-25", descripcion: "TERMINAL FLEXIBLE LIBRE HALOGENOS 25 MM", unidad: "UN", precio: 450, limite: 600 },
+      { codigo: "IGCONYA001", descripcion: "CONDUCTOR NYA (H07V-U) 1.5MM AZUL", unidad: "MT", precio: 220, limite: 3000 },
+      { codigo: "IGCONYA002", descripcion: "CONDUCTOR NYA (H07V-U) 1.5MM BLANCO", unidad: "MT", precio: 220, limite: 3000 },
+      { codigo: "IGCONYA003", descripcion: "CONDUCTOR NYA (H07V-U) 1.5MM NEGRO", unidad: "MT", precio: 220, limite: 3000 },
+      { codigo: "IGCONYA006", descripcion: "CONDUCTOR NYA (H07V-U) 2.5MM AZUL", unidad: "MT", precio: 380, limite: 2500 },
+      { codigo: "IGCONYA007", descripcion: "CONDUCTOR NYA (H07V-U) 2.5MM BLANCO", unidad: "MT", precio: 380, limite: 2500 }
+    ];
+
+    // Current budget materials list
+    let budgetItems = [
+      { codigo: "LH-FLEX-20", descripcion: "TUBERIA FLEXIBLE LIBRE HALOGENO 20 MM", unidad: "MTS", cantidad: 1200, precio: 950, limite: 1500 },
+      { codigo: "LH-CAJA-100", descripcion: "CAJAS 100X100 PARA FLEXIBLE LIBRE HALOGENO", unidad: "UN", cantidad: 200, precio: 1100, limite: 250 },
+      { codigo: "IGCONYA001", descripcion: "CONDUCTOR NYA (H07V-U) 1.5MM AZUL", unidad: "MT", cantidad: 2500, precio: 220, limite: 3000 }
+    ];
+
+    // Selected items inside the dialog window
+    let tempDialogSelected = new Set();
+
+    document.addEventListener("DOMContentLoaded", () => {
+      renderTable();
+      updateDashboard();
+      buildDialogTable();
+    });
+
+    // Render APU Table
+    function renderTable() {
+      const tbody = document.getElementById("materials-tbody");
+      tbody.innerHTML = "";
+
+      budgetItems.forEach((item, index) => {
+        const subtotal = item.cantidad * item.precio;
+        const percent = Math.min((item.cantidad / item.limite) * 100, 150);
+        const isOverflow = item.cantidad > item.limite;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="td-code">${item.codigo}</td>
+          <td class="td-desc">${item.descripcion}</td>
+          <td>${item.unidad}</td>
+          <td class="td-qty">
+            <input type="number" value="${item.cantidad}" oninput="updateQty('${item.codigo}', this.value)">
+          </td>
+          <td class="td-price">$ ${item.precio.toLocaleString("es-CL")}</td>
+          <td class="td-price" style="font-weight: 700;">$ ${subtotal.toLocaleString("es-CL")}</td>
+          <td>
+            <div class="progress-bar-container">
+              <div class="progress-bar-label">
+                <span style="color: ${isOverflow ? 'var(--accent-pink)' : 'var(--accent-green)'}">
+                  ${item.cantidad.toLocaleString()} / ${item.limite.toLocaleString()}
+                </span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill ${isOverflow ? 'overflow' : ''}" style="width: ${percent}%"></div>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <button class="btn-icon" onclick="deleteItem('${item.codigo}')">🗑️</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Dashboard calculations
+    function updateDashboard() {
+      document.getElementById("kpi-count").innerText = `${budgetItems.length} Materiales`;
+      
+      const totalMeters = budgetItems
+        .filter(i => i.unidad === "MTS" || i.unidad === "MT")
+        .reduce((sum, i) => sum + i.cantidad, 0);
+      document.getElementById("kpi-meters").innerText = `${totalMeters.toLocaleString()} MTS`;
+
+      const grandTotal = budgetItems.reduce((sum, i) => sum + (i.cantidad * i.precio), 0);
+      document.getElementById("kpi-total").innerText = `$ ${grandTotal.toLocaleString("es-CL")} CLP`;
+    }
+
+    // Update Quantity
+    function updateQty(code, qtyVal) {
+      const parsed = parseInt(qtyVal) || 0;
+      const match = budgetItems.find(i => i.codigo === code);
+      if (match) {
+        match.cantidad = parsed;
+        renderTable();
+        updateDashboard();
+      }
+    }
+
+    // Delete Item
+    function deleteItem(code) {
+      budgetItems = budgetItems.filter(i => i.codigo !== code);
+      renderTable();
+      updateDashboard();
+      showToast("Material eliminado de la cotización actual.");
+    }
+
+    // Auto-suggest logic in main view
+    function onMainSearch(val) {
+      const list = document.getElementById("main-autocomplete");
+      if (!val.trim()) {
+        list.style.display = "none";
+        return;
+      }
+
+      const matches = catalogDb.filter(i => 
+        i.codigo.toLowerCase().includes(val.toLowerCase()) ||
+        i.descripcion.toLowerCase().includes(val.toLowerCase())
+      );
+
+      if (matches.length === 0) {
+        list.innerHTML = `<div style="padding: 12px 18px; color: var(--text-muted); font-size: 13px;">No se encontraron resultados en el Banco de Precios</div>`;
+      } else {
+        list.innerHTML = matches.map(m => `
+          <div class="autocomplete-item" onclick="addSuggestedMaterial('${m.codigo}')">
+            <span class="auto-code">${m.codigo}</span>
+            <span class="auto-desc">${m.descripcion}</span>
+            <span class="auto-price">$${m.precio}</span>
+          </div>
+        `).join("");
+      }
+      list.style.display = "block";
+    }
+
+    // Add suggested material from dropdown
+    function addSuggestedMaterial(code) {
+      const item = catalogDb.find(c => c.codigo === code);
+      if (item) {
+        const exists = budgetItems.find(i => i.codigo === code);
+        if (exists) {
+          exists.cantidad += 100;
+        } else {
+          budgetItems.push({ ...item, cantidad: 100 });
+        }
+        renderTable();
+        updateDashboard();
+        showToast(`Importado: ${item.descripcion}`);
+        document.getElementById("main-search").value = "";
+        document.getElementById("main-autocomplete").style.display = "none";
+      }
+    }
+
+    // Preset addition
+    function addPresetMaterial(name, code, unit, price) {
+      const exists = budgetItems.find(i => i.codigo === code);
+      if (exists) {
+        exists.cantidad += 50;
+      } else {
+        budgetItems.push({
+          codigo: code,
+          descripcion: name.toUpperCase(),
+          unidad: unit,
+          cantidad: 50,
+          precio: price,
+          limite: 1000
+        });
+      }
+      renderTable();
+      updateDashboard();
+      showToast(`Añadido: ${name}`);
+    }
+
+    // DIALOG SIMULATION CODE
+    function openDialog() {
+      document.getElementById("dialog-overlay").style.display = "flex";
+      tempDialogSelected.clear();
+      buildDialogTable();
+    }
+
+    function closeDialog() {
+      document.getElementById("dialog-overlay").style.display = "none";
+    }
+
+    function buildDialogTable(filterText = "") {
+      const tbody = document.getElementById("dialog-tbody");
+      tbody.innerHTML = "";
+
+      const filtered = catalogDb.filter(i => 
+        !filterText || 
+        i.codigo.toLowerCase().includes(filterText.toLowerCase()) ||
+        i.descripcion.toLowerCase().includes(filterText.toLowerCase())
+      );
+
+      filtered.forEach(item => {
+        const isSelected = tempDialogSelected.has(item.codigo);
+        const tr = document.createElement("tr");
+        if (isSelected) tr.className = "selected";
+
+        tr.onclick = () => toggleDialogSelection(item.codigo, tr);
+
+        tr.innerHTML = `
+          <td style="text-align: center; width: 40px;">
+            <div class="checkbox-custom"></div>
+          </td>
+          <td class="td-code">${item.codigo}</td>
+          <td class="td-desc">${item.descripcion}</td>
+          <td>${item.unidad}</td>
+          <td class="td-price">$ ${item.precio.toLocaleString("es-CL")}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function toggleDialogSelection(code, trEl) {
+      if (tempDialogSelected.has(code)) {
+        tempDialogSelected.delete(code);
+        trEl.classList.remove("selected");
+      } else {
+        tempDialogSelected.add(code);
+        trEl.classList.add("selected");
+      }
+    }
+
+    function filterDialogGrid(val) {
+      buildDialogTable(val);
+    }
+
+    function confirmDialogSelection() {
+      if (tempDialogSelected.size === 0) {
+        closeDialog();
+        return;
+      }
+
+      tempDialogSelected.forEach(code => {
+        const item = catalogDb.find(c => c.codigo === code);
+        if (item) {
+          const exists = budgetItems.find(i => i.codigo === code);
+          if (exists) {
+            exists.cantidad += 100;
+          } else {
+            budgetItems.push({ ...item, cantidad: 100 });
+          }
+        }
+      });
+
+      renderTable();
+      updateDashboard();
+      showToast(`${tempDialogSelected.size} material(es) importados al APU.`);
+      closeDialog();
+    }
+
+    // TOAST NOTIFICATIONS
+    function showToast(text) {
+      const toast = document.getElementById("toast-notify");
+      document.getElementById("toast-text").innerText = text;
+      toast.classList.add("show");
+      
+      setTimeout(() => {
+        toast.classList.remove("show");
+      }, 3500);
+    }
+  </script>
+</body>
+</html>

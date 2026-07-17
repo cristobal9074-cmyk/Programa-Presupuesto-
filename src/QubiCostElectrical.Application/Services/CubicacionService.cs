@@ -89,6 +89,7 @@ public sealed class CubicacionService : ICubicacionService
         row.Codigo = CodeHelper.Normalize(material.Codigo);
         row.Descripcion = material.Descripcion;
         row.Unidad = material.Unidad;
+        row.Categoria = material.Categoria;
         row.MatClp = material.MatClp;
         row.MoClp = material.MoClp;
         // El UF se deriva siempre del CLP con el valor UF vigente del proyecto, nunca se
@@ -98,22 +99,71 @@ public sealed class CubicacionService : ICubicacionService
     }
 
     public int SyncPricesFromCatalog(IEnumerable<CubicacionRow> cubicacion, IEnumerable<MaterialRow> materiales, decimal valorUfClp)
+        => SyncPricesFromCatalog(cubicacion, materiales, valorUfClp, valorizaciones: null);
+
+    /// <summary>
+    /// Igual que <see cref="SyncPricesFromCatalog(IEnumerable{CubicacionRow}, IEnumerable{MaterialRow}, decimal)"/>
+    /// y, si se pasan valorizaciones, actualiza también el snapshot CLP de cada recurso.
+    /// </summary>
+    public int SyncPricesFromCatalog(
+        IEnumerable<CubicacionRow> cubicacion,
+        IEnumerable<MaterialRow> materiales,
+        decimal valorUfClp,
+        IList<CubicacionValorizacionRow>? valorizaciones)
     {
         var byCode = (materiales ?? Enumerable.Empty<MaterialRow>())
             .Where(m => !string.IsNullOrWhiteSpace(m.Codigo))
             .GroupBy(m => CodeHelper.Normalize(m.Codigo))
             .ToDictionary(g => g.Key, g => g.First());
 
+        Dictionary<string, CubicacionValorizacionRow>? valorizacionByRecurso = null;
+        if (valorizaciones != null)
+        {
+            valorizacionByRecurso = new Dictionary<string, CubicacionValorizacionRow>(StringComparer.OrdinalIgnoreCase);
+            foreach (var v in valorizaciones)
+            {
+                if (!string.IsNullOrWhiteSpace(v.RecursoId) && !valorizacionByRecurso.ContainsKey(v.RecursoId))
+                    valorizacionByRecurso[v.RecursoId] = v;
+            }
+        }
+
         int updated = 0;
         foreach (var row in cubicacion ?? Enumerable.Empty<CubicacionRow>())
         {
             if (string.IsNullOrWhiteSpace(row.Codigo)) continue;
             if (!byCode.TryGetValue(CodeHelper.Normalize(row.Codigo), out var material)) continue;
-            if (row.MatClp == material.MatClp && row.MoClp == material.MoClp) continue;
+
+            bool isCategoryUpdated = false;
+            if (row.Categoria != material.Categoria)
+            {
+                row.Categoria = material.Categoria;
+                isCategoryUpdated = true;
+            }
+
+            if (row.MatClp == material.MatClp && row.MoClp == material.MoClp)
+            {
+                if (isCategoryUpdated)
+                {
+                    updated++;
+                }
+                continue;
+            }
 
             row.MatClp = material.MatClp;
             row.MoClp = material.MoClp;
             row.RecalcularUf(valorUfClp);
+
+            if (valorizacionByRecurso != null &&
+                valorizacionByRecurso.TryGetValue(row.Id, out var valorizacion))
+            {
+                valorizacion.MatClp = material.MatClp;
+                valorizacion.MoClp = material.MoClp;
+                valorizacion.MatUf = row.MatUf;
+                valorizacion.MoUf = row.MoUf;
+                valorizacion.FuentePrecio = "Lista de precios";
+                valorizacion.FechaPrecio = material.FechaPrecio == default ? DateTime.Today : material.FechaPrecio;
+            }
+
             updated++;
         }
         return updated;
@@ -132,6 +182,8 @@ public sealed class CubicacionService : ICubicacionService
             Descripcion = source.Descripcion,
             Unidad = source.Unidad,
             Cantidad = source.Cantidad,
+            MatClp = source.MatClp,
+            MoClp = source.MoClp,
             MatUf = source.MatUf,
             MoUf = source.MoUf,
             Area = source.Area,
@@ -140,7 +192,9 @@ public sealed class CubicacionService : ICubicacionService
             MermaPctOverride = source.MermaPctOverride,
             HerramientasPctOverride = source.HerramientasPctOverride,
             RedondeoMultiplo = source.RedondeoMultiplo,
-            RedondeoModo = source.RedondeoModo
+            RedondeoModo = source.RedondeoModo,
+            NotaInterna = source.NotaInterna,
+            GgUtFactor = source.GgUtFactor
         };
     }
 

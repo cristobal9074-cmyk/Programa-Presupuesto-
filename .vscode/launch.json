@@ -9,7 +9,7 @@
             "program": "${workspaceFolder}/src/QubiCostElectrical.Wpf/bin/Debug/net10.0-windows/win-x64/QubiCostElectrical.exe",
             "args": [],
             "cwd": "${workspaceFolder}/src/QubiCostElectrical.Wpf",
-            "console": "internalConsole",
+            "console": "externalTerminal",
             "stopAtEntry": false
         }
     ]

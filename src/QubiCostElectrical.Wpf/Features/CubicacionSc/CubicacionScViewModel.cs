@@ -73,11 +73,13 @@ public sealed class CircuitoScRowVm : ViewModelBase
     private readonly CubicacionScConfig config;
     private readonly Action? onEstadoChanged;
     private readonly Action? onPisosChanged;
+    private readonly IReadOnlyList<ZonaProyecto> zonas;
 
-    public CircuitoScRowVm(CircuitoSCRow row, CubicacionScConfig config, Action? onEstadoChanged = null, Action? onPisosChanged = null)
+    public CircuitoScRowVm(CircuitoSCRow row, CubicacionScConfig config, IReadOnlyList<ZonaProyecto> zonas, Action? onEstadoChanged = null, Action? onPisosChanged = null)
     {
         Source = row;
         this.config = config;
+        this.zonas = zonas;
         this.onEstadoChanged = onEstadoChanged;
         this.onPisosChanged = onPisosChanged;
         // Sincroniza N° de conductores y merma con la alim/fase actual desde el catálogo, para que
@@ -144,8 +146,120 @@ public sealed class CircuitoScRowVm : ViewModelBase
         {
             if (row.TienePisos) return; // de solo lectura mientras tenga varias zonas activas
             row.Ubicacion = value ?? "";
+            TryParseUbicacionRange(row.Ubicacion);
             OnPropertyChanged();
         }
+    }
+
+    private void TryParseUbicacionRange(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || zonas == null) return;
+
+        var sortedZonas = zonas.Where(z => z.Activa).OrderBy(z => z.Orden).ToList();
+        if (sortedZonas.Count == 0) return;
+
+        var parts = value.Split(new[] { " al ", " a ", " hasta ", "-" }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 2)
+        {
+            string startTerm = parts[0].Trim();
+            string endTerm = parts[1].Trim();
+
+            int startIdx = FindZoneIndex(startTerm, sortedZonas);
+            int endIdx = FindZoneIndex(endTerm, sortedZonas);
+
+            if (startIdx >= 0 && endIdx >= 0)
+            {
+                int min = Math.Min(startIdx, endIdx);
+                int max = Math.Max(startIdx, endIdx);
+
+                row.PisosTramos.Clear();
+                for (int i = min; i <= max; i++)
+                {
+                    var z = sortedZonas[i];
+                    row.PisosTramos.Add(new CircuitoPisoTramo
+                    {
+                        ZonaId = z.Id,
+                        ZonaNombre = z.Nombre,
+                        MetrosBandeja = 0,
+                        MetrosTuberia = 0
+                    });
+                }
+
+                onPisosChanged?.Invoke();
+            }
+        }
+    }
+
+    private int FindZoneIndex(string term, IReadOnlyList<ZonaProyecto> sortedZonas)
+    {
+        term = term.Trim().ToLowerInvariant();
+
+        for (int i = 0; i < sortedZonas.Count; i++)
+        {
+            if (string.Equals(sortedZonas[i].Nombre, term, StringComparison.OrdinalIgnoreCase))
+                return i;
+        }
+
+        bool termIsBasement = IsBasement(term);
+        bool termIsFloor = IsFloor(term);
+        string termNum = ExtractDigits(term);
+
+        for (int i = 0; i < sortedZonas.Count; i++)
+        {
+            string name = sortedZonas[i].Nombre.ToLowerInvariant();
+            
+            string normTerm = NormalizeAlphanumeric(term);
+            string normName = NormalizeAlphanumeric(name);
+            if (normName.Contains(normTerm) || normTerm.Contains(normName))
+                return i;
+
+            if (!string.IsNullOrEmpty(termNum))
+            {
+                bool nameIsBasement = IsBasement(name);
+                bool nameIsFloor = IsFloor(name);
+                string nameNum = ExtractDigits(name);
+
+                if (termNum == nameNum)
+                {
+                    if (termIsBasement && nameIsBasement) return i;
+                    if (termIsFloor && nameIsFloor) return i;
+                }
+            }
+        }
+
+        return -1;
+    }
+
+    private bool IsBasement(string s)
+    {
+        if (s.Contains("sub")) return true;
+        if (s.StartsWith("s"))
+        {
+            string digits = ExtractDigits(s);
+            if (!string.IsNullOrEmpty(digits)) return true;
+        }
+        return false;
+    }
+
+    private bool IsFloor(string s)
+    {
+        if (s.Contains("piso") || s.Contains("nivel")) return true;
+        if (s.StartsWith("p"))
+        {
+            string digits = ExtractDigits(s);
+            if (!string.IsNullOrEmpty(digits)) return true;
+        }
+        return false;
+    }
+
+    private string ExtractDigits(string s)
+    {
+        return new string(s.Where(char.IsDigit).ToArray());
+    }
+
+    private string NormalizeAlphanumeric(string s)
+    {
+        return new string(s.Where(char.IsLetterOrDigit).ToArray());
     }
 
     public bool TienePisos => row.TienePisos;
@@ -462,6 +576,78 @@ public sealed class CircuitoScRowVm : ViewModelBase
         OnPropertyChanged(nameof(ArtefactosZonasConteo));
         OnPropertyChanged(nameof(ArtefactosResumen));
     }
+
+    /// <summary>
+    /// Pega una plantilla de circuito sobre esta fila (mantiene Id y N°). Usado por Ctrl+V
+    /// tras copiar un circuito — no agrega fila nueva.
+    /// </summary>
+    public void ApplyClipboardFrom(CircuitoSCRow template)
+    {
+        row.Tipo = template.Tipo;
+        row.Estado = template.Estado;
+        row.Descripcion = template.Descripcion;
+        row.Ubicacion = template.Ubicacion;
+        row.DistanciaTablero = template.DistanciaTablero;
+        row.LargoCircuito = template.LargoCircuito;
+        row.MetrosBandeja = template.MetrosBandeja;
+        row.MetrosTuberia = template.MetrosTuberia;
+        row.PisosTramos = template.PisosTramos.Select(t => new CircuitoPisoTramo
+        {
+            ZonaId = t.ZonaId,
+            ZonaNombre = t.ZonaNombre,
+            MetrosBandeja = t.MetrosBandeja,
+            MetrosTuberia = t.MetrosTuberia,
+        }).ToList();
+        row.TipoRecorrido = template.TipoRecorrido;
+        row.TipoTuberia = template.TipoTuberia;
+        row.SeccionTuberia = template.SeccionTuberia;
+        row.TipoBandeja = template.TipoBandeja;
+        row.AnchoBandeja = template.AnchoBandeja;
+        row.ConductorDerivacion = template.ConductorDerivacion;
+        row.SeccionDerivacion = template.SeccionDerivacion;
+        row.ConductorDistribucion = template.ConductorDistribucion;
+        row.SeccionDistribucion = template.SeccionDistribucion;
+        row.NumConductores = template.NumConductores;
+        row.Sistema = template.Sistema;
+        row.MermaPct = template.MermaPct;
+        row.Artefactos = template.Artefactos.Select(a => new ArtefactoSCRow
+        {
+            Nombre = a.Nombre,
+            Categoria = a.Categoria,
+            Cantidad = a.Cantidad,
+            ZonaId = a.ZonaId,
+        }).ToList();
+        row.SensoresMovimiento = template.SensoresMovimiento;
+        row.Senaleticas = template.Senaleticas;
+        row.CintaLedMts = template.CintaLedMts;
+        row.MontajesAlumbrado = template.MontajesAlumbrado;
+        row.Cajas58 = template.Cajas58;
+        row.Cajas100x100 = template.Cajas100x100;
+        row.Cajas100x65 = template.Cajas100x65;
+
+        ReloadArtefactos();
+        OnPropertyChanged(nameof(Tipo));
+        OnPropertyChanged(nameof(Fase));
+        OnPropertyChanged(nameof(Descripcion));
+        OnPropertyChanged(nameof(Ubicacion));
+        OnPropertyChanged(nameof(TienePisos));
+        OnPropertyChanged(nameof(LargoBandeja));
+        OnPropertyChanged(nameof(LargoTuberia));
+        OnPropertyChanged(nameof(LargoDistribucion));
+        OnPropertyChanged(nameof(LargoDerivacion));
+        OnPropertyChanged(nameof(ConductorDistribucion));
+        OnPropertyChanged(nameof(SeccionDistribucion));
+        OnPropertyChanged(nameof(ConductorDerivacion));
+        OnPropertyChanged(nameof(SeccionDerivacion));
+        OnPropertyChanged(nameof(TipoTuberia));
+        OnPropertyChanged(nameof(SeccionTuberia));
+        OnPropertyChanged(nameof(MontajesAlumbrado));
+        OnPropertyChanged(nameof(Cajas58));
+        OnPropertyChanged(nameof(Cajas100x100));
+        OnPropertyChanged(nameof(Cajas100x65));
+        OnPropertyChanged(nameof(TmfCantidad));
+        OnPropertyChanged(nameof(TmfMedida));
+    }
 }
 
 public sealed class CuadroScRowVm : ViewModelBase
@@ -523,6 +709,7 @@ public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefresha
     private readonly BudgetProjectSession session;
     private CuadroScRowVm? selectedCuadro;
     private CircuitoScRowVm? selectedCircuito;
+    private CircuitoSCRow? clipboardCircuito;
     private bool showEmptyState = true;
     private string statusMessage = "";
     private string nuevoArtefactoNombre = "";
@@ -538,6 +725,9 @@ public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefresha
         RemoveCuadroCommand = new RelayCommand(RemoveCuadro, () => selectedCuadro != null && CanEdit);
         AddCircuitoCommand = new RelayCommand(AddCircuito, () => selectedCuadro != null && CanEdit);
         RemoveCircuitoCommand = new RelayCommand(RemoveCircuito, () => selectedCircuito != null && CanEdit);
+        CopyCircuitoCommand = new RelayCommand(CopyCircuito, () => selectedCircuito != null && CanEdit);
+        PasteCircuitoCommand = new RelayCommand(PasteCircuito, () => clipboardCircuito != null && selectedCircuito != null && CanEdit);
+        DuplicateCircuitoCommand = new RelayCommand(DuplicateCircuito, () => selectedCircuito != null && selectedCuadro != null && CanEdit);
         AddArtefactoCommand = new RelayCommand(AddArtefacto, () => selectedCircuito != null && CanEdit && !string.IsNullOrWhiteSpace(NuevoArtefactoNombre));
         RemoveArtefactoCommand = new RelayCommand<ArtefactoScRowVm>(RemoveArtefacto, a => a != null && CanEdit);
         ApplyCommand = new RelayCommand(ApplyChanges, () => HasPendingChanges && CanEdit);
@@ -545,6 +735,7 @@ public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefresha
         OpenCatalogoCommand = new RelayCommand(AbrirCatalogo, () => !showEmptyState && CanEdit);
         OpenArtefactosCommand = new RelayCommand<CircuitoScRowVm>(AbrirArtefactos, c => c != null && CanEdit);
         OpenResumenCommand = new RelayCommand(AbrirResumen, () => !showEmptyState);
+        ExportPdfCommand = new RelayCommand(ExportPdf, () => !showEmptyState);
 
         Refresh();
     }
@@ -652,7 +843,16 @@ public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefresha
     public CircuitoScRowVm? SelectedCircuito
     {
         get => selectedCircuito;
-        set => SetProperty(ref selectedCircuito, value);
+        set
+        {
+            if (!SetProperty(ref selectedCircuito, value)) return;
+            ((RelayCommand)RemoveCircuitoCommand).RaiseCanExecuteChanged();
+            ((RelayCommand)CopyCircuitoCommand).RaiseCanExecuteChanged();
+            ((RelayCommand)DuplicateCircuitoCommand).RaiseCanExecuteChanged();
+            ((RelayCommand)AddArtefactoCommand).RaiseCanExecuteChanged();
+            ((RelayCommand<ArtefactoScRowVm>)RemoveArtefactoCommand).RaiseCanExecuteChanged();
+            ((RelayCommand)PasteCircuitoCommand).RaiseCanExecuteChanged();
+        }
     }
 
     public bool ShowEmptyState { get => showEmptyState; private set => SetProperty(ref showEmptyState, value); }
@@ -744,6 +944,9 @@ public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefresha
     public ICommand RemoveCuadroCommand { get; }
     public ICommand AddCircuitoCommand { get; }
     public ICommand RemoveCircuitoCommand { get; }
+    public ICommand CopyCircuitoCommand { get; }
+    public ICommand PasteCircuitoCommand { get; }
+    public ICommand DuplicateCircuitoCommand { get; }
     public ICommand AddArtefactoCommand { get; }
     public ICommand RemoveArtefactoCommand { get; }
     public ICommand ApplyCommand { get; }
@@ -751,6 +954,7 @@ public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefresha
     public ICommand OpenCatalogoCommand { get; }
     public ICommand OpenArtefactosCommand { get; }
     public ICommand OpenResumenCommand { get; }
+    public ICommand ExportPdfCommand { get; }
 
     public void Refresh()
     {
@@ -776,6 +980,7 @@ public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefresha
         SelectedCuadro = Cuadros.FirstOrDefault();
         StatusMessage = $"{Cuadros.Count} tablero(s) SC · {session.CubicacionSC.Sum(c => c.Circuitos.Count)} circuitos";
         HasPendingChanges = false;
+        NotifyKpiProperties();
     }
 
     public bool TryDiscardChanges()
@@ -816,7 +1021,7 @@ public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefresha
         }
 
         foreach (var circuito in cuadro.Circuitos.OrderBy(c => c.Numero))
-            Circuitos.Add(new CircuitoScRowVm(circuito, Config, selectedCuadro.NotifyCircuitosActivosChanged, OnCircuitoPisosChanged));
+            Circuitos.Add(new CircuitoScRowVm(circuito, Config, session.ZonasProyecto, selectedCuadro.NotifyCircuitosActivosChanged, OnCircuitoPisosChanged));
 
         RefreshPisosDisponibles();
     }
@@ -854,13 +1059,88 @@ public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefresha
         if (cuadro == null)
             return;
 
+        // Hereda canalización del circuito activo (conductor/sección/ducto/fase) para cargar
+        // muchos circuitos iguales sin retippear — solo cambia REC/ubicación después.
         var circuito = new CircuitoSCRow
         {
-            Numero = cuadro.Circuitos.Count == 0 ? 1 : cuadro.Circuitos.Max(c => c.Numero) + 1,
+            Numero = NextCircuitoNumero(cuadro),
             Descripcion = "Circuito nuevo"
         };
+        if (selectedCircuito != null)
+            ApplyCanalizacionTemplate(selectedCircuito.Source, circuito);
+
+        InsertCircuitoVm(cuadro, circuito);
+    }
+
+    private static void ApplyCanalizacionTemplate(CircuitoSCRow from, CircuitoSCRow to)
+    {
+        to.Tipo = from.Tipo;
+        to.Sistema = from.Sistema;
+        to.NumConductores = from.NumConductores;
+        to.MermaPct = from.MermaPct;
+        to.TipoRecorrido = from.TipoRecorrido;
+        to.TipoTuberia = from.TipoTuberia;
+        to.SeccionTuberia = from.SeccionTuberia;
+        to.TipoBandeja = from.TipoBandeja;
+        to.AnchoBandeja = from.AnchoBandeja;
+        to.ConductorDistribucion = from.ConductorDistribucion;
+        to.SeccionDistribucion = from.SeccionDistribucion;
+        to.ConductorDerivacion = from.ConductorDerivacion;
+        to.SeccionDerivacion = from.SeccionDerivacion;
+    }
+
+    /// <summary>Marca dirty tras pegar/rellenar celdas desde la grilla (Ctrl+V / Ctrl+D fill).</summary>
+    public void NotifyGridCellsEdited()
+    {
+        MarkDirty();
+        StatusMessage = "Celdas actualizadas · Ctrl+D duplica · Ctrl+C en N° copia circuito · Ctrl+V pega sobre el actual";
+    }
+
+    public void ClearCircuitoClipboard()
+    {
+        if (clipboardCircuito == null) return;
+        clipboardCircuito = null;
+        ((RelayCommand)PasteCircuitoCommand).RaiseCanExecuteChanged();
+    }
+
+    private void CopyCircuito()
+    {
+        if (selectedCircuito == null) return;
+        clipboardCircuito = selectedCircuito.Source.Clone(selectedCircuito.Numero);
+        ((RelayCommand)PasteCircuitoCommand).RaiseCanExecuteChanged();
+        StatusMessage = $"Circuito {selectedCircuito.Numero} copiado · ve a otro circuito y Ctrl+V lo reemplaza (no agrega fila) · Ctrl+D duplica";
+    }
+
+    private void PasteCircuito()
+    {
+        if (clipboardCircuito == null || selectedCircuito == null) return;
+        int destino = selectedCircuito.Numero;
+        selectedCircuito.ApplyClipboardFrom(clipboardCircuito);
+        selectedCuadro?.NotifyCircuitosActivosChanged();
+        MarkDirty();
+        StatusMessage = $"Circuito {destino} actualizado con la copia (mismo N°, sin fila nueva)";
+    }
+
+    private void DuplicateCircuito()
+    {
+        if (selectedCircuito == null || selectedCuadro == null) return;
+        var cuadro = session.CubicacionSC.FirstOrDefault(c => c.Id == selectedCuadro.Id);
+        if (cuadro == null) return;
+
+        int numero = NextCircuitoNumero(cuadro);
+        var clone = selectedCircuito.Source.Clone(numero);
+        InsertCircuitoVm(cuadro, clone);
+        StatusMessage = $"Circuito {numero} duplicado · cambia REC/ubicación y sigue con Ctrl+D";
+    }
+
+    private static int NextCircuitoNumero(CuadroCargaSCRow cuadro) =>
+        cuadro.Circuitos.Count == 0 ? 1 : cuadro.Circuitos.Max(c => c.Numero) + 1;
+
+    private void InsertCircuitoVm(CuadroCargaSCRow cuadro, CircuitoSCRow circuito)
+    {
+        if (selectedCuadro == null) return;
         cuadro.Circuitos.Add(circuito);
-        var vm = new CircuitoScRowVm(circuito, Config, selectedCuadro.NotifyCircuitosActivosChanged, OnCircuitoPisosChanged);
+        var vm = new CircuitoScRowVm(circuito, Config, session.ZonasProyecto, selectedCuadro.NotifyCircuitosActivosChanged, OnCircuitoPisosChanged);
         Circuitos.Add(vm);
         SelectedCircuito = vm;
         selectedCuadro.NotifyCircuitosActivosChanged();
@@ -985,5 +1265,85 @@ public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefresha
     {
         HasPendingChanges = true;
         OnPropertyChanged(nameof(HasPendingChanges));
+        NotifyKpiProperties();
+    }
+
+    public string KpiCanalizacionText
+    {
+        get
+        {
+            if (showEmptyState) return "0 m";
+            var activeCircs = session.CubicacionSC.SelectMany(cuadro => cuadro.Circuitos).Where(c => c.EsActivo).ToList();
+            decimal total = activeCircs.Sum(c => c.MetrosBandejaEfectivo + c.MetrosTuberiaEfectivo);
+            return $"{total:N1} m";
+        }
+    }
+
+    public int KpiTablerosCount
+    {
+        get
+        {
+            if (showEmptyState) return 0;
+            return session.CubicacionSC.Count;
+        }
+    }
+
+    public int KpiCircuitosCount
+    {
+        get
+        {
+            if (showEmptyState) return 0;
+            return session.CubicacionSC.Sum(t => t.Circuitos.Count(c => c.EsActivo || c.EsReservaEquipada));
+        }
+    }
+
+    public string KpiCajasTerminalesText
+    {
+        get
+        {
+            if (showEmptyState) return "0 un / 0.0 m";
+            var activeCircs = session.CubicacionSC.SelectMany(cuadro => cuadro.Circuitos).Where(c => c.EsActivo).ToList();
+            int totalCajas = activeCircs.Sum(c => c.TotalCajas);
+            decimal totalTerminales = 0;
+            foreach (var c in activeCircs)
+            {
+                var flex = Config.Flexibles.FirstOrDefault(f => string.Equals(f.Diametro, c.SeccionTuberia, StringComparison.OrdinalIgnoreCase));
+                if (flex != null && c.TotalCajas > 0 && flex.MetrosPorCaja > 0m)
+                {
+                    totalTerminales += c.TotalCajas * flex.MetrosPorCaja;
+                }
+            }
+            return $"{totalCajas} un / {totalTerminales:N1} m";
+        }
+    }
+
+    private void NotifyKpiProperties()
+    {
+        OnPropertyChanged(nameof(KpiCanalizacionText));
+        OnPropertyChanged(nameof(KpiTablerosCount));
+        OnPropertyChanged(nameof(KpiCircuitosCount));
+        OnPropertyChanged(nameof(KpiCajasTerminalesText));
+    }
+
+    private void ExportPdf()
+    {
+        try
+        {
+            var sfd = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "Archivo PDF (*.pdf)|*.pdf",
+                FileName = $"Cubicacion_SC_{host.Session.ProjectInfo.Nombre ?? "Proyecto"}.pdf"
+            };
+
+            if (sfd.ShowDialog() == true)
+            {
+                CubicacionScPdfExporter.Export(host.Session.ProjectInfo, session.CubicacionSC, session.ZonasProyecto, Config, sfd.FileName);
+                WpfDialogService.Info("Exportación Exitosa", $"Se ha exportado el registro de cubicación de Servicios Comunes a {sfd.FileName}");
+            }
+        }
+        catch (Exception ex)
+        {
+            WpfDialogService.Error("Error al exportar", $"Ocurrió un error al generar el PDF: {ex.Message}");
+        }
     }
 }

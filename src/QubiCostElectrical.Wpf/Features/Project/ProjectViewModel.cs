@@ -1,7 +1,9 @@
+using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Globalization;
 using System.Windows.Input;
+using Microsoft.Win32;
 using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Features.Dashboard;
 using QubiCostElectrical.Wpf.Infrastructure;
@@ -46,6 +48,7 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
         SaveCommand = new RelayCommand(Save, () => HasPendingChanges && !ShowEmptyState && !host.Session.IsReadOnly);
         CancelCommand = new RelayCommand(Cancel, () => HasPendingChanges && !ShowEmptyState && !host.Session.IsReadOnly);
         OpenProjectCommand = new RelayCommand(() => _ = shell.OpenProjectAsync());
+        GenerateFichaPdfCommand = new RelayCommand(GenerateFichaPdf, () => !ShowEmptyState);
     }
 
     public bool ShowEmptyState
@@ -147,6 +150,7 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
     public ICommand SaveCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand OpenProjectCommand { get; }
+    public ICommand GenerateFichaPdfCommand { get; }
     public ObservableCollection<ProjectAuditEntryVm> AuditEntries { get; } = new();
 
     public void Refresh() => Load();
@@ -254,6 +258,42 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
         OnPropertyChanged(nameof(FechaModificacionLabel));
         OnPropertyChanged(nameof(ArchivoProyectoLabel));
         OnPropertyChanged(nameof(HasPendingChanges));
+
+
+    }
+
+    private void GenerateFichaPdf()
+    {
+        var dlg = new SaveFileDialog
+        {
+            Title = "Exportar Ficha de Datos del Proyecto",
+            FileName = $"Ficha-Datos-{SanitizeFileName(snapshot.Nombre)}.pdf",
+            Filter = "PDF (*.pdf)|*.pdf"
+        };
+
+        if (dlg.ShowDialog() == true)
+        {
+            try
+            {
+                ProjectFichaExporter.Export(snapshot, dlg.FileName, FechaCreacionLabel, FechaModificacionLabel);
+                WpfDialogService.Info("Exportar PDF", $"Ficha de datos generada exitosamente en:{Environment.NewLine}{dlg.FileName}");
+            }
+            catch (Exception ex)
+            {
+                WpfDialogService.Error("Error al generar PDF", ex.Message);
+            }
+        }
+    }
+
+    private static string SanitizeFileName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "Proyecto";
+        foreach (char c in Path.GetInvalidFileNameChars())
+        {
+            name = name.Replace(c, '_');
+        }
+        return name;
     }
 
 }

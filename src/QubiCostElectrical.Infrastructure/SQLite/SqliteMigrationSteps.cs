@@ -557,4 +557,29 @@ internal static class SqliteMigrationSteps
             );
             """);
     }
+
+    // Fuente del precio en pesos: columnas indexadas mat_clp/mo_clp (el JSON ya podía traer
+    // MatClp/MoClp; sin columnas el listado/diagnóstico y algunos caminos solo veían mat_uf/mo_uf).
+    // Backfill desde JSON; si MatClp falta, se deja 0 y ProjectSnapshotIntegrity lo deriva al cargar.
+    internal static void Migration025_MatClpMoClpColumns(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        SqliteMigratorHelpers.AddColumnIfMissing(connection, transaction, "materiales", "mat_clp", "REAL NOT NULL DEFAULT 0");
+        SqliteMigratorHelpers.AddColumnIfMissing(connection, transaction, "materiales", "mo_clp", "REAL NOT NULL DEFAULT 0");
+        SqliteMigratorHelpers.AddColumnIfMissing(connection, transaction, "cubicacion", "mat_clp", "REAL NOT NULL DEFAULT 0");
+        SqliteMigratorHelpers.AddColumnIfMissing(connection, transaction, "cubicacion", "mo_clp", "REAL NOT NULL DEFAULT 0");
+
+        SqliteMigratorHelpers.Execute(connection, transaction, """
+            UPDATE materiales
+            SET mat_clp = COALESCE(CAST(json_extract(json, '$.MatClp') AS REAL), 0),
+                mo_clp  = COALESCE(CAST(json_extract(json, '$.MoClp') AS REAL), 0)
+            WHERE mat_clp = 0 AND mo_clp = 0;
+            """);
+
+        SqliteMigratorHelpers.Execute(connection, transaction, """
+            UPDATE cubicacion
+            SET mat_clp = COALESCE(CAST(json_extract(json, '$.MatClp') AS REAL), 0),
+                mo_clp  = COALESCE(CAST(json_extract(json, '$.MoClp') AS REAL), 0)
+            WHERE mat_clp = 0 AND mo_clp = 0;
+            """);
+    }
 }

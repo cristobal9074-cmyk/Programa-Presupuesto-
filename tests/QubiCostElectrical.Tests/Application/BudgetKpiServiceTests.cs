@@ -54,7 +54,7 @@ public sealed class BudgetKpiServiceTests
                 {
                     Cubicacion = new List<CubicacionRow>
                     {
-                        new() { ItemId = "P1", Codigo = "MAT1", Cantidad = 10m, MatUf = 5m }
+                        new() { ItemId = "P1", Codigo = "MAT1", Cantidad = 10m, MatClp = 5m }
                     },
                     Proyecto = new ProjectInfoRow()
                 }

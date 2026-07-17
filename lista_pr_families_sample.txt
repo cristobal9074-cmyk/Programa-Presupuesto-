@@ -1,0 +1,13 @@
+FAST LISTA-PR Families Sample:
+
+Family: M01 | First Row: 16 | A (Cat): LH | C (Desc): COND H07Z1-K 1.5 mm² | G (Subcat): CABLE
+Family: M02 | First Row: 250 | A (Cat): PVC | C (Desc): PVC COND. 1/2" (20 mm) LIBRE DE HALOGENO | G (Subcat): None
+Family: M03 | First Row: 233 | A (Cat): None | C (Desc): CAJA PAU 500X600X80 MM | G (Subcat): None
+Family: M04 | First Row: 425 | A (Cat): BPC ZINCADA | C (Desc): BPC LISA ZN 100x100mm | G (Subcat): None
+Family: M05 | First Row: 401 | A (Cat): GABINETES JMIE | C (Desc): 28 MODULOS (6091) | G (Subcat): None
+Family: M07 | First Row: 418 | A (Cat): CBARRAS JMIE | C (Desc): CAJA 300X200X150 | G (Subcat): None
+Family: M09 | First Row: 630 | A (Cat): SOPORTE | C (Desc): SOPORTE EPC-BPC | G (Subcat): None
+Family: M10 | First Row: 659 | A (Cat): ABRAZADERAS RC | C (Desc): ABRAZADERA RC 5/8" | G (Subcat): None
+Family: M12 | First Row: 938 | A (Cat): PLUG-IN | C (Desc): 1600A 3Ø 60kA | G (Subcat): None
+Family: M16 | First Row: 1024 | A (Cat): None | C (Desc): MONTAJE DE LUMINARIAS | G (Subcat): None
+Family: m06 | First Row: 685 | A (Cat): MATIX | C (Desc): Interruptor 9/12 | G (Subcat): None

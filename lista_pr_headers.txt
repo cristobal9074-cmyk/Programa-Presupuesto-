@@ -1,0 +1,5 @@
+Scanning LISTA-PR for family headers (Column B has Mxx/Exx, Column A empty/none):
+
+Row 13: Code: M01 | Name: CONDUCTORES:
+Row 367: Code: M03 | Name: CAJAS DISTRIBUCION
+Row 1024: Code: MDL | Name: MONTAJE DE LUMINARIAS

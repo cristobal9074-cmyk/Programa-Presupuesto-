@@ -22,22 +22,26 @@ public sealed partial class CubicacionViewModel
 
     internal void ApplyMaterial(MaterialRow material) => rowMutationService.ApplyMaterial(material);
 
-    internal static MaterialRow FromBankEntry(PriceBankEntry entry) => new()
+    internal static MaterialRow FromBankEntry(PriceBankEntry entry)
     {
-        Codigo = entry.Codigo,
-        Descripcion = entry.Descripcion,
-        Unidad = entry.Unidad,
-        Categoria = entry.Categoria,
-        MatClp = entry.MatClp,
-        MoClp = entry.MoClp,
-        MatUf = entry.MatUf,
-        MoUf = entry.MoUf,
-        MonedaPrecio = entry.MonedaPrecio,
-        Proveedor = entry.Proveedor,
-        Marca = entry.Marca,
-        OrigenPrecio = entry.OrigenPrecio,
-        FechaPrecio = entry.FechaPrecio
-    };
+        // Solo CLP del banco: no copiar MatUf/MoUf stale (p. ej. MoUf=1 con MoClp=1 cuando
+        // ValorUF=0 hacía ClpToUf devolviendo 1, y luego alguien lo × ValorUF → MO=40.500).
+        var material = new MaterialRow
+        {
+            Codigo = entry.Codigo,
+            Descripcion = entry.Descripcion,
+            Unidad = entry.Unidad,
+            Categoria = entry.Categoria,
+            MatClp = entry.MatClp,
+            MoClp = entry.MoClp,
+            MonedaPrecio = string.IsNullOrWhiteSpace(entry.MonedaPrecio) ? Moneda.CLP : entry.MonedaPrecio,
+            Proveedor = entry.Proveedor,
+            Marca = entry.Marca,
+            OrigenPrecio = entry.OrigenPrecio,
+            FechaPrecio = entry.FechaPrecio
+        };
+        return material;
+    }
 
     internal void RefreshRowNumbers() => rowMutationService.RefreshRowNumbers();
 }

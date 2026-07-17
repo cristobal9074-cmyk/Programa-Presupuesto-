@@ -152,10 +152,33 @@ public sealed class CubicacionScViewModelTests
         // alim en el catálogo apenas se carga (no quedarse en 3,2).
         var row = new CircuitoSCRow { Sistema = "T", NumConductores = 3.2m, MermaPct = 0m };
 
-        var vm = new CircuitoScRowVm(row, CubicacionScConfig.Default());
+        var vm = new CircuitoScRowVm(row, CubicacionScConfig.Default(), Array.Empty<ZonaProyecto>());
 
         Assert.Equal(5m, vm.NumConductores); // T → 5 conductores
         Assert.Equal(8m, vm.MermaPct);       // T → 8% de merma
+    }
+
+    [Fact]
+    public void Ubicacion_AlEscribirRango_ParseaYRegistraPisosTramos()
+    {
+        var row = new CircuitoSCRow { Ubicacion = "" };
+        var config = CubicacionScConfig.Default();
+        var zonas = new[]
+        {
+            new ZonaProyecto { Id = "z1", Nombre = "Subterráneo 7", Orden = 1, Activa = true },
+            new ZonaProyecto { Id = "z2", Nombre = "Subterráneo 6", Orden = 2, Activa = true },
+            new ZonaProyecto { Id = "z3", Nombre = "Piso 1", Orden = 3, Activa = true },
+            new ZonaProyecto { Id = "z4", Nombre = "Piso 2", Orden = 4, Activa = true }
+        };
+
+        var vm = new CircuitoScRowVm(row, config, zonas);
+        vm.Ubicacion = "S7 al P1";
+
+        Assert.True(row.TienePisos);
+        Assert.Equal(3, row.PisosTramos.Count);
+        Assert.Equal("z1", row.PisosTramos[0].ZonaId);
+        Assert.Equal("z2", row.PisosTramos[1].ZonaId);
+        Assert.Equal("z3", row.PisosTramos[2].ZonaId);
     }
 
     [Fact]
@@ -422,6 +445,81 @@ public sealed class CubicacionScViewModelTests
         vm.AddCircuitoCommand.Execute(null);
 
         Assert.Equal(3, vm.SelectedCircuito!.Numero);
+    }
+
+    [Fact]
+    public void AddCircuito_HeredaConductorDelCircuitoActivo()
+    {
+        var vm = CreateWithProject("csc-hereda-cond");
+        vm.AddCircuitoCommand.Execute(null);
+        vm.SelectedCircuito!.ConductorDistribucion = "NYA";
+        vm.SelectedCircuito.SeccionDistribucion = "2.5mm2";
+        vm.SelectedCircuito.ConductorDerivacion = "THHN";
+
+        vm.AddCircuitoCommand.Execute(null);
+
+        Assert.Equal("NYA", vm.SelectedCircuito!.ConductorDistribucion);
+        Assert.Equal("2.5mm2", vm.SelectedCircuito.SeccionDistribucion);
+        Assert.Equal("THHN", vm.SelectedCircuito.ConductorDerivacion);
+        Assert.Equal(0m, vm.SelectedCircuito.LargoTuberia); // REC no se hereda
+    }
+
+    [Fact]
+    public void DuplicateCircuito_CopiaConductorArtefactosYPisosConNumeroNuevo()
+    {
+        var vm = CreateWithProject("csc-dup");
+        vm.AddCircuitoCommand.Execute(null);
+        var original = vm.SelectedCircuito!;
+        original.ConductorDistribucion = "NYA";
+        original.SeccionDistribucion = "2.5mm2";
+        original.ConductorDerivacion = "H07V-U";
+        original.LargoTuberia = 40m;
+        original.AddArtefacto("ENCH S10", "Enchufe", 3);
+        string originalId = original.Id;
+        int originalNumero = original.Numero;
+
+        vm.DuplicateCircuitoCommand.Execute(null);
+
+        var copy = vm.SelectedCircuito!;
+        Assert.NotEqual(originalId, copy.Id);
+        Assert.Equal(originalNumero + 1, copy.Numero);
+        Assert.Equal("NYA", copy.ConductorDistribucion);
+        Assert.Equal("2.5mm2", copy.SeccionDistribucion);
+        Assert.Equal("H07V-U", copy.ConductorDerivacion);
+        Assert.Equal(40m, copy.LargoTuberia);
+        Assert.Single(copy.Artefactos);
+        Assert.Equal("ENCH S10", copy.Artefactos[0].Nombre);
+        Assert.Equal(3m, copy.Artefactos[0].Cantidad);
+        Assert.Equal(2, vm.Circuitos.Count);
+    }
+
+    [Fact]
+    public void CopyPasteCircuito_ReemplazaElDestinoSinAgregarFila()
+    {
+        var vm = CreateWithProject("csc-copy-paste");
+        vm.AddCircuitoCommand.Execute(null);
+        vm.SelectedCircuito!.ConductorDistribucion = "THHN";
+        vm.SelectedCircuito.AddArtefacto("INT 9/12", "Interruptor", 1);
+        var origenId = vm.SelectedCircuito.Id;
+
+        vm.CopyCircuitoCommand.Execute(null);
+
+        vm.AddCircuitoCommand.Execute(null);
+        var destino = vm.SelectedCircuito!;
+        destino.ConductorDistribucion = "RVK";
+        int destinoNumero = destino.Numero;
+        string destinoId = destino.Id;
+        Assert.Equal(2, vm.Circuitos.Count);
+
+        vm.PasteCircuitoCommand.Execute(null);
+
+        Assert.Equal(2, vm.Circuitos.Count); // no agrega fila
+        Assert.Equal(destinoId, vm.SelectedCircuito!.Id); // mismo circuito
+        Assert.Equal(destinoNumero, vm.SelectedCircuito.Numero);
+        Assert.Equal("THHN", vm.SelectedCircuito.ConductorDistribucion);
+        Assert.Single(vm.SelectedCircuito.Artefactos);
+        Assert.Equal("INT 9/12", vm.SelectedCircuito.Artefactos[0].Nombre);
+        Assert.Equal("THHN", vm.Circuitos.First(c => c.Id == origenId).ConductorDistribucion);
     }
 
     [Fact]

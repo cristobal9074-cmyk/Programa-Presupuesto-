@@ -100,6 +100,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         SyncPlanosCommand = new RelayCommand(SyncPlanos, () => !ShowEmptyState && !host.Session.IsReadOnly);
         AppendExclusionsCommand = new RelayCommand(() => AppendExclusions(replace: false), () => !ShowEmptyState && !host.Session.IsReadOnly);
         OpenProjectCommand = new RelayCommand(() => _ = shell.OpenProjectAsync());
+        ExportPdfCommand = new RelayCommand(ExportPdf, () => !ShowEmptyState);
     }
 
     public ObservableCollection<AntecedenteRowVm> FilteredRows { get; }
@@ -200,6 +201,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
     public ICommand SyncPlanosCommand { get; }
     public ICommand AppendExclusionsCommand { get; }
     public ICommand OpenProjectCommand { get; }
+    public ICommand ExportPdfCommand { get; }
 
     public void Refresh() => Load();
 
@@ -503,5 +505,27 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
     {
         MarkDirtyLocal();
         NotifyKpisChanged();
+    }
+
+    private void ExportPdf()
+    {
+        try
+        {
+            var sfd = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "Archivo PDF (*.pdf)|*.pdf",
+                FileName = $"Antecedentes_{host.Session.ProjectInfo.Nombre ?? "Proyecto"}.pdf"
+            };
+
+            if (sfd.ShowDialog() == true)
+            {
+                DocumentsPdfExporter.Export(host.Session.ProjectInfo, FilteredRows.ToList(), sfd.FileName);
+                WpfDialogService.Info("Exportación Exitosa", $"Se ha exportado el registro de antecedentes a {sfd.FileName}");
+            }
+        }
+        catch (Exception ex)
+        {
+            WpfDialogService.Error("Error al exportar", $"Ocurrió un error al generar el PDF: {ex.Message}");
+        }
     }
 }

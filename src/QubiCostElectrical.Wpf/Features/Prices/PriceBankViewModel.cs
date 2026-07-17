@@ -253,10 +253,13 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
 
     protected override void OnSessionChanged(object? sender, ProjectSessionChangedEventArgs e)
     {
-        if (e.Kind == ProjectSessionChangeKind.ProjectInfo)
-            RefreshValorUfEnTodasLasFilas();
-        if (e.Kind is ProjectSessionChangeKind.ProjectInfo or ProjectSessionChangeKind.Materiales or ProjectSessionChangeKind.Reset or ProjectSessionChangeKind.Saved)
-            ReloadProjectPreview();
+        System.Windows.Application.Current?.Dispatcher.InvokeAsync(() =>
+        {
+            if (e.Kind == ProjectSessionChangeKind.ProjectInfo)
+                RefreshValorUfEnTodasLasFilas();
+            if (e.Kind is ProjectSessionChangeKind.ProjectInfo or ProjectSessionChangeKind.Materiales or ProjectSessionChangeKind.Reset or ProjectSessionChangeKind.Saved)
+                ReloadProjectPreview();
+        });
     }
 
     // El precio fuente de cada fila es CLP; la UF que se muestra se deriva del valor de UF del
@@ -459,10 +462,49 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
         store.Upsert(SelectedEntry.Source);
         SelectedEntry.MarkSavedAs(SelectedEntry.Codigo);
 
+        // Sincronizar de inmediato con el catálogo del proyecto activo si está abierto y no es de solo lectura.
+        if (HasProject && !host.Session.IsReadOnly)
+        {
+            var codeToFind = renamed ? originalCode : savedCode;
+            var projectMat = host.Session.Materiales.FirstOrDefault(m => CodeHelper.Match(m.Codigo, codeToFind));
+            
+            if (projectMat == null)
+            {
+                bool isUsedInCubicacion = host.Session.Cubicacion.Any(r => CodeHelper.Match(r.Codigo, codeToFind));
+                if (isUsedInCubicacion)
+                {
+                    projectMat = MapEntryToMaterial(SelectedEntry.Source);
+                    host.Session.Materiales.Add(projectMat);
+                }
+            }
+
+            if (projectMat != null)
+            {
+                if (renamed)
+                    projectMat.Codigo = savedCode;
+                projectMat.MatClp = SelectedEntry.PrecioClp;
+                projectMat.MoClp = SelectedEntry.MoClp;
+                projectMat.Descripcion = SelectedEntry.Descripcion;
+                projectMat.Unidad = SelectedEntry.Unidad;
+                projectMat.FechaPrecio = SelectedEntry.FechaPrecio;
+                projectMat.Proveedor = SelectedEntry.Proveedor;
+                projectMat.MonedaPrecio = SelectedEntry.MonedaPrecio;
+                projectMat.RecalcularUf(host.Session.ProjectInfo.ValorUfClp);
+
+                // Sync fuerte: no depender de que Cubicación esté abierta para actualizar filas.
+                int synced = host.Session.SyncCubicacionPricesFromMateriales();
+                if (synced > 0)
+                    host.Session.MarkDirty("materiales", "cubicacion");
+                else
+                    host.Session.MarkDirty("materiales");
+            }
+        }
+
         BuildFilterOptions();
         entriesView.Refresh();
         RecomputeEntryStats();
         UpdateSummary();
+        ReloadProjectPreview();
         StatusMessage = $"'{savedCode}' guardado en el banco de precios.";
     }
 
@@ -614,6 +656,24 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
 
         try
         {
+            // Asegurar que todos los materiales usados en la cubicación que existen en el banco de precios estén en el catálogo del proyecto.
+            var existingCodes = new HashSet<string>(host.Session.Materiales.Select(m => CodeHelper.Normalize(m.Codigo)), StringComparer.OrdinalIgnoreCase);
+            var missingCodes = host.Session.Cubicacion
+                .Where(r => !string.IsNullOrWhiteSpace(r.Codigo))
+                .Select(r => r.Codigo)
+                .Distinct()
+                .Where(c => !existingCodes.Contains(CodeHelper.Normalize(c)))
+                .ToList();
+
+            foreach (var code in missingCodes)
+            {
+                var entry = store.GetByCodigo(code);
+                if (entry != null)
+                {
+                    host.Session.Materiales.Add(MapEntryToMaterial(entry));
+                }
+            }
+
             var updates = priceBank.ApplyBankPricesToProject(
                 host.Session.Materiales,
                 host.Session.ProjectInfo,
@@ -623,7 +683,8 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
 
             if (updates.Status == PriceBankApplyStatus.Applied && updates.AppliedCount > 0)
             {
-                host.Session.MarkDirty("materiales");
+                host.Session.SyncCubicacionPricesFromMateriales();
+                host.Session.MarkDirty("materiales", "cubicacion");
                 StatusMessage = $"Aplicados {updates.AppliedCount:N0} precios al proyecto.";
                 ReloadProjectPreview();
                 UpdateSummary();
@@ -664,8 +725,6 @@ public sealed class PriceBankViewModel : SessionAwareViewModelBase, IRefreshable
         Categoria = entry.Categoria ?? "",
         MatClp = entry.MatClp,
         MoClp = entry.MoClp,
-        MatUf = entry.MatUf,
-        MoUf = entry.MoUf,
         MonedaPrecio = string.IsNullOrWhiteSpace(entry.MonedaPrecio) ? Moneda.CLP : entry.MonedaPrecio,
         Proveedor = entry.Proveedor ?? "",
         Marca = entry.Marca ?? "",

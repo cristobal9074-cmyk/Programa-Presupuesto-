@@ -13,8 +13,8 @@ internal static class SqliteCubicacionStore
         using var cmd = connection.CreateCommand();
         cmd.Transaction = transaction;
         cmd.CommandText = """
-            INSERT INTO cubicacion (id, sort_order, item_id, codigo, descripcion, unidad, cantidad, mat_uf, mo_uf, area, json, updated_at)
-            VALUES ($id, $sort_order, $item_id, $codigo, $descripcion, $unidad, $cantidad, $mat_uf, $mo_uf, $area, $json, $updated_at)
+            INSERT INTO cubicacion (id, sort_order, item_id, codigo, descripcion, unidad, cantidad, mat_uf, mo_uf, mat_clp, mo_clp, area, json, updated_at)
+            VALUES ($id, $sort_order, $item_id, $codigo, $descripcion, $unidad, $cantidad, $mat_uf, $mo_uf, $mat_clp, $mo_clp, $area, $json, $updated_at)
             ON CONFLICT(id) DO UPDATE SET
                 sort_order = excluded.sort_order,
                 item_id = excluded.item_id,
@@ -24,6 +24,8 @@ internal static class SqliteCubicacionStore
                 cantidad = excluded.cantidad,
                 mat_uf = excluded.mat_uf,
                 mo_uf = excluded.mo_uf,
+                mat_clp = excluded.mat_clp,
+                mo_clp = excluded.mo_clp,
                 area = excluded.area,
                 json = excluded.json,
                 updated_at = excluded.updated_at;
@@ -37,6 +39,8 @@ internal static class SqliteCubicacionStore
         cmd.Parameters.Add("$cantidad", SqliteType.Real);
         cmd.Parameters.Add("$mat_uf", SqliteType.Real);
         cmd.Parameters.Add("$mo_uf", SqliteType.Real);
+        cmd.Parameters.Add("$mat_clp", SqliteType.Real);
+        cmd.Parameters.Add("$mo_clp", SqliteType.Real);
         cmd.Parameters.Add("$area", SqliteType.Text);
         cmd.Parameters.Add("$json", SqliteType.Text);
         cmd.Parameters.Add("$updated_at", SqliteType.Text);
@@ -55,6 +59,8 @@ internal static class SqliteCubicacionStore
             cmd.Parameters["$cantidad"].Value = (double)row.Cantidad;
             cmd.Parameters["$mat_uf"].Value = (double)row.MatUf;
             cmd.Parameters["$mo_uf"].Value = (double)row.MoUf;
+            cmd.Parameters["$mat_clp"].Value = (double)row.MatClp;
+            cmd.Parameters["$mo_clp"].Value = (double)row.MoClp;
             cmd.Parameters["$area"].Value = row.Area ?? "General";
             cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, SqliteStoreHelpers.JsonOptions);
             cmd.Parameters["$updated_at"].Value = now;

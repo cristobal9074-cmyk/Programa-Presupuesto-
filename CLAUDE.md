@@ -34,7 +34,7 @@ dotnet run --project src/QubiCostElectrical.Wpf/QubiCostElectrical.Wpf.csproj
 | Componente | Versión |
 |---|---|
 | Producto | 1.0.0 |
-| Base de datos SQLite | 22 |
+| Base de datos SQLite | 25 |
 | Formato de proyecto | 6 |
 | Motor de cálculo | 2 |
 

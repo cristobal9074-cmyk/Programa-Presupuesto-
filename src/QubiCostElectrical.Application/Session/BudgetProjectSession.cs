@@ -470,6 +470,7 @@ public sealed class BudgetProjectSession
         dirtyScopes.Clear();
         TouchScope("reset", markDirty: false);
         EnsureIntegrity(data);
+        SyncCubicacionGgUtFactorsFromVariablesInternal();
         PublishChanged("reset", "Nuevo proyecto");
     }
 
@@ -483,8 +484,75 @@ public sealed class BudgetProjectSession
         StateVersion++;
         scopeVersions.Clear();
         dirtyScopes.Clear();
+        SyncCubicacionGgUtFactorsFromVariablesInternal();
         TouchScope(markDirty ? "project_info" : "saved", markDirty);
         PublishChanged(markDirty ? "project_info" : "saved", markDirty ? "Snapshot aplicado con cambios" : "Snapshot aplicado");
+    }
+
+    public decimal GetFamilyMarkup(string familyName)
+    {
+        var norm = NormalizeFamilyName(familyName);
+        string key = $"MarkupFactor_{norm}";
+        if (ProjectInfo.Variables.TryGetValue(key, out decimal val))
+            return val;
+
+        return norm switch
+        {
+            "CONDUCTORES" => 1.50m,
+            "CANALIZACION" => 1.44m,
+            "TABLEROS" => 1.10m,
+            "PROTECCIONES" => 1.12m,
+            "ILUMINACION" => 1.17m,
+            "EQUIPOS" => 1.12m,
+            "ENCHUFES Y TOMACORRIENTES" or "ENCHUFES" => 1.15m,
+            "PUESTA A TIERRA" => 1.20m,
+            _ => 1.14m
+        };
+    }
+
+    public void SetFamilyMarkup(string familyName, decimal value)
+    {
+        EnsureWritable("modificar markup de familia");
+        var norm = NormalizeFamilyName(familyName);
+        string key = $"MarkupFactor_{norm}";
+        ProjectInfo.Variables[key] = value;
+        MarkDirty("project_info");
+        SyncCubicacionGgUtFactorsFromVariables();
+    }
+
+    public void SyncCubicacionGgUtFactorsFromVariables()
+    {
+        EnsureWritable("sincronizar markups de cubicación");
+        SyncCubicacionGgUtFactorsFromVariablesInternal();
+        MarkDirty("cubicacion");
+    }
+
+    private void SyncCubicacionGgUtFactorsFromVariablesInternal()
+    {
+        foreach (var row in data.Cubicacion)
+        {
+            if (row.Tipo == TipoRecurso.MAT)
+            {
+                row.GgUtFactor = GetFamilyMarkup(row.Categoria);
+                row.RecalcularUf(data.Proyecto.ValorUfClp);
+            }
+            else
+            {
+                row.GgUtFactor = 1.0m;
+                row.RecalcularUf(data.Proyecto.ValorUfClp);
+            }
+        }
+    }
+
+    private static string NormalizeFamilyName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "ACCESORIOS";
+        return name.Trim().ToUpperInvariant()
+            .Replace("Á", "A")
+            .Replace("É", "E")
+            .Replace("Í", "I")
+            .Replace("Ó", "O")
+            .Replace("Ú", "U");
     }
 
     public void SetReadOnly(bool isReadOnly, string? reason = null) =>
@@ -545,6 +613,21 @@ public sealed class BudgetProjectSession
     {
         EnsureWritable("editar cubicación");
         new CubicacionCompositionService().SyncNormalizedFromLegacyRow(data, row);
+    }
+
+    /// <summary>
+    /// Empuja MatClp/MoClp del catálogo de materiales a todas las filas de cubicación (y
+    /// valorizaciones) con el mismo código. Independiente de si la pantalla Cubicación está
+    /// abierta: el Banco de Precios y Cotizaciones lo llaman al cambiar un precio.
+    /// </summary>
+    public int SyncCubicacionPricesFromMateriales()
+    {
+        EnsureWritable("sincronizar precios de cubicación");
+        return new CubicacionService().SyncPricesFromCatalog(
+            Cubicacion,
+            Materiales,
+            ProjectInfo.ValorUfClp,
+            CubicacionValorizaciones);
     }
 
     public void ApplyCubicacionMedicionesForPartida(string itemId)

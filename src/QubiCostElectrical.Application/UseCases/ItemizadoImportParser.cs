@@ -20,9 +20,20 @@ public static class ItemizadoImportParser
     /// Busca en las primeras 40 filas la fila que contiene encabezados reconocibles.
     /// kind = "itemizado" requiere DESCRIPCION + ITEM.
     /// kind = cualquier otro: DESCRIPCION + (CODIGO o PRECIO).
-    /// Devuelve el índice de la fila encabezado, o -1 si no se encuentra.
+    /// Devuelve el índice de la fila encabezado principal, o -1 si no se encuentra.
+    /// Para obtener la fila de encabezado secundaria (cuando UNIDAD/CANT están en la siguiente
+    /// fila), usar FindHeaderRowRange.
     /// </summary>
     public static int FindHeaderRow(List<List<string>> rows, string kind)
+        => FindHeaderRowRange(rows, kind).MainRow;
+
+    /// <summary>
+    /// Detecta filas de encabezado, incluyendo el patrón con 2 filas contiguas donde
+    /// ITEM/DESC están en una fila y UNIDAD/CANTIDAD en la siguiente.
+    /// Devuelve (MainRow=-1, ExtraRow=-1) si no se encuentran encabezados.
+    /// ExtraRow >= 0 indica que hay una segunda fila de encabezado.
+    /// </summary>
+    public static (int MainRow, int ExtraRow) FindHeaderRowRange(List<List<string>> rows, string kind)
     {
         int maxRows = Math.Min(rows.Count, 40);
 
@@ -33,23 +44,57 @@ public static class ItemizadoImportParser
             {
                 bool hasDesc = FindColumn(row, "DESCRIPCION", "DESCRIPCIÓN", "DETALLE", "NOMBRE") >= 0;
                 bool hasItem = FindColumn(row, "ITEM", "ÍTEM", "PARTIDA", "NITEM", "NUMEROITEM") >= 0;
-                if (hasDesc && hasItem) return r;
+                if (hasDesc && hasItem)
+                {
+                    // Verificar si UNIDAD/CANTIDAD están en la misma fila o en la siguiente
+                    bool hasUnidadSameRow = FindColumn(row, "UNIDAD", "UD", "UN", "UND", "UNID", "UNIDADES") >= 0;
+                    bool hasCantSameRow   = FindColumn(row, "CANTIDAD", "CANT", "QTY", "CANTIDADITEM", "CANTIDADES", "NUEVASCANTIDADES") >= 0;
+                    if (!hasUnidadSameRow || !hasCantSameRow)
+                    {
+                        // Intentar fila siguiente como encabezado complementario
+                        int nextR = r + 1;
+                        if (nextR < rows.Count)
+                        {
+                            var nextRow = rows[nextR];
+                            bool nextHasUnidad = FindColumn(nextRow, "UNIDAD", "UD", "UN", "UND", "UNID", "UNIDADES") >= 0;
+                            bool nextHasCant   = FindColumn(nextRow, "CANTIDAD", "CANT", "QTY", "CANTIDADITEM", "CANTIDADES", "NUEVASCANTIDADES") >= 0;
+                            if (nextHasUnidad || nextHasCant)
+                                return (r, nextR);  // 2-row header
+                        }
+                    }
+                    return (r, -1);  // Single-row header
+                }
             }
             else
             {
                 bool hasDesc = FindColumn(row, "DESCRIPCION", "DESCRIPCIÓN", "DETALLE", "NOMBRE", "MATERIAL") >= 0;
                 bool hasCode = FindColumn(row, "CODIGO", "CÓDIGO", "COD", "CODE") >= 0;
-                if (hasDesc && (hasCode || FindColumn(row, "PRECIO", "MATUF", "VALOR") >= 0)) return r;
+                if (hasDesc && (hasCode || FindColumn(row, "PRECIO", "MATUF", "VALOR") >= 0))
+                    return (r, -1);
             }
         }
 
-        return -1;
+        return (-1, -1);
     }
 
     /// <summary>
     /// Busca la primera columna cuyo HeaderKey coincide exactamente o mediante alias compuestos conocidos.
     /// No usa Contains para evitar falsos positivos (ej. CANTIDADITEM → ITEM).
     /// </summary>
+    /// <summary>
+    /// Busca la primera columna cuyo HeaderKey coincide con alguno de los names dados.
+    /// También busca en un segundo conjunto de encabezados (extraHeaders) para soporte
+    /// de tablas con dos filas de encabezado.
+    /// </summary>
+    public static int FindColumn(List<string> headers, List<string>? extraHeaders, params string[] names)
+    {
+        int col = FindColumn(headers, names);
+        if (col >= 0) return col;
+        if (extraHeaders != null && extraHeaders.Count > 0)
+            return FindColumn(extraHeaders, names);
+        return -1;
+    }
+
     public static int FindColumn(List<string> headers, params string[] names)
     {
         if (headers == null || headers.Count == 0)
@@ -89,6 +134,11 @@ public static class ItemizadoImportParser
         ["CANTIDADITEM"] = "CANTIDAD",
         ["MATUF"] = "PRECIO",
         ["VALORUF"] = "PRECIO",
+        // Aliases adicionales para encabezados reales de proyectos
+        ["UNID"] = "UNIDAD",
+        ["UNIDADES"] = "UNIDAD",
+        ["CANTIDADES"] = "CANTIDAD",
+        ["NUEVASCANTIDADES"] = "CANTIDAD",
     };
 
     /// <summary>
@@ -192,7 +242,11 @@ public static class ItemizadoImportParser
     {
         if (string.IsNullOrWhiteSpace(itemCode)) return false;
         string raw = itemCode.Trim().Replace(",", ".");
-        return Regex.IsMatch(raw, @"^\d+(\.0)?$");
+        // Número entero o terminado en .0 → título de sección (ej. "1", "2", "1.0")
+        if (Regex.IsMatch(raw, @"^\d+(\.0)?$")) return true;
+        // Asterisco (*) → marcador de subsección/título especial
+        if (raw == "*") return true;
+        return false;
     }
 
     /// <summary>
@@ -291,11 +345,14 @@ public static class ItemizadoImportParser
         int decimals = otherRemoved.Length - pos - 1;
         int integers = pos;
 
-        // 1.250 / 1,250 normalmente significa miles; 0.035 significa decimal.
-        bool looksLikeThousands = decimals == 3 && integers > 1;
+        // X.000 / X,000 (exactamente 3 dígitos decimales) → separador de miles en formato chileno/español
+        // Ejemplo: 2.520 = 2520, 1.250 = 1250, 1.530 = 1530
+        // EXCEPCIÓN: 0.xxx es decimal (empieza con "0.")
+        bool looksLikeThousands = decimals == 3 && !(otherRemoved.StartsWith("0" + separator));
         if (looksLikeThousands)
             return otherRemoved.Replace(separator.ToString(), "");
 
         return separator == ',' ? otherRemoved.Replace(",", ".") : otherRemoved;
     }
 }
+

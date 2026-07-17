@@ -97,6 +97,12 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Blue}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
       </Trigger>
+      <!-- Al editar: sin relleno azul de “selección”; solo contorno de foco (como Excel). -->
+      <Trigger Property="IsEditing" Value="True">
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Blue}" />
+        <Setter Property="BorderThickness" Value="2" />
+      </Trigger>
       <Trigger Property="IsKeyboardFocusWithin" Value="True">
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Blue}" />
       </Trigger>

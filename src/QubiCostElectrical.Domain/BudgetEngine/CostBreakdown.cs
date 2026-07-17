@@ -17,6 +17,8 @@ public sealed class BudgetInconsistencia
 
 /// <summary>
 /// Desglose auditable por origen. Permite responder de dónde salió cada número.
+/// Los campos históricos <c>*Uf</c> almacenan montos en <b>CLP</b> (migración de moneda del motor);
+/// usar los alias <c>*Clp</c> en código nuevo.
 /// </summary>
 public sealed class CostOriginBreakdown
 {
@@ -33,6 +35,17 @@ public sealed class CostOriginBreakdown
     public decimal TransporteUf { get; set; }
     public decimal MermasUf { get; set; }
     public decimal OrdenesCambioUf { get; set; }
+
+    public decimal MaterialesClp { get => MaterialesUf; set => MaterialesUf = value; }
+    public decimal ManoObraClp { get => ManoObraUf; set => ManoObraUf = value; }
+    public decimal EquiposClp { get => EquiposUf; set => EquiposUf = value; }
+    public decimal SubcontratosClp { get => SubcontratosUf; set => SubcontratosUf = value; }
+    public decimal HerramientasClp { get => HerramientasUf; set => HerramientasUf = value; }
+    public decimal TransporteClp { get => TransporteUf; set => TransporteUf = value; }
+    public decimal MermasClp { get => MermasUf; set => MermasUf = value; }
+    public decimal OrdenesCambioClp { get => OrdenesCambioUf; set => OrdenesCambioUf = value; }
+    public decimal VentaClp { get; set; }
+
     // Hist.: permite auditar si esta línea usa un recargo por partida
     // y no la regla global del proyecto. -1 = usar global.
     public decimal MermaPctOverride { get; set; } = -1m;
@@ -44,7 +57,9 @@ public sealed class CostOriginBreakdown
     /// Descripcion (que puede traducirse o renombrarse).
     /// </summary>
     public bool IsGlobalAutoCharge { get; set; }
+    public bool HasRowLevelMarkup { get; set; }
     public decimal TotalUf => MaterialesUf + ManoObraUf + EquiposUf + SubcontratosUf + HerramientasUf + TransporteUf + MermasUf + OrdenesCambioUf;
+    public decimal TotalClp => TotalUf;
 }
 
 public sealed class CostOriginSummary
@@ -63,7 +78,8 @@ public sealed class CostOriginSummary
 
 /// <summary>
 /// Resultado único de costos. Este objeto es la fuente oficial para Dashboard, Cubicación,
-/// APU, Sensibilidad, PDF y Excel.
+/// APU, Sensibilidad, PDF y Excel. Los campos históricos <c>*Uf</c> almacenan montos en
+/// <b>CLP</b>; preferir alias <c>*Clp</c> / <see cref="Directo"/> en código nuevo.
 /// </summary>
 public sealed class CostBreakdown
 {
@@ -105,7 +121,10 @@ public sealed class CostBreakdown
     /// </summary>
     public List<BudgetInconsistencia> Inconsistencias { get; set; } = new();
 
-    // Alias para mantener legibilidad en las pantallas antiguas.
+    // Alias CLP / pantallas: el motor calcula en pesos pese al sufijo histórico Uf.
+    public decimal MaterialesClp { get => MaterialesUf; set => MaterialesUf = value; }
+    public decimal ManoObraClp { get => ManoObraUf; set => ManoObraUf = value; }
+    public decimal CostoDirectoClp { get => CostoDirectoUf; set => CostoDirectoUf = value; }
     public decimal Directo => CostoDirectoUf;
     public decimal GastosGenerales => GastosGeneralesUf;
     public decimal Subtotal => SubtotalUf;
@@ -133,7 +152,9 @@ public sealed class MaterialCostTotal
     public string Descripcion { get; set; } = "";
     public string Unidad { get; set; } = "";
     public decimal Cantidad { get; set; }
+    /// <summary>Total en CLP (nombre histórico TotalUf).</summary>
     public decimal TotalUf { get; set; }
+    public decimal TotalClp { get => TotalUf; set => TotalUf = value; }
 }
 
 internal sealed class DirectCostResult
@@ -146,6 +167,8 @@ internal sealed class DirectCostResult
     public decimal TransporteUf { get; set; }
     public decimal MermasUf { get; set; }
     public decimal OrdenesCambioUf { get; set; }
+    public decimal SumVentaClp { get; set; }
+    public bool HasRowLevelMarkups { get; set; }
     public List<CostOriginBreakdown> Origenes { get; } = new();
     public List<MaterialCostTotal> Materiales { get; } = new();
     public List<BudgetInconsistencia> Inconsistencias { get; } = new();

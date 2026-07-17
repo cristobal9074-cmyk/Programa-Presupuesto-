@@ -46,7 +46,7 @@ public sealed class CubicacionPresenter
 
     public CubicacionPartidaTotals CalculatePartidaTotals(string partidaId, IReadOnlyList<CubicacionRow> rows)
     {
-        var validRows = rows.Where(r => !string.IsNullOrWhiteSpace(r.Codigo) || !string.IsNullOrWhiteSpace(r.Descripcion) || r.Cantidad != 0m || r.MatUf != 0m || r.MoUf != 0m).ToList();
+        var validRows = rows.Where(r => !string.IsNullOrWhiteSpace(r.Codigo) || !string.IsNullOrWhiteSpace(r.Descripcion) || r.Cantidad != 0m || r.MatClp != 0m || r.MoClp != 0m || r.MatUf != 0m || r.MoUf != 0m).ToList();
         if (validRows.Count == 0)
             return new CubicacionPartidaTotals(0, 0, 0, 0, 0);
 

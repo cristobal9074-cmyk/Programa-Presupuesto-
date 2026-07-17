@@ -17,6 +17,10 @@ public partial class CubicacionView : UserControl
 
     // Editor de código activo (para navegar autocompletado sin perder foco)
     private TextBox? _codigoEditor;
+    // Mientras es false, el mouse quieto sobre la lista no mueve la selección (teclado manda).
+    // Se arma al detectar movimiento real del puntero sobre el popup.
+    private bool _autocompleteHoverArmed;
+    private Point _autocompleteHoverFreezePos;
     private readonly List<DataGridColumn> _sectorColumns = new();
     private bool _suppressSelectionSync;
 
@@ -64,6 +68,7 @@ public partial class CubicacionView : UserControl
                 && vm.AutocompleteVisible
                 && AutocompleteList.Items.Count > 0)
             {
+                FreezeAutocompleteHover();
                 AutocompleteList.SelectedIndex = 0;
             }
 
@@ -580,6 +585,8 @@ public partial class CubicacionView : UserControl
 
     private void OnCodigoEditorTextChanged(object sender, TextChangedEventArgs e)
     {
+        // Escribir código = modo teclado: el mouse quieto no debe robar el ítem marcado.
+        FreezeAutocompleteHover();
         if (sender is TextBox tb && ResourceGrid.CurrentItem is CubicacionRowVm row)
             _ = Vm.NotifyCodigoChangedAsync(row, tb.Text);
     }
@@ -634,10 +641,20 @@ public partial class CubicacionView : UserControl
         int count = AutocompleteList.Items.Count;
         if (count == 0) return;
 
+        FreezeAutocompleteHover();
         int current = AutocompleteList.SelectedIndex;
         int next = Math.Clamp(current + delta, 0, count - 1);
         AutocompleteList.SelectedIndex = next;
         AutocompleteList.ScrollIntoView(AutocompleteList.SelectedItem);
+    }
+
+    /// <summary>
+    /// Congela el hover: la selección solo la mueve ↑↓ hasta que el mouse se mueva de verdad.
+    /// </summary>
+    private void FreezeAutocompleteHover()
+    {
+        _autocompleteHoverArmed = false;
+        _autocompleteHoverFreezePos = Mouse.GetPosition(AutocompleteList);
     }
 
     private void OnGridCellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
@@ -986,11 +1003,48 @@ public partial class CubicacionView : UserControl
             Vm.OnRowEdited(Vm.SelectedRow);
     }
 
-    // ── Autocompletado (clic con ratón) ───────────────────────────────────
-    private void OnAutocompleteMaterialSelected(object sender, MouseButtonEventArgs e)
+    // ── Autocompletado (clic / hover con ratón) ───────────────────────────
+    // Un solo clic aplica el material. PreviewMouseLeftButtonDown (no Up/DoubleClick):
+    // con el popup abierto, el clic sale del TextBox y el DataGrid cierra la edición
+    // antes del MouseUp; hay que aplicar en el preview. Teclado intacto.
+    private void OnAutocompleteMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (AutocompleteList.SelectedItem is AutocompleteSuggestionVm suggestion)
-            Vm.ApplyMaterialCommand.Execute(suggestion.Material);
+        if (e.ChangedButton != MouseButton.Left) return;
+        if (e.OriginalSource is not DependencyObject dep) return;
+
+        var listItem = FindParent<ListBoxItem>(dep);
+        if (listItem?.DataContext is not AutocompleteSuggestionVm suggestion)
+            return;
+
+        AutocompleteList.SelectedItem = suggestion;
+        if (_codigoEditor != null)
+            _codigoEditor.Text = suggestion.Material.Codigo;
+        Vm.ApplyMaterialCommand.Execute(suggestion.Material);
+        ResourceGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+        e.Handled = true;
+    }
+
+    // Al pasar el mouse, la selección sigue al ítem — pero solo tras un movimiento real.
+    // Si el puntero está quieto sobre la lista (p. ej. encima del código), el teclado manda.
+    private void OnAutocompleteMouseMove(object sender, MouseEventArgs e)
+    {
+        var pos = e.GetPosition(AutocompleteList);
+        if (!_autocompleteHoverArmed)
+        {
+            var dx = pos.X - _autocompleteHoverFreezePos.X;
+            var dy = pos.Y - _autocompleteHoverFreezePos.Y;
+            if (dx * dx + dy * dy < 9) // < ~3 px: ruido / mouse quieto
+                return;
+            _autocompleteHoverArmed = true;
+        }
+
+        if (e.OriginalSource is not DependencyObject dep) return;
+        var listItem = FindParent<ListBoxItem>(dep);
+        if (listItem?.DataContext is not AutocompleteSuggestionVm suggestion) return;
+        if (ReferenceEquals(AutocompleteList.SelectedItem, suggestion)) return;
+
+        AutocompleteList.SelectedItem = suggestion;
+        AutocompleteList.ScrollIntoView(suggestion);
     }
 
     private void OnAutocompleteKeyDown(object sender, KeyEventArgs e)
@@ -1113,8 +1167,8 @@ public partial class CubicacionView : UserControl
         SetColumnHeader(DescripcionColumn, thin, "DESCRIPCIÓN", thinStyle);
         SetColumnHeader(UnidadColumn, thin, "UD", thinStyle);
         SetColumnHeader(CantidadColumn, thin, "CANT", thinStyle);
-        SetColumnHeader(MaterialPriceColumn, thin, "MAT", thinStyle);
-        SetColumnHeader(LaborPriceColumn, thin, "MO", thinStyle);
+        SetColumnHeader(MaterialPriceColumn, thin, "MAT $", thinStyle);
+        SetColumnHeader(LaborPriceColumn, thin, "MO $", thinStyle);
         SetColumnHeader(TotalPriceColumn, thin, "$ UNIT", thinStyle);
         SetColumnHeader(SubtotalColumn, thin, "SUBTOTAL", thinStyle);
         SetColumnHeader(GgUtColumn, thin, "GG+UT", thinStyle);
@@ -1175,7 +1229,9 @@ public partial class CubicacionView : UserControl
             ResourceGrid.HeadersVisibility = DataGridHeadersVisibility.None;
             SetSharedColumnHeaders(thin: true);
             ResourceGrid.FrozenColumnCount = 5;
-            SetBottomChromeVisible(false);
+            // Totales CLP visibles también en Detalle: MANO DE OBRA = Σ (MO $ × cantidad).
+            // Solo se oculta la barra de atajos de teclado.
+            SetBottomChromeVisible(showTotals: true, showStatus: false);
 
             // Al entrar a Detalle, el foco siempre parte en la Cantidad oficial de la partida
             // — a pedido explícito. Con BeginInvoke porque la fila recién se está haciendo
@@ -1215,7 +1271,7 @@ public partial class CubicacionView : UserControl
         CancelCantPick();
         _cantEditingStarted = false;
         ResourceGrid.FrozenColumnCount = 5;
-        SetBottomChromeVisible(true);
+        SetBottomChromeVisible(showTotals: true, showStatus: true);
 
         for (int slot = 0; slot < CubicacionViewModel.SectorWindowSize; slot++)
         {
@@ -1311,22 +1367,28 @@ public partial class CubicacionView : UserControl
         }), System.Windows.Threading.DispatcherPriority.Input);
     }
 
-    // Modo Detalle = solo la tabla (mockup HTML): oculta la barra de totales y la barra de estado.
-    private void SetBottomChromeVisible(bool visible)
+    // TotalsBar siempre en CLP (MATERIALES / MANO DE OBRA / …). En Detalle se mantiene visible
+    // para cruzar unitarios de la grilla con la suma de la partida; StatusBar es solo Casillas.
+    private void SetBottomChromeVisible(bool showTotals, bool showStatus)
     {
-        // TotalsBar/StatusBar dependen de HasPartida en Casillas: restaurar ese binding al
-        // volver, y forzar el colapso (sin binding) en Detalle.
-        if (visible)
+        var conv = (System.Windows.Data.IValueConverter)FindResource("BoolToVisibility");
+        if (showTotals)
         {
-            var conv = (System.Windows.Data.IValueConverter)FindResource("BoolToVisibility");
             TotalsBar.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(CubicacionViewModel.HasPartida)) { Converter = conv });
-            StatusBar.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(CubicacionViewModel.HasPartida)) { Converter = conv });
         }
         else
         {
             BindingOperations.ClearBinding(TotalsBar, UIElement.VisibilityProperty);
-            BindingOperations.ClearBinding(StatusBar, UIElement.VisibilityProperty);
             TotalsBar.Visibility = Visibility.Collapsed;
+        }
+
+        if (showStatus)
+        {
+            StatusBar.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(CubicacionViewModel.HasPartida)) { Converter = conv });
+        }
+        else
+        {
+            BindingOperations.ClearBinding(StatusBar, UIElement.VisibilityProperty);
             StatusBar.Visibility = Visibility.Collapsed;
         }
     }

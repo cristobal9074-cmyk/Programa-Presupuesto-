@@ -32,6 +32,11 @@ public interface ICubicacionService
     /// proyecto — se usa cuando cambia un precio en Materiales (p. ej. al aplicar el Banco de
     /// Precios) para que las líneas ya cubicadas reflejen el precio nuevo automáticamente.</summary>
     int SyncPricesFromCatalog(IEnumerable<CubicacionRow> cubicacion, IEnumerable<MaterialRow> materiales, decimal valorUfClp);
+    int SyncPricesFromCatalog(
+        IEnumerable<CubicacionRow> cubicacion,
+        IEnumerable<MaterialRow> materiales,
+        decimal valorUfClp,
+        IList<CubicacionValorizacionRow>? valorizaciones);
     CubicacionRow CloneRowForItem(CubicacionRow source, string targetItemId);
     CubicacionCloneResult CloneItemCubicacion(
         List<CubicacionRow> cubicacion,

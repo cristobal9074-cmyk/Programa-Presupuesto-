@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctrl="clr-namespace:QubiCostElectrical.Wpf.Controls">
   <Grid>
+    <!-- Empty State -->
     <ctrl:EmptyStateControl Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}"
                             Title="Sin proyecto abierto"
                             Description="Abra un proyecto para editar datos generales, parámetros comerciales y alcance.">
@@ -11,130 +12,83 @@
       </ctrl:EmptyStateControl.Actions>
     </ctrl:EmptyStateControl>
 
+    <!-- Active State -->
     <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
       <Grid.RowDefinitions>
-        <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
-      <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
-        <StackPanel DockPanel.Dock="Left">
-          <TextBlock Text="Datos generales, condiciones comerciales y responsables del presupuesto."
-                     Style="{StaticResource Text.Body}" />
-        </StackPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <Button Style="{StaticResource Button.Secondary}" Content="Cancelar" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
-          <Button Style="{StaticResource Button.Primary}" Content="Aplicar cambios" Command="{Binding SaveCommand}" />
-        </StackPanel>
-      </DockPanel>
+      <!-- Clean Top Header Toolbar (Without always-visible actions) -->
+      <Border Grid.Row="0" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,0,1" Padding="0,0,0,12" Margin="0,0,0,12">
+        <DockPanel LastChildFill="True">
+          <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+            <TextBlock Text="Datos del Proyecto" Style="{StaticResource Text.ViewTitle}" Margin="0,0,0,2" />
+            <TextBlock Text="Configuración global de identificación, responsables, IVA y coeficientes de sobreventa."
+                       Style="{StaticResource Text.Body}"
+                       Foreground="{DynamicResource Brush.Ink3}" />
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <!-- PDF Datasheet button -->
+            <Button Style="{StaticResource Button.Secondary}" 
+                    Content="Generar Ficha PDF" 
+                    Command="{Binding GenerateFichaPdfCommand}" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
 
-      <TextBlock Grid.Row="1" Text="{Binding ValidationSummary}" Foreground="{DynamicResource Brush.Amber}" TextWrapping="Wrap" Margin="0,0,0,10"
-                 Visibility="{Binding ValidationSummary, Converter={StaticResource StringNotEmptyToVisibility}}" />
+      <!-- Main Content Area Scrollable -->
+      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="0,0,12,12">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" /> <!-- Main split columns -->
+            <RowDefinition Height="Auto" /> <!-- Collapsible Audit Logs -->
+          </Grid.RowDefinitions>
 
-      <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel>
-
-          <!-- ── Identificación (izq.) + Mandante y contacto / Parámetros comerciales (der.) ── -->
-          <Grid Margin="0,0,0,20">
+          <!-- Main Split Columns -->
+          <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="20" />
-              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="1.2*" />
+              <ColumnDefinition Width="1.0*" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card.Section}" Padding="20,24">
-              <StackPanel>
-                <TextBlock Text="Identificación" Style="{StaticResource Text.PageTitle}" FontSize="13" Margin="0,0,0,14" />
-
-                <TextBlock Text="NOMBRE DEL PROYECTO" Style="{StaticResource Form.Label}" />
-                <TextBox Text="{Binding Nombre, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" MaxLength="120" Margin="0,0,0,12" />
-
-                <TextBlock Text="CLIENTE" Style="{StaticResource Form.Label}" />
-                <TextBox Text="{Binding Cliente, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" MaxLength="120" Margin="0,0,0,12" />
-
-                <TextBlock Text="UBICACIÓN" Style="{StaticResource Form.Label}" />
-                <TextBox Text="{Binding Ubicacion, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" MaxLength="200" Margin="0,0,0,12" />
-
-                <TextBlock Text="TIPO DE PROYECTO" Style="{StaticResource Form.Label}" />
-                <TextBox Text="{Binding TipoProyecto, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" MaxLength="80" Margin="0,0,0,12" />
-
-                <TextBlock Text="ESTADO" Style="{StaticResource Form.Label}" />
-                <ComboBox SelectedValue="{Binding EstadoPresupuesto}" SelectedValuePath="Content"
-                          Style="{StaticResource Form.ComboBox}" Margin="0,0,0,12">
-                  <ComboBoxItem Content="Borrador" />
-                  <ComboBoxItem Content="En revisión" />
-                  <ComboBoxItem Content="Aprobado" />
-                </ComboBox>
-
-                <TextBlock Text="ARCHIVO DEL PROYECTO" Style="{StaticResource Form.Label}" />
-                <Border BorderBrush="{DynamicResource Brush.InputBorder}" BorderThickness="1" CornerRadius="9" Background="{DynamicResource Brush.Surface2}" Padding="10,8" Margin="0,0,0,12">
-                  <TextBlock Text="{Binding ArchivoProyectoLabel, Mode=OneWay}" FontSize="{StaticResource Font.Size.sm}" Foreground="{DynamicResource Brush.Ink2}" TextTrimming="CharacterEllipsis" />
-                </Border>
-
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-                  <StackPanel Grid.Column="0">
-                    <TextBlock Text="FECHA CREACIÓN" Style="{StaticResource Form.Label}" />
-                    <Border BorderBrush="{DynamicResource Brush.InputBorder}" BorderThickness="1" CornerRadius="9" Background="{DynamicResource Brush.Surface2}" Padding="10,8">
-                      <TextBlock Text="{Binding FechaCreacionLabel, Mode=OneWay}" FontSize="{StaticResource Font.Size.sm}" Foreground="{DynamicResource Brush.Ink2}" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Grid.Column="2">
-                    <TextBlock Text="ÚLTIMA MODIFICACIÓN" Style="{StaticResource Form.Label}" />
-                    <Border BorderBrush="{DynamicResource Brush.InputBorder}" BorderThickness="1" CornerRadius="9" Background="{DynamicResource Brush.Surface2}" Padding="10,8">
-                      <TextBlock Text="{Binding FechaModificacionLabel, Mode=OneWay}" FontSize="{StaticResource Font.Size.sm}" Foreground="{DynamicResource Brush.Ink2}" />
-                    </Border>
-                  </StackPanel>
-                </Grid>
-              </StackPanel>
-            </Border>
-
-            <StackPanel Grid.Column="2">
-              <Border Style="{StaticResource Card.Section}" Padding="20,24" Margin="0,0,0,20">
+            <!-- Left Column: Identification & Commercial parameters -->
+            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+              
+              <!-- Identificación -->
+              <Border Style="{StaticResource Card.Section}" Padding="20,18" Margin="0,0,0,16">
                 <StackPanel>
-                  <TextBlock Text="Responsable del presupuesto" Style="{StaticResource Text.PageTitle}" FontSize="13" Margin="0,0,0,14" />
+                  <TextBlock Text="Identificación del Proyecto" Style="{StaticResource Text.SectionLabel}" FontSize="11" Margin="0,0,0,14" />
+                  
+                  <TextBlock Text="NOMBRE DEL PROYECTO" Style="{StaticResource Form.Label}" />
+                  <TextBox Text="{Binding Nombre, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" MaxLength="120" Margin="0,0,0,12" />
 
-                  <TextBlock Text="RESPONSABLE" Style="{StaticResource Form.Label}" />
-                  <TextBox Text="{Binding UsuarioNombre, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" MaxLength="80" Margin="0,0,0,12" />
-
-                  <TextBlock Text="ROL" Style="{StaticResource Form.Label}" />
-                  <TextBox Text="{Binding UsuarioRol, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" MaxLength="40" Margin="0,0,0,12" />
-
-                  <TextBlock Text="El mandante/cliente se edita en el campo Cliente de Identificación." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
-                </StackPanel>
-              </Border>
-
-              <Border Style="{StaticResource Card.Section}" Padding="20,24">
-                <StackPanel>
-                  <TextBlock Text="Parámetros comerciales" Style="{StaticResource Text.PageTitle}" FontSize="13" Margin="0,0,0,14" />
-
-                  <UniformGrid Columns="3" Margin="0,0,0,16">
-                    <StackPanel Margin="0,0,12,0">
-                      <TextBlock Text="GG" Style="{StaticResource Form.Label}" />
-                      <TextBlock Style="{StaticResource Text.KpiValue}" FontSize="18">
-                        <Run Text="{Binding GastosGeneralesText, Mode=OneWay}" /><Run Text="%" />
-                      </TextBlock>
+                  <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="12" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                      <TextBlock Text="CLIENTE / MANDANTE" Style="{StaticResource Form.Label}" />
+                      <TextBox Text="{Binding Cliente, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" MaxLength="120" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,12,0">
-                      <TextBlock Text="UTILIDAD" Style="{StaticResource Form.Label}" />
-                      <TextBlock Style="{StaticResource Text.KpiValue}" FontSize="18">
-                        <Run Text="{Binding UtilidadText, Mode=OneWay}" /><Run Text="%" />
-                      </TextBlock>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="TIPO DE PROYECTO" Style="{StaticResource Form.Label}" />
+                      <TextBox Text="{Binding TipoProyecto, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" MaxLength="80" />
                     </StackPanel>
-                    <StackPanel>
-                      <TextBlock Text="IVA" Style="{StaticResource Form.Label}" />
-                      <TextBlock Style="{StaticResource Text.KpiValue}" FontSize="18">
-                        <Run Text="{Binding IvaPctText, Mode=OneWay}" /><Run Text="%" />
-                      </TextBlock>
-                    </StackPanel>
-                  </UniformGrid>
+                  </Grid>
 
-                  <Border BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,0,1" Margin="0,0,0,14" />
+                  <TextBlock Text="UBICACIÓN DE LA OBRA" Style="{StaticResource Form.Label}" />
+                  <TextBox Text="{Binding Ubicacion, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" MaxLength="200" Margin="0,0,0,12" />
+
+                  <TextBlock Text="ESTADO DEL PRESUPUESTO" Style="{StaticResource Form.Label}" />
+                  <ComboBox SelectedValue="{Binding EstadoPresupuesto}" SelectedValuePath="Content"
+                            Style="{StaticResource Form.ComboBox}" Margin="0,0,0,12">
+                    <ComboBoxItem Content="Borrador" />
+                    <ComboBoxItem Content="En revisión" />
+                    <ComboBoxItem Content="Aprobado" />
+                  </ComboBox>
 
                   <Grid>
                     <Grid.ColumnDefinitions>
@@ -143,83 +97,209 @@
                       <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                      <TextBlock Text="MONEDA" Style="{StaticResource Form.Label}" />
+                      <TextBlock Text="FECHA CREACIÓN" Style="{StaticResource Form.Label}" />
+                      <Border BorderBrush="{DynamicResource Brush.InputBorder}" BorderThickness="1" CornerRadius="9" Background="{DynamicResource Brush.Surface2}" Padding="10,8">
+                        <TextBlock Text="{Binding FechaCreacionLabel, Mode=OneWay}" FontSize="{StaticResource Font.Size.sm}" Foreground="{DynamicResource Brush.Ink2}" />
+                      </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="ÚLTIMA MODIFICACIÓN" Style="{StaticResource Form.Label}" />
+                      <Border BorderBrush="{DynamicResource Brush.InputBorder}" BorderThickness="1" CornerRadius="9" Background="{DynamicResource Brush.Surface2}" Padding="10,8">
+                        <TextBlock Text="{Binding FechaModificacionLabel, Mode=OneWay}" FontSize="{StaticResource Font.Size.sm}" Foreground="{DynamicResource Brush.Ink2}" />
+                      </Border>
+                    </StackPanel>
+                  </Grid>
+
+                  <TextBlock Text="ARCHIVO LOCAL DEL PROYECTO" Style="{StaticResource Form.Label}" Margin="0,12,0,4" />
+                  <Border BorderBrush="{DynamicResource Brush.InputBorder}" BorderThickness="1" CornerRadius="9" Background="{DynamicResource Brush.Surface2}" Padding="10,8">
+                    <TextBlock Text="{Binding ArchivoProyectoLabel, Mode=OneWay}" FontSize="{StaticResource Font.Size.sm}" Foreground="{DynamicResource Brush.Ink2}" TextTrimming="CharacterEllipsis" />
+                  </Border>
+                </StackPanel>
+              </Border>
+
+              <!-- Condiciones Comerciales -->
+              <Border Style="{StaticResource Card.Section}" Padding="20,18" Margin="0,0,0,16">
+                <StackPanel>
+                  <TextBlock Text="Condiciones Comerciales" Style="{StaticResource Text.SectionLabel}" FontSize="11" Margin="0,0,0,12" />
+
+                  <!-- Params KPI HUD Row -->
+                  <UniformGrid Columns="3" Margin="0,0,0,16">
+                    <!-- GG HUD -->
+                    <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,6,0">
+                      <StackPanel>
+                        <TextBlock Text="G.G. Global" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink3}" />
+                        <TextBlock FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}" FontFamily="Consolas">
+                          <Run Text="{Binding GastosGeneralesText, Mode=OneWay}" /><Run Text="%" />
+                        </TextBlock>
+                      </StackPanel>
+                    </Border>
+                    <!-- Utilidad HUD -->
+                    <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="3,0,3,0">
+                      <StackPanel>
+                        <TextBlock Text="Utilidad" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink3}" />
+                        <TextBlock FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}" FontFamily="Consolas">
+                          <Run Text="{Binding UtilidadText, Mode=OneWay}" /><Run Text="%" />
+                        </TextBlock>
+                      </StackPanel>
+                    </Border>
+                    <!-- IVA HUD -->
+                    <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="6,0,0,0">
+                      <StackPanel>
+                        <TextBlock Text="IVA" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink3}" />
+                        <TextBlock FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}" FontFamily="Consolas">
+                          <Run Text="{Binding IvaPctText, Mode=OneWay}" /><Run Text="%" />
+                        </TextBlock>
+                      </StackPanel>
+                    </Border>
+                  </UniformGrid>
+
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="12" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    
+                    <StackPanel Grid.Column="0">
+                      <TextBlock Text="MONEDA BASE" Style="{StaticResource Form.Label}" />
                       <ComboBox SelectedValue="{Binding MonedaPresupuesto}" SelectedValuePath="Content"
                                 Style="{StaticResource Form.ComboBox}" Margin="0,0,0,12">
                         <ComboBoxItem Content="UF" />
                         <ComboBoxItem Content="CLP" />
                         <ComboBoxItem Content="USD" />
                       </ComboBox>
+
                       <TextBlock Text="VALOR UF (CLP)" Style="{StaticResource Form.Label}" />
                       <TextBox Text="{Binding ValorUfClpText, UpdateSourceTrigger=LostFocus}" Style="{StaticResource Form.TextBox}" Margin="0,0,0,12" />
+
                       <TextBlock Text="GASTOS GENERALES %" Style="{StaticResource Form.Label}" />
                       <TextBox Text="{Binding GastosGeneralesText, UpdateSourceTrigger=LostFocus}" Style="{StaticResource Form.TextBox}" Margin="0,0,0,12" />
-                      <TextBlock Text="METROS CUADRADOS" Style="{StaticResource Form.Label}" />
+
+                      <TextBlock Text="SUPERFICIE TOTAL (M²)" Style="{StaticResource Form.Label}" />
                       <TextBox Text="{Binding MetrosCuadradosText, UpdateSourceTrigger=LostFocus}" Style="{StaticResource Form.TextBox}" />
                     </StackPanel>
+
                     <StackPanel Grid.Column="2">
+                      <TextBlock Text="VALIDEZ OFERTA (DÍAS)" Style="{StaticResource Form.Label}" />
+                      <TextBox Text="{Binding ValidityDaysText, UpdateSourceTrigger=LostFocus}" Style="{StaticResource Form.TextBox}" Margin="0,0,0,12" />
+
                       <TextBlock Text="TIPO CAMBIO USD" Style="{StaticResource Form.Label}" />
                       <TextBox Text="{Binding TipoCambioUsdText, UpdateSourceTrigger=LostFocus}" Style="{StaticResource Form.TextBox}" Margin="0,0,0,12" />
+
                       <TextBlock Text="UTILIDAD %" Style="{StaticResource Form.Label}" />
                       <TextBox Text="{Binding UtilidadText, UpdateSourceTrigger=LostFocus}" Style="{StaticResource Form.TextBox}" Margin="0,0,0,12" />
+
                       <TextBlock Text="IVA %" Style="{StaticResource Form.Label}" />
                       <TextBox Text="{Binding IvaPctText, UpdateSourceTrigger=LostFocus}" Style="{StaticResource Form.TextBox}" />
                     </StackPanel>
                   </Grid>
-
-                  <TextBlock Text="VALIDEZ OFERTA (DÍAS)" Style="{StaticResource Form.Label}" Margin="0,12,0,0" />
-                  <TextBox Text="{Binding ValidityDaysText, UpdateSourceTrigger=LostFocus}" Style="{StaticResource Form.TextBox}" MaxWidth="140" HorizontalAlignment="Left" />
                 </StackPanel>
               </Border>
+
+            </StackPanel>
+
+            <!-- Right Column: Coeficientes de Sobreventa (Markups) & Responsables & Alcance -->
+            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+              
+
+              <!-- Responsable -->
+              <Border Style="{StaticResource Card.Section}" Padding="20,18" Margin="0,0,0,16">
+                <StackPanel>
+                  <TextBlock Text="Responsable del Presupuesto" Style="{StaticResource Text.SectionLabel}" FontSize="11" Margin="0,0,0,14" />
+                  
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="12" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    
+                    <StackPanel Grid.Column="0">
+                      <TextBlock Text="NOMBRE DEL ESTIMADOR" Style="{StaticResource Form.Label}" />
+                      <TextBox Text="{Binding UsuarioNombre, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" MaxLength="80" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="ROL / CARGO" Style="{StaticResource Form.Label}" />
+                      <TextBox Text="{Binding UsuarioRol, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" MaxLength="40" />
+                    </StackPanel>
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <!-- Alcance y Exclusiones -->
+              <Border Style="{StaticResource Card.Section}" Padding="20,18" Margin="0,0,0,16">
+                <StackPanel>
+                  <TextBlock Text="Alcance y Exclusiones" Style="{StaticResource Text.SectionLabel}" FontSize="11" Margin="0,0,0,14" />
+                  
+                  <TextBlock Text="ALCANCE RESUMIDO" Style="{StaticResource Form.Label}" />
+                  <TextBox Text="{Binding ScopeText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12" />
+
+                  <TextBlock Text="EXCLUSIONES CLAVE" Style="{StaticResource Form.Label}" />
+                  <TextBox Text="{Binding ExclusionsText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52" VerticalScrollBarVisibility="Auto" />
+                </StackPanel>
+              </Border>
+
             </StackPanel>
           </Grid>
 
-          <!-- ── Alcance y exclusiones ── -->
-          <Border Style="{StaticResource Card.Section}" Padding="20,24" Margin="0,0,0,20">
-            <StackPanel>
-              <TextBlock Text="Alcance y exclusiones" Style="{StaticResource Text.PageTitle}" FontSize="13" Margin="0,0,0,14" />
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="20" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                  <TextBlock Text="ALCANCE" Style="{StaticResource Form.Label}" />
-                  <TextBox Text="{Binding ScopeText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" VerticalScrollBarVisibility="Auto" />
-                </StackPanel>
-                <StackPanel Grid.Column="2">
-                  <TextBlock Text="EXCLUSIONES" Style="{StaticResource Form.Label}" />
-                  <TextBox Text="{Binding ExclusionsText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Form.TextBox}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" VerticalScrollBarVisibility="Auto" />
-                </StackPanel>
-              </Grid>
-            </StackPanel>
-          </Border>
-
-          <!-- ── Actividad y auditoría ── -->
-          <Border Style="{StaticResource Card.Section}" Padding="20,24">
-            <StackPanel>
-              <TextBlock Text="Actividad y auditoría" Style="{StaticResource Text.PageTitle}" FontSize="13" Margin="0,0,0,4" />
-              <TextBlock Text="Historial de quién abrió, editó y guardó el proyecto. Se almacena dentro del archivo .qce."
-                         Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,0,0,12" />
+          <!-- Collapsible Bottom Expander for Audit Logs -->
+          <Expander Grid.Row="1" Header="Historial de Auditoría y Actividad del Archivo" Margin="0,8,0,0" IsExpanded="False"
+                    Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1">
+            <Border Padding="14">
               <DataGrid ItemsSource="{Binding AuditEntries}"
                         Style="{StaticResource DataGrid.Workspace}"
                         IsReadOnly="True"
                         CanUserReorderColumns="False"
-                        MaxHeight="280">
+                        MaxHeight="220"
+                        SelectionMode="Single">
                 <DataGrid.Columns>
-                  <DataGridTextColumn Header="Fecha" Binding="{Binding OccurredAtLabel}" Width="130" />
+                  <DataGridTextColumn Header="Fecha" Binding="{Binding OccurredAtLabel}" Width="130">
+                    <DataGridTextColumn.ElementStyle>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="FontFamily" Value="Consolas" />
+                      </Style>
+                    </DataGridTextColumn.ElementStyle>
+                  </DataGridTextColumn>
                   <DataGridTextColumn Header="Usuario" Binding="{Binding UserDisplayName}" Width="140" />
                   <DataGridTextColumn Header="Equipo" Binding="{Binding MachineName}" Width="120" />
-                  <DataGridTextColumn Header="Acción" Binding="{Binding Action}" Width="110" />
+                  <DataGridTextColumn Header="Acción" Binding="{Binding Action}" Width="100">
+                    <DataGridTextColumn.ElementStyle>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="FontWeight" Value="SemiBold" />
+                      </Style>
+                    </DataGridTextColumn.ElementStyle>
+                  </DataGridTextColumn>
                   <DataGridTextColumn Header="Detalle" Binding="{Binding Detail}" Width="*" />
                 </DataGrid.Columns>
               </DataGrid>
-            </StackPanel>
-          </Border>
+            </Border>
+          </Expander>
 
-        </StackPanel>
+        </Grid>
       </ScrollViewer>
     </Grid>
+
+    <!-- Floating Bottom Save Bar (Slide-in style, Overlaid on root Grid) -->
+    <Border VerticalAlignment="Bottom" Height="68" Margin="24,0,24,24" CornerRadius="14"
+            Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.PrimaryButton}" BorderThickness="1.5"
+            Visibility="{Binding HasPendingChanges, Converter={StaticResource BoolToVisibility}}"
+            HorizontalAlignment="Center" Width="800" MaxWidth="1100"
+            Panel.ZIndex="100" Padding="20,10">
+      <Border.Effect>
+        <DropShadowEffect BlurRadius="15" ShadowDepth="4" Opacity="0.3" Color="Black" />
+      </Border.Effect>
+      <DockPanel LastChildFill="True">
+        <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Orientation="Horizontal">
+          <TextBlock Text="⚠️" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0" />
+          <TextBlock Text="Tienes cambios pendientes de aplicar a la base de datos del proyecto." FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Style="{StaticResource Button.Secondary}" Content="Descartar" Command="{Binding CancelCommand}" Width="100" Margin="0,0,10,0" />
+          <Button Style="{StaticResource Button.Primary}" Content="Aplicar cambios" Command="{Binding SaveCommand}" Width="150" />
+        </StackPanel>
+        <Grid />
+      </DockPanel>
+    </Border>
   </Grid>
 </UserControl>

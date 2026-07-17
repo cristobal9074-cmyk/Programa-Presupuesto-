@@ -329,4 +329,37 @@ public sealed class BudgetProjectSessionTests
         Assert.Empty(session.GetDirtyScopes());
     }
 
+    [Fact]
+    public void SyncCubicacionPricesFromMateriales_PushesCatalogClpToCubicacion()
+    {
+        var session = new BudgetProjectSession();
+        session.NewProject("test", "Tester");
+        session.ProjectInfo.ValorUfClp = 39000m;
+        session.Materiales.Add(new MaterialRow { Codigo = "PVC20", MatClp = 12000m, MoClp = 3500m });
+        session.Cubicacion.Add(new CubicacionRow
+        {
+            Id = "R1",
+            ItemId = "P1",
+            Codigo = "PVC20",
+            MatClp = 1000m,
+            MoClp = 100m
+        });
+        session.CubicacionValorizaciones.Add(new CubicacionValorizacionRow
+        {
+            RecursoId = "R1",
+            MatClp = 1000m,
+            MoClp = 100m
+        });
+
+        int updated = session.SyncCubicacionPricesFromMateriales();
+
+        Assert.Equal(1, updated);
+        Assert.Equal(12000m, session.Cubicacion[0].MatClp);
+        Assert.Equal(3500m, session.Cubicacion[0].MoClp);
+        Assert.Equal(12000m, session.CubicacionValorizaciones[0].MatClp);
+        Assert.Equal(3500m, session.CubicacionValorizaciones[0].MoClp);
+        Assert.Equal(PriceConversion.ClpToUf(12000m, 39000m), session.CubicacionValorizaciones[0].MatUf);
+        Assert.Equal(PriceConversion.ClpToUf(3500m, 39000m), session.CubicacionValorizaciones[0].MoUf);
+    }
+
 }

@@ -36,7 +36,7 @@ public partial class SolicitudPdfPreviewDialog : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show("No se pudo enviar a la impresora: " + ex.Message, "Error de Impresión", MessageBoxButton.OK, MessageBoxImage.Error);
+            WpfDialogService.ErrorModal("Error de Impresión", "No se pudo enviar a la impresora: " + ex.Message);
         }
     }
 
@@ -55,11 +55,11 @@ public partial class SolicitudPdfPreviewDialog : Window
             try
             {
                 File.Copy(pdfPath, dialog.FileName, overwrite: true);
-                MessageBox.Show("El archivo se ha guardado exitosamente.", "Guardar", MessageBoxButton.OK, MessageBoxImage.Information);
+                WpfDialogService.InfoModal("Guardar", "El archivo se ha guardado exitosamente.");
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error al guardar el archivo: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                WpfDialogService.ErrorModal("Error", "Error al guardar el archivo: " + ex.Message);
             }
         }
     }

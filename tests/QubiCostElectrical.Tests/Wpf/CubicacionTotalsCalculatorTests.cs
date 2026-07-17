@@ -90,16 +90,16 @@ public sealed class CubicacionTotalsCalculatorTests
         var row = vm.Rows[0];
         row.Codigo = "MAT-1";
         row.Cantidad = 5m;
-        row.MatUf = 1m;
-        row.MoUf = 0.5m;
+        row.MatClp = 1000m;
+        row.MoClp = 500m;
 
         vm.RefreshTotals();
 
-        // 5 filas equivalentes * (1 + 0.5) UF = 7.5 UF de costo directo para esta única fila.
-        Assert.True(vm.TotalMateriales > 0m);
-        Assert.True(vm.TotalManoObra > 0m);
-        Assert.True(vm.TotalCostoDirecto > 0m);
-        Assert.True(vm.TotalPartida > 0m);
+        // Σ CLP: 5 × 1000 materiales + 5 × 500 MO = 7500 costo directo
+        Assert.Equal(5_000m, vm.TotalMateriales);
+        Assert.Equal(2_500m, vm.TotalManoObra);
+        Assert.Equal(7_500m, vm.TotalCostoDirecto);
+        Assert.Equal(7_500m, vm.TotalPartida);
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class CubicacionTotalsCalculatorTests
         var row = vm.Rows[0];
         row.Codigo = "MAT-1";
         row.Cantidad = 5m;
-        row.MatUf = 1m;
+        row.MatClp = 1000m;
 
         vm.RefreshTotals();
         decimal totalConUnaFilaReal = vm.TotalCostoDirecto;

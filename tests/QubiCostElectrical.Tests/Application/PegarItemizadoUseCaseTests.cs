@@ -190,13 +190,14 @@ public sealed class PegarItemizadoUseCaseTests
     }
 
     [Fact]
-    public void Execute_EmptyUnitUsesGuessedUnit()
+    public void Execute_EmptyUnitPreservedAsEmpty()
     {
         string text = "ITEM\tDESCRIPCION\tUNIDAD\n1.1\tCableado en metro lineal\t\n";
         var result = _sut.Execute(text);
 
         Assert.Single(result.Rows);
-        Assert.NotEmpty(result.Rows[0].Unidad);
+        // Unidad vacía del portapapeles se preserva como "" (sin adivinar)
+        Assert.Equal("", result.Rows[0].Unidad);
     }
 
     // ─── ParseTable ───────────────────────────────────────────────────────

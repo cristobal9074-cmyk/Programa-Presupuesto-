@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Linq;
 using QubiCostElectrical;
 using Xunit;
+
 
 namespace QubiCostElectrical.Tests.Application;
 
@@ -173,7 +175,7 @@ public sealed class ImportarItemizadoUseCaseTests
     }
 
     [Fact]
-    public void Execute_ValidTable_EmptyUnitDefaultsToGL()
+    public void Execute_ValidTable_EmptyUnitPreservedAsEmpty()
     {
         var table = new List<List<string>>
         {
@@ -183,7 +185,8 @@ public sealed class ImportarItemizadoUseCaseTests
 
         var result = _sut.Execute(table);
 
-        Assert.Equal("GL", result.Rows[0].Unidad);
+        // Unidad vacía del Excel se preserva como "" (sin inventar "GL")
+        Assert.Equal("", result.Rows[0].Unidad);
     }
 
     [Fact]
@@ -314,4 +317,46 @@ public sealed class ImportarItemizadoUseCaseTests
         Assert.Equal(20m, result.Rows[0].CantidadOriginal);
         Assert.Equal(0m, result.Rows[0].Cantidad);
     }
+
+    /// <summary>
+    /// Reproduce el formato exacto del Excel "ITEMIZADO PSIO 3 a cotizar":
+    /// - Fila 0: ITEM en col 1, DESCRIPCION en col 2 (col 0 vacía)
+    /// - Fila 1: UNID. en col 3, NUEVAS CANTIDADES en col 4
+    /// - Fila 2+: datos
+    /// </summary>
+    [Fact]
+    public void Execute_TwoRowHeader_PsioFormat_DetectsColumnsCorrectly()
+    {
+        var table = new List<List<string>>
+        {
+            // Fila Excel 3: encabezado principal
+            new() { "", "ITEM", "DESCRIPCION", "", "", "" },
+            // Fila Excel 4: encabezado secundario con unidad/cantidad
+            new() { "", "", "", "UNID.", "NUEVAS CANTIDADES", "" },
+            // Fila Excel 5: título de sección
+            new() { "", "2", "ITEMIZADO ELÉCTRICO", "", "", "" },
+            // Fila Excel 6: subsección con asterisco
+            new() { "", "*", "PROYECTO ELECTRICO E ILUMINACION", "", "", "" },
+            // Fila Excel 8: partida con datos
+            new() { "", "2.1.11", "Suministro e Instalación Circuito 3x1,5mm²", "ml", "2.520", "" },
+            // Fila Excel 9: otra partida
+            new() { "", "2.1.14", "Cable unipolar 1x1,5mm² H07Z1-K", "ml", "1.530", "" },
+        };
+
+        var result = _sut.Execute(table);
+
+        Assert.Empty(result.Error);
+        // El título "2" y el título "*" deben ser títulos; 2 partidas deben ser partidas
+        var titulos = result.Rows.Where(r => r.EsTitulo).ToList();
+        var partidas = result.Rows.Where(r => !r.EsTitulo).ToList();
+        Assert.Equal(2, titulos.Count);
+        Assert.Equal(2, partidas.Count);
+        // Verificar cantidad: "2.520" debe parsear como 2520
+        Assert.Equal(2520m, partidas[0].CantidadOriginal);
+        Assert.Equal(1530m, partidas[1].CantidadOriginal);
+        // Unidad exacta del Excel
+        Assert.Equal("ml", partidas[0].Unidad);
+        Assert.Equal("ml", partidas[1].Unidad);
+    }
 }
+

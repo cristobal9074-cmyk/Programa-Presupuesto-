@@ -30,8 +30,10 @@ public sealed class MaterialRow
     // resumen, itemizado) sin cambios.
     public decimal MatClp { get; set; }
     public decimal MoClp { get; set; }
-    public decimal MatClpConFallback => MatClp == 0m ? MatUf : MatClp;
-    public decimal MoClpConFallback => MoClp == 0m ? MoUf : MoClp;
+    /// <summary>CLP de material para cálculos. No usa UF reales como pesos (ver CubicacionRow).</summary>
+    public decimal MatClpConFallback => MatClp > 0m ? MatClp : (MatUf > 1000m ? MatUf : 0m);
+    /// <summary>CLP de MO para cálculos. No usa UF reales como pesos (ver CubicacionRow).</summary>
+    public decimal MoClpConFallback => MoClp > 0m ? MoClp : (MoUf > 15m ? MoUf : 0m);
     public decimal MatUf { get; set; }
     public decimal MoUf { get; set; }
     public string MonedaPrecio { get; set; } = Moneda.CLP;

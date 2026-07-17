@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -238,6 +238,11 @@ public sealed class ConjuntoElectricoService
 
     private static decimal ComputeQuantity(decimal baseQty, ConjuntoRecursoRow recurso, Dictionary<string, decimal>? parametros)
     {
+        // Modo Espaciamiento: Cantidad = Ceil(base / paso). Ej: soporte cada 1.5 m -> Ceil(1000/1.5) = 667.
+        if (recurso.TipoCalculo == TipoCalculoParametrico.Espaciamiento && recurso.Espaciamiento > 0m)
+            return ApplyMin((decimal)Math.Ceiling((double)(baseQty / recurso.Espaciamiento)), recurso.Minimo);
+
+        // Modo Factor: Cantidad = Base x Rendimiento x Factor.
         decimal rend = recurso.Rendimiento <= 0m ? 1m : recurso.Rendimiento;
         return ApplyMin(baseQty * rend * Scale(recurso, parametros), recurso.Minimo);
     }

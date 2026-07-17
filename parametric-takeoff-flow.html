@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flujo de Cubicación Paramétrica — Qubi Cost</title>
+  <!-- Google Fonts Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #050714 0%, #0a0f28 100%);
+      --bg-card: rgba(16, 24, 52, 0.45);
+      --bg-panel: rgba(12, 18, 40, 0.9);
+      --border-accent: rgba(0, 245, 255, 0.18);
+      --border-muted: rgba(255, 255, 255, 0.05);
+      
+      --accent-cyan: #00f5ff;
+      --accent-purple: #bd00ff;
+      --accent-pink: #ff007f;
+      --accent-green: #39ff14;
+      --accent-amber: #ffaa00;
+      
+      --text-main: #f8fafc;
+      --text-muted: #64748b;
+      --glass-blur: blur(30px);
+      --shadow-premium: 0 25px 65px rgba(0, 0, 0, 0.75), 0 0 35px rgba(0, 245, 255, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      background: rgba(9, 13, 31, 0.8);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border-bottom: 1px solid var(--border-muted);
+      padding: 16px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 22px;
+      color: #050714;
+      box-shadow: 0 0 25px rgba(0, 245, 255, 0.4);
+    }
+
+    .logo-text h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: linear-gradient(to right, #ffffff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-text p {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    /* Pestañas de Navegación */
+    .tabs-nav {
+      display: flex;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border-muted);
+    }
+
+    .tab-btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn:hover {
+      color: #fff;
+    }
+
+    .tab-btn.active {
+      color: #050714;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 15px rgba(0, 245, 255, 0.35);
+    }
+
+    /* Main Container */
+    .workspace {
+      flex: 1;
+      padding: 30px 40px;
+      max-width: 1750px;
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* View Sections */
+    .view-section {
+      display: none;
+      animation: fadeIn 0.3s ease-in-out;
+    }
+
+    .view-section.active {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 30px;
+    }
+
+    @keyframes fadeIn {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards & Components */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-muted);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow-premium);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+    }
+
+    .card-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      padding-bottom: 12px;
+    }
+
+    /* Table styles */
+    .table-container {
+      border: 1px solid var(--border-muted);
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.15);
+      box-shadow: var(--shadow-premium);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      background: rgba(10, 16, 32, 0.5);
+      padding: 16px 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-muted);
+    }
+
+    td {
+      padding: 16px 20px;
+      font-size: 13.5px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+      color: #cbd5e1;
+      vertical-align: middle;
+    }
+
+    /* Principal Row Styling */
+    tr.parent-row td {
+      background: rgba(255, 255, 255, 0.015);
+      border-bottom: 1px solid rgba(0, 245, 255, 0.15);
+      font-weight: 600;
+      color: #fff;
+    }
+
+    tr.child-row td {
+      color: #cbd5e1;
+    }
+
+    .indent-col {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-left: 20px;
+    }
+
+    .indent-arrow {
+      color: var(--accent-purple);
+      font-weight: bold;
+    }
+
+    .td-code {
+      font-family: monospace;
+      color: var(--accent-cyan);
+      font-weight: 600;
+      font-size: 11.5px;
+    }
+
+    .td-qty-parent input {
+      width: 90px;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: #fff;
+      font-weight: 700;
+      text-align: right;
+      font-family: 'Outfit', sans-serif;
+      font-size: 14.5px;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .td-qty-parent input:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 10px rgba(0, 245, 255, 0.15);
+    }
+
+    .td-qty-child {
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      text-shadow: 0 0 10px rgba(0, 245, 255, 0.25);
+      text-align: right;
+    }
+
+    .formula-tag {
+      display: inline-block;
+      padding: 3px 6px;
+      background: rgba(157, 78, 221, 0.08);
+      border: 1px solid rgba(157, 78, 221, 0.15);
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: #a855f7;
+      font-family: monospace;
+    }
+
+    /* Template configuration controls */
+    .rule-config-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rule-type-select {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: #fff;
+      font-size: 12.5px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .rule-val-input {
+      width: 70px;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: var(--accent-cyan);
+      font-weight: 600;
+      text-align: right;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .rule-val-input:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .rule-exp-lbl {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Form buttons */
+    .btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.25s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, var(--accent-cyan), #00abb3);
+      color: #050714;
+    }
+
+    .btn-cyan:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 15px rgba(0, 245, 255, 0.3);
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.03);
+      border-color: var(--border-muted);
+      color: #fff;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.08);
+    }
+
+    /* Sidebar template list styling */
+    .template-item {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      background: rgba(255, 255, 255, 0.01);
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .template-item:hover, .template-item.active {
+      background: rgba(0, 245, 255, 0.04);
+      border-color: var(--accent-cyan);
+    }
+
+    .template-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .template-meta {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Cubicación Zonas Selector */
+    .zone-item {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      background: rgba(255, 255, 255, 0.01);
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .zone-item:hover, .zone-item.active {
+      background: rgba(157, 78, 221, 0.05);
+      border-color: var(--accent-purple);
+    }
+
+    .zone-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    /* Callouts */
+    .explanation-callout {
+      background: rgba(0, 0, 0, 0.15);
+      border: 1px dashed var(--border-muted);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* Toast style */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: rgba(9, 13, 31, 0.95);
+      border: 1px solid var(--accent-cyan);
+      border-radius: 12px;
+      padding: 16px 24px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 1000;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast-icon { color: var(--accent-cyan); font-size: 18px; }
+    .toast-txt { font-size: 13px; font-weight: 500; }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-container">
+      <div class="logo-icon">Q</div>
+      <div class="logo-text">
+        <h1>QUBI COST</h1>
+        <p>Interactive Concept Flow</p>
+      </div>
+    </div>
+    
+    <!-- Pestañas Principales -->
+    <div class="tabs-nav">
+      <button class="tab-btn active" id="btn-tab-templates" onclick="switchView('templates')">⚙️ 1. Pestaña Plantillas</button>
+      <button class="tab-btn" id="btn-tab-cubicacion" onclick="switchView('cubicacion')">📐 2. Pestaña Cubicación</button>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn btn-cyan" onclick="showToast('Proyecto sincronizado y guardado con éxito.')">💾 Sincronizar Base de Datos</button>
+    </div>
+  </header>
+
+  <!-- CONCEPT EXPLANATION -->
+  <div class="concept-banner">
+    <h3>⚡ Separación de Conceptos: Plantillas (Parámetros) vs. Cubicación (Medición de Zonas)</h3>
+    <p>
+      En la <b>Pestaña Plantillas</b> configuras el "cómo" (las fórmulas matemáticas abstractas: soportes cada X metros, curvas %, etc.). 
+      En la <b>Pestaña Cubicación</b> aplicas esa plantilla y empiezas a cubicar por Zonas reales del edificio (ej: Pasillo Piso 1). 
+      El total medido de la bandeja calcula al instante todas sus filas asociadas en base a los parámetros configurados.
+    </p>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="workspace">
+
+    <!-- SECCIÓN 1: PESTAÑA PLANTILLAS (Configuración de Fórmulas Abstractas, Sin Mediciones) -->
+    <div class="view-section active" id="section-templates">
+      
+      <!-- Sidebar de Plantillas -->
+      <div class="sidebar">
+        <div class="card">
+          <div class="card-title">📦 Catálogo de Plantillas</div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div class="template-item active">
+              <div>
+                <div class="template-name">Escalerilla Metálica 300x50</div>
+                <div class="template-meta">6 Insumos Vinculados</div>
+              </div>
+              <span style="color: var(--accent-cyan)">●</span>
+            </div>
+            <div class="template-item" style="opacity: 0.6; cursor: not-allowed;">
+              <div>
+                <div class="template-name">Conduit EMT 3/4"</div>
+                <div class="template-meta">5 Insumos Vinculados</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="explanation-callout">
+            📌 <b>Nota sobre Plantillas:</b> Aquí solo se definen los materiales complementarios y sus reglas de cálculo en abstracto. No hay medidas por pisos ni zonas del edificio.
+          </div>
+        </div>
+      </div>
+
+      <!-- Configuración de Reglas de Plantillas -->
+      <div class="card" style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="sheet-title-bar">
+          <h2 class="sheet-title">🛠️ Reglas Paramétricas de la Plantilla: Escalera 300x50</h2>
+          <span class="badge badge-cyan">Editor de Plantilla</span>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Material Relacionado</th>
+                <th style="width: 70px;">U.M</th>
+                <th style="width: 360px;">Fórmula de Cálculo en la Cubicación</th>
+              </tr>
+            </thead>
+            <tbody id="template-rules-tbody">
+              <!-- JS Generates -->
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end;">
+          <button class="btn btn-cyan" onclick="saveTemplateRules()">💾 Guardar Reglas de Plantilla</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SECCIÓN 2: PESTAÑA CUBICACIÓN (Medición de Obra por Zonas / Pisos) -->
+    <div class="view-section" id="section-cubicacion">
+      
+      <!-- Sidebar de Zonas / Pisos -->
+      <div class="sidebar">
+        <div class="card">
+          <div class="card-title">🏢 Zonas / Pisos del Edificio</div>
+          <div style="display: flex; flex-direction: column;">
+            
+            <div class="zone-item active" onclick="switchZone('pasillo1')">
+              <div>
+                <div class="zone-name">Piso 1 - Pasillo Principal</div>
+                <div class="template-meta" id="zone-meta-pasillo1">Bandeja: 0 MTS</div>
+              </div>
+              <span style="color: var(--accent-purple)">●</span>
+            </div>
+
+            <div class="zone-item" onclick="switchZone('oficinas2')">
+              <div>
+                <div class="zone-name">Piso 2 - Oficinas Médicas</div>
+                <div class="template-meta" id="zone-meta-oficinas2">Bandeja: 0 MTS</div>
+              </div>
+              <span style="color: var(--accent-purple)">●</span>
+            </div>
+
+            <div class="zone-item" onclick="switchZone('subt3')">
+              <div>
+                <div class="zone-name">Subterráneo - Sala de Bombas</div>
+                <div class="template-meta" id="zone-meta-subt3">Bandeja: 0 MTS</div>
+              </div>
+              <span style="color: var(--accent-purple)">●</span>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="explanation-callout">
+            📏 <b>Nota sobre Cubicación:</b> Aquí seleccionas la zona del proyecto y empiezas a cubicar (ingresando los metros medidos en la fila principal). El sistema aplicará las fórmulas de la plantilla para calcular los demás materiales.
+          </div>
+        </div>
+      </div>
+
+      <!-- Hoja de Cubicación Activa por Zonas -->
+      <div class="card" style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="sheet-title-bar">
+          <h2 class="sheet-title" id="cubicacion-zone-title">📐 Hoja de Cubicación: Piso 1 - Pasillo Principal</h2>
+          <span class="badge badge-cyan" id="applied-template-badge">Plantilla Aplicada: Escalera 300x50</span>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 140px;">Código</th>
+                <th>Descripción Ítem / Insumos de Montaje</th>
+                <th style="width: 70px;">U.M</th>
+                <th style="width: 250px;">Tipo de Regla</th>
+                <th style="text-align: right; width: 140px;">Cantidad</th>
+              </tr>
+            </thead>
+            <tbody id="cubicacion-tbody">
+              <!-- JS Generates dynamically based on active zone -->
+            </tbody>
+          </table>
+        </div>
+
+        <div style="font-size: 12.5px; color: var(--text-muted); background: rgba(0,0,0,0.15); border: 1px dashed var(--border-muted); border-radius: 10px; padding: 12px 16px;">
+          💡 <b>Interactúa:</b> Cambia el valor numérico en la fila principal de la bandeja (BAND-300) y verás cómo todos los materiales de unión, soportes y tapas se calculan y actualizan automáticamente en tiempo real usando las fórmulas que definiste en la <b>Pestaña Plantillas</b>.
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div class="toast" id="toast-notify">
+    <span class="toast-icon">⚡</span>
+    <span class="toast-txt" id="toast-text">Cambios guardados.</span>
+  </div>
+
+  <!-- JS LOGIC CONTROLLER -->
+  <script>
+    // 1. Template Master Rules (configured in Tab 1)
+    let templateRules = [
+      { id: "tapa", codigo: "TAPA-300", descripcion: "Tapa de protección de bandeja 300mm", unidad: "MTS", ruleType: "direct", ruleVal: 1.0 },
+      { id: "soporte", codigo: "SOP-TRAP-38", descripcion: "Soporte trapecio acero 3/8 hilo corrido", unidad: "UN", ruleType: "spacing", ruleVal: 1.5 },
+      { id: "perno", codigo: "PERN-PART-38", descripcion: "Pernos partidos de unión galvanizados", unidad: "UN", ruleType: "spacing", ruleVal: 1.5 },
+      { id: "cobre", codigo: "COND-DESN-25", descripcion: "Conductor cobre desnudo 25 mm2 (tierra prot.)", unidad: "MTS", ruleType: "direct", ruleVal: 1.05 }
+    ];
+
+    // 2. Active Takeoff Sheet Database (by Zones, in Tab 2)
+    let zonesData = {
+      pasillo1: {
+        name: "Piso 1 - Pasillo Principal",
+        baseQty: 0
+      },
+      oficinas2: {
+        name: "Piso 2 - Oficinas Médicas",
+        baseQty: 0
+      },
+      subt3: {
+        name: "Subterráneo - Sala de Bombas",
+        baseQty: 0
+      }
+    };
+
+    let activeZone = "pasillo1";
+
+    // Dom Loaded
+    document.addEventListener("DOMContentLoaded", () => {
+      renderTemplateRulesTable();
+      renderCubicacionTable();
+    });
+
+    // Switch between views (Tab 1 vs Tab 2)
+    function switchView(viewId) {
+      document.querySelectorAll(".view-section").forEach(sec => sec.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
+
+      document.getElementById("section-" + viewId).classList.add("active");
+      document.getElementById("btn-tab-" + viewId).classList.add("active");
+
+      if (viewId === "cubicacion") {
+        renderCubicacionTable();
+      }
+    }
+
+    // Tab 1: Render Rules configurator
+    function renderTemplateRulesTable() {
+      const tbody = document.getElementById("template-rules-tbody");
+      tbody.innerHTML = "";
+
+      templateRules.forEach((item, index) => {
+        tbody.innerHTML += `
+          <tr>
+            <td>
+              <div class="material-name-col">
+                <span class="material-title">${item.descripcion}</span>
+                <span class="material-code">${item.codigo}</span>
+              </div>
+            </td>
+            <td>
+              <span class="unit-label">${item.unidad}</span>
+            </td>
+            <td>
+              <div class="rule-config-cell">
+                <select class="rule-type-select" onchange="updateRuleType(${index}, this.value)">
+                  <option value="direct" ${item.ruleType === 'direct' ? 'selected' : ''}>Factor directo (x)</option>
+                  <option value="spacing" ${item.ruleType === 'spacing' ? 'selected' : ''}>Cada (mts)</option>
+                </select>
+                <input type="number" step="0.1" class="rule-val-input" value="${item.ruleVal}" oninput="updateRuleVal(${index}, this.value)">
+                <span class="rule-exp-lbl">${item.ruleType === 'spacing' ? 'metro(s)' : 'factor'}</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function updateRuleType(index, val) {
+      templateRules[index].ruleType = val;
+      if (val === 'spacing') templateRules[index].ruleVal = 1.5;
+      else templateRules[index].ruleVal = 1.0;
+      renderTemplateRulesTable();
+    }
+
+    function updateRuleVal(index, val) {
+      templateRules[index].ruleVal = parseFloat(val) || 0;
+    }
+
+    function saveTemplateRules() {
+      showToast("Reglas de la Plantilla guardadas. La hoja de cubicación se actualizará dinámicamente.");
+    }
+
+    // Tab 2: Switch zone and reload data
+    function switchZone(zoneId) {
+      document.querySelectorAll(".zone-item").forEach(z => z.classList.remove("active"));
+      event.currentTarget.classList.add("active");
+
+      activeZone = zoneId;
+      document.getElementById("cubicacion-zone-title").innerText = `📐 Hoja de Cubicación: ${zonesData[zoneId].name}`;
+      renderCubicacionTable();
+    }
+
+    // Tab 2: Render Takeoff Grid dynamically
+    function renderCubicacionTable() {
+      const tbody = document.getElementById("cubicacion-tbody");
+      tbody.innerHTML = "";
+
+      const zone = zonesData[activeZone];
+      const baseQty = zone.baseQty;
+
+      // 1. Render Parent Row
+      tbody.innerHTML += `
+        <tr class="parent-row">
+          <td class="td-code">BAND-300</td>
+          <td>
+            <span style="color: var(--accent-cyan)">●</span> BANDEJA PORTACABLES TIPO ESCALERILLA 300X50 MM
+          </td>
+          <td>MTS</td>
+          <td>
+            <span class="formula-tag" style="background: rgba(0, 245, 255, 0.05); border-color: rgba(0, 245, 255, 0.15); color: var(--accent-cyan)">BASE MEDICIÓN</span>
+          </td>
+          <td class="td-qty-parent">
+            <input type="number" value="${baseQty}" min="0" oninput="onBaseQtyInput(this.value)">
+          </td>
+        </tr>
+      `;
+
+      // 2. Render Child Rows applying active rules in Tab 1
+      templateRules.forEach(rule => {
+        let calculated = 0;
+        let ruleText = "";
+
+        if (rule.ruleType === "direct") {
+          calculated = baseQty * rule.ruleVal;
+          ruleText = `[Base * ${rule.ruleVal}]`;
+        } else if (rule.ruleType === "spacing") {
+          calculated = rule.ruleVal > 0 ? Math.ceil(baseQty / rule.ruleVal) : 0;
+          ruleText = `[Base / ${rule.ruleVal}]`;
+        }
+
+        const rounded = calculated % 1 === 0 ? calculated : calculated.toFixed(1);
+
+        tbody.innerHTML += `
+          <tr class="child-row">
+            <td class="td-code">${rule.codigo}</td>
+            <td>
+              <div class="indent-col">
+                <span class="indent-arrow">↳</span>
+                ${rule.descripcion}
+              </div>
+            </td>
+            <td>${rule.unidad}</td>
+            <td>
+              <span class="formula-tag">${ruleText}</span>
+            </td>
+            <td class="td-qty-child">${parseFloat(rounded).toLocaleString()}</td>
+          </tr>
+        `;
+      });
+    }
+
+    // Recalculate on main input change
+    function onBaseQtyInput(val) {
+      const parsed = parseFloat(val) || 0;
+      zonesData[activeZone].baseQty = parsed;
+
+      // Update metadata list indicator on left panel
+      document.getElementById(`zone-meta-${activeZone}`).innerText = `Bandeja: ${parsed} MTS`;
+
+      // Recalculate table cells dynamically without redraw for fluid typing
+      const childRows = document.querySelectorAll("tr.child-row");
+      templateRules.forEach((rule, idx) => {
+        let calculated = 0;
+        if (rule.ruleType === "direct") {
+          calculated = parsed * rule.ruleVal;
+        } else if (rule.ruleType === "spacing") {
+          calculated = rule.ruleVal > 0 ? Math.ceil(parsed / rule.ruleVal) : 0;
+        }
+
+        const rounded = calculated % 1 === 0 ? calculated : calculated.toFixed(1);
+        childRows[idx].querySelector(".td-qty-child").innerText = parseFloat(rounded).toLocaleString();
+      });
+    }
+
+    function clearMeasurements() {
+      Object.keys(zonesData).forEach(k => {
+        zonesData[k].baseQty = 0;
+        document.getElementById(`zone-meta-${k}`).innerText = `Bandeja: 0 MTS`;
+      });
+      renderCubicacionTable();
+      showToast("Mediciones de todas las zonas puestas en 0.");
+    }
+
+    // Toast
+    let toastTimeout;
+    function showToast(text) {
+      const toast = document.getElementById("toast-notify");
+      document.getElementById("toast-text").innerText = text;
+      toast.classList.add("show");
+      
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

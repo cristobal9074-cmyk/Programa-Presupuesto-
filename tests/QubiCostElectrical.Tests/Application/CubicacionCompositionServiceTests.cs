@@ -47,6 +47,7 @@ public sealed class CubicacionCompositionServiceTests
         Assert.Equal("CABLE2.5", data.CubicacionRecursos[0].Codigo);
         Assert.Single(data.CubicacionValorizaciones);
         Assert.Equal(0.08m, data.CubicacionValorizaciones[0].MatUf);
+        Assert.Equal(0m, data.CubicacionValorizaciones[0].MatClp); // UF legacy sin ValorUfClp → CLP queda 0
         Assert.Equal(2, data.CubicacionZonaCantidades.Count);
         Assert.Equal(15m, data.Cubicacion[0].Cantidad);
     }
@@ -101,6 +102,7 @@ public sealed class CubicacionCompositionServiceTests
         _service.EnsureProject(data);
         data.Proyecto.PreciosCongelados = true;
         data.Proyecto.FechaCongelamientoPrecios = new DateTime(2026, 1, 15);
+        data.Proyecto.ValorUfClp = 39000m;
         data.Proyecto.ValorUfClpCongelado = 39000m;
 
         var row = data.Cubicacion[0];
@@ -109,17 +111,29 @@ public sealed class CubicacionCompositionServiceTests
             Codigo = "CABLE2.5",
             Descripcion = "Cable congelado",
             Unidad = "ML",
-            MatUf = 0.12m,
-            MoUf = 0.03m,
-            PrecioCongelado = new PrecioCongeladoRow { MatUf = 0.09m, MoUf = 0.01m, FechaPrecio = new DateTime(2026, 1, 10) }
+            MatClp = 4680m,
+            MoClp = 1170m,
+            PrecioCongelado = new PrecioCongeladoRow
+            {
+                MatClp = 3510m,
+                MoClp = 390m,
+                MatUf = 0.09m,
+                MoUf = 0.01m,
+                FechaPrecio = new DateTime(2026, 1, 10),
+                MonedaPrecio = Moneda.CLP,
+                UfUsadaClp = 39000m
+            }
         };
 
         _service.ApplyMaterial(data, row, material);
 
         var valorizacion = data.CubicacionValorizaciones.Single(v => v.RecursoId == "R1");
+        Assert.Equal(3510m, valorizacion.MatClp);
+        Assert.Equal(390m, valorizacion.MoClp);
         Assert.Equal(0.09m, valorizacion.MatUf);
         Assert.Equal("Precio congelado", valorizacion.FuentePrecio);
         Assert.NotNull(valorizacion.PrecioSnapshot);
+        Assert.Equal(3510m, row.MatClp);
         Assert.Equal(0.09m, row.MatUf);
     }
 

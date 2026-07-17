@@ -123,7 +123,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         ApplyMaterialCommand = new RelayCommand<MaterialRow>(m => rowMutationService.ApplyMaterial(m), m => m != null && CanEdit && SelectedPartida?.EsPartida == true);
         MoveRowUpCommand = new RelayCommand(() => rowMutationService.MoveSelectedRow(-1), () => CanEdit && rowMutationService.CanMoveRow(-1));
         MoveRowDownCommand = new RelayCommand(() => rowMutationService.MoveSelectedRow(1), () => CanEdit && rowMutationService.CanMoveRow(1));
-        AplicarConjuntoCommand = new RelayCommand(AplicarConjunto, () => CanEdit && SelectedPartida?.EsPartida == true && session.ConjuntosElectricos.Count > 0);
+        AplicarConjuntoCommand = new RelayCommand(AplicarConjunto, () => CanEdit && SelectedPartida?.EsPartida == true);
         RefreshPricesCommand = new RelayCommand(() => rowMutationService.RefreshPricesForSelectedRows(), () => CanEdit && (Rows.Any(r => r.IsSelected) || SelectedRow != null));
 
         InitializeSectorMatrix();
@@ -173,7 +173,11 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
     // precio viejo hasta que el usuario reabría la partida.
     internal void RefreshPricesFromMaterialesCatalog()
     {
-        int updated = cubSvc.SyncPricesFromCatalog(session.Cubicacion, session.Materiales, session.ProjectInfo.ValorUfClp);
+        int updated = cubSvc.SyncPricesFromCatalog(
+            session.Cubicacion,
+            session.Materiales,
+            session.ProjectInfo.ValorUfClp,
+            session.CubicacionValorizaciones);
         if (updated == 0) return;
 
         foreach (var row in Rows)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -12,11 +13,35 @@ namespace QubiCostElectrical.Wpf.Features.CubicacionSc;
 
 public partial class CubicacionScView : UserControl
 {
+    // Catálogo maestro por ComboBox (no usar Tag: Tag lleva el nombre de propiedad a confirmar).
+    private static readonly ConditionalWeakTable<ComboBox, List<string>> ComboMasters = new();
+    // Escape cancela el commit en LostFocus sin pisar el Tag (propiedad destino).
+    private readonly HashSet<ComboBox> _cancelledFilterCombos = new();
+
     public CubicacionScView(CubicacionScViewModel viewModel)
     {
         InitializeComponent();
         DataContext = viewModel;
         DataGridExcelNavigation.Attach(CircuitosGrid);
+        // Al empezar a editar, dejar solo esa celda seleccionada — evita el “fila entera azul”
+        // si antes había un rango o un circuito completo marcado vía N°.
+        CircuitosGrid.PreparingCellForEdit += (_, e) =>
+        {
+            CircuitosGrid.SelectedCells.Clear();
+            if (e.Row.Item != null && e.Column != null)
+                CircuitosGrid.SelectedCells.Add(new DataGridCellInfo(e.Row.Item, e.Column));
+        };
+    }
+
+    private void OnMoreActionsClick(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (sender is Button { ContextMenu: { } menu } button)
+        {
+            menu.PlacementTarget = button;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            menu.DataContext = DataContext;
+            menu.IsOpen = true;
+        }
     }
 
     // Circuito cuyo flyout de pisos está abierto ahora mismo (columna "Ubicación / Pisos"). Se
@@ -239,31 +264,215 @@ public partial class CubicacionScView : UserControl
             e.Handled = true;
     }
 
-    // Navegación estilo Excel (Tab/Enter mueve entre celdas, Ctrl+A selecciona todo, etc.) —
-    // mismo helper compartido que ya usa Cubicación/Itemizado, ver DataGridExcelNavigation.
+    private void CircuitosGrid_CurrentCellChanged(object? sender, EventArgs e)
+    {
+        if (DataContext is CubicacionScViewModel scVm)
+            SyncSelectedCircuitoFromGrid(scVm);
+    }
+
+    // Clic en N° → selecciona todas las celdas de esa fila (circuito completo visible),
+    // para que Ctrl+C copie el circuito entero. En el resto de columnas, selección normal.
+    private void CircuitosGrid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject dep) return;
+        var cell = FindAncestor<DataGridCell>(dep);
+        if (cell?.Column == null || cell.DataContext is not CircuitoScRowVm row) return;
+        if (!ReferenceEquals(cell.Column, NumeroColumn)) return;
+
+        SelectEntireCircuitoRow(row);
+        if (DataContext is CubicacionScViewModel scVm)
+            scVm.SelectedCircuito = row;
+        e.Handled = true;
+    }
+
+    private void SelectEntireCircuitoRow(CircuitoScRowVm row)
+    {
+        CircuitosGrid.SelectedCells.Clear();
+        foreach (var col in CircuitosGrid.Columns.Where(c => c.Visibility == Visibility.Visible))
+            CircuitosGrid.SelectedCells.Add(new DataGridCellInfo(row, col));
+        CircuitosGrid.CurrentCell = new DataGridCellInfo(row, NumeroColumn);
+        CircuitosGrid.Focus();
+    }
+
+    private bool IsEntireCircuitoRowSelected(CircuitoScRowVm row)
+    {
+        var visible = CircuitosGrid.Columns.Where(c => c.Visibility == Visibility.Visible).ToList();
+        if (visible.Count == 0) return false;
+        var selectedForRow = CircuitosGrid.SelectedCells
+            .Where(c => c.IsValid && ReferenceEquals(c.Item, row))
+            .Select(c => c.Column)
+            .Distinct()
+            .Count();
+        // Toda la fila, o al menos N° + la mayoría (por si hay columnas ocultas al vuelo).
+        return selectedForRow >= visible.Count
+            || (CircuitosGrid.CurrentCell.Column == NumeroColumn && selectedForRow >= Math.Max(2, visible.Count - 2));
+    }
+
+    private bool IsNumeroColumnFocused()
+        => CircuitosGrid.CurrentCell.IsValid
+           && ReferenceEquals(CircuitosGrid.CurrentCell.Column, NumeroColumn);
+
+    // Navegación estilo Excel + atajos de circuito.
+    // Ctrl+C en N°/fila = copia circuito · Ctrl+V = pega SOBRE el circuito activo (no agrega).
+    // Ctrl+D = duplica (agrega fila), salvo rango vertical 2+ filas → relleno Excel.
     private void CircuitosGrid_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        // Mismo motivo que arriba: mientras el flyout de pisos esté abierto, el DataGrid debe
-        // ignorar las teclas para que ↑↓←→/Esc lleguen intactas al handler del flyout. Antes, el
-        // Escape lo consumía HandlePreviewKeyDown (CancelEdit marca e.Handled) durante el túnel y
-        // nunca llegaba a PisosPopupInput_PreviewKeyDown → por eso Esc no cerraba el flyout.
         if (activePisosCircuito != null) return;
 
-        // Escape cancela la celda (DataGridExcelNavigation.HandlePreviewKeyDown más abajo hace
-        // grid.CancelEdit()), pero eso igual destruye el editor y dispara su LostFocus — hay
-        // que marcarlo para que los *_LostFocus de abajo no confirmen el texto a medio
-        // escribir. Si el foco está en el TextBox interno de un ComboBox editable
-        // (PART_EditableTextBox), el Tag hay que marcarlo en el ComboBox — es el que reciben
-        // los handlers de commit, no el TextBox interno.
+        bool editing = IsCircuitosGridEditing();
+
         if (e.Key == Key.Escape && Keyboard.FocusedElement is FrameworkElement focused)
         {
             var combo = FindAncestor<ComboBox>(focused);
             if (combo != null)
-                combo.Tag = CancelledEditTag;
+                _cancelledFilterCombos.Add(combo);
             else if (focused is TextBox textBox)
                 textBox.Tag = CancelledEditTag;
         }
+
+        var scVm = DataContext as CubicacionScViewModel;
+        SyncSelectedCircuitoFromGrid(scVm);
+
+        if (!editing && scVm != null && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+        {
+            bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
+
+            // Ctrl+D primero: duplicar circuito (salvo relleno vertical de 2+ filas).
+            if (!shift && e.Key == Key.D)
+            {
+                if (!HasVerticalMultiRowFillSelection()
+                    && scVm.DuplicateCircuitoCommand.CanExecute(null))
+                {
+                    scVm.DuplicateCircuitoCommand.Execute(null);
+                    if (scVm.SelectedCircuito != null)
+                        FocusCircuitoWithoutRowSelect(scVm.SelectedCircuito);
+                    e.Handled = true;
+                    return;
+                }
+                // Si hay rango vertical, deja que HandlePreviewKeyDown haga el fill.
+            }
+
+            if (shift && e.Key == Key.C && scVm.CopyCircuitoCommand.CanExecute(null))
+            {
+                scVm.CopyCircuitoCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
+            // Ctrl+V / Ctrl+Shift+V: si hay circuito copiado, pega SOBRE el actual (no agrega).
+            if (e.Key == Key.V && scVm.PasteCircuitoCommand.CanExecute(null))
+            {
+                scVm.PasteCircuitoCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
+            if (!shift && e.Key is Key.C or Key.X)
+            {
+                var row = scVm.SelectedCircuito
+                    ?? CircuitosGrid.CurrentCell.Item as CircuitoScRowVm;
+                if (row != null && (IsNumeroColumnFocused() || IsEntireCircuitoRowSelected(row))
+                    && scVm.CopyCircuitoCommand.CanExecute(null))
+                {
+                    scVm.SelectedCircuito = row;
+                    scVm.CopyCircuitoCommand.Execute(null);
+                    e.Handled = true;
+                    return;
+                }
+
+                // Copia de celdas: limpia clipboard de circuito para que Ctrl+V pegue celdas.
+                scVm.ClearCircuitoClipboard();
+                DataGridExcelNavigation.CopySelectionToClipboard(CircuitosGrid);
+                e.Handled = true;
+                return;
+            }
+            if (!shift && e.Key == Key.V)
+            {
+                try
+                {
+                    string text = Clipboard.GetText();
+                    if (!string.IsNullOrEmpty(text)
+                        && DataGridExcelNavigation.TryPasteIntoSelection(CircuitosGrid, text, IsNonPasteableColumn))
+                    {
+                        scVm.NotifyGridCellsEdited();
+                        e.Handled = true;
+                        return;
+                    }
+                }
+                catch (System.Runtime.InteropServices.COMException)
+                {
+                    // Portapapeles ocupado — ignorar
+                }
+            }
+        }
+
         DataGridExcelNavigation.HandlePreviewKeyDown(CircuitosGrid, e);
+
+        if (e.Handled
+            && scVm != null
+            && Keyboard.Modifiers == ModifierKeys.Control
+            && e.Key is Key.D or Key.R)
+        {
+            scVm.NotifyGridCellsEdited();
+        }
+    }
+
+    // 2+ filas en la misma columna → Ctrl+D es relleno Excel, no duplicar.
+    private bool HasVerticalMultiRowFillSelection()
+    {
+        return CircuitosGrid.SelectedCells
+            .Where(c => c.IsValid && c.Column != null && !c.Column.IsReadOnly)
+            .GroupBy(c => c.Column)
+            .Any(g => g.Select(c => c.Item).Distinct().Count() >= 2);
+    }
+
+    // Tras duplicar/agregar: enfocar una celda sin marcar toda la fila.
+    private void FocusCircuitoWithoutRowSelect(CircuitoScRowVm row)
+    {
+        CircuitosGrid.SelectedCells.Clear();
+        var col = CircuitosGrid.Columns.FirstOrDefault(c =>
+                      c.Visibility == Visibility.Visible && !c.IsReadOnly)
+                  ?? CircuitosGrid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible);
+        if (col == null) return;
+        int index = CircuitosGrid.Items.IndexOf(row);
+        if (index < 0) return;
+        DataGridExcelNavigation.FocusCell(CircuitosGrid, index, col);
+        var cellInfo = new DataGridCellInfo(row, col);
+        if (!CircuitosGrid.SelectedCells.Contains(cellInfo))
+        {
+            CircuitosGrid.SelectedCells.Add(cellInfo);
+        }
+    }
+
+    // Artefactos / TMF / N° no se pegan como texto libre.
+    private static bool IsNonPasteableColumn(DataGridColumn column)
+    {
+        if (column.IsReadOnly) return true;
+        var header = column.Header?.ToString() ?? "";
+        return header.Contains("ARTEFACT", StringComparison.OrdinalIgnoreCase)
+            || header.Contains("TMF", StringComparison.OrdinalIgnoreCase)
+            || header is "N°" or "Nº";
+    }
+
+    // Con SelectionUnit=Cell la fila activa a veces no llega a SelectedItem — sincronizar
+    // desde CurrentCell para que Ctrl+D / Duplicar / heredar conductor funcionen.
+    private void SyncSelectedCircuitoFromGrid(CubicacionScViewModel? scVm)
+    {
+        if (scVm == null) return;
+        if (CircuitosGrid.CurrentCell.Item is CircuitoScRowVm row
+            && !ReferenceEquals(scVm.SelectedCircuito, row))
+        {
+            scVm.SelectedCircuito = row;
+        }
+    }
+
+    private bool IsCircuitosGridEditing()
+    {
+        if (Keyboard.FocusedElement is not DependencyObject focused)
+            return false;
+        if (FindAncestor<DataGrid>(focused) != CircuitosGrid)
+            return false;
+        return focused is TextBox || FindAncestor<ComboBox>(focused) != null;
     }
 
     internal const string CancelledEditTag = "cancelled";
@@ -290,61 +499,60 @@ public partial class CubicacionScView : UserControl
     // (ver FilterableCombo_Loaded/TextChanged) — mismo patrón de commit manual en LostFocus.
     internal void SeccionTuberiaEditor_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (!TryConsumeEditor(sender, out ComboBox combo, out var row)) return;
+        if (!TryConsumeFilterableCombo(sender, out ComboBox combo, out var row)) return;
         row.SeccionTuberia = combo.Text;
     }
 
     internal void TipoTuberiaEditor_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (!TryConsumeEditor(sender, out ComboBox combo, out var row)) return;
+        if (!TryConsumeFilterableCombo(sender, out ComboBox combo, out var row)) return;
         row.TipoTuberia = combo.Text;
     }
 
     internal void ConductorBandEditor_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (!TryConsumeEditor(sender, out ComboBox combo, out var row)) return;
+        if (!TryConsumeFilterableCombo(sender, out ComboBox combo, out var row)) return;
         row.ConductorDistribucion = combo.Text;
     }
 
     internal void SeccionBandEditor_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (!TryConsumeEditor(sender, out ComboBox combo, out var row)) return;
+        if (!TryConsumeFilterableCombo(sender, out ComboBox combo, out var row)) return;
         row.SeccionDistribucion = combo.Text;
     }
 
     internal void ConductorPvcEditor_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (!TryConsumeEditor(sender, out ComboBox combo, out var row)) return;
+        if (!TryConsumeFilterableCombo(sender, out ComboBox combo, out var row)) return;
         row.ConductorDerivacion = combo.Text;
     }
 
     internal void SeccionPvcEditor_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (!TryConsumeEditor(sender, out ComboBox combo, out var row)) return;
+        if (!TryConsumeFilterableCombo(sender, out ComboBox combo, out var row)) return;
         row.SeccionDerivacion = combo.Text;
     }
 
-    // Guarda la lista completa del catálogo (ItemsSource original, ligada por Binding a
-    // TiposConductor/SeccionesConductor/DiametrosTuberia) en el Tag del ComboBox apenas se
-    // crea, para poder re-filtrar sobre el maestro completo en cada tecla sin perder las
-    // opciones ya descartadas por un filtro anterior.
+    // Tag del ComboBox = nombre de propiedad a confirmar (ConductorDistribucion, etc.).
+    // El catálogo maestro va en ComboMasters para no pelear con Escape/cancel.
     private void FilterableCombo_Loaded(object sender, RoutedEventArgs e)
     {
         var combo = (ComboBox)sender;
-        if (combo.Tag is not List<string> && combo.ItemsSource is System.Collections.IEnumerable items)
-            combo.Tag = items.Cast<string>().ToList();
+        if (!ComboMasters.TryGetValue(combo, out _) && combo.ItemsSource is System.Collections.IEnumerable items)
+            ComboMasters.Add(combo, items.Cast<string>().ToList());
+
+        // Enter/Tab/flechas con la misma semántica Excel que las celdas TextBox.
+        var editor = FindDescendant<TextBox>(combo);
+        if (editor == null) return;
+        editor.PreviewKeyDown -= FilterableComboEditor_PreviewKeyDown;
+        editor.PreviewKeyDown += FilterableComboEditor_PreviewKeyDown;
     }
 
-    // Filtra el desplegable a las opciones que CONTIENEN lo tecleado (no solo que empiezan
-    // con eso) y abre el popup para que el usuario vea/elija sin soltar el teclado — pedido
-    // explícito del usuario: "cuando escriba pueda elegir dependiendo de lo que esté con el
-    // filtro". Reasignar ItemsSource puede hacer que WPF resetee el texto/cursor del editor
-    // (más notorio con IsTextSearchEnabled activo, por eso ese estilo ahora lo desactiva) —
-    // se guarda el texto y la posición del cursor ANTES de tocar ItemsSource y se reafirman
-    // después si algo cambió, para que nunca se pierda lo recién tecleado.
+    // Filtra el desplegable a las opciones que CONTIENEN lo tecleado. Solo reasigna ItemsSource
+    // si la lista filtrada cambió (evita tirones al teclear rápido).
     private void FilterableCombo_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (sender is not ComboBox combo || combo.Tag is not List<string> master)
+        if (sender is not ComboBox combo || !ComboMasters.TryGetValue(combo, out var master))
             return;
 
         var query = combo.Text ?? "";
@@ -355,7 +563,12 @@ public partial class CubicacionScView : UserControl
             ? master
             : master.Where(x => x.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        combo.ItemsSource = filtered;
+        if (combo.ItemsSource is not List<string> current
+            || current.Count != filtered.Count
+            || !current.SequenceEqual(filtered, StringComparer.Ordinal))
+        {
+            combo.ItemsSource = filtered;
+        }
 
         if (combo.Text != query)
         {
@@ -365,6 +578,120 @@ public partial class CubicacionScView : UserControl
         }
 
         combo.IsDropDownOpen = filtered.Count > 0 && combo.IsKeyboardFocusWithin;
+    }
+
+    // Un Enter confirma y baja de fila; Tab avanza de celda — sin "doble Enter".
+    private void FilterableComboEditor_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (sender is not TextBox tb) return;
+        var combo = FindAncestor<ComboBox>(tb);
+        if (combo == null) return;
+
+        // Con el desplegable abierto, ↑↓ navegan la lista nativa.
+        if (combo.IsDropDownOpen && e.Key is Key.Up or Key.Down)
+            return;
+
+        if (e.Key is Key.Left or Key.Right)
+        {
+            if (Keyboard.Modifiers != ModifierKeys.None) return;
+            if (e.Key == Key.Left && !(tb.CaretIndex == 0 || tb.SelectionLength == tb.Text.Length))
+                return;
+            if (e.Key == Key.Right && !(tb.CaretIndex == tb.Text.Length || tb.SelectionLength == tb.Text.Length))
+                return;
+        }
+        else if (e.Key is not (Key.Enter or Key.Return or Key.Tab or Key.Up or Key.Down))
+        {
+            return;
+        }
+
+        var cell = FindAncestor<DataGridCell>(combo);
+        if (cell?.Column == null) return;
+
+        ResolveFilterableComboText(combo);
+        ApplyFilterableComboToRow(combo);
+
+        if (e.Key is Key.Enter or Key.Return)
+        {
+            CircuitosGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+            CircuitosGrid.CommitEdit(DataGridEditingUnit.Row, true);
+            int rowIndex = CircuitosGrid.Items.IndexOf(CircuitosGrid.CurrentCell.Item);
+            int target = rowIndex + ((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift ? -1 : 1);
+            if (target >= 0 && target < CircuitosGrid.Items.Count)
+                DataGridExcelNavigation.FocusCell(CircuitosGrid, target, cell.Column);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Tab)
+        {
+            bool backward = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
+            CircuitosGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+            DataGridExcelNavigation.MoveToColumnOffset(
+                CircuitosGrid, cell.Column, backward ? -1 : 1, wrapRows: true);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key is Key.Up or Key.Down)
+        {
+            CircuitosGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+            CircuitosGrid.CommitEdit(DataGridEditingUnit.Row, true);
+            int rowIndex = CircuitosGrid.Items.IndexOf(CircuitosGrid.CurrentCell.Item);
+            int target = rowIndex + (e.Key == Key.Down ? 1 : -1);
+            if (target >= 0 && target < CircuitosGrid.Items.Count)
+                DataGridExcelNavigation.FocusCell(CircuitosGrid, target, cell.Column);
+            e.Handled = true;
+            return;
+        }
+
+        // Left / Right en borde → confirmar y mover columna.
+        CircuitosGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+        DataGridExcelNavigation.MoveToColumnOffset(
+            CircuitosGrid, cell.Column, e.Key == Key.Right ? 1 : -1, wrapRows: false);
+        e.Handled = true;
+    }
+
+    private static void ResolveFilterableComboText(ComboBox combo)
+    {
+        if (combo.SelectedItem is string selected)
+        {
+            combo.Text = selected;
+            return;
+        }
+
+        var query = (combo.Text ?? "").Trim();
+        if (query.Length == 0 || !ComboMasters.TryGetValue(combo, out var master))
+            return;
+
+        var matches = master
+            .Where(x => x.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (matches.Count == 1)
+        {
+            combo.Text = matches[0];
+            return;
+        }
+
+        var exact = matches.FirstOrDefault(x => x.Equals(query, StringComparison.OrdinalIgnoreCase));
+        if (exact != null)
+            combo.Text = exact;
+    }
+
+    private void ApplyFilterableComboToRow(ComboBox combo)
+    {
+        if (_cancelledFilterCombos.Remove(combo)) return;
+        if (combo.DataContext is not CircuitoScRowVm row) return;
+        if (combo.Tag is not string target || string.IsNullOrEmpty(target)) return;
+
+        switch (target)
+        {
+            case "ConductorDistribucion": row.ConductorDistribucion = combo.Text; break;
+            case "SeccionDistribucion": row.SeccionDistribucion = combo.Text; break;
+            case "TipoTuberia": row.TipoTuberia = combo.Text; break;
+            case "SeccionTuberia": row.SeccionTuberia = combo.Text; break;
+            case "ConductorDerivacion": row.ConductorDerivacion = combo.Text; break;
+            case "SeccionDerivacion": row.SeccionDerivacion = combo.Text; break;
+        }
     }
 
     private static bool TryConsumeEditor(object sender, out TextBox textBox, out CircuitoScRowVm row)
@@ -382,15 +709,12 @@ public partial class CubicacionScView : UserControl
         return true;
     }
 
-    private static bool TryConsumeEditor(object sender, out ComboBox combo, out CircuitoScRowVm row)
+    private bool TryConsumeFilterableCombo(object sender, out ComboBox combo, out CircuitoScRowVm row)
     {
         combo = (ComboBox)sender;
         row = null!;
-        if (Equals(combo.Tag, CancelledEditTag))
-        {
-            combo.Tag = null;
+        if (_cancelledFilterCombos.Remove(combo))
             return false;
-        }
         if (combo.DataContext is not CircuitoScRowVm rowVm)
             return false;
         row = rowVm;

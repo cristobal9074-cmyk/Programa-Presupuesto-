@@ -21,8 +21,8 @@ public sealed class PriceBankEntry
     // con RecalcularUf cuando cambia el valor de la UF.
     public decimal MatClp { get; set; }
     public decimal MoClp { get; set; }
-    public decimal MatClpConFallback => MatClp == 0m ? MatUf : MatClp;
-    public decimal MoClpConFallback => MoClp == 0m ? MoUf : MoClp;
+    public decimal MatClpConFallback => MatClp > 0m ? MatClp : (MatUf > 1000m ? MatUf : 0m);
+    public decimal MoClpConFallback => MoClp > 0m ? MoClp : (MoUf > 15m ? MoUf : 0m);
     public decimal MatUf { get; set; }
     public decimal MoUf { get; set; }
 

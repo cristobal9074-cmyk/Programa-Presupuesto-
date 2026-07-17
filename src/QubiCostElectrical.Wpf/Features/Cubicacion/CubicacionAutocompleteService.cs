@@ -25,6 +25,9 @@ public sealed class AutocompleteSuggestionVm
     public string Proveedor => Material.Proveedor;
     public decimal MatUf => Material.MatUf;
     public decimal MatClp => Material.MatClp;
+    public decimal MoClp => Material.MoClp;
+    public string MatClpDisplay => MatClp <= 0m ? "—" : MatClp.ToString("N0");
+    public string MoClpDisplay => MoClp <= 0m ? "—" : MoClp.ToString("N0");
 }
 
 /// <summary>

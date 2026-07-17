@@ -223,8 +223,7 @@ internal sealed class CubicacionRowMutationService
                 ?? ResolveFromPriceBank(row.Codigo);
             if (material == null) continue;
 
-            row.MatClp = material.MatClp;
-            row.MoClp = material.MoClp;
+            row.SetPricesSilently(material.MatClp, material.MoClp);
             // Ver comentario en CubicacionRowMutationService.ApplyMaterial: sin sincronizar, el
             // próximo CreateSnapshot() revertiría este precio actualizado usando la composición
             // normalizada vieja.
@@ -332,21 +331,29 @@ internal sealed class CubicacionRowMutationService
         // escribía el código en toda la partida. Ahora se busca primero en el proyecto y
         // se cae al banco solo si no está, pero SIEMPRE se completa la fila si hay match.
         parent.GetValidationMaterialesIndex().TryGetValue(row.Codigo, out var material);
-        if (material == null || (material.MatClp == 0m && material.MoClp == 0m))
+        var bankMaterial = ResolveFromPriceBank(row.Codigo);
+        if (bankMaterial != null)
         {
-            var bankMaterial = ResolveFromPriceBank(row.Codigo);
-            if (bankMaterial != null)
+            if (material == null)
             {
-                if (material == null)
-                {
-                    material = bankMaterial;
-                    EnsureMaterialInProjectCatalog(material);
-                }
-                else
+                material = bankMaterial;
+                EnsureMaterialInProjectCatalog(material);
+            }
+            else
+            {
+                // Si los precios o la mano de obra del banco difieren de los del proyecto,
+                // actualizamos el material en el catálogo local del proyecto Y la fila.
+                if (material.MatClp != bankMaterial.MatClp || material.MoClp != bankMaterial.MoClp)
                 {
                     material.MatClp = bankMaterial.MatClp;
                     material.MoClp = bankMaterial.MoClp;
+                    material.FechaPrecio = bankMaterial.FechaPrecio;
+                    material.Proveedor = bankMaterial.Proveedor;
+                    material.MonedaPrecio = bankMaterial.MonedaPrecio;
                     material.RecalcularUf(session.ProjectInfo.ValorUfClp);
+                    session.MarkDirty("materiales");
+                    row.SetPricesSilently(material.MatClp, material.MoClp);
+                    return;
                 }
             }
         }
@@ -360,10 +367,9 @@ internal sealed class CubicacionRowMutationService
             row.Descripcion = material.Descripcion;
         if (string.IsNullOrWhiteSpace(row.Unidad))
             row.Unidad = material.Unidad;
-        if (row.MatClp == 0m)
-            row.MatClp = material.MatClp;
-        if (row.MoClp == 0m)
-            row.MoClp = material.MoClp;
+        decimal targetMat = row.MatClp == 0m ? material.MatClp : row.MatClp;
+        decimal targetMo = row.MoClp == 0m ? material.MoClp : row.MoClp;
+        row.SetPricesSilently(targetMat, targetMo);
     }
 
     private MaterialRow? ResolveFromPriceBank(string codigo)

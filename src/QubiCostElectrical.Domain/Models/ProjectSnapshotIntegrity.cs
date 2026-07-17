@@ -38,30 +38,37 @@ public static class ProjectSnapshotIntegrity
     private static void EnsureCubicacionClp(ProjectFileData data)
     {
         decimal uf = data.Proyecto.ValorUfClp > 0m ? data.Proyecto.ValorUfClp : 39000m;
-        bool isMonedaUf = string.Equals(data.Proyecto.MonedaPresupuesto, "UF", StringComparison.OrdinalIgnoreCase);
 
-        if (isMonedaUf)
+        foreach (var v in data.CubicacionValorizaciones)
         {
-            foreach (var v in data.CubicacionValorizaciones)
+            // Sembrar CLP por campo (MAT y MO independientes). Nunca MoUf=1 → 1×ValorUF.
+            if (v.MatClp == 0m && v.MatUf > 0m)
+                v.MatClp = PriceConversion.LegacyUfFieldToClp(v.MatUf, uf, isMo: false);
+            if (v.MoClp == 0m && v.MoUf > 0m)
+                v.MoClp = PriceConversion.LegacyUfFieldToClp(v.MoUf, uf, isMo: true);
+
+            if ((v.MatClp > 0m || v.MoClp > 0m) && uf > 0m)
             {
-                if (v.MatUf > 0m && v.MatUf < 150m)
-                {
-                    v.MatUf = Math.Round(v.MatUf * uf, 0, MidpointRounding.AwayFromZero);
-                }
-                if (v.MoUf > 0m && v.MoUf < 150m)
-                {
-                    v.MoUf = Math.Round(v.MoUf * uf, 0, MidpointRounding.AwayFromZero);
-                }
+                v.MatUf = PriceConversion.ClpToUf(v.MatClp, uf);
+                v.MoUf = PriceConversion.ClpToUf(v.MoClp, uf);
             }
         }
 
         foreach (var r in data.Cubicacion)
         {
-            if (r.MatClp == 0m && r.MoClp == 0m && (r.MatUf > 0m || r.MoUf > 0m))
+            if (r.MoClp == 0m && r.MoUf > 15m)
             {
-                r.MatClp = Math.Round(r.MatUf * uf, 0, MidpointRounding.AwayFromZero);
-                r.MoClp = Math.Round(r.MoUf * uf, 0, MidpointRounding.AwayFromZero);
+                r.MoClp = r.MoUf;
+                r.RecalcularUf(uf);
             }
+
+            if (r.MatClp == 0m && r.MatUf > 0m)
+                r.MatClp = PriceConversion.LegacyUfFieldToClp(r.MatUf, uf, isMo: false);
+            if (r.MoClp == 0m && r.MoUf > 0m)
+                r.MoClp = PriceConversion.LegacyUfFieldToClp(r.MoUf, uf, isMo: true);
+
+            if (r.MatClp > 0m || r.MoClp > 0m)
+                r.RecalcularUf(uf);
         }
     }
 
@@ -76,11 +83,44 @@ public static class ProjectSnapshotIntegrity
         decimal uf = valorUfClp > 0m ? valorUfClp : 39000m;
         foreach (var m in materiales)
         {
-            if (m.MatClp == 0m && m.MoClp == 0m && (m.MatUf > 0m || m.MoUf > 0m))
+            if (m.MoClp == 0m && m.MoUf > 15m)
             {
-                m.MatClp = Math.Round(m.MatUf * uf, 0, MidpointRounding.AwayFromZero);
-                m.MoClp = Math.Round(m.MoUf * uf, 0, MidpointRounding.AwayFromZero);
+                m.MoClp = m.MoUf;
+                m.RecalcularUf(uf);
             }
+
+            if (m.MatClp == 0m && m.MatUf > 0m)
+                m.MatClp = PriceConversion.LegacyUfFieldToClp(m.MatUf, uf, isMo: false);
+            if (m.MoClp == 0m && m.MoUf > 0m)
+                m.MoClp = PriceConversion.LegacyUfFieldToClp(m.MoUf, uf, isMo: true);
+
+            if (m.MatClp > 0m || m.MoClp > 0m)
+                m.RecalcularUf(uf);
+
+            if (m.PrecioCongelado != null)
+                EnsurePrecioCongeladoClp(m.PrecioCongelado, uf);
+        }
+    }
+
+    private static void EnsurePrecioCongeladoClp(PrecioCongeladoRow snapshot, decimal valorUfClp)
+    {
+        if (snapshot.MatClp == 0m && snapshot.MoClp == 0m && (snapshot.MatUf > 0m || snapshot.MoUf > 0m))
+        {
+            snapshot.MatClp = snapshot.ResolveMatClp();
+            snapshot.MoClp = snapshot.ResolveMoClp();
+            if (snapshot.MatClp == 0m && snapshot.MatUf > 0m && valorUfClp > 0m)
+                snapshot.MatClp = PriceConversion.UfToClp(snapshot.MatUf, valorUfClp);
+            if (snapshot.MoClp == 0m && snapshot.MoUf > 0m && valorUfClp > 0m)
+                snapshot.MoClp = PriceConversion.UfToClp(snapshot.MoUf, valorUfClp);
+        }
+
+        if ((snapshot.MatClp > 0m || snapshot.MoClp > 0m) && valorUfClp > 0m)
+        {
+            snapshot.MatUf = PriceConversion.ClpToUf(snapshot.MatClp, valorUfClp);
+            snapshot.MoUf = PriceConversion.ClpToUf(snapshot.MoClp, valorUfClp);
+            snapshot.MonedaPrecio = Moneda.CLP;
+            if (snapshot.UfUsadaClp <= 0m)
+                snapshot.UfUsadaClp = valorUfClp;
         }
     }
 

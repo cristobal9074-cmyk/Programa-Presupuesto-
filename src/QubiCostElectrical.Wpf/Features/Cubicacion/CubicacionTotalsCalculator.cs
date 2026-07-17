@@ -83,7 +83,8 @@ internal sealed class CubicacionTotalsCalculator : IDisposable
     // el mismo conjunto de filas y no den totales distintos según cuál se dispare.
     internal static bool IsRowRelevantForTotals(CubicacionRowVm r) =>
         !string.IsNullOrWhiteSpace(r.Codigo) || !string.IsNullOrWhiteSpace(r.Descripcion)
-        || r.Cantidad != 0m || r.MatUf != 0m || r.MoUf != 0m;
+        || r.Cantidad != 0m || r.MatClp != 0m || r.MoClp != 0m
+        || r.MatUf != 0m || r.MoUf != 0m;
 
     public void Dispose() => totalsRefreshCts?.Cancel();
 }

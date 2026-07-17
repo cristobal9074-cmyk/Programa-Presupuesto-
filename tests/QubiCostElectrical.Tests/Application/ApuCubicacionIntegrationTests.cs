@@ -23,8 +23,8 @@ public sealed class ApuCubicacionIntegrationTests
                 Descripcion = "PVC 20",
                 Unidad = "ML",
                 Cantidad = 10m,
-                MatUf = 99m,
-                MoUf = 99m
+                MatClp = 99m, MatUf = 99m,
+                MoClp = 99m, MoUf = 99m
             }
         };
         var itemizado = new List<ItemizadoRow>
@@ -85,8 +85,8 @@ public sealed class ApuCubicacionIntegrationTests
                 Descripcion = "Tubo PVC",
                 Unidad = "ML",
                 Cantidad = 50m,
-                MatUf = 0.12m,
-                MoUf = 0.08m
+                MatClp = 0.12m, MatUf = 0.12m,
+                MoClp = 0.08m, MoUf = 0.08m
             }
         };
         var itemizado = new List<ItemizadoRow>

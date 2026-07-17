@@ -209,6 +209,8 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
                 OnPropertyChanged(nameof(CantidadDisplay));
                 OnPropertyChanged(nameof(SubtotalClp));
                 OnPropertyChanged(nameof(SubtotalClpDisplay));
+                OnPropertyChanged(nameof(MoSubtotalClp));
+                OnPropertyChanged(nameof(MoSubtotalClpDisplay));
                 OnPropertyChanged(nameof(UfSubtotalCalculado));
                 OnPropertyChanged(nameof(UfSubtotalCalculadoDisplay));
             }
@@ -257,6 +259,7 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
             matUf = Source.MatUf;
             OnPropertyChanged();
             NotifyPreciosDerivados();
+            PropagatePriceToProjectCatalog();
         }
     }
 
@@ -271,12 +274,14 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
             moUf = Source.MoUf;
             OnPropertyChanged();
             NotifyPreciosDerivados();
+            PropagatePriceToProjectCatalog();
         }
     }
 
     // $ UNIT = MAT + MO (CLP). SUBTOTAL = $ UNIT × cantidad.
     public decimal PrecioUnitClp => Source.PrecioUnitClp;
     public decimal SubtotalClp => Source.SubtotalClp;
+    public decimal MoSubtotalClp => Source.MoSubtotalClp;
 
     // GG+UT: fijo en 1 por ahora (ver comentario en CubicacionRow.GgUtFactor) — no editable
     // todavía desde acá, pero queda expuesto para cuando se conecte a los % reales del proyecto.
@@ -311,6 +316,7 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
     public string MoClpDisplay => FormatClp(MoClp);
     public string PrecioUnitClpDisplay => FormatClp(PrecioUnitClp);
     public string SubtotalClpDisplay => FormatClp(SubtotalClp);
+    public string MoSubtotalClpDisplay => FormatClp(MoSubtotalClp);
 
     private void NotifyPreciosDerivados()
     {
@@ -320,11 +326,13 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
         OnPropertyChanged(nameof(UfTotal));
         OnPropertyChanged(nameof(PrecioUnitClp));
         OnPropertyChanged(nameof(SubtotalClp));
+        OnPropertyChanged(nameof(MoSubtotalClp));
         OnPropertyChanged(nameof(UfUnitCalculado));
         OnPropertyChanged(nameof(MatClpDisplay));
         OnPropertyChanged(nameof(MoClpDisplay));
         OnPropertyChanged(nameof(PrecioUnitClpDisplay));
         OnPropertyChanged(nameof(SubtotalClpDisplay));
+        OnPropertyChanged(nameof(MoSubtotalClpDisplay));
         OnPropertyChanged(nameof(UfUnitCalculadoDisplay));
         OnPropertyChanged(nameof(UfSubtotalCalculado));
         OnPropertyChanged(nameof(UfSubtotalCalculadoDisplay));
@@ -448,14 +456,17 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
         OnPropertyChanged(nameof(UfTotalDisplay));
         OnPropertyChanged(nameof(PrecioUnitClp));
         OnPropertyChanged(nameof(SubtotalClp));
+        OnPropertyChanged(nameof(MoSubtotalClp));
         OnPropertyChanged(nameof(MatClpDisplay));
         OnPropertyChanged(nameof(MoClpDisplay));
         OnPropertyChanged(nameof(PrecioUnitClpDisplay));
         OnPropertyChanged(nameof(SubtotalClpDisplay));
+        OnPropertyChanged(nameof(MoSubtotalClpDisplay));
         OnPropertyChanged(nameof(UfUnitCalculado));
         OnPropertyChanged(nameof(UfUnitCalculadoDisplay));
         OnPropertyChanged(nameof(MatUfDisplay));
         OnPropertyChanged(nameof(MoUfDisplay));
+        OnPropertyChanged(nameof(GgUtFactor));
     }
 
     internal void LoadSectorWindow(int start)
@@ -511,4 +522,55 @@ public sealed class CubicacionRowVm : ViewModelBase, IGridCellValidationSource
 
     private static string FormatUf(decimal v) => v.ToString("N4", CultureInfo.CurrentCulture);
     private static string FormatClp(decimal v) => v.ToString("N0", CultureInfo.CurrentCulture);
+
+    private void PropagatePriceToProjectCatalog()
+    {
+        if (isSessionBacked && !string.IsNullOrWhiteSpace(Codigo))
+        {
+            var session = WpfAppHost.Current?.Session;
+            if (session != null && !session.IsReadOnly)
+            {
+                var material = session.Materiales.FirstOrDefault(m => CodeHelper.Match(m.Codigo, Codigo));
+                if (material != null)
+                {
+                    if (material.MatClp != MatClp || material.MoClp != MoClp)
+                    {
+                        material.MatClp = MatClp;
+                        material.MoClp = MoClp;
+                        material.RecalcularUf(valorUfClp);
+                        session.MarkDirty("materiales");
+                    }
+                }
+                else
+                {
+                    material = new MaterialRow
+                    {
+                        Codigo = Codigo,
+                        Descripcion = Descripcion,
+                        Unidad = Unidad,
+                        MatClp = MatClp,
+                        MoClp = MoClp
+                    };
+                    material.RecalcularUf(valorUfClp);
+                    session.Materiales.Add(material);
+                    session.MarkDirty("materiales");
+                }
+            }
+        }
+    }
+
+    public void SetPricesSilently(decimal newMatClp, decimal newMoClp)
+    {
+        bool oldBacked = isSessionBacked;
+        isSessionBacked = false;
+        try
+        {
+            MatClp = newMatClp;
+            MoClp = newMoClp;
+        }
+        finally
+        {
+            isSessionBacked = oldBacked;
+        }
+    }
 }

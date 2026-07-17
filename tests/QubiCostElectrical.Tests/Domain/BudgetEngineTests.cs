@@ -14,7 +14,7 @@ public sealed class BudgetEngineTests
         var engine = new BudgetEngine();
         var rows = new[]
         {
-            new CubicacionRow { ItemId = "1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 10m, MatUf = 1m, MoUf = 0.5m }
+            new CubicacionRow { ItemId = "1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 10m, MatClp = 1m, MoClp = 0.5m, MatUf = 1m, MoUf = 0.5m }
         };
         var settings = BudgetSettings.FromValues(gastosGeneralesPct: 10m, utilidadPct: 20m, metrosCuadrados: 30m);
         settings.Markup.RiesgoPct = 0m;
@@ -39,8 +39,8 @@ public sealed class BudgetEngineTests
         var settings = BudgetSettings.FromValues(0m, 0m, 0m);
         var initialRows = new List<CubicacionRow>
         {
-            new() { ItemId = "A", Codigo = "A", Descripcion = "A", Unidad = "UN", Cantidad = 1m, MatUf = 10m },
-            new() { ItemId = "B", Codigo = "B", Descripcion = "B", Unidad = "UN", Cantidad = 1m, MatUf = 20m }
+            new() { ItemId = "A", Codigo = "A", Descripcion = "A", Unidad = "UN", Cantidad = 1m, MatClp = 10m, MatUf = 10m },
+            new() { ItemId = "B", Codigo = "B", Descripcion = "B", Unidad = "UN", Cantidad = 1m, MatClp = 20m, MatUf = 20m }
         };
         var initial = engine.Calculate(initialRows, settings);
 
@@ -64,9 +64,9 @@ public sealed class BudgetEngineTests
         var settings = BudgetSettings.FromValues(0m, 0m, 0m);
         var rows = new List<CubicacionRow>
         {
-            new() { ItemId = "A", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 10m, MatUf = 1m },
-            new() { ItemId = "A", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = -2m, MatUf = 1m },
-            new() { ItemId = "B", Codigo = "CAB25", Descripcion = "Cable 2.5", Unidad = "ML", Cantidad = 5m, MatUf = 2m }
+            new() { ItemId = "A", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 10m, MatClp = 1m, MatUf = 1m },
+            new() { ItemId = "A", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = -2m, MatClp = 1m, MatUf = 1m },
+            new() { ItemId = "B", Codigo = "CAB25", Descripcion = "Cable 2.5", Unidad = "ML", Cantidad = 5m, MatClp = 2m, MatUf = 2m }
         };
         var previous = engine.Calculate(rows, settings);
 
@@ -99,8 +99,8 @@ public sealed class BudgetEngineTests
 
         var rows = new List<CubicacionRow>
         {
-            new() { ItemId = "P1", Codigo = "MAT1", Descripcion = "Material 1", Unidad = "UN", Cantidad = 1m, MatUf = 4m, MoUf = 1m },
-            new() { ItemId = "P2", Codigo = "MAT2", Descripcion = "Material 2", Unidad = "UN", Cantidad = 1m, MatUf = 7m, MoUf = 0m }
+            new() { ItemId = "P1", Codigo = "MAT1", Descripcion = "Material 1", Unidad = "UN", Cantidad = 1m, MatClp = 4m, MoClp = 1m, MatUf = 4m, MoUf = 1m },
+            new() { ItemId = "P2", Codigo = "MAT2", Descripcion = "Material 2", Unidad = "UN", Cantidad = 1m, MatClp = 7m, MoClp = 0m, MatUf = 7m, MoUf = 0m }
         };
         var apus = new[]
         {
@@ -154,8 +154,8 @@ public sealed class BudgetEngineTests
 
         var rows = new List<CubicacionRow>
         {
-            new() { ItemId = "A", Codigo = "A", Descripcion = "A", Unidad = "UN", Cantidad = 1m, MatUf = 10m, MoUf = 4m },
-            new() { ItemId = "B", Codigo = "B", Descripcion = "B", Unidad = "UN", Cantidad = 1m, MatUf = 20m, MoUf = 6m }
+            new() { ItemId = "A", Codigo = "A", Descripcion = "A", Unidad = "UN", Cantidad = 1m, MatClp = 10m, MoClp = 4m, MatUf = 10m, MoUf = 4m },
+            new() { ItemId = "B", Codigo = "B", Descripcion = "B", Unidad = "UN", Cantidad = 1m, MatClp = 20m, MoClp = 6m, MatUf = 20m, MoUf = 6m }
         };
         var previous = engine.Calculate(rows, settings);
 
@@ -181,7 +181,7 @@ public sealed class BudgetEngineTests
         var engine = new BudgetEngine();
         var rows = new[]
         {
-            new CubicacionRow { ItemId = "1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 0m, MatUf = 1m, MoUf = 0.5m }
+            new CubicacionRow { ItemId = "1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 0m, MatClp = 1m, MoClp = 0.5m, MatUf = 1m, MoUf = 0.5m }
         };
         var apus = new[]
         {
@@ -232,7 +232,7 @@ public sealed class BudgetEngineTests
         var engine = new BudgetEngine();
         var rows = new[]
         {
-            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 0m, MatUf = 1m, MoUf = 0.5m }
+            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 0m, MatClp = 1m, MoClp = 0.5m, MatUf = 1m, MoUf = 0.5m }
         };
         var apus = new[]
         {
@@ -263,7 +263,7 @@ public sealed class BudgetEngineTests
         var engine = new BudgetEngine();
         var rows = new[]
         {
-            new CubicacionRow { ItemId = "P1", Codigo = "DEV-PVC", Descripcion = "Devolución PVC", Unidad = "ML", Cantidad = -3m, MatUf = 2m }
+            new CubicacionRow { ItemId = "P1", Codigo = "DEV-PVC", Descripcion = "Devolución PVC", Unidad = "ML", Cantidad = -3m, MatClp = 2m, MatUf = 2m }
         };
         var apus = new[]
         {
@@ -292,7 +292,7 @@ public sealed class BudgetEngineTests
         var engine = new BudgetEngine();
         var rows = new[]
         {
-            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 10m, MatUf = 5m }
+            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 10m, MatClp = 5m, MatUf = 5m }
         };
         var apus = new[]
         {
@@ -318,8 +318,8 @@ public sealed class BudgetEngineTests
         var engine = new BudgetEngine();
         var rows = new[]
         {
-            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 5m, MatUf = 2m },
-            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = -5m, MatUf = 2m }
+            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 5m, MatClp = 2m, MatUf = 2m },
+            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = -5m, MatClp = 2m, MatUf = 2m }
         };
         var apus = new[]
         {
@@ -451,8 +451,8 @@ public sealed class BudgetEngineTests
                     Descripcion = $"Material {p}-{r}",
                     Unidad = "UN",
                     Cantidad = 1m,
-                    MatUf = 0.5m,
-                    MoUf = 0.1m,
+                    MatClp = 0.5m, MatUf = 0.5m,
+                    MoClp = 0.1m, MoUf = 0.1m,
                     Area = r == 0 ? $"Área {p}" : ""
                 });
             }

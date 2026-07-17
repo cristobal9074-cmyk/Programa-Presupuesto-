@@ -31,13 +31,20 @@ public sealed class CubicacionZonaCantidadRow
     public string Expresion { get; set; } = "";
 }
 
-/// <summary>Valorización con snapshot de precio usado en el presupuesto.</summary>
+/// <summary>Valorización con snapshot de precio usado en el presupuesto.
+/// Fuente: <see cref="MatClp"/>/<see cref="MoClp"/>. <see cref="MatUf"/>/<see cref="MoUf"/> son UF derivados.</summary>
 public sealed class CubicacionValorizacionRow
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string RecursoId { get; set; } = "";
     public string ItemId { get; set; } = "";
+    /// <summary>Precio material en CLP (fuente).</summary>
+    public decimal MatClp { get; set; }
+    /// <summary>Precio MO en CLP (fuente).</summary>
+    public decimal MoClp { get; set; }
+    /// <summary>UF derivado desde MatClp (o UF legacy si aún no hay CLP).</summary>
     public decimal MatUf { get; set; }
+    /// <summary>UF derivado desde MoClp (o UF legacy si aún no hay CLP).</summary>
     public decimal MoUf { get; set; }
     public string FuentePrecio { get; set; } = "Lista de precios";
     public DateTime FechaPrecio { get; set; } = DateTime.Today;

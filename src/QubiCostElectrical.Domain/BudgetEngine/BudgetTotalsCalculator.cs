@@ -20,15 +20,23 @@ internal static class BudgetTotalsCalculator
         decimal subtotal = baseCosto + gg;
         decimal bruto;
         decimal utilidad;
-        if (policy.MarkupMethod == MarkupMethod.SobreVenta && policy.SafeUtilidadPct < 100m)
+        if (direct.HasRowLevelMarkups)
         {
-            bruto = subtotal / (1m - policy.SafeUtilidadPct / 100m);
+            bruto = direct.SumVentaClp;
             utilidad = bruto - subtotal;
         }
         else
         {
-            utilidad = subtotal * policy.SafeUtilidadPct / 100m;
-            bruto = subtotal + utilidad;
+            if (policy.MarkupMethod == MarkupMethod.SobreVenta && policy.SafeUtilidadPct < 100m)
+            {
+                bruto = subtotal / (1m - policy.SafeUtilidadPct / 100m);
+                utilidad = bruto - subtotal;
+            }
+            else
+            {
+                utilidad = subtotal * policy.SafeUtilidadPct / 100m;
+                bruto = subtotal + utilidad;
+            }
         }
         decimal descuento = bruto * policy.SafeDescuentoPct / 100m;
         decimal neto = Math.Max(0m, bruto - descuento);

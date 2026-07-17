@@ -8,6 +8,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -682,11 +683,12 @@ public static class DataGridExcelNavigation
     // celda, porque esas listas son ObservableCollection<string> observadas por el ViewModel.
     public static string GetCellText(object? dataContext, DataGridColumn? column)
     {
-        if (dataContext == null || column is not DataGridBoundColumn boundColumn ||
-            boundColumn.Binding is not System.Windows.Data.Binding binding)
+        if (dataContext == null || column == null)
             return string.Empty;
 
-        var propertyName = binding.Path.Path;
+        if (!TryGetBoundPropertyName(column, out var propertyName))
+            return string.Empty;
+
         if (TryGetIndexedList(dataContext, propertyName, out var list, out var index))
             return list != null && index >= 0 && index < list.Count ? list[index] ?? "" : "";
 
@@ -696,11 +698,12 @@ public static class DataGridExcelNavigation
 
     public static void SetCellText(object? dataContext, DataGridColumn? column, string value)
     {
-        if (dataContext == null || column is not DataGridBoundColumn boundColumn ||
-            boundColumn.Binding is not System.Windows.Data.Binding binding)
+        if (dataContext == null || column == null)
             return;
 
-        var propertyName = binding.Path.Path;
+        if (!TryGetBoundPropertyName(column, out var propertyName))
+            return;
+
         if (TryGetIndexedList(dataContext, propertyName, out var list, out var index))
         {
             if (list != null && index >= 0 && index < list.Count)
@@ -723,6 +726,20 @@ public static class DataGridExcelNavigation
             else if (string.IsNullOrWhiteSpace(value))
                 prop.SetValue(dataContext, 0m);
         }
+    }
+
+    // DataGridBoundColumn.Binding o ClipboardContentBinding (TemplateColumns de conductor/ducto).
+    private static bool TryGetBoundPropertyName(DataGridColumn column, out string propertyName)
+    {
+        propertyName = "";
+        Binding? binding = null;
+        if (column is DataGridBoundColumn boundColumn)
+            binding = boundColumn.Binding as Binding;
+        binding ??= column.ClipboardContentBinding as Binding;
+        if (binding?.Path?.Path is not { Length: > 0 } path)
+            return false;
+        propertyName = path;
+        return true;
     }
 
     // Cachea las búsquedas de PropertyInfo por (tipo, nombre) — sin esto, copiar/pegar/limpiar

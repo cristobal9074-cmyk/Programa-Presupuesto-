@@ -482,9 +482,12 @@ public sealed class QuotesViewModel : SessionAwareViewModelBase, IRefreshablePag
         if (material == null)
             return;
 
-        material.MatUf = row.PrecioMejor;
-        host.Session.MarkDirty("materiales");
-        StatusMessage = $"Precio aplicado a {row.Codigo}: $ {row.PrecioMejor:N0} CLP (proveedor {row.ProveedorMejor}).";
+        decimal valorUf = host.Session.ProjectInfo.ValorUfClp > 0m ? host.Session.ProjectInfo.ValorUfClp : 39000m;
+        material.MatClp = row.PrecioMejor * valorUf;
+        material.RecalcularUf(valorUf);
+        host.Session.SyncCubicacionPricesFromMateriales();
+        host.Session.MarkDirty("materiales", "cubicacion");
+        StatusMessage = $"Precio aplicado a {row.Codigo}: $ {material.MatClp:N0} CLP (proveedor {row.ProveedorMejor}).";
     }
 
     private static string Normalize(string? value) => (value ?? "").Trim().ToUpperInvariant();

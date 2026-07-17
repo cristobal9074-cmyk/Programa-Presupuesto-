@@ -36,13 +36,13 @@ public sealed class CubicacionCompositionService
         {
             recurso = CreateRecursoFromLegacy(row, data.CubicacionRecursos.Count);
             data.CubicacionRecursos.Add(recurso);
-            data.CubicacionValorizaciones.Add(CreateValorizacionFromLegacy(row, recurso.Id));
+            data.CubicacionValorizaciones.Add(CreateValorizacionFromLegacy(row, recurso.Id, data.Proyecto.ValorUfClp));
             data.CubicacionZonaCantidades.AddRange(CreateZonasFromLegacy(row, data.Zonas, recurso.Id));
             return;
         }
 
         UpdateRecursoFromLegacy(recurso, row);
-        UpdateValorizacionFromLegacy(data, row, recurso.Id);
+        UpdateValorizacionFromLegacy(data, row, recurso.Id, data.Proyecto.ValorUfClp);
         ReplaceZonasFromLegacy(data, row, data.Zonas, recurso.Id);
     }
 
@@ -121,20 +121,10 @@ public sealed class CubicacionCompositionService
 
         if (data.Proyecto.PreciosCongelados)
         {
-            snapshot = material.PrecioCongelado ?? new PrecioCongeladoRow
-            {
-                // MIGRACIÓN CLP: El material ya no posee campos UF (retornan 0m). Usamos MatClp/MoClp.
-                MatUf = Math.Round(material.MatClp, 0, MidpointRounding.AwayFromZero),
-                MoUf = Math.Round(material.MoClp, 0, MidpointRounding.AwayFromZero),
-                Proveedor = material.Proveedor ?? "",
-                FechaPrecio = material.FechaPrecio == default ? DateTime.Today : material.FechaPrecio,
-                MonedaPrecio = string.IsNullOrWhiteSpace(material.MonedaPrecio) ? Moneda.CLP : material.MonedaPrecio,
-                UfUsadaClp = data.Proyecto.ValorUfClpCongelado,
-                TipoCambioUsdClp = data.Proyecto.TipoCambioUsdClpCongelado,
-                CongeladoEn = data.Proyecto.FechaCongelamientoPrecios ?? AppClock.Now
-            };
-            matClp = snapshot.MatUf;
-            moClp = snapshot.MoUf;
+            snapshot = material.PrecioCongelado ?? new ProjectPriceFreezeService()
+                .SnapshotMaterial(material, data.Proyecto, data.Proyecto.FechaCongelamientoPrecios);
+            matClp = Math.Round(snapshot.ResolveMatClp(), 0, MidpointRounding.AwayFromZero);
+            moClp = Math.Round(snapshot.ResolveMoClp(), 0, MidpointRounding.AwayFromZero);
             fuente = "Precio congelado";
             fecha = snapshot.FechaPrecio;
         }
@@ -156,12 +146,50 @@ public sealed class CubicacionCompositionService
             string.Equals(v.RecursoId, row.Id, StringComparison.OrdinalIgnoreCase));
         if (valorizacion != null)
         {
-            valorizacion.MatUf = matClp;
-            valorizacion.MoUf = moClp;
+            WriteValorizacionPrices(valorizacion, matClp, moClp, data.Proyecto.ValorUfClp);
             valorizacion.FuentePrecio = fuente;
             valorizacion.FechaPrecio = fecha;
             valorizacion.PrecioSnapshot = snapshot;
         }
+    }
+
+    /// <summary>
+    /// Aplica precios de valorización a la fila legacy. Prefiere MatClp/MoClp; si faltan,
+    /// interpreta MatUf/MoUf como CLP contaminado (umbrales) o conserva UF legacy sin
+    /// inventar pesos cuando ValorUfClp=0.
+    /// </summary>
+    private static void ApplyValorizacionPricesToRow(
+        CubicacionRow row,
+        CubicacionValorizacionRow valorizacion,
+        decimal valorUfClp)
+    {
+        bool hasClp = valorizacion.MatClp > 0m || valorizacion.MoClp > 0m;
+        if (hasClp)
+        {
+            row.MatClp = valorizacion.MatClp;
+            row.MoClp = valorizacion.MoClp;
+            row.RecalcularUf(valorUfClp);
+            return;
+        }
+
+        // Legacy: MatUf/MoUf podían guardar UF reales o pesos mal puestos en la columna UF.
+        // Nunca convertir MoUf=1 → 1×ValorUF (eso mostraba MO=40.500 con UF=40.500).
+        decimal matClp = PriceConversion.LegacyUfFieldToClp(valorizacion.MatUf, valorUfClp, isMo: false);
+        decimal moClp = PriceConversion.LegacyUfFieldToClp(valorizacion.MoUf, valorUfClp, isMo: true);
+
+        if (matClp > 0m || moClp > 0m)
+        {
+            row.MatClp = matClp;
+            row.MoClp = moClp;
+            row.RecalcularUf(valorUfClp);
+            return;
+        }
+
+        // Solo UF legacy sin valor UF del proyecto: no inventar CLP; conservar MatUf/MoUf.
+        row.MatClp = 0m;
+        row.MoClp = 0m;
+        row.MatUf = valorizacion.MatUf;
+        row.MoUf = valorizacion.MoUf;
     }
 
     public void ApplyMedicionesToPartida(ProjectFileData data, string itemId, IEnumerable<MeasurementLineRow> lines)
@@ -309,7 +337,7 @@ public sealed class CubicacionCompositionService
         {
             var recurso = CreateRecursoFromLegacy(row, orden++);
             data.CubicacionRecursos.Add(recurso);
-            data.CubicacionValorizaciones.Add(CreateValorizacionFromLegacy(row, recurso.Id));
+            data.CubicacionValorizaciones.Add(CreateValorizacionFromLegacy(row, recurso.Id, data.Proyecto.ValorUfClp));
             data.CubicacionZonaCantidades.AddRange(CreateZonasFromLegacy(row, data.Zonas, recurso.Id));
         }
 
@@ -343,40 +371,79 @@ public sealed class CubicacionCompositionService
         recurso.Area = string.IsNullOrWhiteSpace(row.Area) ? "General" : row.Area;
     }
 
-    private static CubicacionValorizacionRow CreateValorizacionFromLegacy(CubicacionRow row, string recursoId)
-        => new()
+    private static CubicacionValorizacionRow CreateValorizacionFromLegacy(CubicacionRow row, string recursoId, decimal valorUfClp)
+    {
+        ResolveClpFromLegacyRow(row, out decimal matClp, out decimal moClp);
+        var valorizacion = new CubicacionValorizacionRow
         {
             Id = Guid.NewGuid().ToString("N"),
             RecursoId = recursoId,
             ItemId = row.ItemId ?? "",
-            MatUf = (row.MatClp == 0m && row.MoClp == 0m) ? row.MatUf : row.MatClp,
-            MoUf = (row.MatClp == 0m && row.MoClp == 0m) ? row.MoUf : row.MoClp,
             MermaPctOverride = row.MermaPctOverride,
             HerramientasPctOverride = row.HerramientasPctOverride,
             RedondeoMultiplo = row.RedondeoMultiplo,
             RedondeoModo = string.IsNullOrWhiteSpace(row.RedondeoModo) ? ModoRedondeo.Ninguno : row.RedondeoModo,
             TotalExpression = row.TotalExpression ?? ""
         };
+        WriteValorizacionPrices(valorizacion, matClp, moClp, valorUfClp, row.MatUf, row.MoUf);
+        return valorizacion;
+    }
 
-    private static void UpdateValorizacionFromLegacy(ProjectFileData data, CubicacionRow row, string recursoId)
+    private static void UpdateValorizacionFromLegacy(ProjectFileData data, CubicacionRow row, string recursoId, decimal valorUfClp)
     {
         var valorizacion = data.CubicacionValorizaciones.FirstOrDefault(v =>
             string.Equals(v.RecursoId, recursoId, StringComparison.OrdinalIgnoreCase));
 
         if (valorizacion == null)
         {
-            data.CubicacionValorizaciones.Add(CreateValorizacionFromLegacy(row, recursoId));
+            data.CubicacionValorizaciones.Add(CreateValorizacionFromLegacy(row, recursoId, valorUfClp));
             return;
         }
 
+        ResolveClpFromLegacyRow(row, out decimal matClp, out decimal moClp);
         valorizacion.ItemId = row.ItemId ?? "";
-        valorizacion.MatUf = (row.MatClp == 0m && row.MoClp == 0m) ? row.MatUf : row.MatClp;
-        valorizacion.MoUf = (row.MatClp == 0m && row.MoClp == 0m) ? row.MoUf : row.MoClp;
+        WriteValorizacionPrices(valorizacion, matClp, moClp, valorUfClp, row.MatUf, row.MoUf);
         valorizacion.MermaPctOverride = row.MermaPctOverride;
         valorizacion.HerramientasPctOverride = row.HerramientasPctOverride;
         valorizacion.RedondeoMultiplo = row.RedondeoMultiplo;
         valorizacion.RedondeoModo = string.IsNullOrWhiteSpace(row.RedondeoModo) ? ModoRedondeo.Ninguno : row.RedondeoModo;
         valorizacion.TotalExpression = row.TotalExpression ?? "";
+    }
+
+    /// <summary>
+    /// Contrato fase 5: MatClp/MoClp = pesos; MatUf/MoUf = UF derivados.
+    /// Si no hay CLP y solo hay UF legacy en la fila, se conservan esos UF sin inventar pesos.
+    /// </summary>
+    private static void WriteValorizacionPrices(
+        CubicacionValorizacionRow valorizacion,
+        decimal matClp,
+        decimal moClp,
+        decimal valorUfClp,
+        decimal legacyMatUf = 0m,
+        decimal legacyMoUf = 0m)
+    {
+        valorizacion.MatClp = matClp;
+        valorizacion.MoClp = moClp;
+        if (matClp > 0m || moClp > 0m)
+        {
+            valorizacion.MatUf = PriceConversion.ClpToUf(matClp, valorUfClp);
+            valorizacion.MoUf = PriceConversion.ClpToUf(moClp, valorUfClp);
+            return;
+        }
+
+        valorizacion.MatUf = legacyMatUf;
+        valorizacion.MoUf = legacyMoUf;
+    }
+
+    /// <summary>
+    /// Obtiene MAT/MO en CLP desde la fila legacy. Prefiere MatClp/MoClp; si están en 0 y
+    /// MatUf/MoUf parecen pesos contaminados, los usa; si son UF reales pequeños, deja CLP=0
+    /// (EnsureCubicacionClp / catálogo completan al cargar con ValorUfClp).
+    /// </summary>
+    private static void ResolveClpFromLegacyRow(CubicacionRow row, out decimal matClp, out decimal moClp)
+    {
+        matClp = row.MatClpConFallback;
+        moClp = row.MoClpConFallback;
     }
 
     private static IEnumerable<CubicacionZonaCantidadRow> CreateZonasFromLegacy(
@@ -471,9 +538,7 @@ public sealed class CubicacionCompositionService
 
         if (valorizacion != null)
         {
-            row.MatClp = valorizacion.MatUf;
-            row.MoClp = valorizacion.MoUf;
-            row.RecalcularUf(valorUfClp);
+            ApplyValorizacionPricesToRow(row, valorizacion, valorUfClp);
             row.MermaPctOverride = valorizacion.MermaPctOverride;
             row.HerramientasPctOverride = valorizacion.HerramientasPctOverride;
             row.RedondeoMultiplo = valorizacion.RedondeoMultiplo;

@@ -1,0 +1,131 @@
+Dumping non-empty cells in DETALLE for rows 21 to 150:
+
+Row 21: A: 1 | D: A | E: ELECTRICIDAD | F: 0 | G: 0 | LH: 0 | LJ: 0
+Row 22: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 23: LI: 0
+Row 24: A: 2 | D: 1.0 | E: ACOMETIDA MEDIA TENSION  | F: 0 | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 25: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 26: LI: 0
+Row 27: A: 3 | D: 1.1 | E: LINEAS GENERALES  MEDIA TENSION POR  AV. KENNEDY | F: 0 | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 28: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 29: LI: 0
+Row 30: A: 4 | D: 1.1.1 | E: ARR. MT TRAMO EXTERIOR DESDE CAMARA CIA ENEL EN PVC 4x90mm ø CLASE II | F: ML | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 31: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 32: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 33: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 34: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 35: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 36: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 37: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 38: LI: 0
+Row 39: A: 5 | D: 1.1.2 | E: ARR. MT TRAMO LOSA CIELO 2° SUBTE. EN PVC 4x90mm ø CLASE II | F: ML | G: 0 | H: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 40: G: 0 | H: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 41: G: 0 | H: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 42: G: 0 | H: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 43: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 44: LI: 0
+Row 45: A: 6 | D: 1.1.3 | E: SHAFT DE HORMIGON 2000x2000x4800mm INSPECCION CIA ENEL (EXIGIDO POR ENEL) | F: UN | G: 0 | LH: 0 | LJ: 0 | LM: No se considera | LN: 0
+Row 46: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 47: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 48: LI: 0
+Row 49: A: 7 | D: 1.1.4 | E: ESCALIN GALVANIZADO CON DESCANSO (EXIGIDO POR CIA ENEL) | F: ML | G: 0 | LH: 0 | LJ: 0 | LM: No se considera | LN: 0
+Row 50: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 51: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 52: LI: 0
+Row 53: A: 8 | D: 1.1.5 | E: BPC C/TAPA MT VERTICAL ADOSADA A MURO 800x300x4800mm | F: ML | G: 1 | LH: 0 | LJ: 0 | LN: 0
+Row 54: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 55: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 56: LI: 0
+Row 57: A: 9 | D: 1.1.6 | E: ARR. MT CAJA METALICA 8 | F: UN | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 58: A: m03 | G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1.44 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 59: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 60: LI: 0
+Row 61: A: 10 | D: 1.1.7 | E: RED MT BPC C/TAPA  | F: ML | G: 0 | LH: 0 | LJ: 0 | LM: Se considera en el item de bandejas | LN: 0
+Row 62: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 63: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 64: LI: 0
+Row 65: A: 11 | D: 1.1.8 | E: PERNO PARTIDO  AZE N° 2 AWG | F: UN | G: 0 | LH: 0 | LJ: 0 | LM: Se considera en el item de bandejas | LN: 0
+Row 66: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 67: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 68: LI: 0
+Row 69: A: 12 | D: 1.1.9 | E: KIT DE MUFAS | F: UN | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 70: A: e02 | G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1.12 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 71: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 72: LI: 0
+Row 73: A: 13 | D: 1.1.10 | E: ZOCALO CELDAS ENEL | F: GL | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 74: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 75: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 76: LI: 0
+Row 77: A: 14 | D: 1.1.11 | E: MATERIALES MENORES | F: GL | G: 1 | LH: 8.296 | LJ: 8.296 | LN: 0
+Row 78: A: e01 | G: 1 | LC: 200000 | LD: 100000 | LE: 300000 | LF: 300000 | LG: 1.12 | LH: 8.296 | LI: 8.296 | LK: 200000 | LL: 100000 | LN: 0
+Row 79: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 80: LI: 8.296
+Row 81: A: 15 | D: 1.1.12 | E: OTROS NO INDICADOS DETALLAR | F: GL | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 82: D: 1.1.12.1 | E: DUCTO PVC 110mm Libre de Halogeno  | F: ML | G: 516 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 1.134 | LI: 585.144 | LJ: 585.144 | LK: 0 | LL: 0 | LN: 0
+Row 83: A: M02 | B: PVC4LHR | E: PVC COND. 4" (110 mm) LIBRE DE HALOGENO | F: ML | G: 516 | H: 16 | I: 44 | J: 24 | K: 18 | L: 108 | M: 6 | Q: 300 | LC: 21200 | LD: 5607 | LE: 26807 | LF: 13832412 | LG: 1.44 | LH: 0.953 | LI: 491.748 | LK: 10939200 | LL: 2893212
+Row 84: A: M02 | B: TERMINAL 4S80+2T | E: TERMINAL  4" SC80 C/2 TUERCA | F: UN | G: 280 | H: 16 | I: 16 | J: 12 | K: 12 | L: 12 | M: 12 | Q: 200 | LC: 6500 | LD: 2857 | LE: 9357 | LF: 2619960 | LG: 1.44 | LH: 0.333 | LI: 93.24 | LK: 1820000 | LL: 799960 | LN: 15 | LO: 18.667
+Row 85: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 584.988 | LK: 0 | LL: 0 | LN: 0
+Row 86: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 87: A: m03 | D: 1.1.12.2 | E: CAJA METALICA 1000x1000x500mm | F: UN | G: 1 | H: 1 | LC: 250000 | LD: 66125 | LE: 316125 | LF: 316125 | LG: 1.44 | LH: 11.24 | LI: 11.24 | LJ: 11.24 | LK: 250000 | LL: 66125 | LN: 0
+Row 88: A: m03 | D: 1.1.12.3 | E: CAJA METALICA 1045x870x505mm | F: UN | G: 3 | H: 1 | I: 1 | J: 1 | LC: 250000 | LD: 66125 | LE: 316125 | LF: 948375 | LG: 1.44 | LH: 11.24 | LI: 33.72 | LJ: 33.72 | LK: 750000 | LL: 198375 | LN: 0
+Row 89: A: m03 | D: 1.1.12.4 | E: CAJA METALICA 1200x1200x350mm | F: UN | G: 1 | H: 1 | LC: 286000 | LD: 75647 | LE: 361647 | LF: 361647 | LG: 1.44 | LH: 12.859 | LI: 12.859 | LJ: 12.859 | LK: 286000 | LL: 75647 | LN: 0
+Row 90: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 91: A: M03 | D: 1.1.12.5 | E: CAJA VERTICAL SHAFT ELECTRICO | F: UN | G: 18 | LC: 315000 | LD: 83318 | LE: 398318 | LF: 7169724 | LG: 1.44 | LH: 14.162 | LI: 254.916 | LJ: 254.916 | LK: 5670000 | LL: 1499724 | LN: 0
+Row 93: A: 16 | D: 0 | E: 0 | F: 0 | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 94: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 95: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 96: LI: 0
+Row 97: A: 17 | D: 2.0 | E: SUBESTACION  (UBICADA EN 3° SUBTE.) | F: 0 | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 98: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 99: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 100: LI: 0
+Row 101: A: 18 | D: 2.1 | E: CELDAS DE PROTECCION Y MANIOBRA, ALIMENTADORES Y CANALIZACIONES MT INTERIOR SUBTESTACION | F: 0 | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 102: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 103: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 104: LI: 0
+Row 105: A: 19 | D: 2.1.1 | E: CELDA DE REMONTE GENERAL | F: UN | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 106: A: e01 | G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1.12 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 107: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 108: LI: 0
+Row 109: A: 20 | D: 2.1.2 | E: CELDA DE OPERACIÓN Y MANIOBRA EDIFICIO | F: UN | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 110: A: e01 | G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1.12 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 111: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 112: LI: 0
+Row 113: A: 21 | D: 2.1.3 | E: KIT MUFAS DE CONEXIÓN | F: UN | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 114: A: e02 | G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1.12 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 115: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 116: LI: 0
+Row 117: A: 22 | D: 2.1.4 | E: SUMINISTRO Y MONTAJE TRANSFORMADOR TIPO SECO ENCAPSULADO 1250KVA- 12KV (EDIFICIO) | F: UN | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 118: A: e02 | G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1.12 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 119: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 120: LI: 0
+Row 121: A: 23 | D: 2.1.5 | E: SUMINISTRO Y MONTAJE BANCO DE CONDENSADORES 400KVAR - 12 PASOS | F: UN | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 122: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 123: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 124: LI: 0
+Row 125: A: 24 | D: 2.1.6 | E: ALIMENTADOR M.T. TRAFFOS.  CONDUCTOR XAT 3xNº2 AWG | F: ML | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 126: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 127: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 128: LI: 0
+Row 129: A: 25 | D: 2.1.7 | E: ZOCALO BASE  TRAFFOS. | F: GL | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 130: A: e01 | G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1.12 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 131: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 132: LI: 0
+Row 133: A: 26 | D: 2.1.8 | E: BANDEJA METALICA GALVANIZADA CON TAPA  400x150mm  AVANCE POR CIELO DESDE CELDAS CIA ENEL CELDAS | F: ML | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 134: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 135: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 136: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 137: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 138: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 139: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 140: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 141: LI: 0
+Row 142: A: 27 | D: 2.1.9 | E: BANDEJA METALICA GALVANIZADA CON TAPA  400x150mm  AVANCE POR CIELO DESDE CELDAS EDIFICIO A TRAFFOS. | F: ML | G: 0 | LH: 0 | LJ: 0 | LN: 0
+Row 143: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 144: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 145: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 146: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 147: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 148: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 149: G: 0 | LC: 0 | LD: 0 | LE: 0 | LF: 0 | LG: 1 | LH: 0 | LI: 0 | LK: 0 | LL: 0 | LN: 0
+Row 150: LI: 0

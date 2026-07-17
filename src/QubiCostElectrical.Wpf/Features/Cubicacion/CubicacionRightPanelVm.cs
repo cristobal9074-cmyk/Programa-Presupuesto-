@@ -54,7 +54,7 @@ public sealed class CubicacionRightPanelVm : ViewModelBase
         : HasAlertas ? $"Revisar · {Alertas.Count} alertas" : (currentRow.HasFormula ? "Con fórmula" : "Correcto");
     public string CurrentRowTotals => currentRow == null
         ? "—"
-        : $"Mat {currentRow.MatUfDisplay} · MO {currentRow.MoUfDisplay} · Total {currentRow.UfTotalDisplay}";
+        : $"Mat $ {currentRow.MatClpDisplay} · MO $ {currentRow.MoClpDisplay} · $ UNIT {currentRow.PrecioUnitClpDisplay} · Subtotal $ {currentRow.SubtotalClpDisplay}";
 
     public string ActiveTab
     {

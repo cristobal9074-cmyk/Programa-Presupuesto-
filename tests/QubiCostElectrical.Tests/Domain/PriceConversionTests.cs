@@ -19,6 +19,18 @@ public sealed class PriceConversionTests
     }
 
     [Fact]
+    public void UfToClp_MultiplicaYRedondeaAEntero()
+    {
+        Assert.Equal(5000m, PriceConversion.UfToClp(0.1282051282m, 39000m));
+    }
+
+    [Fact]
+    public void UfToClp_ValorUfCero_RetornaCero()
+    {
+        Assert.Equal(0m, PriceConversion.UfToClp(1.2m, 0m));
+    }
+
+    [Fact]
     public void ClpToUf_ClpCero_RetornaCero()
     {
         Assert.Equal(0m, PriceConversion.ClpToUf(0m, 39000m));

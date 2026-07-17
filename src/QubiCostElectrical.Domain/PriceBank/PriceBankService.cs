@@ -105,10 +105,18 @@ public sealed class PriceBankService
             if (string.IsNullOrEmpty(code)) continue;
             if (!bankByCode.TryGetValue(code, out var bank)) continue;
 
-            // El banco solo manda si su precio es m�s reciente que el del material.
-            if (bank.FechaPrecio.Date <= (material.FechaPrecio == default ? DateTime.MinValue : material.FechaPrecio.Date))
+            // Si los precios (CLP y UF) y la mano de obra son idénticos, no hay cambio.
+            if (bank.MatUf == material.MatUf && bank.MoUf == material.MoUf && bank.MatClp == material.MatClp && bank.MoClp == material.MoClp)
                 continue;
-            if (bank.MatUf == material.MatUf && bank.MoUf == material.MoUf)
+
+            // El banco manda si su precio es más reciente, o si la fecha es igual pero los precios/MO difieren,
+            // o si el proyecto tiene precio/MO en cero (incompleto) pero el banco tiene valores.
+            bool esMasNuevoOIgual = bank.FechaPrecio.Date >= (material.FechaPrecio == default ? DateTime.MinValue : material.FechaPrecio.Date);
+            bool proyectoVacio = (material.MatClp == 0m && material.MoClp == 0m && material.MatUf == 0m && material.MoUf == 0m);
+            bool moIncompleta = material.MoClp == 0m && material.MoUf == 0m && (bank.MoClp > 0m || bank.MoUf > 0m);
+            bool proyectoIncompleto = proyectoVacio || moIncompleta;
+
+            if (!esMasNuevoOIgual && !proyectoIncompleto)
                 continue;
 
             decimal ufNuevo = material.UfUsadaClp > 0m ? material.UfUsadaClp : valorUfProyecto;
@@ -117,12 +125,8 @@ public sealed class PriceBankService
             // cambio (o creada directo sin pasar por la UI, que migra al vuelo) puede traer
             // MatUf/MoUf pero MatClp/MoClp en 0. Se deriva el CLP desde la UF del banco para que
             // el precio aplicado al proyecto no quede en 0.
-            decimal matClpNuevo = bank.MatClp > 0m || bank.MoClp > 0m
-                ? bank.MatClp
-                : Math.Round(bank.MatUf * ufNuevo, 0, MidpointRounding.AwayFromZero);
-            decimal moClpNuevo = bank.MatClp > 0m || bank.MoClp > 0m
-                ? bank.MoClp
-                : Math.Round(bank.MoUf * ufNuevo, 0, MidpointRounding.AwayFromZero);
+            decimal matClpNuevo = ResolveBankMatClp(bank, ufNuevo);
+            decimal moClpNuevo = ResolveBankMoClp(bank, ufNuevo);
 
             updates.Add(new PriceBankPriceUpdate(
                 code,
@@ -145,5 +149,26 @@ public sealed class PriceBankService
                 material.MoClp));
         }
         return updates;
+    }
+
+    /// <summary>CLP del banco: MatClp manda. Si solo hay MatUf/MoUf (entrada legacy UF),
+    /// convierte ×ValorUF. Si el banco ya es CLP (MatClp o MoClp &gt; 0) y falta un campo,
+    /// usa <see cref="PriceConversion.LegacyUfFieldToClp"/> sin el bug MO=1→×UF.</summary>
+    private static decimal ResolveBankMatClp(PriceBankEntry bank, decimal valorUfClp)
+    {
+        if (bank.MatClp > 0m) return bank.MatClp;
+        if (bank.MatUf <= 0m) return 0m;
+        if (bank.MoClp > 0m)
+            return PriceConversion.LegacyUfFieldToClp(bank.MatUf, valorUfClp, isMo: false);
+        return PriceConversion.UfToClp(bank.MatUf, valorUfClp);
+    }
+
+    private static decimal ResolveBankMoClp(PriceBankEntry bank, decimal valorUfClp)
+    {
+        if (bank.MoClp > 0m) return bank.MoClp;
+        if (bank.MoUf <= 0m) return 0m;
+        if (bank.MatClp > 0m)
+            return PriceConversion.LegacyUfFieldToClp(bank.MoUf, valorUfClp, isMo: true);
+        return PriceConversion.UfToClp(bank.MoUf, valorUfClp);
     }
 }

@@ -1,0 +1,161 @@
+LISTA-PR Sheet Column Analysis (Unique Values count and sample):
+
+Column A: Unique count = 59
+  Sample values: ['BPC ZINCADA', 'MALLAS  TIERRA', 'PVC SCHEDULE40', 'MARISIO', 'H05VV-F', 'EVA-EVA', 'FLEXIBLE', 'XAT', 'BPC RANU ZINC.', 'T ACERO']
+----------------------------------------
+Column B: Unique count = 792
+  Sample values: ['H07Z1-K2.5C', 'TEEZN600', 'MARI9/24+9/15', 'SBLUE924T', 'S22ES16', 'DESN2/07', 'PVC11/4', '20*15*10', 'TAPARECTAG450', 'MAGICZUMB']
+----------------------------------------
+Column C: Unique count = 728
+  Sample values: ['BANDEJA 100X50', '25A 3Ø 30kA', 'CONECTOR  T.M.F. 11/2"', 'CONDUIT GALVANIZADO 50 MM', 'CORDON MULTIPOLAR (RZ1 LH- H05VV-F PVC)', 'TUBO ACERO GALVANIZADO 25 MM (EMT)', 'MALLA TIERRA MAGNETOACTIVA 400K400A', 'COND. THHN 300 MCM (152 mm2)', 'COND. RZ1-K AS+ 10  mm²', 'TAPA CANASTILLO 150 mm']
+----------------------------------------
+Column D: Unique count = 2
+  Values: ['ML', 'UN']
+----------------------------------------
+Column E: Unique count = 701
+  Sample values: ['4639', '7211', '21239', '14220', '7793', '31479', '255', '8436', '11167', '9964']
+----------------------------------------
+Column F: Unique count = 164
+  Sample values: ['5000', '60', '196', '93', '499', '255', '995', '917', '310', '221']
+----------------------------------------
+Column G: Unique count = 5
+  Values: ['60', 'ALAMBRE', 'CABLE', 'OBSERVACION', 'si']
+----------------------------------------
+Column H: Unique count = 11
+  Values: ['M01', 'M02', 'M03', 'M04', 'M05', 'M07', 'M09', 'M10', 'M12', 'M16', 'm06']
+----------------------------------------
+Column I: Unique count = 0
+  Values: []
+----------------------------------------
+Column J: Unique count = 0
+  Values: []
+----------------------------------------
+Column K: Unique count = 0
+  Values: []
+----------------------------------------
+Column L: Unique count = 0
+  Values: []
+----------------------------------------
+Column M: Unique count = 0
+  Values: []
+----------------------------------------
+Column N: Unique count = 0
+  Values: []
+----------------------------------------
+Column O: Unique count = 0
+  Values: []
+----------------------------------------
+Column P: Unique count = 0
+  Values: []
+----------------------------------------
+Column Q: Unique count = 0
+  Values: []
+----------------------------------------
+Column R: Unique count = 0
+  Values: []
+----------------------------------------
+Column S: Unique count = 0
+  Values: []
+----------------------------------------
+Column T: Unique count = 0
+  Values: []
+----------------------------------------
+Column U: Unique count = 0
+  Values: []
+----------------------------------------
+Column V: Unique count = 0
+  Values: []
+----------------------------------------
+Column W: Unique count = 0
+  Values: []
+----------------------------------------
+Column X: Unique count = 0
+  Values: []
+----------------------------------------
+Column Y: Unique count = 0
+  Values: []
+----------------------------------------
+Column Z: Unique count = 0
+  Values: []
+----------------------------------------
+Column AA: Unique count = 45
+  Values: ['0', '10', '100', '116', '118', '130', '15', '162', '20', '226', '23', '230', '232', '25', '250', '27', '30', '320', '33', '35', '36', '37', '4', '40', '41', '42', '424', '45', '464', '47', '48', '49', '5', '50', '53', '56', '58', '60', '62', '70', '75', '81', '93', 'REND', 'RENDIMIENTO']
+----------------------------------------
+Column AB: Unique count = 2
+  Values: ['COVISA', 'DIA x PAREJA']
+----------------------------------------
+Column AC: Unique count = 184
+  Sample values: ['49400', '1700', '23104', '8436', '310', '48500', '18300', '17200', '9964', '1778']
+----------------------------------------
+Column AD: Unique count = 81
+  Sample values: ['4226', '5000', '3610', '19168', '11128', '21938', '1155', '3213', '2763', '23260']
+----------------------------------------
+Column AE: Unique count = 12
+  Values: ['1017', '13015', '1310', '1986', '2500', '27532', '2900', '4860', '681', '8600', 'SE COMERCIALIZA EN 3MT', 'VITEL']
+----------------------------------------
+Column AF: Unique count = 0
+  Values: []
+----------------------------------------
+Column AG: Unique count = 0
+  Values: []
+----------------------------------------
+Column AH: Unique count = 0
+  Values: []
+----------------------------------------
+Column AI: Unique count = 0
+  Values: []
+----------------------------------------
+Column AJ: Unique count = 0
+  Values: []
+----------------------------------------
+Column AK: Unique count = 0
+  Values: []
+----------------------------------------
+Column AL: Unique count = 0
+  Values: []
+----------------------------------------
+Column AM: Unique count = 0
+  Values: []
+----------------------------------------
+Column AN: Unique count = 0
+  Values: []
+----------------------------------------
+Column AO: Unique count = 0
+  Values: []
+----------------------------------------
+Column AP: Unique count = 0
+  Values: []
+----------------------------------------
+Column AQ: Unique count = 0
+  Values: []
+----------------------------------------
+Column AR: Unique count = 0
+  Values: []
+----------------------------------------
+Column AS: Unique count = 0
+  Values: []
+----------------------------------------
+Column AT: Unique count = 0
+  Values: []
+----------------------------------------
+Column AU: Unique count = 0
+  Values: []
+----------------------------------------
+Column AV: Unique count = 0
+  Values: []
+----------------------------------------
+Column AW: Unique count = 0
+  Values: []
+----------------------------------------
+Column AX: Unique count = 0
+  Values: []
+----------------------------------------
+Column AY: Unique count = 0
+  Values: []
+----------------------------------------
+Column AZ: Unique count = 0
+  Values: []
+----------------------------------------
+Column BA: Unique count = 1
+  Values: ['SE COMERCIALIZA EN 3MT']
+----------------------------------------

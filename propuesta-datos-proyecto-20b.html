@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Qubi Cost Electrical — Datos del Proyecto</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      /* Dark Theme (Obsidian Mode) */
+      --bg-app: #030712;
+      --bg-surface: #0b0f19;
+      --bg-surface-elevated: #111827;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-focus: #3b82f6;
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+      --text-dim: #6b7280;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-soft: rgba(59, 130, 246, 0.15);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.1);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --font-sans: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    body.light-theme {
+      /* Light Theme (Executive White) */
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-surface-elevated: #f1f5f9;
+      --border-color: rgba(0, 0, 0, 0.08);
+      --border-focus: #2563eb;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: rgba(37, 99, 235, 0.1);
+      --success: #16a34a;
+      --success-soft: rgba(22, 163, 74, 0.1);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.1);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      transition: background-color 0.3s, color 0.3s;
+      padding-bottom: 80px; /* Space for the floating bar */
+    }
+
+    /* Header styling */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 40px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: var(--bg-surface);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .header-left h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-left h1 span.badge {
+      font-size: 11px;
+      font-weight: 500;
+      background: var(--warning-soft);
+      color: var(--warning);
+      padding: 2px 8px;
+      border-radius: 20px;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      transition: all 0.2s;
+    }
+
+    .header-left h1 span.badge.draft {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+    .header-left h1 span.badge.review {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: rgba(59, 130, 246, 0.3);
+    }
+    .header-left h1 span.badge.approved {
+      background: var(--success-soft);
+      color: var(--success);
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .header-left p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Main Container (Single page two-column) */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 40px;
+      width: 100%;
+    }
+
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* Card styling */
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.15);
+    }
+
+    .card-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 8px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .form-grid.full-width {
+      grid-template-columns: 1fr;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group.col-span-2 {
+      grid-column: span 2;
+    }
+
+    label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    input[type="text"], select, textarea {
+      width: 100%;
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      transition: all 0.2s;
+    }
+
+    input[type="text"]:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    input[readonly] {
+      background-color: var(--bg-surface-elevated);
+      color: var(--text-dim);
+      cursor: not-allowed;
+    }
+
+    /* Custom Switcher Style for Status Select */
+    .status-selector {
+      display: flex;
+      gap: 6px;
+      background: var(--bg-app);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+    }
+
+    .status-pill {
+      flex: 1;
+      padding: 6px;
+      text-align: center;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+
+    .status-pill:hover {
+      color: var(--text-main);
+    }
+
+    .status-pill.active[data-status="Borrador"] {
+      background: var(--warning-soft);
+      color: var(--warning);
+      font-weight: 600;
+    }
+    .status-pill.active[data-status="En revisión"] {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .status-pill.active[data-status="Aprobado"] {
+      background: var(--success-soft);
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    /* Interactive Markups Compact Grid */
+    .markups-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .markup-card {
+      background: var(--bg-app);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+
+    .markup-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .markup-card-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .markup-card-indicator {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--success);
+    }
+
+    .markup-card-body {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .markup-card-body input {
+      border: none;
+      background: none;
+      padding: 0;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      width: 70px;
+      text-align: left;
+    }
+
+    .markup-card-body input:focus {
+      outline: none;
+      background: var(--bg-surface-elevated);
+      border-radius: 4px;
+      padding: 2px 4px;
+    }
+
+    .markup-card-body span.suffix {
+      font-size: 13px;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    /* KPI Display inside Commercial Params Card */
+    .params-kpi {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+      background-color: var(--bg-app);
+      border-radius: 10px;
+      padding: 10px 14px;
+      border: 1px solid var(--border-color);
+    }
+
+    .params-kpi-item {
+      flex: 1;
+      border-right: 1px solid var(--border-color);
+      padding-right: 12px;
+    }
+
+    .params-kpi-item:last-child {
+      border-right: none;
+      padding-right: 0;
+    }
+
+    .params-kpi-item span.lbl {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .params-kpi-item span.val {
+      font-size: 15px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--primary);
+    }
+
+    /* Collapsible Section at the bottom */
+    .collapsible-container {
+      margin-top: 24px;
+    }
+
+    .collapsible-header {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px 20px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.2s;
+    }
+
+    .collapsible-header:hover {
+      background-color: var(--bg-surface-elevated);
+    }
+
+    .collapsible-header h3 {
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .collapsible-header svg {
+      width: 16px;
+      height: 16px;
+      transition: transform 0.3s;
+    }
+
+    .collapsible-header.active svg {
+      transform: rotate(180deg);
+    }
+
+    .collapsible-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .collapsible-content.active {
+      max-height: 400px;
+    }
+
+    .collapsible-content .card {
+      margin-top: 12px;
+      margin-bottom: 0;
+    }
+
+    /* Floating Save Bar */
+    .floating-bar {
+      position: fixed;
+      bottom: -100px; /* Hide initially */
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 80px);
+      max-width: 1200px;
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--primary);
+      border-radius: 16px;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(59, 130, 246, 0.15);
+      transition: bottom 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 100;
+    }
+
+    .floating-bar.active {
+      bottom: 24px;
+    }
+
+    .floating-bar-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .floating-bar-info svg {
+      color: var(--warning);
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .floating-bar-info p {
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    .floating-bar-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-secondary {
+      background-color: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-link {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-weight: 500;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .btn-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Audit Table */
+    .audit-table-wrapper {
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--bg-surface);
+    }
+
+    table.audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+
+    table.audit-table th {
+      background-color: var(--bg-surface-elevated);
+      padding: 10px 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    table.audit-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-main);
+    }
+
+    table.audit-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.audit-table td.date {
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    table.audit-table td.badge-cell span {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-main);
+    }
+
+    /* Theme Toggle */
+    .theme-toggle {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s;
+    }
+
+    .theme-toggle:hover {
+      background-color: var(--bg-surface-elevated);
+      color: var(--text-main);
+    }
+
+    .theme-toggle svg {
+      width: 20px;
+      height: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header bar -->
+  <header>
+    <div class="header-left">
+      <h1>Datos del Proyecto <span class="badge draft" id="project-status-badge">Borrador</span></h1>
+      <p>Configuración global de identificación, responsables, IVA y coeficientes de sobreventa.</p>
+    </div>
+    <div class="header-right">
+      <button class="theme-toggle" onclick="toggleTheme()" title="Cambiar tema">
+        <svg id="sun-icon" style="display:none;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707.707M12 8a4 4 0 100 8 4 4 0 000-8z" /></svg>
+        <svg id="moon-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+      </button>
+      <button class="btn btn-secondary" onclick="generatePdfReport()">
+        <svg style="width:16px;height:16px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+        Generar Ficha PDF
+      </button>
+    </div>
+  </header>
+
+  <!-- Content Container -->
+  <div class="container">
+    <div class="grid-layout">
+      
+      <!-- COLUMN 1: Settings, Identification & Commercial parameters -->
+      <div class="column">
+        
+        <!-- Identification Card -->
+        <div class="card">
+          <div class="card-title">Identificación y Estado</div>
+          <div class="form-grid">
+            <div class="form-group col-span-2">
+              <label>NOMBRE DEL PROYECTO</label>
+              <input type="text" id="project-name" value="Instalaciones Eléctricas - Clínica Alemana Temuco" oninput="markDirty()">
+            </div>
+            <div class="form-group">
+              <label>CLIENTE / MANDANTE</label>
+              <input type="text" id="project-client" value="Clínica Alemana S.A." oninput="markDirty()">
+            </div>
+            <div class="form-group">
+              <label>TIPO DE PROYECTO</label>
+              <input type="text" id="project-type" value="Hospitalario / Media Tensión" oninput="markDirty()">
+            </div>
+            <div class="form-group col-span-2">
+              <label>UBICACIÓN DE LA OBRA</label>
+              <input type="text" id="project-location" value="Senador Estebanez 645, Temuco" oninput="markDirty()">
+            </div>
+            <div class="form-group col-span-2">
+              <label>ESTADO DEL PRESUPUESTO</label>
+              <div class="status-selector">
+                <div class="status-pill active" data-status="Borrador" onclick="setStatus('Borrador')">Borrador</div>
+                <div class="status-pill" data-status="En revisión" onclick="setStatus('En revisión')">En revisión</div>
+                <div class="status-pill" data-status="Aprobado" onclick="setStatus('Aprobado')">Aprobado</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Commercial Conditions Card -->
+        <div class="card">
+          <div class="card-title">Condiciones Comerciales</div>
+          
+          <!-- Parameters KPI HUD -->
+          <div class="params-kpi">
+            <div class="params-kpi-item">
+              <span class="lbl">G.G. Global</span>
+              <span class="val" id="kpi-gg">15,0%</span>
+            </div>
+            <div class="params-kpi-item">
+              <span class="lbl">Utilidad</span>
+              <span class="val" id="kpi-util">8,0%</span>
+            </div>
+            <div class="params-kpi-item">
+              <span class="lbl">IVA</span>
+              <span class="val" id="kpi-iva">19,0%</span>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>MONEDA BASE</label>
+              <select id="project-currency" onchange="markDirty()">
+                <option value="UF" selected>UF (Unidad de Fomento)</option>
+                <option value="CLP">CLP (Peso Chileno)</option>
+                <option value="USD">USD (Dólar Americano)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>VALOR UF (CLP)</label>
+              <input type="text" id="uf-value" value="38.450,20" style="font-family:var(--font-mono);" oninput="markDirty()">
+            </div>
+            <div class="form-group">
+              <label>SUPERFICIE TOTAL (M²)</label>
+              <input type="text" id="m2-value" value="2.450,00" style="font-family:var(--font-mono);" oninput="markDirty()">
+            </div>
+            <div class="form-group">
+              <label>VALIDEZ OFERTA (DÍAS)</label>
+              <input type="text" id="valid-days" value="30" style="font-family:var(--font-mono);" oninput="markDirty()">
+            </div>
+            <div class="form-group">
+              <label>GASTOS GENERALES (%)</label>
+              <input type="text" id="gg-pct" value="15,0" style="font-family:var(--font-mono);" oninput="markDirty(); syncKpi()">
+            </div>
+            <div class="form-group">
+              <label>MARGEN UTILIDAD (%)</label>
+              <input type="text" id="util-pct" value="8,0" style="font-family:var(--font-mono);" oninput="markDirty(); syncKpi()">
+            </div>
+            <div class="form-group">
+              <label>IMPUESTO IVA (%)</label>
+              <input type="text" id="iva-pct" value="19,0" style="font-family:var(--font-mono);" oninput="markDirty(); syncKpi()">
+            </div>
+            <div class="form-group">
+              <label>CAMBIO USD (CLP)</label>
+              <input type="text" id="usd-value" value="945,50" style="font-family:var(--font-mono);" oninput="markDirty()">
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- COLUMN 2: Coeficientes, Responsable & Scope -->
+      <div class="column">
+        
+        <!-- Responsable Card -->
+        <div class="card">
+          <div class="card-title">Responsable del Presupuesto</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>NOMBRE DEL ESTIMADOR</label>
+              <input type="text" id="resp-name" value="Cristóbal Valenzuela" oninput="markDirty()">
+            </div>
+            <div class="form-group">
+              <label>ROL / CARGO</label>
+              <input type="text" id="resp-role" value="Estimador Eléctrico Senior" oninput="markDirty()">
+            </div>
+          </div>
+        </div>
+
+        <!-- Scope & Exclusions -->
+        <div class="card">
+          <div class="card-title">Alcance y Exclusiones</div>
+          <div class="form-grid full-width">
+            <div class="form-group">
+              <label>ALCANCE RESUMIDO</label>
+              <textarea id="scope-txt" rows="3" oninput="markDirty()">Canalizaciones embutidas, tableros de distribución de alumbrado y fuerza, mallas de puesta a tierra e iluminación de áreas clínicas.</textarea>
+            </div>
+            <div class="form-group">
+              <label>EXCLUSIONES CLAVE</label>
+              <textarea id="exclusions-txt" rows="2" oninput="markDirty()">Derechos municipales, equipos de climatización, luminarias decorativas de cielo.</textarea>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Collapsible Audit Log Section at the bottom -->
+    <div class="collapsible-container">
+      <div class="collapsible-header" onclick="toggleAuditLogs()">
+        <h3>
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;color:var(--primary);"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          Historial de Auditoría y Actividad del Archivo
+        </h3>
+        <svg id="arrow-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+      </div>
+
+      <div class="collapsible-content" id="audit-logs-content">
+        <div class="card">
+          <div class="audit-table-wrapper">
+            <table class="audit-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Usuario</th>
+                  <th>Equipo</th>
+                  <th>Acción</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody id="audit-table-body">
+                <tr>
+                  <td class="date">14/07/2026 10:09</td>
+                  <td>cristobal1@qubi.cl</td>
+                  <td>CRISTOBAL-PC</td>
+                  <td class="badge-cell"><span>EDIT</span></td>
+                  <td>Modificó Coeficiente de Sobreventa Conductores a 1.15</td>
+                </tr>
+                <tr>
+                  <td class="date">14/07/2026 09:22</td>
+                  <td>cristobal1@qubi.cl</td>
+                  <td>CRISTOBAL-PC</td>
+                  <td class="badge-cell"><span>OPEN</span></td>
+                  <td>Abrió el proyecto presupuesto-clinica-alemana.qce</td>
+                </tr>
+                <tr>
+                  <td class="date">13/07/2026 17:45</td>
+                  <td>visor.obra@qubi.cl</td>
+                  <td>TABLET-OBRA-02</td>
+                  <td class="badge-cell"><span>READ</span></td>
+                  <td>Abrió proyecto en modo solo lectura</td>
+                </tr>
+                <tr>
+                  <td class="date">11/07/2026 18:02</td>
+                  <td>cristobal1@qubi.cl</td>
+                  <td>CRISTOBAL-PC</td>
+                  <td class="badge-cell"><span>SAVE</span></td>
+                  <td>Guardó cambios del proyecto en SQLite</td>
+                </tr>
+                <tr>
+                  <td class="date">11/07/2026 15:30</td>
+                  <td>cristobal1@qubi.cl</td>
+                  <td>CRISTOBAL-PC</td>
+                  <td class="badge-cell"><span>CREATE</span></td>
+                  <td>Creó el proyecto base en la base de datos</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Contextual Floating Save Bar -->
+  <div class="floating-bar" id="floating-save-bar">
+    <div class="floating-bar-info">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+      </svg>
+      <p>Tienes cambios pendientes de aplicar a la base de datos del proyecto.</p>
+    </div>
+    <div class="floating-bar-actions">
+      <button class="btn btn-secondary" onclick="discardChanges()">Descartar</button>
+      <button class="btn btn-primary" onclick="applyChanges()">Aplicar cambios</button>
+    </div>
+  </div>
+
+  <script>
+    let isDirty = false;
+    let currentStatus = "Borrador";
+
+    function toggleTheme() {
+      const body = document.body;
+      const sunIcon = document.getElementById('sun-icon');
+      const moonIcon = document.getElementById('moon-icon');
+
+      if (body.classList.contains('light-theme')) {
+        body.classList.remove('light-theme');
+        sunIcon.style.display = 'none';
+        moonIcon.style.display = 'block';
+      } else {
+        body.classList.add('light-theme');
+        sunIcon.style.display = 'block';
+        moonIcon.style.display = 'none';
+      }
+    }
+
+    function toggleAuditLogs() {
+      const header = document.querySelector('.collapsible-header');
+      const content = document.getElementById('audit-logs-content');
+      header.classList.toggle('active');
+      content.classList.toggle('active');
+    }
+
+    function setStatus(status) {
+      currentStatus = status;
+      const pills = document.querySelectorAll('.status-pill');
+      pills.forEach(p => {
+        if (p.getAttribute('data-status') === status) {
+          p.classList.add('active');
+        } else {
+          p.classList.remove('active');
+        }
+      });
+
+      const badge = document.getElementById('project-status-badge');
+      badge.textContent = status;
+      badge.className = 'badge';
+      
+      if (status === 'Borrador') badge.classList.add('draft');
+      if (status === 'En revisión') badge.classList.add('review');
+      if (status === 'Aprobado') badge.classList.add('approved');
+
+      markDirty();
+    }
+
+    function markDirty() {
+      isDirty = true;
+      document.getElementById('floating-save-bar').classList.add('active');
+    }
+
+    function applyChanges() {
+      isDirty = false;
+      document.getElementById('floating-save-bar').classList.remove('active');
+      
+      // Add audit log entry
+      const tbody = document.getElementById('audit-table-body');
+      const now = new Date();
+      const dateString = now.toLocaleDateString('es-CL') + ' ' + now.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+      
+      const newRow = document.createElement('tr');
+      newRow.innerHTML = `
+        <td class="date">${dateString}</td>
+        <td>cristobal1@qubi.cl</td>
+        <td>CRISTOBAL-PC</td>
+        <td class="badge-cell"><span>SAVE</span></td>
+        <td>Aplicó cambios en la ficha de Datos del Proyecto</td>
+      `;
+      tbody.insertBefore(newRow, tbody.firstChild);
+    }
+
+    function discardChanges() {
+      isDirty = false;
+      document.getElementById('floating-save-bar').classList.remove('active');
+      
+      // Reload initial values (simulation)
+      document.getElementById('project-name').value = "Instalaciones Eléctricas - Clínica Alemana Temuco";
+      document.getElementById('project-client').value = "Clínica Alemana S.A.";
+      document.getElementById('project-location').value = "Senador Estebanez 645, Temuco";
+      document.getElementById('project-type').value = "Hospitalario / Media Tensión";
+      document.getElementById('resp-name').value = "Cristóbal Valenzuela";
+      document.getElementById('resp-role').value = "Estimador Eléctrico Senior";
+      document.getElementById('gg-pct').value = "15,0";
+      document.getElementById('util-pct').value = "8,0";
+      document.getElementById('iva-pct').value = "19,0";
+      document.getElementById('valid-days').value = "30";
+      setStatus('Borrador');
+      syncKpi();
+    }
+
+    function syncKpi() {
+      const gg = document.getElementById('gg-pct').value;
+      const util = document.getElementById('util-pct').value;
+      const iva = document.getElementById('iva-pct').value;
+
+      document.getElementById('kpi-gg').textContent = gg.replace('.', ',') + '%';
+      document.getElementById('kpi-util').textContent = util.replace('.', ',') + '%';
+      document.getElementById('kpi-iva').textContent = iva.replace('.', ',') + '%';
+    }
+
+    function updateIndicators() {
+      const markups = [
+        { id: 'conductores', default: 1.15 },
+        { id: 'canalizacion', default: 1.20 },
+        { id: 'tableros', default: 1.10 },
+        { id: 'protecciones', default: 1.10 },
+        { id: 'iluminacion', default: 1.15 },
+        { id: 'equipos', default: 1.08 },
+        { id: 'enchufes', default: 1.12 },
+        { id: 'puesta', default: 1.05 },
+        { id: 'accesorios', default: 1.05 }
+      ];
+
+      markups.forEach(m => {
+        const input = document.getElementById('markup-' + m.id);
+        const indicator = document.getElementById('ind-' + m.id);
+        const card = document.getElementById('card-' + m.id);
+        if (input && indicator) {
+          const valStr = input.value.replace(',', '.');
+          const val = parseFloat(valStr) || 1.0;
+          
+          // Color coded indicator
+          if (val > 1.25) {
+            indicator.style.backgroundColor = 'var(--danger)';
+            card.style.borderColor = 'rgba(239, 68, 68, 0.2)';
+          } else if (val > 1.12) {
+            indicator.style.backgroundColor = 'var(--warning)';
+            card.style.borderColor = 'rgba(245, 158, 11, 0.2)';
+          } else {
+            indicator.style.backgroundColor = 'var(--success)';
+            card.style.borderColor = 'rgba(16, 185, 129, 0.2)';
+          }
+        }
+      });
+    }
+
+    function resetMarkups() {
+      const markups = ['conductores', 'canalizacion', 'tableros', 'protecciones', 'iluminacion', 'equipos', 'enchufes', 'puesta', 'accesorios'];
+      markups.forEach(m => {
+        document.getElementById('markup-' + m).value = "1,00";
+      });
+      updateIndicators();
+      markDirty();
+    }
+
+    function generatePdfReport() {
+      alert("Simulación de Ficha PDF: Se ha enviado la petición para compilar el reporte 'Ficha_Datos_Proyecto.pdf' usando QuestPDF.");
+    }
+
+    // Initialize indicators
+    updateIndicators();
+  </script>
+</body>
+</html>

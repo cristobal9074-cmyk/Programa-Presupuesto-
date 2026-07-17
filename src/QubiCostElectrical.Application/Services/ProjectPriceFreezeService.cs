@@ -38,16 +38,33 @@ public sealed class ProjectPriceFreezeService
         if (proyecto == null) throw new ArgumentNullException(nameof(proyecto));
 
         decimal uf = material.UfUsadaClp > 0m ? material.UfUsadaClp : proyecto.ValorUfClp;
+        decimal matClp = ResolveMaterialClp(material, uf, isMo: false);
+        decimal moClp = ResolveMaterialClp(material, uf, isMo: true);
+
         return new PrecioCongeladoRow
         {
-            MatUf = material.MatUf,
-            MoUf = material.MoUf,
+            MatClp = matClp,
+            MoClp = moClp,
+            MatUf = PriceConversion.ClpToUf(matClp, uf),
+            MoUf = PriceConversion.ClpToUf(moClp, uf),
             Proveedor = material.Proveedor ?? "",
             FechaPrecio = material.FechaPrecio == default ? DateTime.Today : material.FechaPrecio,
-            MonedaPrecio = string.IsNullOrWhiteSpace(material.MonedaPrecio) ? Moneda.UF : material.MonedaPrecio,
+            MonedaPrecio = Moneda.CLP,
             UfUsadaClp = uf,
             TipoCambioUsdClp = proyecto.TipoCambioUsdClp,
             CongeladoEn = congeladoEn ?? AppClock.Now
         };
+    }
+
+    private static decimal ResolveMaterialClp(MaterialRow material, decimal valorUfClp, bool isMo)
+    {
+        decimal clp = isMo ? material.MoClpConFallback : material.MatClpConFallback;
+        if (clp > 0m) return clp;
+
+        decimal ufLegacy = isMo ? material.MoUf : material.MatUf;
+        if (ufLegacy <= 0m) return 0m;
+        if (valorUfClp > 0m)
+            return PriceConversion.UfToClp(ufLegacy, valorUfClp);
+        return 0m;
     }
 }

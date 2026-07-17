@@ -21,7 +21,7 @@ public sealed class CubicacionPresenterTests
         var (session, presenter) = CreatePresenter();
         session.NewProject("test", "Tester");
         session.Itemizado.Add(new ItemizadoRow { Id = "P1", Item = "01", Descripcion = "Partida", Cantidad = 2m });
-        session.Materiales.Add(new MaterialRow { Codigo = "MAT1", Descripcion = "Material", Unidad = "UN", MatUf = 1m, MoUf = 0.5m });
+        session.Materiales.Add(new MaterialRow { Codigo = "MAT1", Descripcion = "Material", Unidad = "UN", MatClp = 1000m, MoClp = 500m, MatUf = 1m, MoUf = 0.5m });
 
         var rows = new List<CubicacionRow>
         {
@@ -33,6 +33,8 @@ public sealed class CubicacionPresenterTests
                 Descripcion = "Material",
                 Unidad = "UN",
                 Cantidad = 10m,
+                MatClp = 1000m,
+                MoClp = 500m,
                 MatUf = 1m,
                 MoUf = 0.5m
             }
@@ -40,16 +42,17 @@ public sealed class CubicacionPresenterTests
 
         var totals = presenter.CalculatePartidaTotals("P1", rows);
 
-        Assert.Equal(10m, totals.Materiales);
-        Assert.Equal(5m, totals.ManoObra);
-        Assert.Equal(15m, totals.CostoDirecto);
+        // Totales en CLP: Σ (MatClp × Cant) / Σ (MoClp × Cant)
+        Assert.Equal(10_000m, totals.Materiales);
+        Assert.Equal(5_000m, totals.ManoObra);
+        Assert.Equal(15_000m, totals.CostoDirecto);
     }
 
     [Fact]
     public void ValidateRow_UnknownCode_ReturnsError()
     {
         var (_, presenter) = CreatePresenter();
-        var row = new CubicacionRow { Codigo = "UNKNOWN", Cantidad = 1m, MatUf = 1m };
+        var row = new CubicacionRow { Codigo = "UNKNOWN", Cantidad = 1m, MatClp = 1000m, MatUf = 1m };
 
         var validation = presenter.ValidateRow(row);
 
@@ -62,12 +65,13 @@ public sealed class CubicacionPresenterTests
     {
         var (session, presenter) = CreatePresenter();
         session.NewProject("test", "Tester");
-        session.Materiales.Add(new MaterialRow { Codigo = "MAT1", Descripcion = "Material", Unidad = "UN", MatUf = 1m, MoUf = 0m });
+        session.Materiales.Add(new MaterialRow { Codigo = "MAT1", Descripcion = "Material", Unidad = "UN", MatClp = 1000m, MatUf = 1m, MoUf = 0m });
 
         var row = new CubicacionRow
         {
             Codigo = "MAT1",
             Cantidad = 0m,
+            MatClp = 1000m,
             MatUf = 1m,
             TotalExpression = "10+2"
         };

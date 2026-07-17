@@ -522,15 +522,14 @@ public sealed class SolicitudesViewModel : SessionAwareViewModelBase, IRefreshab
                     var expectedHash = ComputeSignature(packet);
                     if (packet.SignatureHash != expectedHash)
                     {
-                        var result = System.Windows.MessageBox.Show(
+                        bool proceed = WpfDialogService.Confirm(
+                            "Firma de Integridad Inválida",
                             "ADVERTENCIA DE SEGURIDAD: El hash de integridad de este archivo de solicitud no coincide. " +
                             "Esto indica que el archivo pudo haber sido modificado o editado manualmente fuera de Qubi Cost. " +
-                            "\n\n¿Desea importar la solicitud de todas formas?", 
-                            "Firma de Integridad Inválida", 
-                            System.Windows.MessageBoxButton.YesNo, 
-                            System.Windows.MessageBoxImage.Warning);
+                            "\n\n¿Desea importar la solicitud de todas formas?",
+                            isWarning: true);
                         
-                        if (result != System.Windows.MessageBoxResult.Yes)
+                        if (!proceed)
                             return;
                     }
 

@@ -77,6 +77,57 @@ public sealed class CircuitoSCRow
     // Largo total del circuito = suma de ambos tramos (para reportes que necesitan el metraje).
     public decimal LargoTotal => LargoBandeja + LargoTuberia;
     public int TotalCajas => (int)Math.Round(Cajas58 + Cajas100x100 + Cajas100x65);
+
+    /// <summary>
+    /// Copia profunda del circuito (artefactos + tramos por piso) con Id nuevo y número indicado.
+    /// Usado por Ctrl+C/V/D en Cubic.Sc.
+    /// </summary>
+    public CircuitoSCRow Clone(int nuevoNumero) => new()
+    {
+        Id = Guid.NewGuid().ToString("N"),
+        Numero = nuevoNumero,
+        Tipo = Tipo,
+        Estado = Estado,
+        Descripcion = Descripcion,
+        Ubicacion = Ubicacion,
+        DistanciaTablero = DistanciaTablero,
+        LargoCircuito = LargoCircuito,
+        MetrosBandeja = MetrosBandeja,
+        MetrosTuberia = MetrosTuberia,
+        PisosTramos = PisosTramos.Select(t => new CircuitoPisoTramo
+        {
+            ZonaId = t.ZonaId,
+            ZonaNombre = t.ZonaNombre,
+            MetrosBandeja = t.MetrosBandeja,
+            MetrosTuberia = t.MetrosTuberia,
+        }).ToList(),
+        TipoRecorrido = TipoRecorrido,
+        TipoTuberia = TipoTuberia,
+        SeccionTuberia = SeccionTuberia,
+        TipoBandeja = TipoBandeja,
+        AnchoBandeja = AnchoBandeja,
+        ConductorDerivacion = ConductorDerivacion,
+        SeccionDerivacion = SeccionDerivacion,
+        ConductorDistribucion = ConductorDistribucion,
+        SeccionDistribucion = SeccionDistribucion,
+        NumConductores = NumConductores,
+        Sistema = Sistema,
+        MermaPct = MermaPct,
+        Artefactos = Artefactos.Select(a => new ArtefactoSCRow
+        {
+            Nombre = a.Nombre,
+            Categoria = a.Categoria,
+            Cantidad = a.Cantidad,
+            ZonaId = a.ZonaId,
+        }).ToList(),
+        SensoresMovimiento = SensoresMovimiento,
+        Senaleticas = Senaleticas,
+        CintaLedMts = CintaLedMts,
+        MontajesAlumbrado = MontajesAlumbrado,
+        Cajas58 = Cajas58,
+        Cajas100x100 = Cajas100x100,
+        Cajas100x65 = Cajas100x65,
+    };
 }
 
 // Tramo de un circuito en una zona/piso específico del proyecto, con su metraje propio de

@@ -24,20 +24,24 @@ public sealed class ImportarItemizadoUseCase
         if (table == null || table.Count == 0)
             return Fail("El Excel no tiene datos.");
 
-        int headerRow = ItemizadoImportParser.FindHeaderRow(table, "itemizado");
+        var (headerRow, extraHeaderRow) = ItemizadoImportParser.FindHeaderRowRange(table, "itemizado");
         if (headerRow < 0)
             return Fail("No encontré encabezados válidos. El Excel debe tener columnas: ITEM, DESCRIPCIÓN, UNIDAD, CANTIDAD.");
 
         var headers = table[headerRow];
-        int cItem   = ItemizadoImportParser.FindColumn(headers, "ITEM", "ÍTEM", "NITEM", "NUMEROITEM", "PARTIDA");
-        int cDesc   = ItemizadoImportParser.FindColumn(headers, "DESCRIPCION", "DESCRIPCIÓN", "DETALLE", "NOMBRE", "PARTIDADESCRIPCION");
-        int cUnidad = ItemizadoImportParser.FindColumn(headers, "UNIDAD", "UD", "UN", "UND");
-        int cCant   = ItemizadoImportParser.FindColumn(headers, "CANTIDAD", "CANT", "QTY", "CANTIDADITEM");
+        // Cuando hay 2 filas de encabezado, las columnas UNIDAD/CANT pueden estar en la fila extra
+        var extraHeaders = extraHeaderRow >= 0 ? table[extraHeaderRow] : null;
+        int cItem   = ItemizadoImportParser.FindColumn(headers, extraHeaders, "ITEM", "ÍTEM", "NITEM", "NUMEROITEM", "PARTIDA");
+        int cDesc   = ItemizadoImportParser.FindColumn(headers, extraHeaders, "DESCRIPCION", "DESCRIPCIÓN", "DETALLE", "NOMBRE", "PARTIDADESCRIPCION");
+        int cUnidad = ItemizadoImportParser.FindColumn(headers, extraHeaders, "UNIDAD", "UD", "UN", "UND", "UNID", "UNIDADES");
+        int cCant   = ItemizadoImportParser.FindColumn(headers, extraHeaders, "CANTIDAD", "CANT", "QTY", "CANTIDADITEM", "CANTIDADES", "NUEVASCANTIDADES");
 
         if (cDesc < 0)
             return Fail("No encontré columna DESCRIPCIÓN en el Excel.");
 
-        int dataStartRow = ItemizadoImportParser.FindDataStartRow(table, headerRow, cItem, cDesc);
+        // dataStart es la fila siguiente al último encabezado (puede ser 1 o 2 filas)
+        int lastHeaderRow = extraHeaderRow >= 0 ? extraHeaderRow : headerRow;
+        int dataStartRow = ItemizadoImportParser.FindDataStartRow(table, lastHeaderRow, cItem, cDesc);
         (cUnidad, cCant) = ItemizadoImportParser.InferOptionalColumns(table, dataStartRow, cItem, cDesc, cUnidad, cCant);
 
         var rows = BuildRows(table, dataStartRow, cItem, cDesc, cUnidad, cCant);
@@ -107,13 +111,14 @@ public sealed class ImportarItemizadoUseCase
             if (string.IsNullOrWhiteSpace(desc))
                 desc = itemCode;
 
-            if (string.IsNullOrWhiteSpace(unidad))
-                unidad = "GL";
+            // No inventar unidad: si no viene, se deja vacía para que el usuario la complete
+            // (antes se forzaba "GL" para cualquier unidad vacía, lo cual modifica los datos del Excel)
 
             bool esTitulo = ItemizadoImportParser.IsImportedTitleCode(itemCode);
 
+            // Cantidad vacía = 0 (no 1); se respeta el valor exacto del Excel
             decimal cant = string.IsNullOrWhiteSpace(cantText)
-                ? 1m
+                ? 0m
                 : ItemizadoImportParser.ParseDecimal(cantText);
             if (!esTitulo)
                 cant = ItemizadoHierarchyRules.NormalizePartidaQuantity(cant);

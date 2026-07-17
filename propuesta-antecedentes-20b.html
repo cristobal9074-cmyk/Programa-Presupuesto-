@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Antecedentes y Planos — Qubi Cost Electrical</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Obsidian Dark Theme Tokens */
+      --bg-app: #0F172A;
+      --bg-surface: #1E293B;
+      --bg-surface-secondary: #0F172A;
+      --border-color: #334155;
+      --border-color-active: #475569;
+      --text-main: #F8FAFC;
+      --text-dim: #94A3B8;
+      --primary: #3B82F6;
+      --primary-hover: #2563EB;
+      --primary-soft: rgba(59, 130, 246, 0.1);
+      --success: #10B981;
+      --success-soft: rgba(16, 185, 129, 0.15);
+      --warning: #F59E0B;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --danger: #EF4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --purple: #8B5CF6;
+      --purple-soft: rgba(139, 92, 246, 0.15);
+      --font-main: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    body.light-theme {
+      /* Executive Light Theme Tokens */
+      --bg-app: #F8FAFC;
+      --bg-surface: #FFFFFF;
+      --bg-surface-secondary: #F1F5F9;
+      --border-color: #E2E8F0;
+      --border-color-active: #CBD5E1;
+      --text-main: #0F172A;
+      --text-dim: #64748B;
+      --primary: #1E40AF;
+      --primary-hover: #1E3A8A;
+      --primary-soft: rgba(30, 64, 175, 0.08);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.1);
+      --warning: #D97706;
+      --warning-soft: rgba(217, 119, 6, 0.1);
+      --danger: #DC2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --purple: #6D28D9;
+      --purple-soft: rgba(109, 40, 217, 0.1);
+      --card-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-main);
+      font-size: 14px;
+      line-height: 1.5;
+      padding: 24px;
+      transition: background-color 0.3s, color 0.3s;
+      min-height: 100vh;
+    }
+
+    /* Header Styling */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .header-left h1 {
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      color: var(--text-main);
+    }
+
+    .header-left p {
+      color: var(--text-dim);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .header-right {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-family: var(--font-main);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-surface);
+      border-color: var(--border-color);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--border-color-active);
+      background-color: var(--bg-surface-secondary);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-dim);
+      border: none;
+      padding: 6px 12px;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text-main);
+      background-color: var(--primary-soft);
+    }
+
+    .theme-toggle {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 50%;
+    }
+
+    .theme-toggle:hover {
+      color: var(--text-main);
+      background-color: var(--primary-soft);
+    }
+
+    .theme-toggle svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* Main Container Split Layout */
+    .container {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* HUD Row */
+    .hud-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .hud-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .hud-card-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-dim);
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .hud-card-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .hud-card-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    /* Control Panel / Actions */
+    .control-panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .search-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-surface-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px 12px;
+      width: 280px;
+    }
+
+    .search-wrapper input {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-family: var(--font-main);
+      font-size: 13px;
+      width: 100%;
+      outline: none;
+    }
+
+    .search-wrapper input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .filters-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .form-select {
+      background-color: var(--bg-surface-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--text-main);
+      padding: 6px 12px;
+      font-family: var(--font-main);
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .datepicker-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .datepicker-input {
+      background-color: var(--bg-surface-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--text-main);
+      padding: 5px 10px;
+      font-family: var(--font-main);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .checkbox-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+
+    .actions-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Split Grid */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* DataGrid container */
+    .table-container {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--card-shadow);
+    }
+
+    .itemized-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .itemized-table th {
+      background-color: var(--bg-surface-secondary);
+      color: var(--text-dim);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .itemized-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+      color: var(--text-main);
+    }
+
+    .itemized-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .itemized-table tr:hover {
+      background-color: var(--primary-soft);
+      cursor: pointer;
+    }
+
+    .itemized-table tr.selected {
+      background-color: rgba(59, 130, 246, 0.15);
+      border-left: 3px solid var(--primary);
+    }
+
+    .col-doc {
+      font-weight: 600;
+    }
+
+    .col-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .col-rev {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .col-date {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-align: right;
+      color: var(--text-dim);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .badge-info {
+      background-color: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .badge-success {
+      background-color: var(--success-soft);
+      color: var(--success);
+    }
+
+    .badge-warning {
+      background-color: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .badge-danger {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .badge-purple {
+      background-color: var(--purple-soft);
+      color: var(--purple);
+    }
+
+    /* Detail Panel */
+    .detail-panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .detail-header {
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 12px;
+    }
+
+    .detail-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .detail-subtitle {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-dim);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      margin-top: 4px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-dim);
+    }
+
+    .form-control {
+      background-color: var(--bg-surface-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--text-main);
+      padding: 8px 12px;
+      font-family: var(--font-main);
+      font-size: 13px;
+      width: 100%;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+    }
+
+    .role-checkbox-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .role-checkbox-item input {
+      margin-top: 3px;
+    }
+
+    .role-checkbox-label {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .role-checkbox-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .role-checkbox-desc {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .attachment-box {
+      background-color: var(--bg-surface-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .attachment-icon {
+      font-size: 16px;
+    }
+
+    .attachment-name {
+      color: var(--text-main);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .attachment-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* Contextual Floating Save Bar */
+    .floating-bar {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      z-index: 1000;
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .floating-bar.active {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .floating-bar-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-main);
+      font-size: 13px;
+    }
+
+    .floating-bar-info svg {
+      width: 20px;
+      height: 20px;
+      color: var(--warning);
+    }
+
+    /* Dropdown context menu */
+    .dropdown {
+      position: relative;
+      display: inline-block;
+    }
+
+    .dropdown-content {
+      display: none;
+      position: absolute;
+      right: 0;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      min-width: 180px;
+      box-shadow: var(--card-shadow);
+      border-radius: 8px;
+      z-index: 10;
+      padding: 6px 0;
+      margin-top: 4px;
+    }
+
+    .dropdown-content a {
+      color: var(--text-main);
+      padding: 8px 12px;
+      text-decoration: none;
+      display: block;
+      font-size: 12px;
+    }
+
+    .dropdown-content a:hover {
+      background-color: var(--primary-soft);
+    }
+
+    .dropdown:hover .dropdown-content {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header bar -->
+  <header>
+    <div class="header-left">
+      <h1>Antecedentes Técnicos y Planos <span style="font-size:11px;font-weight:500;background:var(--success-soft);color:var(--success);padding:2px 8px;border-radius:20px;margin-left:8px;border:1px solid rgba(16,185,129,0.2);">Control de Corte</span></h1>
+      <p>Gestión de planos de proyecto, especificaciones técnicas, addendas de licitación y aclaraciones con fecha de corte de validez.</p>
+    </div>
+    <div class="header-right">
+      <button class="theme-toggle" onclick="toggleTheme()" title="Cambiar tema">
+        <svg id="sun-icon" style="display:none;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707.707M12 8a4 4 0 100 8 4 4 0 000-8z" /></svg>
+        <svg id="moon-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+      </button>
+      <button class="btn btn-secondary" onclick="generatePdfReport()">
+        <svg style="width:16px;height:16px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+        Exportar PDF
+      </button>
+    </div>
+  </header>
+
+  <!-- Content Container -->
+  <div class="container">
+    
+    <!-- HUD Row -->
+    <div class="hud-row">
+      <!-- Planos -->
+      <div class="hud-card">
+        <div class="hud-card-label">PLANOS DE PROYECTO</div>
+        <div class="hud-card-value" style="color:var(--primary);">84</div>
+        <div class="hud-card-sub">Planos de canalización y fuerza</div>
+      </div>
+      <!-- Especificaciones -->
+      <div class="hud-card">
+        <div class="hud-card-label">ESPECIFICACIONES TÉCNICAS</div>
+        <div class="hud-card-value" style="color:var(--success);">8</div>
+        <div class="hud-card-sub">Documentos de especificación de obra</div>
+      </div>
+      <!-- Addendas -->
+      <div class="hud-card">
+        <div class="hud-card-label">ADDENDAS / ACLARACIONES</div>
+        <div class="hud-card-value" style="color:var(--warning);">3</div>
+        <div class="hud-card-sub">Modificaciones vigentes de licitación</div>
+      </div>
+      <!-- Consultas -->
+      <div class="hud-card">
+        <div class="hud-card-label">CONSULTAS MANDANTE</div>
+        <div class="hud-card-value" style="color:var(--purple);">2</div>
+        <div class="hud-card-sub">Respuestas y consultas abiertas</div>
+      </div>
+    </div>
+
+    <!-- Control Panel / Actions Toolbar -->
+    <div class="control-panel">
+      <!-- Search & Filters -->
+      <div class="filters-group">
+        <div class="search-wrapper">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;color:var(--text-dim);"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+          <input type="text" placeholder="Buscar por código, título o disciplina..." oninput="filterGrid()">
+        </div>
+        <select class="form-select">
+          <option>Todos los tipos</option>
+          <option>Plano</option>
+          <option>Especificación</option>
+          <option>Addenda</option>
+          <option>Consulta</option>
+        </select>
+      </div>
+
+      <!-- Cut-off setup -->
+      <div class="datepicker-wrapper">
+        <span class="form-label" style="margin-bottom:0;">FECHA DE CORTE:</span>
+        <input type="date" class="datepicker-input" value="2026-07-14">
+        <label class="checkbox-wrapper">
+          <input type="checkbox">
+          <span>Sin fecha de corte</span>
+        </label>
+      </div>
+
+      <!-- Actions -->
+      <div class="actions-group">
+        <button class="btn btn-primary" onclick="addAntecedente()">+ Agregar documento</button>
+        <button class="btn btn-secondary" onclick="attachFile()">Adjuntar archivo</button>
+        <button class="btn btn-secondary" onclick="duplicateRow()">Duplicar</button>
+        <button class="btn btn-secondary" onclick="removeRow()" style="color:var(--danger)">Quitar</button>
+        
+        <div class="dropdown">
+          <button class="btn btn-ghost">Más ▾</button>
+          <div class="dropdown-content">
+            <a href="#" onclick="openAttachedFile()">Abrir archivo adjunto</a>
+            <a href="#" onclick="markVigente()">Marcar como vigente</a>
+            <hr style="border:none;border-bottom:1px solid var(--border-color);margin:4px 0;">
+            <a href="#" onclick="syncPlanos()">Sincronizar planos a oferta</a>
+            <a href="#" onclick="appendExclusions()">Incorporar exclusiones a oferta</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Split Grid Layout -->
+    <div class="split-grid">
+      <!-- DataGrid -->
+      <div class="table-container">
+        <table class="itemized-table" id="data-table">
+          <thead>
+            <tr>
+              <th style="width: 140px;">Tipo</th>
+              <th>Documento</th>
+              <th style="width: 120px;">Código</th>
+              <th style="width: 70px; text-align: center;">Rev.</th>
+              <th style="width: 100px; text-align: right;">Fecha</th>
+              <th style="width: 140px;">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="selected" onclick="selectRow(this, 'Plano de Canalización Fuerza Subestación General', 'PL-EE-SUB-01', '0', '15/06/2026', 'Vigente', 'Eléctrica', 'Ing. C. Gómez', 'Plano', 'plano_subestacion_rev0.pdf', true, false, false, true, 'Se incluye canalización en trinchera principal.')">
+              <td><span class="badge badge-info">Plano</span></td>
+              <td class="col-doc">Plano de Canalización Fuerza Subestación General</td>
+              <td class="col-code">PL-EE-SUB-01</td>
+              <td class="col-rev">0</td>
+              <td class="col-date">15/06/2026</td>
+              <td><span class="badge badge-success">Vigente</span></td>
+            </tr>
+            <tr onclick="selectRow(this, 'Especificación Técnica Transformadores Secos 1000kVA', 'ET-EE-TRA-02', 'B', '20/05/2026', 'Vigente', 'Equipos', 'Ing. J. Riquelme', 'Especificación', 'et_transformadores_revB.pdf', false, false, true, true, 'Revisar niveles de ruido exigidos.')">
+              <td><span class="badge badge-success">Especificación</span></td>
+              <td class="col-doc">Especificación Técnica Transformadores Secos 1000kVA</td>
+              <td class="col-code">ET-EE-TRA-02</td>
+              <td class="col-rev">B</td>
+              <td class="col-date">20/05/2026</td>
+              <td><span class="badge badge-success">Vigente</span></td>
+            </tr>
+            <tr onclick="selectRow(this, 'Addenda N°1 - Respuestas del Mandante Licitación', 'AD-01', '1', '10/07/2026', 'Vigente', 'Comercial', 'Ing. C. Gómez', 'Addenda', 'addenda1_firmada.pdf', false, true, false, false, 'Modifica la fecha de entrega y aclara canalizaciones.')">
+              <td><span class="badge badge-warning">Addenda</span></td>
+              <td class="col-doc">Addenda N°1 - Respuestas del Mandante Licitación</td>
+              <td class="col-code">AD-01</td>
+              <td class="col-rev">1</td>
+              <td class="col-date">10/07/2026</td>
+              <td><span class="badge badge-success">Vigente</span></td>
+            </tr>
+            <tr onclick="selectRow(this, 'Consulta Aclaratoria - Diámetros de Alimentadores de Emergencia', 'C-02', '0', '08/07/2026', 'Pendiente mandante', 'Eléctrica', 'Ing. J. Riquelme', 'Consulta', '', true, false, false, false, 'Esperando confirmación si se acepta aluminio en vez de cobre.')">
+              <td><span class="badge badge-purple">Consulta</span></td>
+              <td class="col-doc">Consulta Aclaratoria - Diámetros de Alimentadores de Emergencia</td>
+              <td class="col-code">C-02</td>
+              <td class="col-rev">0</td>
+              <td class="col-date">08/07/2026</td>
+              <td><span class="badge badge-purple">Pendiente</span></td>
+            </tr>
+            <tr onclick="selectRow(this, 'Plano de Alumbrado y Enchufes Clínica Piso 2 (Histórico)', 'PL-EE-CL-02', '0', '10/04/2026', 'Histórico', 'Eléctrica', 'Ing. C. Gómez', 'Plano', 'plano_alumbrado_p2_rev0.pdf', false, false, false, false, 'Reemplazado por revisión 1 enviada en Addenda 2.')">
+              <td><span class="badge badge-info">Plano</span></td>
+              <td class="col-doc">Plano de Alumbrado y Enchufes Clínica Piso 2 (Histórico)</td>
+              <td class="col-code">PL-EE-CL-02</td>
+              <td class="col-rev">0</td>
+              <td class="col-date">10/04/2026</td>
+              <td><span class="badge badge-danger">Histórico</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Detail Panel -->
+      <div class="detail-panel" id="detail-pane">
+        <div class="detail-header">
+          <div class="detail-title" id="det-title">Plano de Canalización Fuerza Subestación General</div>
+          <div class="detail-subtitle" id="det-subtitle">Plano · Rev. 0 · 15/06/2026</div>
+        </div>
+
+        <!-- Clasificación -->
+        <div>
+          <div class="section-label">Clasificación</div>
+          <div class="form-group">
+            <span class="form-label">Disciplina</span>
+            <input type="text" class="form-control" id="det-discipline" value="Eléctrica" onchange="markDirty()">
+          </div>
+          <div class="form-group">
+            <span class="form-label">Responsable de revisión</span>
+            <input type="text" class="form-control" id="det-responsible" value="Ing. C. Gómez" onchange="markDirty()">
+          </div>
+        </div>
+
+        <!-- Rol del Documento -->
+        <div>
+          <div class="section-label">Rol del Documento</div>
+          
+          <label class="role-checkbox-item">
+            <input type="checkbox" id="det-role-pending" onchange="markDirty()">
+            <div class="role-checkbox-label">
+              <span class="role-checkbox-title">Pendiente del mandante</span>
+              <span class="role-checkbox-desc">Falta respuesta o confirmación externa para darlo por cerrado.</span>
+            </div>
+          </label>
+
+          <label class="role-checkbox-item">
+            <input type="checkbox" id="det-role-exclusion" onchange="markDirty()">
+            <div class="role-checkbox-label">
+              <span class="role-checkbox-title">Exclusión de la oferta</span>
+              <span class="role-checkbox-desc">Se incorpora al texto de exclusiones al sincronizar con la oferta.</span>
+            </div>
+          </label>
+
+          <label class="role-checkbox-item">
+            <input type="checkbox" id="det-role-assumption" onchange="markDirty()">
+            <div class="role-checkbox-label">
+              <span class="role-checkbox-title">Supuesto de la oferta</span>
+              <span class="role-checkbox-desc">Condición asumida que respalda el presupuesto entregado.</span>
+            </div>
+          </label>
+
+          <label class="role-checkbox-item">
+            <input type="checkbox" id="det-role-scope" checked onchange="markDirty()">
+            <div class="role-checkbox-label">
+              <span class="role-checkbox-title">Incluido en el alcance</span>
+              <span class="role-checkbox-desc">Forma parte del alcance técnico comprometido con el mandante.</span>
+            </div>
+          </label>
+        </div>
+
+        <!-- Archivo Adjunto -->
+        <div>
+          <div class="section-label">Archivo Adjunto</div>
+          <div class="attachment-box">
+            <span class="attachment-icon">📄</span>
+            <span class="attachment-name" id="det-attachment-name">plano_subestacion_rev0.pdf</span>
+          </div>
+          <div class="attachment-actions">
+            <button class="btn btn-secondary btn-ghost" style="padding: 4px 10px;" onclick="attachFile()">Adjuntar…</button>
+            <button class="btn btn-ghost" style="padding: 4px 10px;" onclick="openAttachedFile()">Abrir</button>
+          </div>
+        </div>
+
+        <!-- Notas -->
+        <div class="form-group" style="margin-bottom: 0;">
+          <div class="section-label">Notas del documento</div>
+          <textarea class="form-control" id="det-notes" style="height: 80px; resize: none;" onchange="markDirty()">Se incluye canalización en trinchera principal.</textarea>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Contextual Floating Save Bar -->
+  <div class="floating-bar" id="floating-save-bar">
+    <div class="floating-bar-info">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+      </svg>
+      <p>Tienes antecedentes y planos modificados sin guardar en el proyecto.</p>
+    </div>
+    <div class="floating-bar-actions">
+      <button class="btn btn-secondary" onclick="discardChanges()">Descartar</button>
+      <button class="btn btn-primary" onclick="applyChanges()">Guardar antecedentes</button>
+    </div>
+  </div>
+
+  <script>
+    let isDirty = false;
+
+    function toggleTheme() {
+      const body = document.body;
+      const sunIcon = document.getElementById('sun-icon');
+      const moonIcon = document.getElementById('moon-icon');
+
+      if (body.classList.contains('light-theme')) {
+        body.classList.remove('light-theme');
+        sunIcon.style.display = 'none';
+        moonIcon.style.display = 'block';
+      } else {
+        body.classList.add('light-theme');
+        sunIcon.style.display = 'block';
+        moonIcon.style.display = 'none';
+      }
+    }
+
+    function markDirty() {
+      isDirty = true;
+      document.getElementById('floating-save-bar').classList.add('active');
+    }
+
+    function applyChanges() {
+      isDirty = false;
+      document.getElementById('floating-save-bar').classList.remove('active');
+      alert("Antecedentes y planos guardados con éxito en la sesión del proyecto.");
+    }
+
+    function discardChanges() {
+      isDirty = false;
+      document.getElementById('floating-save-bar').classList.remove('active');
+    }
+
+    function addAntecedente() {
+      markDirty();
+    }
+
+    function attachFile() {
+      alert("Simulación de selector de archivos de Windows.");
+      markDirty();
+    }
+
+    function duplicateRow() {
+      markDirty();
+    }
+
+    function removeRow() {
+      markDirty();
+    }
+
+    function openAttachedFile() {
+      alert("Simulación: abriendo archivo adjunto en el lector predeterminado del sistema operativo.");
+    }
+
+    function markVigente() {
+      markDirty();
+    }
+
+    function syncPlanos() {
+      alert("Planos vigentes sincronizados exitosamente con la oferta comercial PDF.");
+    }
+
+    function appendExclusions() {
+      alert("Exclusiones marcadas incorporadas con éxito a las notas de la oferta.");
+    }
+
+    function generatePdfReport() {
+      alert("Simulación: PDF del listado de antecedentes y planos generado con éxito.");
+    }
+
+    function selectRow(element, title, code, rev, date, status, discipline, responsible, type, filename, pending, exclusion, assumption, scope, notes) {
+      // Remove selected class from all rows
+      const rows = document.querySelectorAll('#data-table tbody tr');
+      rows.forEach(r => r.classList.remove('selected'));
+
+      // Add selected class to current row
+      element.classList.add('selected');
+
+      // Populate details pane
+      document.getElementById('det-title').innerText = title;
+      document.getElementById('det-subtitle').innerText = `${type} · Rev. ${rev} · ${date}`;
+      document.getElementById('det-discipline').value = discipline;
+      document.getElementById('det-responsible').value = responsible;
+      document.getElementById('det-notes').value = notes;
+      
+      document.getElementById('det-role-pending').checked = pending;
+      document.getElementById('det-role-exclusion').checked = exclusion;
+      document.getElementById('det-role-assumption').checked = assumption;
+      document.getElementById('det-role-scope').checked = scope;
+
+      const attName = document.getElementById('det-attachment-name');
+      if (filename) {
+        attName.innerText = filename;
+        attName.style.color = "var(--text-main)";
+      } else {
+        attName.innerText = "Sin archivo adjunto";
+        attName.style.color = "var(--text-dim)";
+      }
+    }
+  </script>
+</body>
+</html>

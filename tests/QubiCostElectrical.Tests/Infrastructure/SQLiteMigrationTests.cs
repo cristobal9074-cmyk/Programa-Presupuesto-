@@ -104,6 +104,58 @@ public sealed class SQLiteMigrationTests : IDisposable
         Assert.Equal("Revisar cantidad", comment.Comment);
     }
 
+    [Fact]
+    public void SaveAndLoad_PersistsMatClpAndMoClp_OnMaterialesAndCubicacion()
+    {
+        var data = BuildTestData();
+        data.Materiales[0].MatClp = 12500m;
+        data.Materiales[0].MoClp = 3800m;
+        data.Cubicacion[0].MatClp = 12500m;
+        data.Cubicacion[0].MoClp = 3800m;
+
+        SQLiteProjectStore.SaveSnapshot(_dbPath, data);
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+
+        Assert.Equal(12500m, loaded.Materiales[0].MatClp);
+        Assert.Equal(3800m, loaded.Materiales[0].MoClp);
+        Assert.Equal(12500m, loaded.Cubicacion[0].MatClp);
+        Assert.Equal(3800m, loaded.Cubicacion[0].MoClp);
+        Assert.True(ColumnExists("materiales", "mat_clp"));
+        Assert.True(ColumnExists("materiales", "mo_clp"));
+        Assert.True(ColumnExists("cubicacion", "mat_clp"));
+        Assert.True(ColumnExists("cubicacion", "mo_clp"));
+    }
+
+    [Fact]
+    public void Migration025_BackfillsMatClpFromJson_WhenColumnsWereMissing()
+    {
+        var data = BuildTestData();
+        data.Materiales[0].MatClp = 9900m;
+        data.Materiales[0].MoClp = 2100m;
+        data.Cubicacion[0].MatClp = 9900m;
+        data.Cubicacion[0].MoClp = 2100m;
+        SQLiteProjectStore.SaveSnapshot(_dbPath, data);
+
+        // Simula base previa a v25: columnas CLP a 0 pero JSON con MatClp/MoClp.
+        RollbackUserVersionTo(24);
+        using (var conn = new SqliteConnection($"Data Source={_dbPath}"))
+        {
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                UPDATE materiales SET mat_clp = 0, mo_clp = 0;
+                UPDATE cubicacion SET mat_clp = 0, mo_clp = 0;
+                """;
+            cmd.ExecuteNonQuery();
+        }
+
+        var loaded = SQLiteProjectStore.LoadSnapshot(_dbPath);
+        Assert.Equal(9900m, loaded.Materiales[0].MatClp);
+        Assert.Equal(2100m, loaded.Materiales[0].MoClp);
+        Assert.Equal(9900m, loaded.Cubicacion[0].MatClp);
+        Assert.Equal(2100m, loaded.Cubicacion[0].MoClp);
+    }
+
     // ─── Helpers ──────────────────────────────────────────────────────────
 
     private void RollbackUserVersionTo(int version)
@@ -138,6 +190,21 @@ public sealed class SQLiteMigrationTests : IDisposable
         cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=@name;";
         cmd.Parameters.AddWithValue("@name", tableName);
         return Convert.ToInt64(cmd.ExecuteScalar()!) > 0;
+    }
+
+    private bool ColumnExists(string tableName, string columnName)
+    {
+        using var conn = new SqliteConnection($"Data Source={_dbPath}");
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"PRAGMA table_info({tableName});";
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            if (string.Equals(reader.GetString(1), columnName, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
     }
 
     private static ProjectFileData BuildTestData() => new()

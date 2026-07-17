@@ -4,10 +4,13 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.ComponentModel;
+using System.Windows.Data;
 using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Navigation;
 using QubiCostElectrical.Wpf.Shell;
+using QubiCostElectrical.Wpf.Features.Project;
 
 namespace QubiCostElectrical.Wpf.Features.Dashboard;
 
@@ -59,6 +62,7 @@ public sealed class DashboardPartidaVm
     public string PercentLabel => $"{SharePct:N1}%";
     public GridLength FillWidth => new(Math.Max(0.001, SharePct), GridUnitType.Star);
     public GridLength RemainderWidth => new(Math.Max(0.001, 100 - SharePct), GridUnitType.Star);
+    public string Category { get; init; } = "Otros";
 }
 
 public sealed class DashboardMetricVm
@@ -159,6 +163,10 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
     private readonly RelayCommand goToProjectCommand;
     private readonly RelayCommand goToReviewCommand;
     private readonly RelayCommand goToItemizadoCommand;
+    private double gastosGeneralesSimulatedPct;
+    private double utilidadSimulatedPct;
+    private bool isRefreshing;
+    private string? selectedCategoryFilter;
 
     public DashboardViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
@@ -172,6 +180,7 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
         TopPartidas = new ObservableCollection<DashboardPartidaVm>();
         RecentProjects = new ObservableCollection<DashboardRecentProjectVm>();
         QuickSummaryCards = new ObservableCollection<DashboardMetricVm>();
+        RecentAuditEntries = new ObservableCollection<ProjectAuditEntryVm>();
 
         NewProjectCommand = new RelayCommand(() => _ = shell.NewProjectAsync());
         OpenProjectCommand = new RelayCommand(() => _ = shell.OpenProjectAsync());
@@ -184,6 +193,17 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
         GoToPreferencesCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Preferences));
         OpenRecentProjectCommand = new RelayCommand<string>(path => _ = shell.OpenRecentProjectAsync(path ?? string.Empty), path => !string.IsNullOrWhiteSpace(path));
         ExitApplicationCommand = new RelayCommand(ExitApplication);
+
+        ToggleThemeCommand = new RelayCommand(() =>
+        {
+            QubiCostElectrical.Wpf.DesignSystem.ThemeManager.Toggle();
+            OnPropertyChanged(nameof(IsDarkMode));
+        });
+
+        ToggleFilterCommand = new RelayCommand<string>(category =>
+        {
+            SelectedCategoryFilter = SelectedCategoryFilter == category ? null : category;
+        });
     }
 
     private static void ExitApplication() => Application.Current.Shutdown();
@@ -271,6 +291,71 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
         private set => SetProperty(ref otherShareWidth, value);
     }
 
+    public double GastosGeneralesSimulatedPct
+    {
+        get => gastosGeneralesSimulatedPct;
+        set
+        {
+            if (SetProperty(ref gastosGeneralesSimulatedPct, value))
+            {
+                if (!isRefreshing && HasOpenProject && host.Session.GastosGeneralesPct != (decimal)value)
+                {
+                    host.Session.GastosGeneralesPct = (decimal)value;
+                    host.Session.MarkDirty("project_info");
+                    Refresh();
+                }
+            }
+        }
+    }
+
+    public double UtilidadSimulatedPct
+    {
+        get => utilidadSimulatedPct;
+        set
+        {
+            if (SetProperty(ref utilidadSimulatedPct, value))
+            {
+                if (!isRefreshing && HasOpenProject && host.Session.UtilidadPct != (decimal)value)
+                {
+                    host.Session.UtilidadPct = (decimal)value;
+                    host.Session.MarkDirty("project_info");
+                    Refresh();
+                }
+            }
+        }
+    }
+
+    public string? SelectedCategoryFilter
+    {
+        get => selectedCategoryFilter;
+        set
+        {
+            if (SetProperty(ref selectedCategoryFilter, value))
+            {
+                OnPropertyChanged(nameof(FilteredTopPartidas));
+                OnPropertyChanged(nameof(IsFilteringMateriales));
+                OnPropertyChanged(nameof(IsFilteringLabor));
+                OnPropertyChanged(nameof(IsFilteringOtros));
+                OnPropertyChanged(nameof(IsAnyFilterActive));
+            }
+        }
+    }
+
+    public IEnumerable<DashboardPartidaVm> FilteredTopPartidas
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(SelectedCategoryFilter))
+                return TopPartidas;
+            return TopPartidas.Where(p => p.Category == SelectedCategoryFilter);
+        }
+    }
+
+    public bool IsFilteringMateriales => SelectedCategoryFilter == "Materiales";
+    public bool IsFilteringLabor => SelectedCategoryFilter == "Mano de Obra";
+    public bool IsFilteringOtros => SelectedCategoryFilter == "Otros";
+    public bool IsAnyFilterActive => !string.IsNullOrEmpty(SelectedCategoryFilter);
+
     public ICommand OpenProjectCommand { get; }
     public ICommand ContinueTakeoffCommand => continueTakeoffCommand;
     public ICommand GoToProjectCommand => goToProjectCommand;
@@ -282,6 +367,10 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
     public ICommand OpenRecentProjectCommand { get; }
     public ICommand NewProjectCommand { get; }
     public ICommand ExitApplicationCommand { get; }
+    public ICommand ToggleThemeCommand { get; }
+    public ICommand ToggleFilterCommand { get; }
+    public ObservableCollection<ProjectAuditEntryVm> RecentAuditEntries { get; }
+    public bool IsDarkMode => QubiCostElectrical.Wpf.DesignSystem.ThemeManager.IsDarkMode;
     public string VersionLabel => $"v{ProductVersionInfo.ProductVersion}";
 
     public void Refresh() => Load();
@@ -290,6 +379,7 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
     {
         OnPropertyChanged(nameof(ActiveProjectLabel));
         OnPropertyChanged(nameof(HasOpenProject));
+        OnPropertyChanged(nameof(IsDarkMode));
         ShowEmptyState = !host.ProjectWorkspace.HasOpenProject;
         if (ShowEmptyState)
         {
@@ -298,6 +388,7 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
             WorkflowSteps.Clear();
             Alerts.Clear();
             TopPartidas.Clear();
+            RecentAuditEntries.Clear();
             LoadLandingState();
             CostMaterials = CostLabor = CostOtherDirect = CostDirect = CostTotal = CostUfM2 = "—";
             MaterialShareWidth = new GridLength(0);
@@ -306,59 +397,100 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
             return;
         }
 
-        var state = host.Dashboard.BuildPageState();
-        var project = state.Project;
-        string FormatMoney(decimal clp) =>
-            host.Currency.FormatMoneyFromClp(clp, project.MonedaPresupuesto, project.ValorUfClp, project.TipoCambioUsdClp);
-
-        KpiCards.Clear();
-        foreach (var kpi in state.Executive.Kpis)
+        isRefreshing = true;
+        try
         {
-            string value = kpi.ValueKind switch
-            {
-                DashboardExecutiveKpiValueKind.Money => FormatMoney(kpi.MoneyValueUf ?? 0m),
-                DashboardExecutiveKpiValueKind.ConfigurationHint => "Configurar m²",
-                _ => kpi.TextValue ?? ""
-            };
+            var state = host.Dashboard.BuildPageState();
+            var project = state.Project;
+            string FormatMoney(decimal clp) =>
+                host.Currency.FormatMoneyFromClp(clp, project.MonedaPresupuesto, project.ValorUfClp, project.TipoCambioUsdClp);
 
-            KpiCards.Add(new DashboardKpiCardVm
+            gastosGeneralesSimulatedPct = (double)project.GastosGeneralesPct;
+            utilidadSimulatedPct = (double)project.UtilidadPct;
+            OnPropertyChanged(nameof(GastosGeneralesSimulatedPct));
+            OnPropertyChanged(nameof(UtilidadSimulatedPct));
+
+            KpiCards.Clear();
+            foreach (var kpi in state.Executive.Kpis)
             {
-                Title = kpi.Title,
-                Value = value,
-                Caption = kpi.Caption,
-                IsPrimary = kpi.IsPrimary,
-                Accent = kpi.Accent,
-                AccentBrush = DashboardKpiBrushes.ForAccent(kpi.Accent),
-                AccentSoftBrush = DashboardKpiBrushes.ForAccentSoft(kpi.Accent)
-            });
+                string value = kpi.ValueKind switch
+                {
+                    DashboardExecutiveKpiValueKind.Money => FormatMoney(kpi.MoneyValueUf ?? 0m),
+                    DashboardExecutiveKpiValueKind.ConfigurationHint => "Configurar m²",
+                    _ => kpi.TextValue ?? ""
+                };
+
+                KpiCards.Add(new DashboardKpiCardVm
+                {
+                    Title = kpi.Title,
+                    Value = value,
+                    Caption = kpi.Caption,
+                    IsPrimary = kpi.IsPrimary,
+                    Accent = kpi.Accent,
+                    AccentBrush = DashboardKpiBrushes.ForAccent(kpi.Accent),
+                    AccentSoftBrush = DashboardKpiBrushes.ForAccentSoft(kpi.Accent)
+                });
+            }
+
+            BuildWorkflow(state.Alerts);
+            BuildAlerts(state.Alerts);
+
+            CostMaterials = FormatMoney(state.Cost.MaterialesUf);
+            CostLabor = FormatMoney(state.Cost.ManoObraUf);
+            var costDirect = Math.Max(0m, state.Cost.CostoDirectoUf);
+            var otherDirect = Math.Max(0m, costDirect - state.Cost.MaterialesUf - state.Cost.ManoObraUf);
+            CostOtherDirect = FormatMoney(otherDirect);
+            CostDirect = FormatMoney(costDirect);
+            CostTotal = FormatMoney(state.Cost.TotalVentaUf);
+            CostUfM2 = project.MetrosCuadrados > 0
+                ? $"{FormatMoney(state.Cost.UfM2)} / m²"
+                : "Configure m² en datos del proyecto";
+            UpdateCostDistribution(costDirect, state.Cost.MaterialesUf, state.Cost.ManoObraUf, otherDirect);
+
+            TopPartidas.Clear();
+            foreach (var row in state.Executive.TopPartidas.Take(8))
+            {
+                double sharePct = costDirect > 0m ? (double)(row.TotalUf / costDirect * 100m) : 0;
+                string category = GetCategoryForPartida(row.Item, row.Partida);
+                TopPartidas.Add(new DashboardPartidaVm
+                {
+                    Item = row.Item,
+                    Partida = row.Partida,
+                    TotalLabel = FormatMoney(row.TotalUf),
+                    SharePct = Math.Clamp(sharePct, 0, 100),
+                    Category = category
+                });
+            }
+            OnPropertyChanged(nameof(FilteredTopPartidas));
+
+            RecentAuditEntries.Clear();
+            foreach (var entry in host.Audit.GetRecentEntries(5))
+            {
+                RecentAuditEntries.Add(new ProjectAuditEntryVm(entry));
+            }
         }
-
-        BuildWorkflow(state.Alerts);
-        BuildAlerts(state.Alerts);
-
-        CostMaterials = FormatMoney(state.Cost.MaterialesUf);
-        CostLabor = FormatMoney(state.Cost.ManoObraUf);
-        var costDirect = Math.Max(0m, state.Cost.CostoDirectoUf);
-        var otherDirect = Math.Max(0m, costDirect - state.Cost.MaterialesUf - state.Cost.ManoObraUf);
-        CostOtherDirect = FormatMoney(otherDirect);
-        CostDirect = FormatMoney(costDirect);
-        CostTotal = FormatMoney(state.Cost.TotalVentaUf);
-        CostUfM2 = project.MetrosCuadrados > 0
-            ? $"{FormatMoney(state.Cost.UfM2)} / m²"
-            : "Configure m² en datos del proyecto";
-        UpdateCostDistribution(costDirect, state.Cost.MaterialesUf, state.Cost.ManoObraUf, otherDirect);
-
-        TopPartidas.Clear();
-        foreach (var row in state.Executive.TopPartidas.Take(8))
+        finally
         {
-            double sharePct = costDirect > 0m ? (double)(row.TotalUf / costDirect * 100m) : 0;
-            TopPartidas.Add(new DashboardPartidaVm
-            {
-                Item = row.Item,
-                Partida = row.Partida,
-                TotalLabel = FormatMoney(row.TotalUf),
-                SharePct = Math.Clamp(sharePct, 0, 100)
-            });
+            isRefreshing = false;
+        }
+    }
+
+    private static string GetCategoryForPartida(string item, string name)
+    {
+        string text = (name ?? "").ToLowerInvariant();
+        if (text.Contains("conductor") || text.Contains("cable") || text.Contains("tubería") || text.Contains("tuberia") || 
+            text.Contains("pvc") || text.Contains("canaliz") || text.Contains("artefacto") || text.Contains("led") ||
+            text.Contains("enchufe") || text.Contains("interruptor"))
+        {
+            return "Materiales";
+        }
+        else if (text.Contains("montaje") || text.Contains("conexionado") || text.Contains("instalac") || text.Contains("mano de obra"))
+        {
+            return "Mano de Obra";
+        }
+        else
+        {
+            return "Otros";
         }
     }
 

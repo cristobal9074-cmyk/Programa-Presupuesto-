@@ -13,7 +13,7 @@ public sealed class BudgetCalculationServiceTests
         var settings = BudgetSettings.FromValues(0m, 0m, 0m);
         var rows = new List<CubicacionRow>
         {
-            new() { ItemId = "P1", Codigo = "MAT1", Descripcion = "Material 1", Unidad = "UN", Cantidad = 2m, MatUf = 5m }
+            new() { ItemId = "P1", Codigo = "MAT1", Descripcion = "Material 1", Unidad = "UN", Cantidad = 2m, MatClp = 5m }
         };
 
         var first = service.CalculateBudget(rows, settings);
@@ -33,7 +33,7 @@ public sealed class BudgetCalculationServiceTests
 
         var projectA = new List<CubicacionRow>
         {
-            new() { ItemId = "P1", Codigo = "MAT1", Descripcion = "Material 1", Unidad = "UN", Cantidad = 10m, MatUf = 5m }
+            new() { ItemId = "P1", Codigo = "MAT1", Descripcion = "Material 1", Unidad = "UN", Cantidad = 10m, MatClp = 5m }
         };
         var firstResult = service.CalculateBudget(projectA, settings);
         Assert.Equal(50m, firstResult.CostoDirectoUf);

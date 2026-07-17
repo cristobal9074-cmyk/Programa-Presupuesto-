@@ -38,6 +38,7 @@ public sealed partial class ItemizadoViewModel : SessionAwareViewModelBase, IRef
     private string summaryPartidas = "0";
     private string summaryCompletas = "0";
     private string summaryIncompletas = "0";
+    private string summaryCapitulos = "0";
     private string summarySinPrecio = "0";
     private string summaryStripText = "";
     private string filteredCountLabel = "";
@@ -80,6 +81,7 @@ public sealed partial class ItemizadoViewModel : SessionAwareViewModelBase, IRef
         OpenProjectCommand = new RelayCommand(() => _ = shell.OpenProjectAsync());
         SetFilterCommand = new RelayCommand<ItemizadoFilterMode>(mode => FilterMode = mode);
         ClearSearchCommand = new RelayCommand(() => SearchText = "", () => !string.IsNullOrWhiteSpace(SearchText));
+        ExportPdfCommand = new RelayCommand(ExportPdf, () => !ShowEmptyState);
 
         // Session.Saved/Changed pueden dispararse desde un hilo de fondo: ProjectWorkspaceService
         // guarda con ConfigureAwait(false), así que su continuación final (Session.MarkSaved(),
@@ -230,6 +232,7 @@ public sealed partial class ItemizadoViewModel : SessionAwareViewModelBase, IRef
     public string SummaryPartidas { get => summaryPartidas; private set => SetProperty(ref summaryPartidas, value); }
     public string SummaryCompletas { get => summaryCompletas; private set => SetProperty(ref summaryCompletas, value); }
     public string SummaryIncompletas { get => summaryIncompletas; private set => SetProperty(ref summaryIncompletas, value); }
+    public string SummaryCapitulos { get => summaryCapitulos; private set => SetProperty(ref summaryCapitulos, value); }
     public string SummarySinPrecio { get => summarySinPrecio; private set => SetProperty(ref summarySinPrecio, value); }
     public string SummaryStripText { get => summaryStripText; private set => SetProperty(ref summaryStripText, value); }
 
@@ -246,6 +249,7 @@ public sealed partial class ItemizadoViewModel : SessionAwareViewModelBase, IRef
     public ICommand OpenProjectCommand { get; }
     public ICommand SetFilterCommand { get; }
     public ICommand ClearSearchCommand { get; }
+    public ICommand ExportPdfCommand { get; }
 
     private bool HasSelection => IsSelectionVisible && !ShowEmptyState;
     private bool IsSelectionVisible => SelectedRow != null && PassesCurrentFilter(SelectedRow);
@@ -314,5 +318,37 @@ public sealed partial class ItemizadoViewModel : SessionAwareViewModelBase, IRef
         if (!HasSelection)
             return;
         DeleteSelected();
+    }
+
+    private double completedPct;
+
+    public double AvancePercent => completedPct;
+
+    public void UpdateHudState(double pct)
+    {
+        completedPct = pct;
+        OnPropertyChanged(nameof(AvancePercent));
+    }
+
+    private void ExportPdf()
+    {
+        try
+        {
+            var sfd = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "Archivo PDF (*.pdf)|*.pdf",
+                FileName = $"Itemizado_{host.Session.ProjectInfo.Nombre ?? "Proyecto"}.pdf"
+            };
+
+            if (sfd.ShowDialog() == true)
+            {
+                ItemizadoPdfExporter.Export(host.Session.ProjectInfo, Rows.ToList(), sfd.FileName);
+                WpfDialogService.Info("Exportación Exitosa", $"Se ha exportado el itemizado valorado a {sfd.FileName}");
+            }
+        }
+        catch (Exception ex)
+        {
+            WpfDialogService.Error("Error al exportar", $"Ocurrió un error al generar el PDF: {ex.Message}");
+        }
     }
 }

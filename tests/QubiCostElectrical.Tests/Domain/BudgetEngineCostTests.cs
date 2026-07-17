@@ -12,7 +12,20 @@ namespace QubiCostElectrical.Tests.Domain;
 public sealed class BudgetEngineCostTests
 {
     private static CubicacionRow Mat(decimal cantidad, decimal matUf, decimal moUf = 0m, string tipo = "MAT")
-        => new() { ItemId = "I1", Codigo = "C1", Descripcion = "x", Unidad = "UN", Tipo = tipo, Cantidad = cantidad, MatUf = matUf, MoUf = moUf };
+        => new()
+        {
+            ItemId = "I1",
+            Codigo = "C1",
+            Descripcion = "x",
+            Unidad = "UN",
+            Tipo = tipo,
+            Cantidad = cantidad,
+            // Motor calcula en CLP; estos tests fijan la misma magnitud en MatClp/MoClp.
+            MatClp = matUf,
+            MoClp = moUf,
+            MatUf = matUf,
+            MoUf = moUf
+        };
 
     [Fact]
     public void Calculate_FullMarkupCascade_IsExactAndDeterministic()
@@ -189,5 +202,39 @@ public sealed class BudgetEngineCostTests
         var r = engine.Calculate(rows, settings, apus: null, itemizado: null, changeOrders: changeOrders);
 
         Assert.Equal(110m, r.CostoDirectoUf); // 100 + 10, la borrador no entra
+    }
+
+    [Fact]
+    public void Calculate_WithFamilyMarkups_AppliesCustomMarkupCorrectly()
+    {
+        var engine = new BudgetEngine();
+        var settings = BudgetSettings.FromValues(0m, 0m, 0m); // global gg = 0, utilidad = 0
+        settings.Currency.ValorUfClp = 40000m;
+
+        var row = new CubicacionRow
+        {
+            ItemId = "P001",
+            Tipo = "MAT",
+            Codigo = "C001",
+            Descripcion = "Cable",
+            Unidad = "M",
+            Cantidad = 10m,
+            MatClp = 1000m,
+            MoClp = 0m,
+            GgUtFactor = 1.50m,
+            Categoria = "Conductores"
+        };
+
+        var r = engine.Calculate(new[] { row }, settings);
+
+        // Costo = 10 * 1000 = 10000 CLP
+        Assert.Equal(10000m, r.CostoDirectoUf);
+
+        // Venta unitaria: ROUND(1000 * 1.50 / 40000, 3) = ROUND(0.0375, 3) = 0.038 UF
+        // Venta total neta en CLP = 0.038 * 40000 * 10 = 15200 CLP
+        Assert.Equal(15200m, r.TotalVentaNetoUf);
+
+        // Con IVA del 19%: 15200 * 1.19 = 18088 CLP
+        Assert.Equal(18088m, r.TotalVentaUf);
     }
 }

@@ -60,7 +60,9 @@ internal sealed class CubicacionLoadingService
                 ? null
                 : materialesPorCodigo.GetValueOrDefault(r.Codigo);
             bool codigoInvalido = !string.IsNullOrWhiteSpace(r.Codigo) && material == null;
-            bool precioCero = material != null && r.MatUf == 0m && r.MoUf == 0m;
+            bool precioCero = material != null
+                && r.MatClpConFallback == 0m
+                && r.MoClpConFallback == 0m;
             if (codigoInvalido || precioCero)
                 issuesByItemId.Add(r.ItemId);
         }

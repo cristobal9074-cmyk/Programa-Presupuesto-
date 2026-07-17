@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Input;
+using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Features.Solicitudes;
 
@@ -53,13 +54,13 @@ public partial class SolicitudExcelPreviewDialog : Window
                     Materiales,
                     Epps);
 
-                MessageBox.Show("El archivo Excel se ha exportado y guardado con éxito.", "Exportación Exitosa", MessageBoxButton.OK, MessageBoxImage.Information);
+                WpfDialogService.InfoModal("Exportación Exitosa", "El archivo Excel se ha exportado y guardado con éxito.");
                 DialogResult = true;
                 Close();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error al exportar el archivo Excel: " + ex.Message, "Error de Exportación", MessageBoxButton.OK, MessageBoxImage.Error);
+                WpfDialogService.ErrorModal("Error de Exportación", "Error al exportar el archivo Excel: " + ex.Message);
             }
         }
     }

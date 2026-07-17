@@ -82,11 +82,29 @@ public partial class CubicacionScArtefactosDialog : Window
 
     private void BuildZonas(IReadOnlyList<ZonaProyecto> zonasProyecto)
     {
+        var targetIds = new HashSet<string>(circuito.PisosTramos.Select(t => t.ZonaId), StringComparer.Ordinal);
+        if (targetIds.Count == 0 && !string.IsNullOrWhiteSpace(circuito.Ubicacion))
+        {
+            var singleMatch = zonasProyecto.FirstOrDefault(z => 
+                string.Equals(z.Nombre, circuito.Ubicacion, StringComparison.OrdinalIgnoreCase) || 
+                z.Nombre.Contains(circuito.Ubicacion, StringComparison.OrdinalIgnoreCase));
+            if (singleMatch != null)
+                targetIds.Add(singleMatch.Id);
+        }
+
         var vistos = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var z in zonasProyecto.Where(z => z.Activa).OrderBy(z => z.Orden))
+        var sortedZonas = zonasProyecto
+            .Where(z => z.Activa)
+            .OrderBy(z => targetIds.Contains(z.Id) ? 0 : 1)
+            .ThenBy(z => z.Orden);
+
+        foreach (var z in sortedZonas)
         {
             if (vistos.Add(z.Id))
-                Zonas.Add(new ZonaArtefactoUi { Id = z.Id, Nombre = z.Nombre });
+            {
+                string suffix = targetIds.Contains(z.Id) ? " ⭐" : "";
+                Zonas.Add(new ZonaArtefactoUi { Id = z.Id, Nombre = z.Nombre + suffix });
+            }
         }
 
         // Zonas huérfanas: artefactos con ZonaId que ya no está entre las zonas del proyecto

@@ -18,14 +18,19 @@ public sealed class PriceBankEntryVm : ViewModelBase
         hasChanges = false;
         this.valorUfClp = valorUfClp;
 
-        // Migración perezosa: filas de proyectos/bancos guardados antes de este cambio traían el
-        // precio directo en MatUf/MoUf (sin MatClp/MoClp). Se siembra una sola vez al cargar, sin
-        // marcar la fila como modificada, para no perder el precio ya cargado.
-        if (source.MatClp == 0m && source.MoClp == 0m && (source.MatUf > 0m || source.MoUf > 0m) && valorUfClp > 0m)
+        // Sanación de entradas ya contaminadas (pesos en columna MoUf)
+        if (source.MoClp == 0m && source.MoUf > 15m)
         {
-            source.MatClp = Math.Round(source.MatUf * valorUfClp, 0, MidpointRounding.AwayFromZero);
-            source.MoClp = Math.Round(source.MoUf * valorUfClp, 0, MidpointRounding.AwayFromZero);
+            source.MoClp = source.MoUf;
+            source.RecalcularUf(valorUfClp);
         }
+
+        // Migración perezosa por campo: MAT y MO independientes. Nunca MoUf=1 → ×ValorUF.
+        if (source.MatClp == 0m && source.MatUf > 0m && valorUfClp > 0m)
+            source.MatClp = PriceConversion.LegacyUfFieldToClp(source.MatUf, valorUfClp, isMo: false);
+        if (source.MoClp == 0m && source.MoUf > 0m && valorUfClp > 0m)
+            source.MoClp = PriceConversion.LegacyUfFieldToClp(source.MoUf, valorUfClp, isMo: true);
+
         source.RecalcularUf(valorUfClp);
     }
 

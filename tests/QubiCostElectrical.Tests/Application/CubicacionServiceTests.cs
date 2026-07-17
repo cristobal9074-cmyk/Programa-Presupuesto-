@@ -118,16 +118,57 @@ public sealed class CubicacionServiceTests
     {
         var source = Row("P1", "PVC20", 50m);
         source.Unidad = "ML";
+        source.MatClp = 350m;
+        source.MoClp = 100m;
+        source.MatUf = 0.35m;
+        source.MoUf = 0.1m;
         var clone = _service.CloneRowForItem(source, "P2");
         Assert.Equal("P2", clone.ItemId);
         Assert.Equal("PVC20", clone.Codigo);
         Assert.Equal(50m, clone.Cantidad);
+        Assert.Equal(350m, clone.MatClp);
+        Assert.Equal(100m, clone.MoClp);
+        Assert.Equal(0.35m, clone.MatUf);
+        Assert.Equal(0.1m, clone.MoUf);
     }
 
     [Fact]
     public void CloneRowForItem_NullSource_Throws()
     {
         Assert.Throws<ArgumentNullException>(() => _service.CloneRowForItem(null!, "P2"));
+    }
+
+    [Fact]
+    public void SyncPricesFromCatalog_UpdatesRowAndValorizacionClp()
+    {
+        var row = new CubicacionRow
+        {
+            Id = "R1",
+            ItemId = "P1",
+            Codigo = "PVC20",
+            MatClp = 1000m,
+            MoClp = 200m
+        };
+        var materiales = new List<MaterialRow>
+        {
+            new() { Codigo = "PVC20", MatClp = 15000m, MoClp = 4500m }
+        };
+        var valorizaciones = new List<CubicacionValorizacionRow>
+        {
+            new() { RecursoId = "R1", MatClp = 1000m, MoClp = 200m, MatUf = 1000m, MoUf = 200m }
+        };
+
+        int updated = _service.SyncPricesFromCatalog(
+            new[] { row },
+            materiales,
+            valorUfClp: 39000m,
+            valorizaciones);
+
+        Assert.Equal(1, updated);
+        Assert.Equal(15000m, row.MatClp);
+        Assert.Equal(4500m, row.MoClp);
+        Assert.Equal(15000m, valorizaciones[0].MatClp);
+        Assert.Equal(4500m, valorizaciones[0].MoClp);
     }
 
     [Fact]

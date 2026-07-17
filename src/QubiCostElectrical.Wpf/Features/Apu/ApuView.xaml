@@ -51,7 +51,11 @@
 
         <!-- Encabezado izquierdo -->
         <Border Grid.Row="0" Style="{StaticResource Card.LeftPanelHeader}">
-          <TextBlock Text="PARTIDAS" Style="{StaticResource Text.PartidaPanelTitle}" VerticalAlignment="Center" />
+          <DockPanel LastChildFill="True">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Content="⚙️ Coeficientes" Padding="6,2" FontSize="11"
+                    Command="{Binding ToggleCoefficientsCommand}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+            <TextBlock Text="PARTIDAS" Style="{StaticResource Text.PartidaPanelTitle}" VerticalAlignment="Center" />
+          </DockPanel>
         </Border>
 
         <Border Grid.Row="1" Padding="8,6" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1">
@@ -131,16 +135,19 @@
 
       <!-- Contenido del APU -->
       <Grid Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto"/>
-          <RowDefinition Height="Auto"/>
-          <RowDefinition Height="Auto"/>
-          <RowDefinition Height="*"/>
-          <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+        
+        <!-- APU Details Grid (Visible when NOT showing coefficients) -->
+        <Grid Visibility="{Binding IsShowCoefficients, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
 
-        <!-- Encabezado de la partida activa -->
-        <Border Grid.Row="0" Style="{StaticResource Card.Header}" Background="{DynamicResource Brush.Surface}">
+          <!-- Encabezado de la partida activa -->
+          <Border Grid.Row="0" Style="{StaticResource Card.Header}" Background="{DynamicResource Brush.Surface}">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*"/>
@@ -475,6 +482,156 @@
             </StackPanel>
           </DockPanel>
         </Border>
+
+      </Grid>
+
+      <!-- Coefficients (Markups) Panel -->
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                    Visibility="{Binding IsShowCoefficients, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel Margin="24,20,24,24">
+          
+          <Border Style="{StaticResource Card.Section}" Padding="20,18" Margin="0,0,0,16">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,6">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Content="Resetear a 1.00x" Command="{Binding ResetMarkupsCommand}" />
+                <TextBlock Text="Coeficientes de Sobreventa (Markups)" Style="{StaticResource Text.SectionLabel}" FontSize="12.5" VerticalAlignment="Center" />
+              </DockPanel>
+              <TextBlock Text="Multiplicadores aplicados sobre el costo neto de materiales en los análisis de precios unitarios (APU)."
+                         Style="{StaticResource Text.Caption}" Margin="0,0,0,16" TextWrapping="Wrap" />
+
+              <UniformGrid Columns="3">
+                <!-- Conductores -->
+                <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,8">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                      <TextBlock Text="Conductores" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink3}" VerticalAlignment="Center" />
+                      <Ellipse Width="6" Height="6" Fill="{DynamicResource Brush.Success}" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel>
+                      <TextBlock Text="x" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource Brush.Ink4}" VerticalAlignment="Center" Margin="2,0,0,0" />
+                      <TextBox Text="{Binding MarkupConductoresText, UpdateSourceTrigger=LostFocus}" BorderThickness="0" Background="Transparent" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Padding="0" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- Canalización -->
+                <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="3,0,3,8">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                      <TextBlock Text="Canalización" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink3}" VerticalAlignment="Center" />
+                      <Ellipse Width="6" Height="6" Fill="{DynamicResource Brush.Success}" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel>
+                      <TextBlock Text="x" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource Brush.Ink4}" VerticalAlignment="Center" Margin="2,0,0,0" />
+                      <TextBox Text="{Binding MarkupCanalizacionText, UpdateSourceTrigger=LostFocus}" BorderThickness="0" Background="Transparent" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Padding="0" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- Tableros -->
+                <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="6,0,0,8">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                      <TextBlock Text="Tableros" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink3}" VerticalAlignment="Center" />
+                      <Ellipse Width="6" Height="6" Fill="{DynamicResource Brush.Success}" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel>
+                      <TextBlock Text="x" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource Brush.Ink4}" VerticalAlignment="Center" Margin="2,0,0,0" />
+                      <TextBox Text="{Binding MarkupTablerosText, UpdateSourceTrigger=LostFocus}" BorderThickness="0" Background="Transparent" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Padding="0" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- Protecciones -->
+                <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,8">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                      <TextBlock Text="Protecciones" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink3}" VerticalAlignment="Center" />
+                      <Ellipse Width="6" Height="6" Fill="{DynamicResource Brush.Success}" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel>
+                      <TextBlock Text="x" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource Brush.Ink4}" VerticalAlignment="Center" Margin="2,0,0,0" />
+                      <TextBox Text="{Binding MarkupProteccionesText, UpdateSourceTrigger=LostFocus}" BorderThickness="0" Background="Transparent" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Padding="0" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- Iluminación -->
+                <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="3,0,3,8">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                      <TextBlock Text="Iluminación" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink3}" VerticalAlignment="Center" />
+                      <Ellipse Width="6" Height="6" Fill="{DynamicResource Brush.Success}" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel>
+                      <TextBlock Text="x" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource Brush.Ink4}" VerticalAlignment="Center" Margin="2,0,0,0" />
+                      <TextBox Text="{Binding MarkupIluminacionText, UpdateSourceTrigger=LostFocus}" BorderThickness="0" Background="Transparent" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Padding="0" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- Equipos -->
+                <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="6,0,0,8">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                      <TextBlock Text="Equipos" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink3}" VerticalAlignment="Center" />
+                      <Ellipse Width="6" Height="6" Fill="{DynamicResource Brush.Success}" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel>
+                      <TextBlock Text="x" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource Brush.Ink4}" VerticalAlignment="Center" Margin="2,0,0,0" />
+                      <TextBox Text="{Binding MarkupEquiposText, UpdateSourceTrigger=LostFocus}" BorderThickness="0" Background="Transparent" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Padding="0" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- Enchufes -->
+                <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                      <TextBlock Text="Enchufes y T." FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink3}" VerticalAlignment="Center" />
+                      <Ellipse Width="6" Height="6" Fill="{DynamicResource Brush.Success}" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel>
+                      <TextBlock Text="x" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource Brush.Ink4}" VerticalAlignment="Center" Margin="2,0,0,0" />
+                      <TextBox Text="{Binding MarkupEnchufesText, UpdateSourceTrigger=LostFocus}" BorderThickness="0" Background="Transparent" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Padding="0" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- Puesta a Tierra -->
+                <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="3,0,3,0">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                      <TextBlock Text="Puesta a T." FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink3}" VerticalAlignment="Center" />
+                      <Ellipse Width="6" Height="6" Fill="{DynamicResource Brush.Success}" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel>
+                      <TextBlock Text="x" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource Brush.Ink4}" VerticalAlignment="Center" Margin="2,0,0,0" />
+                      <TextBox Text="{Binding MarkupPuestaTierraText, UpdateSourceTrigger=LostFocus}" BorderThickness="0" Background="Transparent" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Padding="0" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- Accesorios -->
+                <Border Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="6,0,0,0">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                      <TextBlock Text="Accesorios" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink3}" VerticalAlignment="Center" />
+                      <Ellipse Width="6" Height="6" Fill="{DynamicResource Brush.Success}" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel>
+                      <TextBlock Text="x" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource Brush.Ink4}" VerticalAlignment="Center" Margin="2,0,0,0" />
+                      <TextBox Text="{Binding MarkupAccesoriosText, UpdateSourceTrigger=LostFocus}" BorderThickness="0" Background="Transparent" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Padding="0" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+              </UniformGrid>
+              
+            </StackPanel>
+          </Border>
+          
+        </StackPanel>
+      </ScrollViewer>
 
       </Grid>
     </Grid>

@@ -20,6 +20,17 @@ public sealed class ProjectEditSnapshot
     public string ExclusionsText { get; set; } = "";
     public int ValidityDays { get; set; } = 30;
 
+    // Markups por familia
+    public decimal MarkupConductores { get; set; } = 1.50m;
+    public decimal MarkupCanalizacion { get; set; } = 1.44m;
+    public decimal MarkupTableros { get; set; } = 1.10m;
+    public decimal MarkupProtecciones { get; set; } = 1.12m;
+    public decimal MarkupIluminacion { get; set; } = 1.17m;
+    public decimal MarkupEquipos { get; set; } = 1.12m;
+    public decimal MarkupEnchufes { get; set; } = 1.15m;
+    public decimal MarkupPuestaTierra { get; set; } = 1.20m;
+    public decimal MarkupAccesorios { get; set; } = 1.14m;
+
     public ProjectEditSnapshot Clone() => new()
     {
         Nombre = Nombre,
@@ -38,7 +49,17 @@ public sealed class ProjectEditSnapshot
         MetrosCuadrados = MetrosCuadrados,
         ScopeText = ScopeText,
         ExclusionsText = ExclusionsText,
-        ValidityDays = ValidityDays
+        ValidityDays = ValidityDays,
+
+        MarkupConductores = MarkupConductores,
+        MarkupCanalizacion = MarkupCanalizacion,
+        MarkupTableros = MarkupTableros,
+        MarkupProtecciones = MarkupProtecciones,
+        MarkupIluminacion = MarkupIluminacion,
+        MarkupEquipos = MarkupEquipos,
+        MarkupEnchufes = MarkupEnchufes,
+        MarkupPuestaTierra = MarkupPuestaTierra,
+        MarkupAccesorios = MarkupAccesorios
     };
 
     public bool ContentEquals(ProjectEditSnapshot other) =>
@@ -50,7 +71,12 @@ public sealed class ProjectEditSnapshot
         && GastosGeneralesPct == other.GastosGeneralesPct && UtilidadPct == other.UtilidadPct
         && IvaPct == other.IvaPct
         && MetrosCuadrados == other.MetrosCuadrados && ScopeText == other.ScopeText
-        && ExclusionsText == other.ExclusionsText && ValidityDays == other.ValidityDays;
+        && ExclusionsText == other.ExclusionsText && ValidityDays == other.ValidityDays
+        && MarkupConductores == other.MarkupConductores && MarkupCanalizacion == other.MarkupCanalizacion
+        && MarkupTableros == other.MarkupTableros && MarkupProtecciones == other.MarkupProtecciones
+        && MarkupIluminacion == other.MarkupIluminacion && MarkupEquipos == other.MarkupEquipos
+        && MarkupEnchufes == other.MarkupEnchufes && MarkupPuestaTierra == other.MarkupPuestaTierra
+        && MarkupAccesorios == other.MarkupAccesorios;
 }
 
 public interface IProjectEditWorkspaceService
@@ -105,7 +131,24 @@ public sealed class ProjectEditWorkspaceService : IProjectEditWorkspaceService
         if (snapshot.ValidityDays < 1 || snapshot.ValidityDays > 365)
             errors.Add("Validez de oferta (días): debe estar entre 1 y 365.");
 
+        // Validaciones de markups de familia
+        ValidateMarkup(errors, snapshot.MarkupConductores, "Conductores");
+        ValidateMarkup(errors, snapshot.MarkupCanalizacion, "Canalización");
+        ValidateMarkup(errors, snapshot.MarkupTableros, "Tableros");
+        ValidateMarkup(errors, snapshot.MarkupProtecciones, "Protecciones");
+        ValidateMarkup(errors, snapshot.MarkupIluminacion, "Iluminación");
+        ValidateMarkup(errors, snapshot.MarkupEquipos, "Equipos");
+        ValidateMarkup(errors, snapshot.MarkupEnchufes, "Enchufes y tomacorrientes");
+        ValidateMarkup(errors, snapshot.MarkupPuestaTierra, "Puesta a tierra");
+        ValidateMarkup(errors, snapshot.MarkupAccesorios, "Accesorios");
+
         return errors;
+    }
+
+    private static void ValidateMarkup(List<string> errors, decimal value, string name)
+    {
+        if (value < 1.0m || value > 5.0m)
+            errors.Add($"Markup {name}: debe ser un factor entre 1.00 y 5.00 (ej: 1.50).");
     }
 
     public void Apply(ProjectEditSnapshot snapshot)
@@ -135,6 +178,18 @@ public sealed class ProjectEditWorkspaceService : IProjectEditWorkspaceService
         project.OfertaPdf.ScopeText = snapshot.ScopeText ?? "";
         project.OfertaPdf.ExclusionsText = snapshot.ExclusionsText ?? "";
         project.OfertaPdf.ValidityDays = snapshot.ValidityDays;
+
+        // Guardar markups por familia en variables
+        session.SetFamilyMarkup("Conductores", snapshot.MarkupConductores);
+        session.SetFamilyMarkup("Canalización", snapshot.MarkupCanalizacion);
+        session.SetFamilyMarkup("Tableros", snapshot.MarkupTableros);
+        session.SetFamilyMarkup("Protecciones", snapshot.MarkupProtecciones);
+        session.SetFamilyMarkup("Iluminación", snapshot.MarkupIluminacion);
+        session.SetFamilyMarkup("Equipos", snapshot.MarkupEquipos);
+        session.SetFamilyMarkup("Enchufes y tomacorrientes", snapshot.MarkupEnchufes);
+        session.SetFamilyMarkup("Puesta a tierra", snapshot.MarkupPuestaTierra);
+        session.SetFamilyMarkup("Accesorios", snapshot.MarkupAccesorios);
+
         workingCopy = snapshot.Clone();
         session.MarkDirty("project_info");
     }
@@ -148,7 +203,7 @@ public sealed class ProjectEditWorkspaceService : IProjectEditWorkspaceService
         errors.AddRange(result.Errors);
     }
 
-    private static ProjectEditSnapshot FromProject(ProjectInfoRow project)
+    private ProjectEditSnapshot FromProject(ProjectInfoRow project)
     {
         project.OfertaPdf ??= new OfferPdfSettings();
         return new ProjectEditSnapshot
@@ -169,7 +224,17 @@ public sealed class ProjectEditWorkspaceService : IProjectEditWorkspaceService
             MetrosCuadrados = project.MetrosCuadrados,
             ScopeText = project.OfertaPdf.ScopeText,
             ExclusionsText = project.OfertaPdf.ExclusionsText,
-            ValidityDays = project.OfertaPdf.ValidityDays
+            ValidityDays = project.OfertaPdf.ValidityDays,
+
+            MarkupConductores = session.GetFamilyMarkup("Conductores"),
+            MarkupCanalizacion = session.GetFamilyMarkup("Canalización"),
+            MarkupTableros = session.GetFamilyMarkup("Tableros"),
+            MarkupProtecciones = session.GetFamilyMarkup("Protecciones"),
+            MarkupIluminacion = session.GetFamilyMarkup("Iluminación"),
+            MarkupEquipos = session.GetFamilyMarkup("Equipos"),
+            MarkupEnchufes = session.GetFamilyMarkup("Enchufes y tomacorrientes"),
+            MarkupPuestaTierra = session.GetFamilyMarkup("Puesta a tierra"),
+            MarkupAccesorios = session.GetFamilyMarkup("Accesorios")
         };
     }
 }

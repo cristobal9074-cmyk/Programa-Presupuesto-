@@ -12,8 +12,8 @@ internal static class SqliteMaterialesStore
         using var cmd = connection.CreateCommand();
         cmd.Transaction = transaction;
         cmd.CommandText = """
-            INSERT INTO materiales (codigo, sort_order, descripcion, unidad, categoria, subcategoria, subcategoria2, tipo_instalacion, especificacion_tecnica, mat_uf, mo_uf, json, updated_at)
-            VALUES ($codigo, $sort_order, $descripcion, $unidad, $categoria, $subcategoria, $subcategoria2, $tipo_instalacion, $especificacion_tecnica, $mat_uf, $mo_uf, $json, $updated_at)
+            INSERT INTO materiales (codigo, sort_order, descripcion, unidad, categoria, subcategoria, subcategoria2, tipo_instalacion, especificacion_tecnica, mat_uf, mo_uf, mat_clp, mo_clp, json, updated_at)
+            VALUES ($codigo, $sort_order, $descripcion, $unidad, $categoria, $subcategoria, $subcategoria2, $tipo_instalacion, $especificacion_tecnica, $mat_uf, $mo_uf, $mat_clp, $mo_clp, $json, $updated_at)
             ON CONFLICT(codigo) DO UPDATE SET
                 sort_order = excluded.sort_order,
                 descripcion = excluded.descripcion,
@@ -25,6 +25,8 @@ internal static class SqliteMaterialesStore
                 especificacion_tecnica = excluded.especificacion_tecnica,
                 mat_uf = excluded.mat_uf,
                 mo_uf = excluded.mo_uf,
+                mat_clp = excluded.mat_clp,
+                mo_clp = excluded.mo_clp,
                 json = excluded.json,
                 updated_at = excluded.updated_at;
             """;
@@ -39,6 +41,8 @@ internal static class SqliteMaterialesStore
         cmd.Parameters.Add("$especificacion_tecnica", SqliteType.Text);
         cmd.Parameters.Add("$mat_uf", SqliteType.Real);
         cmd.Parameters.Add("$mo_uf", SqliteType.Real);
+        cmd.Parameters.Add("$mat_clp", SqliteType.Real);
+        cmd.Parameters.Add("$mo_clp", SqliteType.Real);
         cmd.Parameters.Add("$json", SqliteType.Text);
         cmd.Parameters.Add("$updated_at", SqliteType.Text);
         cmd.Prepare();
@@ -62,6 +66,8 @@ internal static class SqliteMaterialesStore
             cmd.Parameters["$especificacion_tecnica"].Value = row.EspecificacionTecnica ?? "";
             cmd.Parameters["$mat_uf"].Value = (double)row.MatUf;
             cmd.Parameters["$mo_uf"].Value = (double)row.MoUf;
+            cmd.Parameters["$mat_clp"].Value = (double)row.MatClp;
+            cmd.Parameters["$mo_clp"].Value = (double)row.MoClp;
             cmd.Parameters["$json"].Value = JsonSerializer.Serialize(row, SqliteStoreHelpers.JsonOptions);
             cmd.Parameters["$updated_at"].Value = now;
             cmd.ExecuteNonQuery();

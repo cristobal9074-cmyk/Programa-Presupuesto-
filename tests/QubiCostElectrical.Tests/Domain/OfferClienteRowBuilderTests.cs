@@ -13,7 +13,7 @@ public sealed class OfferClienteRowBuilderTests
         var engine = new BudgetEngine();
         var rows = new[]
         {
-            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 5m, MatUf = 2m }
+            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 5m, MatClp = 2m, MatUf = 2m }
         };
         var apus = new[]
         {
@@ -47,7 +47,7 @@ public sealed class OfferClienteRowBuilderTests
         var engine = new BudgetEngine();
         var rows = new[]
         {
-            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 10m, MatUf = 5m }
+            new CubicacionRow { ItemId = "P1", Codigo = "PVC20", Descripcion = "PVC 20", Unidad = "ML", Cantidad = 10m, MatClp = 5m, MatUf = 5m }
         };
         var apus = new[]
         {

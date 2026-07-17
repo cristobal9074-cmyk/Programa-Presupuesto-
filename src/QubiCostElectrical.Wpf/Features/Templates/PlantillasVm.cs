@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -54,28 +54,277 @@ public sealed class ApuTemplateItemVm : ViewModelBase
     }
 }
 
-// ─── VM de un conjunto eléctrico ─────────────────────────────────────────────
+// ─── VM de un conjunto eléctrico (editable) ──────────────────────────────────
 public sealed class ConjuntoItemVm : ViewModelBase
 {
-    public ConjuntoItemVm(ConjuntoElectricoRow row)
+    private readonly Action onChanged;
+
+    public ConjuntoItemVm(ConjuntoElectricoRow row, Action? onChanged = null)
     {
         Source = row;
+        this.onChanged = onChanged ?? (() => {});
     }
 
     public ConjuntoElectricoRow Source { get; }
-    public string Codigo => Source.Codigo;
-    public string Nombre => Source.Nombre;
-    public string TipoConjunto => Source.TipoConjunto;
-    public string Descripcion => Source.Descripcion;
-    public string Unidad => Source.Unidad;
+
+    public string Codigo
+    {
+        get => Source.Codigo;
+        set
+        {
+            if (Source.Codigo != value)
+            {
+                Source.Codigo = value ?? "";
+                OnPropertyChanged();
+                onChanged();
+            }
+        }
+    }
+
+    public string Nombre
+    {
+        get => Source.Nombre;
+        set
+        {
+            if (Source.Nombre != value)
+            {
+                Source.Nombre = value ?? "";
+                OnPropertyChanged();
+                onChanged();
+            }
+        }
+    }
+
+    public string TipoConjunto
+    {
+        get => Source.TipoConjunto;
+        set
+        {
+            if (Source.TipoConjunto != value)
+            {
+                Source.TipoConjunto = value ?? "";
+                OnPropertyChanged();
+                onChanged();
+            }
+        }
+    }
+
+    public string Descripcion
+    {
+        get => Source.Descripcion;
+        set
+        {
+            if (Source.Descripcion != value)
+            {
+                Source.Descripcion = value ?? "";
+                OnPropertyChanged();
+                onChanged();
+            }
+        }
+    }
+
+    public string Unidad
+    {
+        get => Source.Unidad;
+        set
+        {
+            if (Source.Unidad != value)
+            {
+                Source.Unidad = value ?? "";
+                OnPropertyChanged();
+                onChanged();
+            }
+        }
+    }
+
     public int RecursoCount => Source.Recursos?.Count ?? 0;
     public string ActualizadoLabel => Source.ActualizadoEn.ToString("dd/MM/yyyy");
+
+    public void RefreshRecursoCount()
+    {
+        OnPropertyChanged(nameof(RecursoCount));
+    }
+}
+
+// ─── VM de recurso de conjunto eléctrico (editable) ───────────────────────────
+public sealed class ConjuntoRecursoVm : ViewModelBase
+{
+    private readonly ConjuntoRecursoRow source;
+    private readonly Action onChanged;
+    private readonly Func<string, MaterialRow?>? lookupMaterial;
+
+    public ConjuntoRecursoVm(ConjuntoRecursoRow source, Action onChanged, Func<string, MaterialRow?>? lookupMaterial = null)
+    {
+        this.source = source;
+        this.onChanged = onChanged;
+        this.lookupMaterial = lookupMaterial;
+    }
+
+    public ConjuntoRecursoRow Source => source;
+
+    public ApuTipoRecurso Tipo
+    {
+        get => source.Tipo;
+        set
+        {
+            if (source.Tipo != value)
+            {
+                source.Tipo = value;
+                OnPropertyChanged();
+                onChanged();
+            }
+        }
+    }
+
+    public string Codigo
+    {
+        get => source.Codigo;
+        set
+        {
+            if (source.Codigo != value)
+            {
+                source.Codigo = value ?? "";
+                OnPropertyChanged();
+
+                if (lookupMaterial != null)
+                {
+                    var mat = lookupMaterial(source.Codigo);
+                    if (mat != null)
+                    {
+                        source.Descripcion = mat.Descripcion;
+                        source.Unidad = mat.Unidad;
+                        OnPropertyChanged(nameof(Descripcion));
+                        OnPropertyChanged(nameof(Unidad));
+                    }
+                }
+
+                onChanged();
+            }
+        }
+    }
+
+    public string Descripcion
+    {
+        get => source.Descripcion;
+        set
+        {
+            if (source.Descripcion != value)
+            {
+                source.Descripcion = value ?? "";
+                OnPropertyChanged();
+                onChanged();
+            }
+        }
+    }
+
+    public string Unidad
+    {
+        get => source.Unidad;
+        set
+        {
+            if (source.Unidad != value)
+            {
+                source.Unidad = value ?? "";
+                OnPropertyChanged();
+                onChanged();
+            }
+        }
+    }
+
+    public decimal Rendimiento
+    {
+        get => source.Rendimiento;
+        set
+        {
+            if (source.Rendimiento != value)
+            {
+                source.Rendimiento = value;
+                OnPropertyChanged();
+                onChanged();
+            }
+        }
+    }
+
+    public decimal Factor
+    {
+        get => source.Factor;
+        set
+        {
+            if (source.Factor != value)
+            {
+                source.Factor = value;
+                OnPropertyChanged();
+                onChanged();
+            }
+        }
+    }
+
+    public decimal PrecioUf
+    {
+        get => source.PrecioUf;
+        set
+        {
+            if (source.PrecioUf != value)
+            {
+                source.PrecioUf = value;
+                OnPropertyChanged();
+                onChanged();
+            }
+        }
+    }
+
+    public decimal MermaPct
+    {
+        get => source.MermaPct;
+        set
+        {
+            if (source.MermaPct != value)
+            {
+                source.MermaPct = value;
+                OnPropertyChanged();
+                onChanged();
+            }
+        }
+    }
+
+    public TipoCalculoParametrico TipoCalculo
+    {
+        get => source.TipoCalculo;
+        set
+        {
+            if (source.TipoCalculo != value)
+            {
+                source.TipoCalculo = value;
+                OnPropertyChanged();
+                // Reset Espaciamiento to sensible default when switching modes
+                if (value == TipoCalculoParametrico.Espaciamiento && source.Espaciamiento <= 0m)
+                    source.Espaciamiento = 1m;
+                OnPropertyChanged(nameof(Espaciamiento));
+                onChanged();
+            }
+        }
+    }
+
+    public decimal Espaciamiento
+    {
+        get => source.Espaciamiento;
+        set
+        {
+            if (source.Espaciamiento != value)
+            {
+                source.Espaciamiento = value <= 0m ? 1m : value;
+                OnPropertyChanged();
+                onChanged();
+            }
+        }
+    }
 }
 
 // ─── VM principal de Plantillas y Conjuntos ───────────────────────────────────
 public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
 {
     private readonly IShellNavigationHost shell;
+    private readonly WpfAppHost host;
     private readonly BudgetProjectSession session;
     private readonly IApuTemplateStore? templateStore;
     private readonly ConjuntoElectricoService conjuntoSvc = new();
@@ -91,13 +340,14 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
     public PlantillasVm(IShellNavigationHost shell, WpfAppHost host)
     {
         this.shell = shell;
+        this.host = host;
         session = host.Session;
         templateStore = TryGetTemplateStore();
 
         Templates = new ObservableCollection<ApuTemplateItemVm>();
         Conjuntos = new ObservableCollection<ConjuntoItemVm>();
         TemplateRecursos = new ObservableCollection<ApuRecursoRow>();
-        ConjuntoRecursos = new ObservableCollection<ConjuntoRecursoRow>();
+        ConjuntoRecursos = new ObservableCollection<ConjuntoRecursoVm>();
 
         CreateTemplateCommand = new RelayCommand(CreateTemplate, () => templateStore != null);
         DeleteTemplateCommand = new RelayCommand<ApuTemplateItemVm>(DeleteTemplate, t => t != null);
@@ -106,13 +356,21 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         ImportCommand = new RelayCommand(ImportLibrary, () => templateStore != null);
         ExportCommand = new RelayCommand(ExportLibrary, () => templateStore != null && Templates.Count > 0 && host.Permissions.CanExportDocuments);
 
+        // Conjunto Commands
+        CreateConjuntoCommand = new RelayCommand(CreateConjunto, () => CanEdit);
+        DeleteConjuntoCommand = new RelayCommand<ConjuntoItemVm>(DeleteConjunto, c => c != null && CanEdit);
+        DuplicateConjuntoCommand = new RelayCommand<ConjuntoItemVm>(DuplicateConjunto, c => c != null && CanEdit);
+        RenameConjuntoCommand = new RelayCommand<ConjuntoItemVm>(RenameConjunto, c => c != null && CanEdit);
+        AddRecursoCommand = new RelayCommand(AddRecurso, () => SelectedConjunto != null && CanEdit);
+        DeleteRecursoCommand = new RelayCommand<ConjuntoRecursoVm>(DeleteRecurso, r => r != null && CanEdit);
+
         Load();
     }
 
     public ObservableCollection<ApuTemplateItemVm> Templates { get; }
     public ObservableCollection<ConjuntoItemVm> Conjuntos { get; }
     public ObservableCollection<ApuRecursoRow> TemplateRecursos { get; }
-    public ObservableCollection<ConjuntoRecursoRow> ConjuntoRecursos { get; }
+    public ObservableCollection<ConjuntoRecursoVm> ConjuntoRecursos { get; }
 
     public ApuTemplateItemVm? SelectedTemplate
     {
@@ -134,6 +392,8 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         {
             if (!SetProperty(ref selectedConjunto, value)) return;
             LoadConjuntoRecursos(value);
+            ((RelayCommand)AddRecursoCommand).RaiseCanExecuteChanged();
+            ((RelayCommand<ConjuntoRecursoVm>)DeleteRecursoCommand).RaiseCanExecuteChanged();
         }
     }
 
@@ -156,6 +416,7 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
     public int KpiConjuntosCount => Conjuntos.Count;
     public int KpiTemplatesCount => Templates.Count;
     public int KpiTotalRecursos => Conjuntos.Sum(c => c.RecursoCount) + Templates.Sum(t => t.RecursoCount);
+    public bool CanEdit => !session.IsReadOnly;
 
     public ICommand CreateTemplateCommand { get; }
     public ICommand DeleteTemplateCommand { get; }
@@ -164,14 +425,20 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
     public ICommand ImportCommand { get; }
     public ICommand ExportCommand { get; }
 
+    // Conjunto Commands
+    public ICommand CreateConjuntoCommand { get; }
+    public ICommand DeleteConjuntoCommand { get; }
+    public ICommand DuplicateConjuntoCommand { get; }
+    public ICommand RenameConjuntoCommand { get; }
+    public ICommand AddRecursoCommand { get; }
+    public ICommand DeleteRecursoCommand { get; }
+
     public void Refresh() => Load();
 
     public void Load()
     {
         LoadTemplates();
         LoadConjuntos();
-        // APU templates son globales; no requieren proyecto abierto.
-        // Conjuntos eléctricos sí son del proyecto, pero la vista muestra ambas pestañas.
         ShowEmptyState = templateStore == null && Conjuntos.Count == 0;
         UpdateKpis();
         ((RelayCommand)ExportCommand).RaiseCanExecuteChanged();
@@ -198,7 +465,11 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
                 c.Nombre.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
                 c.Codigo.Contains(filter, StringComparison.OrdinalIgnoreCase))
             {
-                Conjuntos.Add(new ConjuntoItemVm(c));
+                Conjuntos.Add(new ConjuntoItemVm(c, () =>
+                {
+                    session.MarkDirty("conjuntos");
+                    UpdateKpis();
+                }));
             }
         }
     }
@@ -216,11 +487,24 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         catch { /* json inválido — ignorar */ }
     }
 
+    private MaterialRow? LookupMaterial(string codigo)
+    {
+        if (string.IsNullOrWhiteSpace(codigo)) return null;
+        return session.Materiales?.FirstOrDefault(m => string.Equals(m.Codigo, codigo, StringComparison.OrdinalIgnoreCase));
+    }
+
     private void LoadConjuntoRecursos(ConjuntoItemVm? item)
     {
         ConjuntoRecursos.Clear();
         if (item?.Source.Recursos == null) return;
-        foreach (var r in item.Source.Recursos) ConjuntoRecursos.Add(r);
+        foreach (var r in item.Source.Recursos)
+        {
+            ConjuntoRecursos.Add(new ConjuntoRecursoVm(r, () =>
+            {
+                session.MarkDirty("conjuntos");
+                UpdateKpis();
+            }, LookupMaterial));
+        }
     }
 
     private void ApplyTemplateFilter() => LoadTemplates();
@@ -307,6 +591,172 @@ public sealed class PlantillasVm : ViewModelBase, IRefreshablePage
         SelectedTemplate = Templates.FirstOrDefault(t =>
             string.Equals(t.Source.Id, item.Source.Id, StringComparison.OrdinalIgnoreCase));
         StatusMessage = $"Plantilla renombrada a '{nuevoNombre.Trim()}'.";
+    }
+
+    private void CreateConjunto()
+    {
+        if (!CanEdit) return;
+        string? nombre = WpfDialogService.PromptText("Nueva plantilla de takeoff", "Nombre de la plantilla:", "");
+        if (string.IsNullOrWhiteSpace(nombre)) return;
+
+        var row = new ConjuntoElectricoRow
+        {
+            Codigo = "CONJ_" + (Conjuntos.Count + 1),
+            Nombre = nombre.Trim(),
+            TipoConjunto = "General",
+            Descripcion = "",
+            Unidad = "UN",
+            Recursos = new List<ConjuntoRecursoRow>()
+        };
+
+        session.ConjuntosElectricos.Add(row);
+        session.MarkDirty("conjuntos");
+        LoadConjuntos();
+        SelectedConjunto = Conjuntos.FirstOrDefault(c => string.Equals(c.Source.Id, row.Id, StringComparison.OrdinalIgnoreCase));
+        UpdateKpis();
+        StatusMessage = $"Plantilla '{nombre.Trim()}' creada.";
+    }
+
+    private void DeleteConjunto(ConjuntoItemVm? item)
+    {
+        if (item == null || !CanEdit) return;
+        if (!WpfDialogService.Confirm("Eliminar plantilla de takeoff", $"¿Eliminar la plantilla '{item.Nombre}'? Esta acción no se puede deshacer.", isWarning: true))
+            return;
+
+        session.ConjuntosElectricos.Remove(item.Source);
+        session.MarkDirty("conjuntos");
+        Conjuntos.Remove(item);
+        if (SelectedConjunto == item) SelectedConjunto = null;
+        UpdateKpis();
+        StatusMessage = $"Plantilla '{item.Nombre}' eliminada.";
+    }
+
+    private void DuplicateConjunto(ConjuntoItemVm? item)
+    {
+        if (item == null) return;
+        var clone = new ConjuntoElectricoRow
+        {
+            Codigo = item.Codigo + "_COPIA",
+            Nombre = item.Nombre + " (copia)",
+            TipoConjunto = item.TipoConjunto,
+            Descripcion = item.Descripcion,
+            Unidad = item.Unidad,
+            Recursos = item.Source.Recursos.Select(r => new ConjuntoRecursoRow
+            {
+                Tipo = r.Tipo,
+                Codigo = r.Codigo,
+                Descripcion = r.Descripcion,
+                Unidad = r.Unidad,
+                Rendimiento = r.Rendimiento,
+                Factor = r.Factor,
+                PrecioUf = r.PrecioUf,
+                ValorHHUf = r.ValorHHUf,
+                MermaPct = r.MermaPct,
+                TipoCalculo = r.TipoCalculo,
+                Espaciamiento = r.Espaciamiento
+            }).ToList()
+        };
+
+        session.ConjuntosElectricos.Add(clone);
+        session.MarkDirty("conjuntos");
+        LoadConjuntos();
+        SelectedConjunto = Conjuntos.FirstOrDefault(c => string.Equals(c.Source.Id, clone.Id, StringComparison.OrdinalIgnoreCase));
+        UpdateKpis();
+        StatusMessage = $"Plantilla '{item.Nombre}' duplicada.";
+    }
+
+    private void RenameConjunto(ConjuntoItemVm? item)
+    {
+        if (item == null || !CanEdit) return;
+        string? nuevoNombre = WpfDialogService.PromptText("Renombrar plantilla de takeoff", "Nuevo nombre:", item.Nombre);
+        if (string.IsNullOrWhiteSpace(nuevoNombre) || string.Equals(nuevoNombre.Trim(), item.Nombre, StringComparison.Ordinal))
+            return;
+
+        item.Nombre = nuevoNombre.Trim();
+        session.MarkDirty("conjuntos");
+        StatusMessage = $"Plantilla renombrada a '{nuevoNombre.Trim()}'.";
+    }
+
+    private void AddRecurso()
+    {
+        if (SelectedConjunto == null || !CanEdit) return;
+
+        // Combinar: materiales del proyecto activo + materiales del Banco de Precios global.
+        // El banco global es la fuente principal cuando se definen plantillas de takeoff.
+        var materialesProyecto = session.Materiales ?? new System.Collections.Generic.List<MaterialRow>();
+        var materialesBanco = host.Services.PriceBankStore.GetAll()
+            .Select(e => new MaterialRow
+            {
+                Codigo       = e.Codigo ?? "",
+                Descripcion  = e.Descripcion ?? "",
+                Unidad       = e.Unidad ?? "",
+                Categoria    = e.Categoria ?? "",
+                MatClp       = e.MatClp,
+                MoClp        = e.MoClp,
+                MonedaPrecio = string.IsNullOrWhiteSpace(e.MonedaPrecio) ? Moneda.CLP : e.MonedaPrecio,
+                Proveedor    = e.Proveedor ?? "",
+                FechaPrecio  = e.FechaPrecio == default ? System.DateTime.Today : e.FechaPrecio,
+                OrigenPrecio = "Banco de precios"
+            })
+            .ToList();
+
+        // Unir: primero el proyecto (prioridad para precios congelados), luego el banco
+        var codigosProyecto = new System.Collections.Generic.HashSet<string>(
+            materialesProyecto.Select(m => CodeHelper.Normalize(m.Codigo)),
+            System.StringComparer.OrdinalIgnoreCase);
+        var combinados = materialesProyecto
+            .Concat(materialesBanco.Where(m => !codigosProyecto.Contains(CodeHelper.Normalize(m.Codigo))))
+            .ToList();
+
+        var dialog = new MaterialPickerDialog(combinados);
+        if (System.Windows.Application.Current.MainWindow != null)
+        {
+            dialog.Owner = System.Windows.Application.Current.MainWindow;
+        }
+
+        if (dialog.ShowDialog() == true && dialog.SelectedMaterials.Count > 0)
+        {
+            foreach (var mat in dialog.SelectedMaterials)
+            {
+                var r = new ConjuntoRecursoRow
+                {
+                    Tipo = ApuTipoRecurso.MAT,
+                    Codigo = mat.Codigo,
+                    Descripcion = mat.Descripcion,
+                    Unidad = mat.Unidad,
+                    Rendimiento = 1m,
+                    Factor = 1m,
+                    PrecioUf = mat.MatUf,
+                    MermaPct = 0m
+                };
+
+                SelectedConjunto.Source.Recursos.Add(r);
+
+                var vm = new ConjuntoRecursoVm(r, () =>
+                {
+                    session.MarkDirty("conjuntos");
+                    UpdateKpis();
+                }, LookupMaterial);
+
+                ConjuntoRecursos.Add(vm);
+            }
+
+            SelectedConjunto.RefreshRecursoCount();
+            session.MarkDirty("conjuntos");
+            UpdateKpis();
+            StatusMessage = $"{dialog.SelectedMaterials.Count} material(es) agregado(s) a la plantilla.";
+        }
+    }
+
+    private void DeleteRecurso(ConjuntoRecursoVm? recurso)
+    {
+        if (SelectedConjunto == null || recurso == null || !CanEdit) return;
+        SelectedConjunto.Source.Recursos.Remove(recurso.Source);
+        SelectedConjunto.RefreshRecursoCount();
+        session.MarkDirty("conjuntos");
+        ConjuntoRecursos.Remove(recurso);
+        UpdateKpis();
+        StatusMessage = "Material eliminado de la plantilla.";
     }
 
     private void ImportLibrary()

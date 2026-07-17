@@ -121,13 +121,13 @@ public sealed class BudgetEngine
                     foreach (var row in itemRows)
                     {
                         if (string.IsNullOrWhiteSpace(row.Codigo) && string.IsNullOrWhiteSpace(row.Descripcion) && row.Cantidad == 0m && row.MatClpConFallback == 0m && row.MoClpConFallback == 0m) continue;
-                        AddCubicacionRow(result, row);
+                        AddCubicacionRow(result, row, settings);
                     }
 
                     if (!hasValuedCubicacion)
                     {
                         foreach (var apu in itemApus)
-                            AddApuRow(result, apu, GetItemQuantity(itemizadoById, itemId, result), fullApu: true, area: InferArea(areaByItemId, itemId));
+                            AddApuRow(result, apu, GetItemQuantity(itemizadoById, itemId, result), fullApu: true, area: InferArea(areaByItemId, itemId), settings: settings);
                     }
                     break;
 
@@ -135,14 +135,14 @@ public sealed class BudgetEngine
                     if (itemApus.Count > 0)
                     {
                         foreach (var apu in itemApus)
-                            AddApuRow(result, apu, GetItemQuantity(itemizadoById, itemId, result), fullApu: true, area: InferArea(areaByItemId, itemId));
+                            AddApuRow(result, apu, GetItemQuantity(itemizadoById, itemId, result), fullApu: true, area: InferArea(areaByItemId, itemId), settings: settings);
                     }
                     else
                     {
                         foreach (var row in itemRows)
                         {
                             if (string.IsNullOrWhiteSpace(row.Codigo) && string.IsNullOrWhiteSpace(row.Descripcion) && row.Cantidad == 0m && row.MatClpConFallback == 0m && row.MoClpConFallback == 0m) continue;
-                            AddCubicacionRow(result, row);
+                            AddCubicacionRow(result, row, settings);
                         }
                     }
                     break;
@@ -151,11 +151,11 @@ public sealed class BudgetEngine
                     foreach (var row in itemRows)
                     {
                         if (string.IsNullOrWhiteSpace(row.Codigo) && string.IsNullOrWhiteSpace(row.Descripcion) && row.Cantidad == 0m && row.MatClpConFallback == 0m && row.MoClpConFallback == 0m) continue;
-                        AddCubicacionRow(result, row);
+                        AddCubicacionRow(result, row, settings);
                     }
 
                     foreach (var apu in itemApus)
-                        AddApuRow(result, apu, GetItemQuantity(itemizadoById, itemId, result), fullApu: !hasValuedCubicacion, area: InferArea(areaByItemId, itemId));
+                        AddApuRow(result, apu, GetItemQuantity(itemizadoById, itemId, result), fullApu: !hasValuedCubicacion, area: InferArea(areaByItemId, itemId), settings: settings);
                     break;
             }
         }
@@ -183,6 +183,8 @@ public sealed class BudgetEngine
         TransporteUf = source.TransporteUf,
         MermasUf = source.MermasUf,
         OrdenesCambioUf = source.OrdenesCambioUf,
+        VentaClp = source.VentaClp,
+        HasRowLevelMarkup = source.HasRowLevelMarkup,
         MermaPctOverride = source.MermaPctOverride,
         HerramientasPctOverride = source.HerramientasPctOverride,
         IsGlobalAutoCharge = source.IsGlobalAutoCharge
@@ -290,28 +292,28 @@ public sealed class BudgetEngine
                 continue;
 
             if (includeCubicacion)
-                AddCubicacionRow(result, row);
+                AddCubicacionRow(result, row, settings);
         }
 
         switch (settings.ApuMode)
         {
             case BudgetApuMode.CubicacionManda:
                 foreach (var apu in apuList.Where(a => !itemsWithValuedCubicacion.Contains(a.ItemId)))
-                    AddApuRow(result, apu, GetItemQuantity(itemizadoById, apu.ItemId, result), fullApu: true, area: InferArea(areaByItemId, apu.ItemId));
+                    AddApuRow(result, apu, GetItemQuantity(itemizadoById, apu.ItemId, result), fullApu: true, area: InferArea(areaByItemId, apu.ItemId), settings: settings);
                 break;
 
             case BudgetApuMode.ApuManda:
                 foreach (var apu in apuList)
-                    AddApuRow(result, apu, GetItemQuantity(itemizadoById, apu.ItemId, result), fullApu: true, area: InferArea(areaByItemId, apu.ItemId));
+                    AddApuRow(result, apu, GetItemQuantity(itemizadoById, apu.ItemId, result), fullApu: true, area: InferArea(areaByItemId, apu.ItemId), settings: settings);
                 foreach (var row in rows.Where(x => string.IsNullOrWhiteSpace(x.ItemId) || !itemsWithApu.Contains(x.ItemId)))
-                    AddCubicacionRow(result, row);
+                    AddCubicacionRow(result, row, settings);
                 break;
 
             case BudgetApuMode.CubicacionMasApuComplementarios:
                 foreach (var apu in apuList)
                 {
                     bool hasCubicacion = !string.IsNullOrWhiteSpace(apu.ItemId) && itemsWithValuedCubicacion.Contains(apu.ItemId);
-                    AddApuRow(result, apu, GetItemQuantity(itemizadoById, apu.ItemId, result), fullApu: !hasCubicacion, area: InferArea(areaByItemId, apu.ItemId));
+                    AddApuRow(result, apu, GetItemQuantity(itemizadoById, apu.ItemId, result), fullApu: !hasCubicacion, area: InferArea(areaByItemId, apu.ItemId), settings: settings);
                 }
                 break;
         }
@@ -321,14 +323,15 @@ public sealed class BudgetEngine
         return result;
     }
 
-    private static void AddCubicacionRow(DirectCostResult result, CubicacionRow row)
+    private static void AddCubicacionRow(DirectCostResult result, CubicacionRow row, BudgetSettings settings)
     {
-        // MIGRACIÓN CLP: los precios fuente son MatClpConFallback/MoClpConFallback. Los campos *Uf de CostOriginBreakdown
-        // mantienen sus nombres por compatibilidad pero ahora almacenan pesos chilenos o su fallback.
+        // Fuente CLP. Los campos *Uf de CostOriginBreakdown conservan el nombre histórico
+        // pero almacenan pesos; preferir alias *Clp en código nuevo.
         decimal material = row.Cantidad * row.MatClpConFallback;
         decimal manoObra = row.Cantidad * row.MoClpConFallback;
         decimal total = material + manoObra;
         string tipo = (row.Tipo ?? "MAT").Trim().ToUpperInvariant();
+        decimal valorUf = settings.Currency.ValorUfClp > 0m ? settings.Currency.ValorUfClp : 39000m;
 
         var origin = new CostOriginBreakdown
         {
@@ -338,7 +341,9 @@ public sealed class BudgetEngine
             Descripcion = row.Descripcion,
             Area = string.IsNullOrWhiteSpace(row.Area) ? "General" : row.Area.Trim(),
             MermaPctOverride = row.MermaPctOverride,
-            HerramientasPctOverride = row.HerramientasPctOverride
+            HerramientasPctOverride = row.HerramientasPctOverride,
+            VentaClp = row.CalcularUfUnit(valorUf) * valorUf * row.Cantidad,
+            HasRowLevelMarkup = row.GgUtFactor != 1.0m
         };
 
         switch (tipo)
@@ -346,42 +351,42 @@ public sealed class BudgetEngine
             case "EQ":
             case "EQUIPO":
             case "EQUIPOS":
-                origin.EquiposUf = total;
+                origin.EquiposClp = total;
                 break;
             case "SC":
             case "SUBCONTRATO":
             case "SUBCONTRATOS":
-                origin.SubcontratosUf = total;
+                origin.SubcontratosClp = total;
                 break;
             case "HERR":
             case "HERRAMIENTA":
             case "HERRAMIENTAS":
-                origin.HerramientasUf = total;
+                origin.HerramientasClp = total;
                 break;
             case "TR":
             case "TRANSPORTE":
             case "TRANSPORTES":
-                origin.TransporteUf = total;
+                origin.TransporteClp = total;
                 break;
             case "MERMA":
             case "MERMAS":
-                origin.MermasUf = total;
+                origin.MermasClp = total;
                 break;
             case "MO":
             case "HH":
-                origin.ManoObraUf = total;
+                origin.ManoObraClp = total;
                 break;
             default:
-                origin.MaterialesUf = material;
-                origin.ManoObraUf = manoObra;
+                origin.MaterialesClp = material;
+                origin.ManoObraClp = manoObra;
                 break;
         }
 
-        if (row.HerramientasPctOverride >= 0m && origin.ManoObraUf != 0m)
-            origin.HerramientasUf += origin.ManoObraUf * MarkupPolicy.ClampPct(row.HerramientasPctOverride) / 100m;
+        if (row.HerramientasPctOverride >= 0m && origin.ManoObraClp != 0m)
+            origin.HerramientasClp += origin.ManoObraClp * MarkupPolicy.ClampPct(row.HerramientasPctOverride) / 100m;
 
-        if (row.MermaPctOverride >= 0m && origin.MaterialesUf != 0m)
-            origin.MermasUf += origin.MaterialesUf * MarkupPolicy.ClampPct(row.MermaPctOverride) / 100m;
+        if (row.MermaPctOverride >= 0m && origin.MaterialesClp != 0m)
+            origin.MermasClp += origin.MaterialesClp * MarkupPolicy.ClampPct(row.MermaPctOverride) / 100m;
 
         AddMaterialTotalFromCubicacionRow(result, row);
 
@@ -429,7 +434,7 @@ public sealed class BudgetEngine
             || code.StartsWith("PLANTILLA", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static void AddApuRow(DirectCostResult result, ApuRow apu, decimal cantidadPartida, bool fullApu, string area)
+    private static void AddApuRow(DirectCostResult result, ApuRow apu, decimal cantidadPartida, bool fullApu, string area, BudgetSettings settings)
     {
         if (apu == null) return;
         if (cantidadPartida == 0m)
@@ -477,7 +482,8 @@ public sealed class BudgetEngine
             SubcontratosUf = subcontratos,
             HerramientasUf = herramientas,
             TransporteUf = transporte,
-            MermasUf = mermas
+            MermasUf = mermas,
+            VentaClp = PriceConversion.UfToClp(apu.PrecioUnitUf * cantidadPartida, settings.Currency.ValorUfClp)
         });
     }
 
@@ -526,7 +532,8 @@ public sealed class BudgetEngine
                 Codigo = oc.Numero,
                 Descripcion = oc.Titulo,
                 Area = "OC aprobadas",
-                OrdenesCambioUf = oc.DeltaCostoUf
+                OrdenesCambioUf = oc.DeltaCostoUf,
+                VentaClp = oc.DeltaCostoUf
             });
         }
     }
@@ -564,11 +571,17 @@ public sealed class BudgetEngine
         result.TransporteUf += origin.TransporteUf;
         result.MermasUf += origin.MermasUf;
         result.OrdenesCambioUf += origin.OrdenesCambioUf;
+        result.SumVentaClp += origin.VentaClp;
+        if (origin.HasRowLevelMarkup)
+        {
+            result.HasRowLevelMarkups = true;
+        }
         result.Origenes.Add(origin);
     }
 
-    // MIGRACIÓN CLP: usa MatClpConFallback/MoClpConFallback — los valores CLP son la fuente real de cálculo
-    private static decimal RowTotalUf(CubicacionRow row) => row.Cantidad * (row.MatClpConFallback + row.MoClpConFallback);
+    // Total de fila en CLP (nombre histórico RowTotalUf).
+    private static decimal RowTotalClp(CubicacionRow row) => row.Cantidad * (row.MatClpConFallback + row.MoClpConFallback);
+    private static decimal RowTotalUf(CubicacionRow row) => RowTotalClp(row);
 
     // itemizadoById/areaByItemId se precomputan UNA vez por cálculo (ver
     // BuildItemizadoIndex/BuildAreaIndex) en vez de escanear itemizado/rows completos por cada

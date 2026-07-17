@@ -1,0 +1,23 @@
+Scanning LISTA-PR rows 240 to 260:
+
+Row 240 | A: None | B: None | C: CAJA DISTRIBUCION RIT | G: None | H: None
+Row 241 | A: RIT | B: 1000*600*250T | C: Gabinete metalico, IP 66, C/ placa montaje | G: None | H: M03
+Row 242 | A: RIT | B: RACK42U | C: Gabinete Rack Servidor 19 42u 2055x600x1000mm | G: None | H: M03
+Row 243 | A: RIT | B: GAB | C: Gabinete metalico 2000x600x600 mm  | G: None | H: M03
+Row 244 | A: ALAMBRE | B: ALAMGALV16 | C: ALAMBRE GALVANIZADO 16AWG | G: ALAMBRE | H: M01
+Row 245 | A: None | B: None | C: None | G: None | H: None
+Row 246 | A: None | B: None | C: None | G: None | H: None
+Row 247 | A: None | B: None | C: None | G: None | H: None
+Row 248 | A: None | B: None | C: DUCTOS LIBRE DE HALOGENOS | G: None | H:  
+Row 249 | A: None | B: None | C: DUCTOS LIBRE DE HALOGENOS RIGIDO 4322 | G: None | H: None
+Row 250 | A: PVC | B: PVC1/2LHR | C: PVC COND. 1/2" (20 mm) LIBRE DE HALOGENO | G: None | H: M02
+Row 251 | A: PVC | B: PVC3/4LHR | C: PVC COND. 3/4" (25 mm) LIBRE DE HALOGENO | G: None | H: M02
+Row 252 | A: PVC | B: PVC1LHR | C: PVC COND. 1" (32 mm) LIBRE DE HALOGENO | G: None | H: M02
+Row 253 | A: PVC | B: PVC11/4LHR | C: PVC COND. 1 1/4" (40 mm) LIBRE DE HALOGENO | G: None | H: M02
+Row 254 | A: PVC | B: PVC11/2LHR | C: PVC COND. 1 1/2" (50 mm) LIBRE DE HALOGENO | G: None | H: M02
+Row 255 | A: PVC | B: PVC2LHR | C: PVC COND. 2" (63 mm) LIBRE DE HALOGENO | G: None | H: M02
+Row 256 | A: None | B: PVC4LHR | C: PVC COND. 4" (110 mm) LIBRE DE HALOGENO | G: None | H: M02
+Row 257 | A: None | B: None | C: None | G: None | H: None
+Row 258 | A: None | B: None | C: DUCTOS LIBRE DE HALOGENOS PLANSA  | G: None | H: None
+Row 259 | A: PVC | B: PVC1/2LH | C: PVC COND. 1/2" (20 mm) LIBRE DE HALOGENO | G: None | H: M02
+Row 260 | A: PVC | B: PVC3/4LH | C: PVC COND. 3/4" (25 mm) LIBRE DE HALOGENO | G: None | H: M02

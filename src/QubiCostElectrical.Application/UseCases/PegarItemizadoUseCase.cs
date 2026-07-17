@@ -29,7 +29,7 @@ public sealed class PegarItemizadoUseCase
         if (table.Count == 0)
             return new PegarItemizadoResult(Array.Empty<ItemizadoRow>(), "", "Sin datos");
 
-        int headerRow = ItemizadoImportParser.FindHeaderRow(table, "itemizado");
+        var (headerRow, extraHeaderRow) = ItemizadoImportParser.FindHeaderRowRange(table, "itemizado");
 
         int cItem, cDesc, cUnidad, cCant;
         string columnMap;
@@ -38,11 +38,14 @@ public sealed class PegarItemizadoUseCase
         if (headerRow >= 0)
         {
             var h = table[headerRow];
-            cItem   = ItemizadoImportParser.FindColumn(h, "ITEM", "ÍTEM", "NITEM", "NUMEROITEM", "PARTIDA", "N°", "NUM");
-            cDesc   = ItemizadoImportParser.FindColumn(h, "DESCRIPCION", "DESCRIPCIÓN", "DETALLE", "NOMBRE", "PARTIDADESCRIPCION", "PARTIDA");
-            cUnidad = ItemizadoImportParser.FindColumn(h, "UNIDAD", "UD", "UN", "UND", "UNIT");
-            cCant   = ItemizadoImportParser.FindColumn(h, "CANTIDAD", "CANT", "QTY", "CANTIDADITEM");
-            dataStart = headerRow + 1;
+            // Cuando hay 2 filas de encabezado, las columnas de unidad/cant pueden estar en la siguiente
+            var extra = extraHeaderRow >= 0 ? table[extraHeaderRow] : null;
+            cItem   = ItemizadoImportParser.FindColumn(h, extra, "ITEM", "ÍTEM", "NITEM", "NUMEROITEM", "PARTIDA", "N°", "NUM");
+            cDesc   = ItemizadoImportParser.FindColumn(h, extra, "DESCRIPCION", "DESCRIPCIÓN", "DETALLE", "NOMBRE", "PARTIDADESCRIPCION", "PARTIDA");
+            cUnidad = ItemizadoImportParser.FindColumn(h, extra, "UNIDAD", "UD", "UN", "UND", "UNIT", "UNID", "UNIDADES");
+            cCant   = ItemizadoImportParser.FindColumn(h, extra, "CANTIDAD", "CANT", "QTY", "CANTIDADITEM", "CANTIDADES", "NUEVASCANTIDADES");
+            int lastHeader = extraHeaderRow >= 0 ? extraHeaderRow : headerRow;
+            dataStart = lastHeader + 1;
             columnMap = BuildColumnMap(cItem, cDesc, cUnidad, cCant, table[headerRow]);
         }
         else
@@ -186,14 +189,15 @@ public sealed class PegarItemizadoUseCase
             if (string.IsNullOrWhiteSpace(desc))
                 desc = itemCode;
 
-            if (string.IsNullOrWhiteSpace(unidad))
-                unidad = GuessUnit(desc);
+            // No inventar unidad: respetar el valor del Excel exactamente.
+            // Si está vacía, se deja vacía para que el usuario la complete.
 
             bool esTitulo = ItemizadoImportParser.IsImportedTitleCode(itemCode)
                 || (string.IsNullOrWhiteSpace(itemCode) && IsLikelyTitle(desc));
 
+            // Cantidad vacía = 0 (no 1m); se respeta el valor exacto del Excel
             decimal cant = string.IsNullOrWhiteSpace(cantText)
-                ? 1m
+                ? 0m
                 : ItemizadoImportParser.ParseDecimal(cantText);
             if (!esTitulo)
                 cant = ItemizadoHierarchyRules.NormalizePartidaQuantity(cant);
