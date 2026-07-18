@@ -108,7 +108,17 @@ public static class SQLiteProjectStore
             SqliteRevisionStore.SaveOrdenesCambio(connection, transaction, ordenes, now);
             SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "ordenes_cambio", "id", ordenes.Select(x => x.Id));
 
+            var moDirecta = data.MoDirecta ?? new List<MoDirectaRow>();
+            SqliteMoDirectaStore.Save(connection, transaction, moDirecta, now);
+            SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "mo_directa", "id", moDirecta.Select(x => x.Id));
 
+            var moIndirecta = data.MoIndirecta ?? new List<MoIndirectaRow>();
+            SqliteMoIndirectaStore.Save(connection, transaction, moIndirecta, now);
+            SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "mo_indirecta", "id", moIndirecta.Select(x => x.Id));
+
+            var gastosOp = data.GastosOperacionales ?? new List<GastoOperacionalRow>();
+            SqliteGastoOperacionalStore.Save(connection, transaction, gastosOp, now);
+            SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "gastos_operacionales", "id", gastosOp.Select(x => x.Id));
 
             transaction.Commit();
         }
@@ -277,6 +287,27 @@ public static class SQLiteProjectStore
                 SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "solicitudes", "id", rows.Select(x => x.Id));
             }
 
+            if (scopes.Contains("mo_directa"))
+            {
+                var rows = data.MoDirecta ?? new List<MoDirectaRow>();
+                SqliteMoDirectaStore.Save(connection, transaction, rows, now);
+                SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "mo_directa", "id", rows.Select(x => x.Id));
+            }
+
+            if (scopes.Contains("mo_indirecta"))
+            {
+                var rows = data.MoIndirecta ?? new List<MoIndirectaRow>();
+                SqliteMoIndirectaStore.Save(connection, transaction, rows, now);
+                SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "mo_indirecta", "id", rows.Select(x => x.Id));
+            }
+
+            if (scopes.Contains("gastos_operacionales"))
+            {
+                var rows = data.GastosOperacionales ?? new List<GastoOperacionalRow>();
+                SqliteGastoOperacionalStore.Save(connection, transaction, rows, now);
+                SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "gastos_operacionales", "id", rows.Select(x => x.Id));
+            }
+
             if (scopes.Contains("cubicacion_sc"))
             {
                 var rows = data.CubicacionSC ?? new List<CuadroCargaSCRow>();
@@ -329,6 +360,9 @@ public static class SQLiteProjectStore
             Solicitudes            = SqliteStoreHelpers.ReadJsonRows<SolicitudItemRow>(connection, "SELECT json FROM solicitudes ORDER BY sort_order, id;"),
             CubicacionSC           = SqliteStoreHelpers.ReadJsonRows<CuadroCargaSCRow>(connection, "SELECT json FROM cubicacion_sc ORDER BY sort_order, id;"),
             CubicacionScConfig     = SqliteCubicacionStore.LoadScConfig(connection),
+            MoDirecta              = SqliteStoreHelpers.ReadJsonRows<MoDirectaRow>(connection, "SELECT json FROM mo_directa ORDER BY sort_order, id;"),
+            MoIndirecta            = SqliteStoreHelpers.ReadJsonRows<MoIndirectaRow>(connection, "SELECT json FROM mo_indirecta ORDER BY sort_order, id;"),
+            GastosOperacionales    = SqliteStoreHelpers.ReadJsonRows<GastoOperacionalRow>(connection, "SELECT json FROM gastos_operacionales ORDER BY sort_order, id;"),
             ActiveVersionId        = SqliteStoreHelpers.ReadMeta(connection, "active_version_id") ?? ""
         };
 #pragma warning restore CS0618

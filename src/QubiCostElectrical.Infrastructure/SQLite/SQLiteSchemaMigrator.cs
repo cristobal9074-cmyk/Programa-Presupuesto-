@@ -39,6 +39,7 @@ public static class SQLiteSchemaMigrator
         new(23, "Hoja de Cubicación: ítems y filas persistentes con el proyecto",                       SqliteMigrationSteps.Migration023_HojaCubicacion),
         new(24, "Solicitudes de materiales y EPP del proyecto",                                         SqliteMigrationSteps.Migration024_Solicitudes),
         new(25, "Columnas mat_clp/mo_clp en materiales y cubicación (fuente CLP del precio)",           SqliteMigrationSteps.Migration025_MatClpMoClpColumns),
+        new(26, "MO dotación (directa e indirecta) y gastos operacionales",                              SqliteMigrationSteps.Migration026_MoDotacionGastosOperacionales),
     };
 
     public static void MigrateToLatest(SqliteConnection connection)

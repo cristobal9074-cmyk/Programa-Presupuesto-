@@ -662,6 +662,12 @@
                     Tag="{x:Static nav:ShellRoute.FloorSummary}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
             <Button x:Name="NavSolicitudesTab" Style="{StaticResource Button.NavHome}" Content="Solicitudes"
                     Tag="{x:Static nav:ShellRoute.Solicitudes}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
+            <Button x:Name="NavCostoTab" Style="{StaticResource Button.NavHome}" Content="Costo"
+                    Tag="{x:Static nav:ShellRoute.Costo}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
+            <Button x:Name="NavEppTab" Style="{StaticResource Button.NavHome}" Content="EPP"
+                    Tag="{x:Static nav:ShellRoute.Epp}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
+            <Button x:Name="NavManoDeObraTab" Style="{StaticResource Button.NavHome}" Content="M. de Obra"
+                    Tag="{x:Static nav:ShellRoute.ManoDeObra}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
           </StackPanel>
 
           <shell:NavDropdownGroup x:Name="NavPricesGroup" GroupTitle="Precios y compras" SectionLabel="Costos y abastecimiento" Margin="3,0,0,0" />

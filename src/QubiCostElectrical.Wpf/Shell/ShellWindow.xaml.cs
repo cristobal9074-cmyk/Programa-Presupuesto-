@@ -88,6 +88,8 @@ public partial class ShellWindow : Window
         NavigationVisuals.SetIsActive(NavTemplatesTab, route == ShellRoute.Templates);
         NavigationVisuals.SetIsActive(NavFloorSummaryTab, route == ShellRoute.FloorSummary);
         NavigationVisuals.SetIsActive(NavSolicitudesTab, route == ShellRoute.Solicitudes);
+        NavigationVisuals.SetIsActive(NavEppTab, route == ShellRoute.Epp);
+        NavigationVisuals.SetIsActive(NavManoDeObraTab, route == ShellRoute.ManoDeObra);
         NavPricesGroup.SetActiveState(ShellRouteNavigation.IsPricesRoute(route));
         NavCloseGroup.SetActiveState(ShellRouteNavigation.IsCloseRoute(route));
     }

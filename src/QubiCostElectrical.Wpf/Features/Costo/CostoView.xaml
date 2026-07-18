@@ -1,0 +1,361 @@
+<UserControl x:Class="QubiCostElectrical.Wpf.Features.Costo.CostoView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Grid>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                  Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+      <StackPanel Margin="0,0,24,24">
+
+        <!-- Cabecera -->
+        <Border BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1" Padding="20,14" Background="{DynamicResource Brush.Surface}">
+          <DockPanel LastChildFill="False">
+            <StackPanel>
+              <TextBlock Text="Desglose de Costos" Style="{StaticResource Text.PageTitle}" FontSize="18" />
+              <TextBlock Text="Estructura completa del presupuesto: costos directos, gastos generales, utilidad e IVA" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" Margin="0,2,0,0" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+
+        <!-- KPI cards -->
+        <UniformGrid Columns="4" Margin="20,14,20,0" Height="80">
+          <Border Style="{StaticResource Card.Kpi}" Margin="0,0,10,0">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="COSTO DIRECTO" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" />
+              <TextBlock Text="{Binding CostoDirectoLabel}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}" Margin="0,2,0,0" />
+              <TextBlock Text="{Binding CostoDirectoSubLabel}" FontSize="10" Foreground="{DynamicResource Brush.Muted}" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card.Kpi}" Margin="0,0,10,0">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="TOTAL VENTA" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" />
+              <TextBlock Text="{Binding TotalVentaLabel}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}" Margin="0,2,0,0" />
+              <TextBlock Text="{Binding TotalVentaSubLabel}" FontSize="10" Foreground="{DynamicResource Brush.Muted}" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card.Kpi}" Margin="0,0,10,0">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="MARGEN REAL" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" />
+              <TextBlock Text="{Binding MargenLabel}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource Brush.Green}" Margin="0,2,0,0" />
+              <TextBlock Text="Sobre total venta" FontSize="10" Foreground="{DynamicResource Brush.Muted}" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card.Kpi}">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="UF / m²" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" />
+              <TextBlock Text="{Binding UfM2Label}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource Brush.Amber}" Margin="0,2,0,0" />
+              <TextBlock Text="{Binding UfM2SubLabel}" FontSize="10" Foreground="{DynamicResource Brush.Muted}" />
+            </StackPanel>
+          </Border>
+        </UniformGrid>
+
+        <!-- Familias (agregación por familia de materiales) -->
+        <Border Style="{StaticResource Card.Section}" Padding="16" Margin="20,14,20,0">
+          <StackPanel>
+            <TextBlock Text="Costos por familia de materiales" Style="{StaticResource Text.PageTitle}" FontSize="13" Margin="0,0,8,0" />
+            <ItemsControl ItemsSource="{Binding Familias}" Margin="0,0,0,4">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,0,1" Padding="8,6">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="120" />
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="0" Text="{Binding Familia}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding TotalLabel}" TextAlignment="Right" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                      <TextBlock Grid.Column="2" Text="{Binding TotalMonedaLabel}" TextAlignment="Right" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                      <TextBlock Grid.Column="3" Text="{Binding CountLabel}" FontSize="10" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- MO Dotación -->
+        <Border Style="{StaticResource Card.Section}" Padding="16" Margin="20,14,20,0"
+                Visibility="{Binding ShowMoSection, Converter={StaticResource BoolToVisibility}}">
+          <StackPanel>
+            <Grid Margin="0,0,0,8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Grid.Column="0" Text="Mano de Obra" Style="{StaticResource Text.PageTitle}" FontSize="13" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding TotalMoLabel}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Brush.Green}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- MO Directa -->
+            <TextBlock Text="MO Directa" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}" Margin="0,4,0,2" />
+            <ItemsControl ItemsSource="{Binding MoDirectaRows}" Margin="0,0,0,4">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,0,1" Padding="8,4">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="120" />
+                        <ColumnDefinition Width="50" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="0" Text="{Binding Cargo}" FontSize="11" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding DotacionLabel}" FontSize="10" Foreground="{DynamicResource Brush.Muted}" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <TextBlock Grid.Column="2" Text="{Binding SueldoLabel}" FontSize="10" FontFamily="Consolas" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <TextBlock Grid.Column="3" Text="{Binding TotalLabel}" FontSize="11" FontFamily="Consolas" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <TextBlock Grid.Column="4" Text="{Binding PctLabel}" FontSize="10" Foreground="{DynamicResource Brush.Muted}" TextAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Background="{DynamicResource Brush.Surface}" Padding="8,4" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,1,0,0">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="80" />
+                  <ColumnDefinition Width="110" />
+                  <ColumnDefinition Width="120" />
+                  <ColumnDefinition Width="50" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Total MO directa" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding TotalMoDotacion, StringFormat={}{0} contratos}" FontSize="10" Foreground="{DynamicResource Brush.Muted}" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBlock Grid.Column="3" Text="{Binding TotalMoDirectaLabel}" FontSize="11" FontFamily="Consolas" FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+              </Grid>
+            </Border>
+
+            <!-- MO Indirecta -->
+            <TextBlock Text="MO Indirecta" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Amber}" Margin="0,10,0,2" />
+            <ItemsControl ItemsSource="{Binding MoIndirectaRows}" Margin="0,0,0,4">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,0,1" Padding="8,4">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="120" />
+                        <ColumnDefinition Width="50" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="0" Text="{Binding Cargo}" FontSize="11" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding DotacionLabel}" FontSize="10" Foreground="{DynamicResource Brush.Muted}" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <TextBlock Grid.Column="2" Text="{Binding SueldoLabel}" FontSize="10" FontFamily="Consolas" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <TextBlock Grid.Column="3" Text="{Binding TotalLabel}" FontSize="11" FontFamily="Consolas" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <TextBlock Grid.Column="4" Text="{Binding PctLabel}" FontSize="10" Foreground="{DynamicResource Brush.Muted}" TextAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Background="{DynamicResource Brush.Surface}" Padding="8,4" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,1,0,0">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="80" />
+                  <ColumnDefinition Width="110" />
+                  <ColumnDefinition Width="120" />
+                  <ColumnDefinition Width="50" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Total MO indirecta" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="3" Text="{Binding TotalMoIndirectaLabel}" FontSize="11" FontFamily="Consolas" FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+              </Grid>
+            </Border>
+
+            <!-- Total MO -->
+            <Border Background="{DynamicResource Brush.Navy}" Padding="10,6" Margin="0,8,0,0" CornerRadius="4">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="120" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="TOTAL MANO DE OBRA" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding TotalMoLabel}" FontSize="14" FontWeight="Bold" FontFamily="Consolas" Foreground="#FFFFFF" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Grid.Column="2" Text="{Binding TotalMoSubLabel}" FontSize="9" Foreground="{DynamicResource Brush.HeaderLabel}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <!-- Gastos Operacionales (explosionado) -->
+        <Border Style="{StaticResource Card.Section}" Padding="16" Margin="20,14,20,0"
+                Visibility="{Binding ShowGoSection, Converter={StaticResource BoolToVisibility}}">
+          <StackPanel>
+            <TextBlock Text="Gastos Operacionales" Style="{StaticResource Text.PageTitle}" FontSize="13" Margin="0,0,0,8" />
+            <ItemsControl ItemsSource="{Binding GastosOperacionales}" Margin="0,0,0,4">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,0,1" Padding="0" Margin="0,0,0,4">
+                    <StackPanel>
+                      <!-- Categoría header -->
+                      <Border Background="{DynamicResource Brush.Surface}" Padding="8,6">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="28" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="Auto" />
+                          </Grid.ColumnDefinitions>
+                          <TextBlock Grid.Column="0" Text="{Binding Codigo}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding Concepto}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Text="{Binding UfLabel}" FontSize="10" FontFamily="Consolas" Foreground="{DynamicResource Brush.Muted}" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" />
+                          <TextBlock Grid.Column="3" Text="{Binding MontoLabel}" FontSize="11" FontFamily="Consolas" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" />
+                          <TextBlock Grid.Column="4" Text="{Binding PctLabel}" FontSize="9" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" />
+                        </Grid>
+                      </Border>
+                      <!-- Subítems table (visible when has items) -->
+                      <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Brush.Line2}"
+                              Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibility}}">
+                        <ItemsControl ItemsSource="{Binding Items}" Margin="20,0,0,0">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                              <Border BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,0,1" Padding="8,4">
+                                <Grid>
+                                  <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="60" />
+                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="110" />
+                                  </Grid.ColumnDefinitions>
+                                  <TextBlock Grid.Column="0" Text="{Binding Concepto}" FontSize="10" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center" />
+                                  <TextBlock Grid.Column="1" Text="{Binding Unidad}" FontSize="9" Foreground="{DynamicResource Brush.Muted}" TextAlignment="Center" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                  <TextBlock Grid.Column="2" Text="{Binding CantidadLabel}" FontSize="10" FontFamily="Consolas" Foreground="{DynamicResource Brush.Ink}" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                  <TextBlock Grid.Column="3" Text="{Binding PrecioLabel}" FontSize="10" FontFamily="Consolas" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                  <TextBlock Grid.Column="4" Text="{Binding TotalLabel}" FontSize="10" FontFamily="Consolas" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                </Grid>
+                              </Border>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </Border>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Background="{DynamicResource Brush.Navy}" Padding="10,6" Margin="0,8,0,0" CornerRadius="4">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="120" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="TOTAL GASTOS OPERACIONALES" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding TotalGoLabel}" FontSize="14" FontWeight="Bold" FontFamily="Consolas" Foreground="#FFFFFF" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Grid.Column="2" Text="{Binding TotalGoUfLabel}" FontSize="9" Foreground="{DynamicResource Brush.HeaderLabel}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <!-- Tabla de desglose -->
+        <Border Style="{StaticResource Card.Section}" Padding="0" Margin="20,14,20,0">
+          <DataGrid ItemsSource="{Binding CostRows}" AutoGenerateColumns="False" IsReadOnly="True"
+                    Style="{StaticResource DataGrid.Workspace}" RowHeight="34"
+                    BorderThickness="0" HeadersVisibility="Column">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Concepto" Binding="{Binding Concepto}" Width="280">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                    <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
+                    <Setter Property="VerticalAlignment" Value="Center" />
+                    <Setter Property="Padding" Value="12,0,0,0" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Valor UF" Binding="{Binding ValorUfLabel}" Width="120">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                    <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+                    <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
+                    <Setter Property="TextAlignment" Value="Right" />
+                    <Setter Property="Padding" Value="0,0,12,0" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Valor ({Binding Currency})" Binding="{Binding ValorMonedaLabel}" Width="140">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                    <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+                    <Setter Property="FontSize" Value="{StaticResource Font.Size.sm}" />
+                    <Setter Property="TextAlignment" Value="Right" />
+                    <Setter Property="Padding" Value="0,0,12,0" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Explicación" Binding="{Binding Explicacion}" Width="*" MinWidth="180">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                    <Setter Property="FontSize" Value="{StaticResource Font.Size.xs}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}" />
+                    <Setter Property="VerticalAlignment" Value="Center" />
+                    <Setter Property="Padding" Value="0,0,12,0" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+        </Border>
+
+        <!-- Orígenes (desglose por origen) -->
+        <Border Style="{StaticResource Card.Section}" Padding="20" Margin="20,14,20,0">
+          <StackPanel>
+            <TextBlock Text="Desglose por origen" Style="{StaticResource Text.PageTitle}" FontSize="13" Margin="0,0,0,12" />
+            <ItemsControl ItemsSource="{Binding Origenes}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="0,0,0,1" Padding="8,6">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="120" />
+                        <ColumnDefinition Width="120" />
+                      </Grid.ColumnDefinitions>
+                      <Border Grid.Column="0" Background="{DynamicResource Brush.BlueSoft}" CornerRadius="4" Padding="6,2" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock Text="{Binding Origen}" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Brush.Blue}" />
+                      </Border>
+                      <TextBlock Grid.Column="1" Text="{Binding Descripcion}" Foreground="{DynamicResource Brush.Ink}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding MaterialesUf, StringFormat={}{0:N2} UF}" TextAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,10,0" />
+                      <TextBlock Grid.Column="3" Text="{Binding TotalUf, StringFormat={}{0:N2} UF}" TextAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- Barra de estado inferior -->
+        <Border Background="{DynamicResource Brush.Navy}" Padding="20,12" Margin="20,14,20,0">
+          <DockPanel LastChildFill="False">
+            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+              <TextBlock Text="RESUMEN DE COSTOS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Brush.HeaderMuted}" />
+              <TextBlock Text="{Binding ResumenFooterText}" FontSize="9" Foreground="{DynamicResource Brush.HeaderLabel}" Margin="0,1,0,0" />
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding TotalVentaLabel}" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+          </DockPanel>
+        </Border>
+
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Empty state -->
+    <Border Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}"
+            Background="{DynamicResource Brush.Surface}" HorizontalAlignment="Center" VerticalAlignment="Center"
+            Padding="40" CornerRadius="16" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1">
+      <StackPanel HorizontalAlignment="Center">
+        <TextBlock Text="Sin proyecto abierto" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink}" HorizontalAlignment="Center" />
+        <TextBlock Text="Abra un proyecto para ver el desglose de costos" FontSize="11" Foreground="{DynamicResource Brush.Muted}" Margin="0,4,0,16" HorizontalAlignment="Center" />
+        <Button Style="{StaticResource Button.Primary}" Content="Abrir proyecto…" Command="{Binding OpenProjectCommand}" MinWidth="180" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

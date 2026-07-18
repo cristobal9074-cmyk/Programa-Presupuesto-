@@ -31,7 +31,6 @@ dotnet run --project src/QubiCostElectrical.Wpf/QubiCostElectrical.Wpf.csproj
 
 ## Diseño visual
 
-- Prototipo de referencia: `prototipo-presupuesto-electrico-pro.html`
 - Tokens: `src/QubiCostElectrical.Wpf/DesignSystem/*.xaml`
 - Shell: cabecera oscura + navegación horizontal + barra contextual + contenido ancho completo.
 

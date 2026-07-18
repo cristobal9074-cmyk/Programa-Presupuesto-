@@ -20,6 +20,9 @@ public sealed class BudgetVersionData
     public List<CuadroCargaSCRow> CubicacionSC { get; set; } = new();
     public CubicacionScConfig CubicacionScConfig { get; set; } = CubicacionScConfig.Default();
     public List<SolicitudItemRow> Solicitudes { get; set; } = new();
+    public List<MoDirectaRow> MoDirecta { get; set; } = new();
+    public List<MoIndirectaRow> MoIndirecta { get; set; } = new();
+    public List<GastoOperacionalRow> GastosOperacionales { get; set; } = new();
 
     public static BudgetVersionData FromProjectFileData(ProjectFileData source)
     {
@@ -44,7 +47,10 @@ public sealed class BudgetVersionData
             OrdenesCambio = source.OrdenesCambio,
             CubicacionSC = source.CubicacionSC,
             CubicacionScConfig = source.CubicacionScConfig,
-            Solicitudes = source.Solicitudes
+            Solicitudes = source.Solicitudes,
+            MoDirecta = source.MoDirecta,
+            MoIndirecta = source.MoIndirecta,
+            GastosOperacionales = source.GastosOperacionales
         };
     }
 }
@@ -116,5 +122,8 @@ public sealed class ProjectFileData
     public CubicacionScConfig CubicacionScConfig { get; set; } = CubicacionScConfig.Default();
     public List<HojaCubicacionItem> HojaCubicacion { get; set; } = new();
     public List<SolicitudItemRow> Solicitudes { get; set; } = new();
+    public List<MoDirectaRow> MoDirecta { get; set; } = new();
+    public List<MoIndirectaRow> MoIndirecta { get; set; } = new();
+    public List<GastoOperacionalRow> GastosOperacionales { get; set; } = new();
     public string ActiveVersionId { get; set; } = "";
 }

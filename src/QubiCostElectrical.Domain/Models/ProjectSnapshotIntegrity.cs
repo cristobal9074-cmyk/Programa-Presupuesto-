@@ -25,6 +25,9 @@ public static class ProjectSnapshotIntegrity
         EnsureScConfigSistemas(value.CubicacionScConfig);
         value.HojaCubicacion ??= new List<HojaCubicacionItem>();
         value.Solicitudes ??= new List<SolicitudItemRow>();
+        value.MoDirecta ??= new List<MoDirectaRow>();
+        value.MoIndirecta ??= new List<MoIndirectaRow>();
+        value.GastosOperacionales ??= new List<GastoOperacionalRow>();
         value.ActiveVersionId ??= "";
 
         EnsureProjectInfo(value.Proyecto);

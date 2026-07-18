@@ -38,27 +38,27 @@ public sealed class CubicacionMutationService
         if (data == null || itemIds == null || itemIds.Count == 0)
             return;
 
+        var itemIdsToRemove = itemIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (itemIdsToRemove.Count == 0)
+            return;
+
         // Ensure normalized/legacy layers are synchronized before selecting row ids to delete.
         new CubicacionCompositionService().EnsureProject(data);
         EnsureLists(data);
 
-        var rowIds = data.Cubicacion
-            .Where(c => itemIds.Any(id => ItemizadoHierarchyRules.MatchesRemovedId(c.ItemId, id)))
-            .Select(c => c.Id)
-            .Concat(data.CubicacionRecursos
-                .Where(r => itemIds.Any(id => ItemizadoHierarchyRules.MatchesRemovedId(r.ItemId, id)))
-                .Select(r => r.Id))
+        var rowIdsToDelete = data.CubicacionRecursos
+            .Where(r => itemIdsToRemove.Contains(r.ItemId))
+            .Select(r => r.Id)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        RemoveRowsByIds(data, rowIds);
+        if (rowIdsToDelete.Count > 0)
+            RemoveRowsByIds(data, rowIdsToDelete);
 
-        data.CubicacionZonaCantidades.RemoveAll(z =>
-            itemIds.Any(id => ItemizadoHierarchyRules.MatchesRemovedId(z.ItemId, id)));
-        data.CubicacionValorizaciones.RemoveAll(v =>
-            itemIds.Any(id => ItemizadoHierarchyRules.MatchesRemovedId(v.ItemId, id)));
-        data.Mediciones.RemoveAll(m =>
-            itemIds.Any(id => ItemizadoHierarchyRules.MatchesRemovedId(m.ItemId, id)));
+        // Limpieza adicional para entidades que solo tienen ItemId y no RecursoId/CubicacionRowId
+        data.CubicacionZonaCantidades.RemoveAll(z => itemIdsToRemove.Contains(z.ItemId));
+        data.CubicacionValorizaciones.RemoveAll(v => itemIdsToRemove.Contains(v.ItemId));
+        data.Mediciones.RemoveAll(m => m.RecursoId == null && itemIdsToRemove.Contains(m.ItemId));
     }
 
     private static void EnsureLists(ProjectFileData data)

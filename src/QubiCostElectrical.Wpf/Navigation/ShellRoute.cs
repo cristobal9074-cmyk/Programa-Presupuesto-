@@ -20,7 +20,10 @@ public enum ShellRoute
     Preferences,
     ChangeOrders,
     FloorSummary,
-    Solicitudes
+    Solicitudes,
+    Costo,
+    Epp,
+    ManoDeObra
 }
 
 public sealed record ShellRouteInfo(
@@ -52,8 +55,11 @@ public static class ShellRouteCatalog
           [ShellRoute.Preferences] = new(ShellRoute.Preferences, "Configuración", "Preferencias globales"),
           [ShellRoute.ChangeOrders] = new(ShellRoute.ChangeOrders, "Cierre y oferta", "Órdenes de cambio"),
           [ShellRoute.FloorSummary] = new(ShellRoute.FloorSummary, "Presupuesto", "Resumen por piso"),
-          [ShellRoute.Solicitudes] = new(ShellRoute.Solicitudes, "Presupuesto", "Solicitudes")
-      };
+    [ShellRoute.Solicitudes] = new(ShellRoute.Solicitudes, "Presupuesto", "Solicitudes"),
+    [ShellRoute.Costo] = new(ShellRoute.Costo, "Presupuesto", "Costo"),
+    [ShellRoute.Epp] = new(ShellRoute.Epp, "Presupuesto", "EPP"),
+    [ShellRoute.ManoDeObra] = new(ShellRoute.ManoDeObra, "Presupuesto", "Mano de Obra")
+};
 
   public static ShellRouteInfo Get(ShellRoute route) => Routes[route];
 }

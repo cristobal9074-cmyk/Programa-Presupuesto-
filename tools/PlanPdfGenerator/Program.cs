@@ -58,6 +58,11 @@ class Program
                 mode = "cubicacionsc";
                 pdfPath = args.Length > 1 ? args[1] : Path.Combine(Directory.GetCurrentDirectory(), "Plan_Rediseno_CubicacionSc.pdf");
             }
+            else if (args[0].Equals("manodeobra", StringComparison.OrdinalIgnoreCase) || args[0].Equals("mo", StringComparison.OrdinalIgnoreCase))
+            {
+                mode = "manodeobra";
+                pdfPath = args.Length > 1 ? args[1] : Path.Combine(Directory.GetCurrentDirectory(), "Plan_Rediseno_ManoDeObra.pdf");
+            }
             else
             {
                 pdfPath = args[0];
@@ -72,6 +77,10 @@ class Program
                 else if (pdfPath.Contains("CubicacionSc", StringComparison.OrdinalIgnoreCase) || pdfPath.Contains("CSC", StringComparison.OrdinalIgnoreCase))
                 {
                     mode = "cubicacionsc";
+                }
+                else if (pdfPath.Contains("ManoDeObra", StringComparison.OrdinalIgnoreCase) || pdfPath.Contains("MO", StringComparison.OrdinalIgnoreCase))
+                {
+                    mode = "manodeobra";
                 }
                 else if (pdfPath.Contains("Suscripcion", StringComparison.OrdinalIgnoreCase) || pdfPath.Contains("Sub", StringComparison.OrdinalIgnoreCase))
                 {
@@ -129,6 +138,10 @@ class Program
             else if (mode == "cubicacionsc")
             {
                 GenerateCubicacionScPlanDocument(pdfPath);
+            }
+            else if (mode == "manodeobra")
+            {
+                GenerateManoDeObraPlanDocument(pdfPath);
             }
             else
             {
@@ -1306,6 +1319,125 @@ class Program
                 page.Footer().Row(row =>
                 {
                     row.RelativeItem().Text("Qubi Cost Electrical - Plan de Rediseño de Cubicación SC (C.SC)").FontSize(8).FontColor(Colors.Grey.Medium);
+                    row.RelativeItem().AlignRight().Text(x =>
+                    {
+                        x.Span("Página ").FontSize(8).FontColor(Colors.Grey.Medium);
+                        x.CurrentPageNumber().FontSize(8).FontColor(Colors.Grey.Medium);
+                        x.Span(" de ").FontSize(8).FontColor(Colors.Grey.Medium);
+                        x.TotalPages().FontSize(8).FontColor(Colors.Grey.Medium);
+                    });
+                });
+            });
+        }).GeneratePdf(path);
+    }
+
+    private static void GenerateManoDeObraPlanDocument(string path)
+    {
+        Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.Letter);
+                page.Margin(1.5f, Unit.Centimetre);
+                page.PageColor(Colors.White);
+                page.DefaultTextStyle(x => x.FontFamily(Fonts.Arial).FontSize(9).FontColor(Colors.Grey.Darken4));
+
+                // Header
+                page.Header().Column(column =>
+                {
+                    column.Item().Row(row =>
+                    {
+                        row.RelativeItem().Column(titleCol =>
+                        {
+                            titleCol.Item().Text("Qubi Cost Electrical").FontSize(16).Bold().FontColor("#0B2447");
+                            titleCol.Item().Text("PLAN DE REDISEÑO: PLANIFICACIÓN DE MANO DE OBRA (MO)").FontSize(9).Bold().FontColor("#19376D");
+                        });
+
+                        row.ConstantItem(150).AlignRight().Column(metaCol =>
+                        {
+                            metaCol.Item().Text("MANO DE OBRA Y TARIFAS").FontSize(8).Bold().FontColor("#0B2447");
+                            metaCol.Item().Text(DateTime.Now.ToString("dd/MM/yyyy")).FontSize(8).FontColor(Colors.Grey.Medium);
+                        });
+                    });
+
+                    column.Item().PaddingTop(6).PaddingBottom(10).LineHorizontal(1).LineColor("#19376D");
+                });
+
+                // Content
+                page.Content().Column(column =>
+                {
+                    // Resumen Ejecutivo
+                    column.Item().Text("RESUMEN EJECUTIVO").FontSize(11).Bold().FontColor("#0B2447");
+                    column.Item().PaddingTop(2).Text(
+                        "El módulo de Mano de Obra proyecta y calcula el costo mensual del personal directo (maestros, ayudantes) e indirecto (supervisores, administración) del proyecto. Se propone un rediseño de alta gama ($20B Design) que introduce un Histograma de Personal interactivo con curva de costo acumulado (Curva S), parametrización mediante plantillas de curva, edición directa de celdas con marcas de sobreescritura manual, y un panel tarifario interactivo para cargos y sueldos base."
+                    ).FontSize(8.5f);
+
+                    // 1. Componentes Visuales y Arquitectura
+                    column.Item().PaddingTop(12).Text("1. COMPONENTES VISUALES Y ARQUITECTURA").FontSize(11).Bold().FontColor("#0B2447");
+                    column.Item().PaddingTop(2).Text(
+                        "La nueva interfaz está diseñada para maximizar el control visual y la velocidad de carga:"
+                    ).FontSize(8.5f);
+
+                    column.Item().PaddingTop(6).Table(table =>
+                    {
+                        table.ColumnsDefinition(columns =>
+                        {
+                            columns.RelativeColumn(3); // Componente
+                            columns.RelativeColumn(7); // Propósito y Comportamiento UX
+                        });
+
+                        table.Header(header =>
+                        {
+                            header.Cell().Background("#0B2447").Padding(4).Text("Componente UI").Bold().FontColor(Colors.White).FontSize(8.5f);
+                            header.Cell().Background("#0B2447").Padding(4).Text("Propósito y Comportamiento UX").Bold().FontColor(Colors.White).FontSize(8.5f);
+                        });
+
+                        table.Cell().Background("#F9FAFB").Padding(4).Text("HUD Estadístico").FontSize(8).Bold();
+                        table.Cell().Background("#F9FAFB").Padding(4).Text("Muestra el Costo Total MO (CLP y UF), Sueldos Base, Leyes Sociales acumuladas (35%), y el desglose de costo de MO Directa e Indirecta.").FontSize(8);
+
+                        table.Cell().Padding(4).Text("Histograma de Personal").FontSize(8).Bold();
+                        table.Cell().Padding(4).Text("Gráfico interactivo de barras apiladas que representa la dotación mensual. Incluye una línea superpuesta que grafica la Curva S del costo acumulado del proyecto.").FontSize(8);
+
+                        table.Cell().Background("#F9FAFB").Padding(4).Text("Planilla de Dotación").FontSize(8).Bold();
+                        table.Cell().Background("#F9FAFB").Padding(4).Text("Grilla mensual (M1 a Mn) donde el usuario puede editar directamente la cantidad de personal. Las celdas modificadas se destacan con un indicador naranja de sobreescritura.").FontSize(8);
+
+                        table.Cell().Padding(4).Text("Panel Tarifario (Right Panel)").FontSize(8).Bold();
+                        table.Cell().Padding(4).Text("Panel colapsable lateral que lista el catálogo de cargos activos, permitiendo editar sueldos base y agregar nuevos roles de forma paramétrica.").FontSize(8);
+                    });
+
+                    column.Item().PageBreak();
+
+                    // 2. Funcionalidades Premium
+                    column.Item().Text("2. FUNCIONALIDADES PREMIUM Y OPERATIVA").FontSize(11).Bold().FontColor("#0B2447");
+                    
+                    column.Item().PaddingTop(6).Background("#F0F3FF").Padding(8).Column(c =>
+                    {
+                        c.Item().Text("A. Modelador Paramétrico de Curvas").Bold().FontSize(9).FontColor("#19376D");
+                        c.Item().Text("El usuario puede seleccionar presets de curvas (Campana/Curva S, Lineal, Fija) para generar la distribución teórica de dotación de personal de acuerdo al plazo total. Al modificar la dotación pico, el sistema escala toda la curva automáticamente.").FontSize(8);
+                    });
+
+                    column.Item().PaddingTop(6).Background("#F9FAFB").Padding(8).Column(c =>
+                    {
+                        c.Item().Text("B. Sobreescritura Manual e Inteligente").Bold().FontSize(9).FontColor("#0B2447");
+                        c.Item().Text("El estimador conserva control absoluto sobre los meses críticos. Si modifica manualmente la dotación de un cargo en el Mes 5, este valor se congela e independiza de la curva general. Un botón 'Restablecer' permite volver a la curva paramétrica.").FontSize(8);
+                    });
+
+                    column.Item().PaddingTop(6).Background("#F0F3FF").Padding(8).Column(c =>
+                    {
+                        c.Item().Text("C. Conmutación CLP / UF y Exportabilidad").Bold().FontSize(9).FontColor("#19376D");
+                        c.Item().Text("El software permite alternar instantáneamente la visualización de todos los costos (KPIs, sueldos y totales de planilla) entre Pesos Chilenos (CLP) y Unidades de Fomento (UF) para alinearse con los informes ejecutivos de cierre.").FontSize(8);
+                    });
+
+                    column.Item().PaddingTop(12).Text("3. PLAN DE TRABAJO Y VERIFICACIÓN").FontSize(11).Bold().FontColor("#0B2447");
+                    column.Item().PaddingTop(2).Text(
+                        "Se comprobará la consistencia matemática entre la dotación manual ingresada, el porcentaje de leyes sociales y la sumatoria de costos mensuales por cargo. Adicionalmente, se verificará que la representación gráfica del histograma SVG coincida exactamente con las filas calculadas en la planilla."
+                    ).FontSize(8.5f);
+                });
+
+                // Footer
+                page.Footer().Row(row =>
+                {
+                    row.RelativeItem().Text("Qubi Cost Electrical - Plan de Rediseño de Mano de Obra (MO)").FontSize(8).FontColor(Colors.Grey.Medium);
                     row.RelativeItem().AlignRight().Text(x =>
                     {
                         x.Span("Página ").FontSize(8).FontColor(Colors.Grey.Medium);

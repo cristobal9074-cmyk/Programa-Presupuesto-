@@ -42,9 +42,15 @@ public static class ItemizadoImportParser
             var row = rows[r];
             if (kind == "itemizado")
             {
-                bool hasDesc = FindColumn(row, "DESCRIPCION", "DESCRIPCIÓN", "DETALLE", "NOMBRE") >= 0;
-                bool hasItem = FindColumn(row, "ITEM", "ÍTEM", "PARTIDA", "NITEM", "NUMEROITEM") >= 0;
-                if (hasDesc && hasItem)
+                bool hasDesc = FindColumn(row, "DESCRIPCION", "DESCRIPCIÓN", "DETALLE", "NOMBRE", "DESCRIPTION", "NOMBREY") >= 0;
+                bool hasItem = FindColumn(row,
+                    "ITEM", "ÍTEM", "PARTIDA", "NITEM", "NUMEROITEM",
+                    // aliases extra para encabezados reales de Chile
+                    "N", "N.", "N°", "Nº", "ORD", "ORDEN", "NUM", "NUMERO", "NUMITEM",
+                    "NRO", "NRO.", "#", "COD", "CODIGO", "CODIGOÍTEM",
+                    "ITEMPARTIDA", "NPARTIDA", "NUMEROPARTIDA") >= 0;
+
+                if (hasDesc)
                 {
                     // Verificar si UNIDAD/CANTIDAD están en la misma fila o en la siguiente
                     bool hasUnidadSameRow = FindColumn(row, "UNIDAD", "UD", "UN", "UND", "UNID", "UNIDADES") >= 0;
@@ -62,7 +68,11 @@ public static class ItemizadoImportParser
                                 return (r, nextR);  // 2-row header
                         }
                     }
-                    return (r, -1);  // Single-row header
+
+                    // ITEM es opcional: si la fila tiene DESCRIPCION, es suficiente para importar
+                    // (cItem quedará -1 y BuildRows usará string.Empty como itemCode)
+                    if (hasItem || hasDesc)
+                        return (r, -1);  // Single-row header
                 }
             }
             else
@@ -123,6 +133,17 @@ public static class ItemizadoImportParser
                 return i;
         }
 
+        // Pase 3: símbolos especiales que no tienen letras (e.g. "#" → ITEM)
+        if (wanted.Contains("ITEM"))
+        {
+            for (int i = 0; i < headers.Count; i++)
+            {
+                string raw = (headers[i] ?? "").Trim();
+                if (raw == "#" || raw == "N°" || raw == "Nº" || raw == "N.°")
+                    return i;
+            }
+        }
+
         return -1;
     }
 
@@ -130,6 +151,14 @@ public static class ItemizadoImportParser
     {
         ["NITEM"] = "ITEM",
         ["NUMEROITEM"] = "ITEM",
+        ["NUMITEM"] = "ITEM",
+        ["NRO"] = "ITEM",
+        ["NUM"] = "ITEM",
+        ["NUMERO"] = "ITEM",
+        ["ORD"] = "ITEM",
+        ["ORDEN"] = "ITEM",
+        ["NPARTIDA"] = "ITEM",
+        ["ITEMPARTIDA"] = "ITEM",
         ["PARTIDADESCRIPCION"] = "DESCRIPCION",
         ["CANTIDADITEM"] = "CANTIDAD",
         ["MATUF"] = "PRECIO",
@@ -140,6 +169,7 @@ public static class ItemizadoImportParser
         ["CANTIDADES"] = "CANTIDAD",
         ["NUEVASCANTIDADES"] = "CANTIDAD",
     };
+
 
     /// <summary>
     /// Normaliza un encabezado para comparación fuzzy:
