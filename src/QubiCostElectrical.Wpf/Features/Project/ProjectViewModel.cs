@@ -40,6 +40,7 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
     private ProjectEditSnapshot? baseline;
     private string validationSummary = "";
     private bool showEmptyState = true;
+    private string selectedSection = "identidad";
 
     public ProjectViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
@@ -49,6 +50,8 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
         CancelCommand = new RelayCommand(Cancel, () => HasPendingChanges && !ShowEmptyState && !host.Session.IsReadOnly);
         OpenProjectCommand = new RelayCommand(() => _ = shell.OpenProjectAsync());
         GenerateFichaPdfCommand = new RelayCommand(GenerateFichaPdf, () => !ShowEmptyState);
+        SelectSectionCommand = new RelayCommand<string>(SelectSection);
+        SetEstadoCommand = new RelayCommand<string>(SetEstado, _ => !ShowEmptyState && !host.Session.IsReadOnly);
     }
 
     public bool ShowEmptyState
@@ -62,14 +65,34 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
         }
     }
 
-    public string Nombre { get => snapshot.Nombre; set { snapshot.Nombre = value; OnPropertyChanged(); NotifyDirty(); } }
-    public string Cliente { get => snapshot.Cliente; set { snapshot.Cliente = value; OnPropertyChanged(); NotifyDirty(); } }
+    public string Nombre { get => snapshot.Nombre; set { snapshot.Nombre = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasProjectName)); NotifyDirty(); } }
+    public string Cliente { get => snapshot.Cliente; set { snapshot.Cliente = value; OnPropertyChanged(); OnPropertyChanged(nameof(ClienteChip)); NotifyDirty(); } }
     public string Ubicacion { get => snapshot.Ubicacion; set { snapshot.Ubicacion = value; OnPropertyChanged(); NotifyDirty(); } }
     public string TipoProyecto { get => snapshot.TipoProyecto; set { snapshot.TipoProyecto = value; OnPropertyChanged(); NotifyDirty(); } }
     public string UsuarioNombre { get => snapshot.UsuarioNombre; set { snapshot.UsuarioNombre = value; OnPropertyChanged(); NotifyDirty(); } }
     public string UsuarioRol { get => snapshot.UsuarioRol; set { snapshot.UsuarioRol = value; OnPropertyChanged(); NotifyDirty(); } }
-    public string MonedaPresupuesto { get => snapshot.MonedaPresupuesto; set { snapshot.MonedaPresupuesto = value; OnPropertyChanged(); NotifyDirty(); } }
-    public string EstadoPresupuesto { get => snapshot.EstadoPresupuesto; set { snapshot.EstadoPresupuesto = value; OnPropertyChanged(); NotifyDirty(); } }
+    public string MonedaPresupuesto
+    {
+        get => snapshot.MonedaPresupuesto;
+        set
+        {
+            snapshot.MonedaPresupuesto = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(MonedaChip));
+            NotifyDirty();
+        }
+    }
+    public string EstadoPresupuesto
+    {
+        get => snapshot.EstadoPresupuesto;
+        set
+        {
+            snapshot.EstadoPresupuesto = value;
+            OnPropertyChanged();
+            NotifyEstadoFlags();
+            NotifyDirty();
+        }
+    }
 
     // Formato fijo es-CL (punto = miles, coma = decimal) para que el getter y el setter sean
     // simétricos sin importar la configuración regional de Windows del usuario.
@@ -106,13 +129,27 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
     public string GastosGeneralesText
     {
         get => snapshot.GastosGeneralesPct.ToString("N1", CultureInfo.CurrentCulture);
-        set { if (decimal.TryParse(value.Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) snapshot.GastosGeneralesPct = v; OnPropertyChanged(); NotifyDirty(); }
+        set
+        {
+            if (decimal.TryParse(value.Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out var v))
+                snapshot.GastosGeneralesPct = v;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(GastosGeneralesKpi));
+            NotifyDirty();
+        }
     }
 
     public string UtilidadText
     {
         get => snapshot.UtilidadPct.ToString("N1", CultureInfo.CurrentCulture);
-        set { if (decimal.TryParse(value.Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) snapshot.UtilidadPct = v; OnPropertyChanged(); NotifyDirty(); }
+        set
+        {
+            if (decimal.TryParse(value.Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out var v))
+                snapshot.UtilidadPct = v;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(UtilidadKpi));
+            NotifyDirty();
+        }
     }
 
     public string MetrosCuadradosText
@@ -124,7 +161,14 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
     public string IvaPctText
     {
         get => snapshot.IvaPct.ToString("N1", CultureInfo.CurrentCulture);
-        set { if (decimal.TryParse(value.Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) snapshot.IvaPct = v; OnPropertyChanged(); NotifyDirty(); }
+        set
+        {
+            if (decimal.TryParse(value.Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out var v))
+                snapshot.IvaPct = v;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IvaKpi));
+            NotifyDirty();
+        }
     }
 
     public string ScopeText { get => snapshot.ScopeText; set { snapshot.ScopeText = value; OnPropertyChanged(); NotifyDirty(); } }
@@ -139,7 +183,45 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
     public string FechaModificacionLabel { get; private set; } = "No disponible";
     public string ArchivoProyectoLabel => string.IsNullOrWhiteSpace(host.Session.CurrentProjectPath)
         ? "Sin archivo guardado"
+        : host.Session.CurrentProjectPath;
+    public string ArchivoProyectoShortLabel => string.IsNullOrWhiteSpace(host.Session.CurrentProjectPath)
+        ? "Sin archivo guardado"
         : Path.GetFileName(host.Session.CurrentProjectPath);
+
+    public string GastosGeneralesKpi => $"{snapshot.GastosGeneralesPct.ToString("N1", CultureInfo.CurrentCulture)}%";
+    public string UtilidadKpi => $"{snapshot.UtilidadPct.ToString("N1", CultureInfo.CurrentCulture)}%";
+    public string IvaKpi => $"{snapshot.IvaPct.ToString("N1", CultureInfo.CurrentCulture)}%";
+
+    public string ClienteChip => string.IsNullOrWhiteSpace(Cliente) ? "Sin cliente" : $"Cliente · {Cliente}";
+    public string MonedaChip => string.IsNullOrWhiteSpace(MonedaPresupuesto) ? "—" : MonedaPresupuesto;
+    public bool HasProjectName => !string.IsNullOrWhiteSpace(Nombre);
+
+    public bool IsEstadoBorrador => string.Equals(EstadoPresupuesto, "Borrador", StringComparison.OrdinalIgnoreCase);
+    public bool IsEstadoEnRevision => string.Equals(EstadoPresupuesto, "En revisión", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(EstadoPresupuesto, "En revision", StringComparison.OrdinalIgnoreCase);
+    public bool IsEstadoAprobado => string.Equals(EstadoPresupuesto, "Aprobado", StringComparison.OrdinalIgnoreCase);
+
+    public string SelectedSection
+    {
+        get => selectedSection;
+        private set
+        {
+            if (!SetProperty(ref selectedSection, value))
+                return;
+            OnPropertyChanged(nameof(IsSectionIdentidad));
+            OnPropertyChanged(nameof(IsSectionComercial));
+            OnPropertyChanged(nameof(IsSectionEquipo));
+            OnPropertyChanged(nameof(IsSectionAlcance));
+            OnPropertyChanged(nameof(IsSectionAuditoria));
+        }
+    }
+
+    public bool IsSectionIdentidad => SelectedSection == "identidad";
+    public bool IsSectionComercial => SelectedSection == "comercial";
+    public bool IsSectionEquipo => SelectedSection == "equipo";
+    public bool IsSectionAlcance => SelectedSection == "alcance";
+    public bool IsSectionAuditoria => SelectedSection == "auditoria";
+
     public string ValidationSummary
     {
         get => validationSummary;
@@ -151,7 +233,30 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
     public ICommand CancelCommand { get; }
     public ICommand OpenProjectCommand { get; }
     public ICommand GenerateFichaPdfCommand { get; }
+    public ICommand SelectSectionCommand { get; }
+    public ICommand SetEstadoCommand { get; }
     public ObservableCollection<ProjectAuditEntryVm> AuditEntries { get; } = new();
+
+    private void SelectSection(string? section)
+    {
+        if (string.IsNullOrWhiteSpace(section))
+            return;
+        SelectedSection = section.Trim().ToLowerInvariant();
+    }
+
+    private void SetEstado(string? estado)
+    {
+        if (string.IsNullOrWhiteSpace(estado))
+            return;
+        EstadoPresupuesto = estado.Trim();
+    }
+
+    private void NotifyEstadoFlags()
+    {
+        OnPropertyChanged(nameof(IsEstadoBorrador));
+        OnPropertyChanged(nameof(IsEstadoEnRevision));
+        OnPropertyChanged(nameof(IsEstadoAprobado));
+    }
 
     public void Refresh() => Load();
 
@@ -257,9 +362,15 @@ public sealed class ProjectViewModel : ViewModelBase, IPageWithPendingChanges, I
         OnPropertyChanged(nameof(FechaCreacionLabel));
         OnPropertyChanged(nameof(FechaModificacionLabel));
         OnPropertyChanged(nameof(ArchivoProyectoLabel));
+        OnPropertyChanged(nameof(ArchivoProyectoShortLabel));
+        OnPropertyChanged(nameof(GastosGeneralesKpi));
+        OnPropertyChanged(nameof(UtilidadKpi));
+        OnPropertyChanged(nameof(IvaKpi));
+        OnPropertyChanged(nameof(ClienteChip));
+        OnPropertyChanged(nameof(MonedaChip));
+        OnPropertyChanged(nameof(HasProjectName));
+        NotifyEstadoFlags();
         OnPropertyChanged(nameof(HasPendingChanges));
-
-
     }
 
     private void GenerateFichaPdf()

@@ -325,7 +325,7 @@ public sealed class PlantillasVmTests : IDisposable
     public void Templates_RegisteredInShellRouteCatalog()
     {
         var info = ShellRouteCatalog.Get(ShellRoute.Templates);
-        Assert.Equal("Presupuesto", info.Group);
+        Assert.Equal("Más", info.Group);
         Assert.Contains("Plantillas", info.Title);
     }
 

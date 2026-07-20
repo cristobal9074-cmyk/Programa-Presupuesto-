@@ -35,6 +35,9 @@ public sealed class ConjuntoElectricoService
         if (conjunto == null || partida == null) return result;
 
         decimal baseQty = partida.Cantidad < 0m ? 0m : partida.Cantidad;
+        // Si la partida aún no tiene cantidad, expandir como receta unitaria (base = 1)
+        // para que la plantilla sí cargue materiales visibles en cubicación.
+        decimal expandBase = baseQty > 0m ? baseQty : 1m;
         var mats = (materiales ?? Enumerable.Empty<MaterialRow>()).ToList();
 
         foreach (var recurso in conjunto.Recursos ?? new List<ConjuntoRecursoRow>())
@@ -42,13 +45,19 @@ public sealed class ConjuntoElectricoService
             if (recurso.Tipo is ApuTipoRecurso.MO or ApuTipoRecurso.HH or ApuTipoRecurso.HERR)
                 continue;
 
-            decimal qty = ComputeQuantity(baseQty, recurso, conjunto.Parametros);
-            if (qty <= 0m) continue;
+            decimal qty = ComputeQuantity(expandBase, recurso, conjunto.Parametros);
+            if (qty <= 0m)
+            {
+                qty = recurso.Rendimiento > 0m ? recurso.Rendimiento : 1m;
+                if (recurso.Factor > 0m)
+                    qty *= recurso.Factor;
+            }
 
             var material = FindMaterial(mats, recurso.Codigo);
             if (material == null && string.IsNullOrWhiteSpace(recurso.Descripcion))
             {
-                result.Warnings.Add($"Material no encontrado: {recurso.Codigo}");
+                string reference = string.IsNullOrWhiteSpace(recurso.Codigo) ? "sin código ni descripción" : $"'{recurso.Codigo}'";
+                result.Warnings.Add($"No se encontró el material {reference} en la plantilla '{conjunto.Nombre}'.");
                 continue;
             }
 

@@ -1,17 +1,35 @@
+using System.Windows;
 using System.Windows.Controls;
-using QubiCostElectrical.Wpf.Infrastructure;
 
 namespace QubiCostElectrical.Wpf.Features.Epp;
 
 public partial class EppView : UserControl
 {
-    public EppView()
+    public EppView() => InitializeComponent();
+
+    private void OnCatalogClick(object sender, RoutedEventArgs e)
     {
-        InitializeComponent();
-        Loaded += (_, _) =>
+        if (DataContext is not EppViewModel vm || !vm.CanEdit)
+            return;
+
+        var target = vm.AccOpcionalesSecciones.Count > 0
+            ? vm.AccOpcionalesSecciones[0]
+            : null;
+        vm.PrepareAddFromCatalog(target, "opc");
+
+        var menu = new ContextMenu();
+        foreach (var entry in vm.Catalog)
         {
-            if (DataContext is EppViewModel vm)
-                vm.Load();
-        };
+            var item = new MenuItem
+            {
+                Header = $"{entry.Concepto}  ·  {entry.PrecioLabel}",
+                Command = vm.AddCatalogItemCommand,
+                CommandParameter = entry
+            };
+            menu.Items.Add(item);
+        }
+
+        menu.PlacementTarget = CatalogButton;
+        menu.IsOpen = true;
     }
 }

@@ -608,4 +608,15 @@ internal static class SqliteMigrationSteps
             );
             """);
     }
+
+    internal static void Migration027_EppBudget(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        SqliteMigratorHelpers.Execute(connection, transaction, """
+            CREATE TABLE IF NOT EXISTS epp_config (
+                id          INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+                json        TEXT NOT NULL,
+                updated_at  TEXT NOT NULL
+            );
+            """);
+    }
 }

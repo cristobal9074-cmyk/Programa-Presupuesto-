@@ -23,6 +23,7 @@ public sealed class BudgetVersionData
     public List<MoDirectaRow> MoDirecta { get; set; } = new();
     public List<MoIndirectaRow> MoIndirecta { get; set; } = new();
     public List<GastoOperacionalRow> GastosOperacionales { get; set; } = new();
+    public EppBudgetData Epp { get; set; } = EppBudgetData.Default();
 
     public static BudgetVersionData FromProjectFileData(ProjectFileData source)
     {
@@ -50,7 +51,8 @@ public sealed class BudgetVersionData
             Solicitudes = source.Solicitudes,
             MoDirecta = source.MoDirecta,
             MoIndirecta = source.MoIndirecta,
-            GastosOperacionales = source.GastosOperacionales
+            GastosOperacionales = source.GastosOperacionales,
+            Epp = source.Epp
         };
     }
 }
@@ -125,5 +127,6 @@ public sealed class ProjectFileData
     public List<MoDirectaRow> MoDirecta { get; set; } = new();
     public List<MoIndirectaRow> MoIndirecta { get; set; } = new();
     public List<GastoOperacionalRow> GastosOperacionales { get; set; } = new();
+    public EppBudgetData Epp { get; set; } = EppBudgetData.Default();
     public string ActiveVersionId { get; set; } = "";
 }

@@ -44,6 +44,19 @@ public sealed class ProjectInfoRow
     public string MarkupMethod { get; set; } = "SobreVenta";
     public decimal GastosGeneralesPct { get; set; } = 14m;
     public decimal UtilidadPct { get; set; } = 18m;
+    /// <summary>Valor agregado sobre equipos (Excel COSTOS). Persistido en JSON de project_info.</summary>
+    public decimal ValorAgregadoEquiposPct { get; set; } = 0m;
+    /// <summary>Si true, motor usa bases GG/UT estilo Excel -=COSTOS=-.</summary>
+    public bool PoliticaCostosExcel { get; set; }
+    /// <summary>Duración de obra en meses para MO de dotación (puente Excel).</summary>
+    public int MoDuracionMeses { get; set; } = 12;
+    /// <summary>Leyes sociales % sobre sueldos base de MO (puente Excel / módulo M. de obra).</summary>
+    public decimal LeyesSocialesMoPct { get; set; } = 35m;
+    /// <summary>
+    /// Total MO CLP del módulo Mano de obra (incluye leyes y curva mensual).
+    /// Si &gt; 0, el puente Excel lo usa en lugar de recomputar desde filas.
+    /// </summary>
+    public decimal MoTotalClp { get; set; }
     public decimal HerramientasPct { get; set; } = 0m;
     public decimal MermasPct { get; set; } = 0m;
     public string ApuCostingMode { get; set; } = "CubicacionMasApuComplementarios";
@@ -90,4 +103,7 @@ public sealed class ProjectInfoRow
     public DateTime? FechaCorteAntecedentes { get; set; }
 
     public List<AntecedenteTecnicoRow> AntecedentesTecnicos { get; set; } = new();
+
+    /// <summary>Último preset de coeficientes guardado en este proyecto (opcional).</summary>
+    public CostosCoeficientesPresetRow? CostosPreset { get; set; }
 }

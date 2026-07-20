@@ -185,4 +185,120 @@ public class BudgetTotalsCalculatorTests
         // sobre-venta: venta = 100/0.75; margen = (venta-100)/venta*100 = 25%
         Assert.Equal(25m, result.MargenRealPct, precision: 4);
     }
+
+    [Fact]
+    public void Build_ValorAgregadoEquipos_AddsToSubtotalBeforeUtilidad()
+    {
+        var direct = Direct(mat: 70m, mo: 20m, eq: 10m);
+        var settings = new BudgetSettings
+        {
+            Markup = new MarkupPolicy
+            {
+                GastosGeneralesPct = 0m,
+                UtilidadPct = 0m,
+                ValorAgregadoEquiposPct = 3m,
+                IvaPct = 0m,
+                IncluirIvaEnTotal = false,
+                MarkupMethod = MarkupMethod.SobreCosto
+            }
+        };
+
+        var result = BudgetTotalsCalculator.Build(direct, settings);
+
+        Assert.Equal(0.3m, result.ValorAgregadoEquiposUf);
+        Assert.Equal(100.3m, result.SubtotalUf);
+        Assert.Equal(100.3m, result.TotalVentaUf);
+    }
+
+    [Fact]
+    public void Build_ExcelCostos_GgUtOnMatMoGo_VaOnEquipos_DiferenciaFactores()
+    {
+        var direct = Direct(mat: 300m, mo: 200m, eq: 100m);
+        direct.SumVentaClp = 720m; // presentación con factores
+        direct.HasRowLevelMarkups = true;
+
+        var settings = new BudgetSettings
+        {
+            GastosOperacionalesClp = 50m,
+            ManoObraDotacionClp = 0m, // usa MO del motor
+            Markup = new MarkupPolicy
+            {
+                PoliticaCostosExcel = true,
+                GastosGeneralesPct = 5m,
+                UtilidadPct = 8m,
+                ValorAgregadoEquiposPct = 3m,
+                IvaPct = 0m,
+                IncluirIvaEnTotal = false,
+                RiesgoPct = 0m,
+                DescuentoPct = 0m,
+            }
+        };
+
+        var result = BudgetTotalsCalculator.Build(direct, settings);
+
+        // ejecución = 600 + 50 GO = 650
+        Assert.Equal(650m, result.CostoDirectoUf);
+        Assert.Equal(50m, result.GastosOperacionalesUf);
+        // base GG/UT = Mat 300 + MO 200 + GO 50 = 550
+        Assert.Equal(550m, result.BaseGgUtUf);
+        Assert.Equal(27.5m, result.GastosGeneralesUf);   // 5%
+        Assert.Equal(44m, result.UtilidadAditivaUf);      // 8%
+        Assert.Equal(3m, result.ValorAgregadoEquiposUf);  // 3% de 100
+        // costo proyecto = 650 + 27.5 + 44 + 3 = 724.5
+        Assert.Equal(724.5m, result.CostoProyectoUf);
+        // venta = SumVenta + GO = 720 + 50 = 770
+        Assert.Equal(770m, result.TotalVentaUf);
+        Assert.Equal(770m - 724.5m, result.DiferenciaFactoresUf);
+    }
+
+    /// <summary>
+    /// Regresión numérica contra PEL029A2026 hoja -=COSTOS=- (CLP, tolerancia 1).
+    /// Fuente: docs/analisis-factores-presentacion-PEL029A2026.md
+    /// </summary>
+    [Fact]
+    public void Build_ExcelCostos_Pel029_RegressionTotals()
+    {
+        const decimal mat = 292_927_299m;
+        const decimal eq = 167_929_393m;
+        const decimal mo = 236_857_500m;
+        const decimal go = 48_062_181m;
+        const decimal ventaExcel = 870_514_944m;
+        const decimal ejecucionExcel = 745_776_373m;
+        const decimal costoProyectoExcel = 825_934_362m;
+        const decimal diferenciaExcel = 44_580_582m;
+
+        var direct = Direct(mat: mat, mo: mo, eq: eq);
+        direct.SumVentaClp = ventaExcel - go; // DETALLE sin GO; el motor suma GO
+        direct.HasRowLevelMarkups = true;
+
+        var settings = new BudgetSettings
+        {
+            GastosOperacionalesClp = go,
+            ManoObraDotacionClp = mo,
+            Markup = new MarkupPolicy
+            {
+                PoliticaCostosExcel = true,
+                GastosGeneralesPct = 5m,
+                UtilidadPct = 8m,
+                ValorAgregadoEquiposPct = 3m,
+                IvaPct = 0m,
+                IncluirIvaEnTotal = false,
+                RiesgoPct = 0m,
+                DescuentoPct = 0m,
+            }
+        };
+
+        var result = BudgetTotalsCalculator.Build(direct, settings);
+
+        Assert.Equal(ejecucionExcel, result.CostoDirectoUf);
+        Assert.Equal(mat + mo + go, result.BaseGgUtUf);
+        Assert.Equal(28_892_349m, result.GastosGeneralesUf);
+        Assert.Equal(46_227_758.4m, result.UtilidadAditivaUf);
+        Assert.Equal(5_037_881.79m, result.ValorAgregadoEquiposUf);
+        Assert.Equal(costoProyectoExcel, Math.Round(result.CostoProyectoUf, MidpointRounding.AwayFromZero));
+        Assert.Equal(ventaExcel, result.TotalVentaUf);
+        Assert.Equal(diferenciaExcel, Math.Round(result.DiferenciaFactoresUf, MidpointRounding.AwayFromZero));
+        // Margen observado Excel ≈ 14,33 %
+        Assert.InRange(result.MargenRealPct, 14.32m, 14.34m);
+    }
 }

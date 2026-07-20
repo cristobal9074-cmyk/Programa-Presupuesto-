@@ -91,6 +91,8 @@ public sealed class QuotesViewModel : SessionAwareViewModelBase, IRefreshablePag
     private readonly RelayCommand clearFiltersCommand;
     private readonly RelayCommand importQuoteCommand;
     private readonly RelayCommand<QuoteComparisonRowVm> applyPriceCommand;
+    private readonly RelayCommand applyAllBestPricesCommand;
+    private readonly RelayCommand applySelectionToBankCommand;
 
     private string searchText = "";
     private string selectedCategory = "Todas";
@@ -117,6 +119,8 @@ public sealed class QuotesViewModel : SessionAwareViewModelBase, IRefreshablePag
         clearFiltersCommand = new RelayCommand(ClearFilters);
         importQuoteCommand = new RelayCommand(ImportQuote);
         applyPriceCommand = new RelayCommand<QuoteComparisonRowVm>(ApplyPrice, r => r != null && !host.Session.IsReadOnly);
+        applyAllBestPricesCommand = new RelayCommand(ApplyAllBestPrices, () => FilteredComparisonRows.Any() && !host.Session.IsReadOnly);
+        applySelectionToBankCommand = new RelayCommand(ApplySelectionToBank, CanApplySelectionToBank);
 
         providerSummaryView = CollectionViewSource.GetDefaultView(providerSummaries);
         providerSummaryView.Filter = FilterProvider;
@@ -133,6 +137,7 @@ public sealed class QuotesViewModel : SessionAwareViewModelBase, IRefreshablePag
     public ICollectionView FilteredProviderSummaries => providerSummaryView;
     public ObservableCollection<QuoteEntryVm> ProviderEntries => providerEntries;
     public ObservableCollection<QuoteComparisonRowVm> ComparisonRows => comparisonRows;
+    public IEnumerable<QuoteComparisonRowVm> FilteredComparisonRows => comparisonRows;
     public ObservableCollection<string> CategoryOptions => categoryOptions;
 
     public string SearchText
@@ -202,6 +207,7 @@ public sealed class QuotesViewModel : SessionAwareViewModelBase, IRefreshablePag
             if (!SetProperty(ref selectedComparisonRow, value))
                 return;
             applyPriceCommand.RaiseCanExecuteChanged();
+            applySelectionToBankCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -209,6 +215,8 @@ public sealed class QuotesViewModel : SessionAwareViewModelBase, IRefreshablePag
     public ICommand ClearFiltersCommand => clearFiltersCommand;
     public ICommand ImportQuoteCommand => importQuoteCommand;
     public ICommand ApplyPriceCommand => applyPriceCommand;
+    public ICommand ApplyAllBestPricesCommand => applyAllBestPricesCommand;
+    public ICommand ApplySelectionToBankCommand => applySelectionToBankCommand;
 
     public void Refresh()
     {
@@ -220,6 +228,9 @@ public sealed class QuotesViewModel : SessionAwareViewModelBase, IRefreshablePag
 
         RefreshSelectedProvider();
         UpdateSummary();
+        applyAllBestPricesCommand.RaiseCanExecuteChanged();
+        applyPriceCommand.RaiseCanExecuteChanged();
+        applySelectionToBankCommand.RaiseCanExecuteChanged();
     }
 
     private void BuildProviderSummaries()
@@ -476,18 +487,96 @@ public sealed class QuotesViewModel : SessionAwareViewModelBase, IRefreshablePag
         if (row == null || row.PrecioMejor <= 0m)
             return;
 
+        if (!TryApplyBestPrice(row))
+            return;
+
+        StatusMessage = $"Precio aplicado a {row.Codigo}: proveedor {row.ProveedorMejor}.";
+    }
+
+    private void ApplyAllBestPrices()
+    {
+        if (host.Session.IsReadOnly)
+            return;
+
+        int applied = 0;
+        foreach (var row in FilteredComparisonRows.ToList())
+        {
+            if (TryApplyBestPrice(row))
+                applied++;
+        }
+
+        if (applied > 0)
+            host.Session.MarkDirty("materiales", "cubicacion");
+
+        StatusMessage = applied == 0
+            ? "No hay mejores precios aplicables en la comparación visible."
+            : $"Aplicados {applied:N0} mejores precios a materiales del proyecto.";
+        applyAllBestPricesCommand.RaiseCanExecuteChanged();
+        applySelectionToBankCommand.RaiseCanExecuteChanged();
+    }
+
+    private bool CanApplySelectionToBank() =>
+        !host.Session.IsReadOnly && (SelectedComparisonRow != null || FilteredComparisonRows.Any());
+
+    private void ApplySelectionToBank()
+    {
+        if (host.Session.IsReadOnly)
+            return;
+
+        IReadOnlyList<QuoteComparisonRowVm> rows = SelectedComparisonRow != null
+            ? new[] { SelectedComparisonRow }
+            : FilteredComparisonRows.ToList();
+
+        var entries = new List<PriceBankEntry>();
+        foreach (var row in rows)
+        {
+            var source = allEntries.FirstOrDefault(e =>
+                string.Equals(Normalize(e.Codigo), Normalize(row.Codigo), StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(e.Proveedor, row.ProveedorSeleccionado, StringComparison.OrdinalIgnoreCase));
+
+            if (source == null)
+                continue;
+
+            var clone = source.Clone();
+            clone.OrigenPrecio = "Adjudicación cotización";
+            clone.FechaPrecio = DateTime.Today;
+            clone.ActualizadoEn = AppClock.Now;
+            clone.ProyectoOrigen = host.ProjectWorkspace.HasOpenProject
+                ? host.Session.ProjectInfo.Nombre
+                : clone.ProyectoOrigen;
+            entries.Add(clone);
+        }
+
+        if (entries.Count == 0)
+        {
+            StatusMessage = "Seleccione una fila de comparación para adjudicar al banco.";
+            return;
+        }
+
+        int saved = store.UpsertMany(entries);
+        Refresh();
+        StatusMessage = saved == 1
+            ? $"Adjudicado {entries[0].Codigo} ({entries[0].Proveedor}) al banco de precios."
+            : $"Adjudicados {saved:N0} precios de la selección al banco.";
+    }
+
+    private bool TryApplyBestPrice(QuoteComparisonRowVm row)
+    {
+        if (row.PrecioMejor <= 0m)
+            return false;
+
         var material = host.Session.Materiales.FirstOrDefault(m =>
             string.Equals(m.Codigo, row.Codigo, StringComparison.OrdinalIgnoreCase));
 
         if (material == null)
-            return;
+            return false;
 
         decimal valorUf = host.Session.ProjectInfo.ValorUfClp > 0m ? host.Session.ProjectInfo.ValorUfClp : 39000m;
         material.MatClp = row.PrecioMejor * valorUf;
         material.RecalcularUf(valorUf);
         host.Session.SyncCubicacionPricesFromMateriales();
         host.Session.MarkDirty("materiales", "cubicacion");
-        StatusMessage = $"Precio aplicado a {row.Codigo}: $ {material.MatClp:N0} CLP (proveedor {row.ProveedorMejor}).";
+        return true;
     }
 
     private static string Normalize(string? value) => (value ?? "").Trim().ToUpperInvariant();

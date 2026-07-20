@@ -57,13 +57,26 @@ public partial class ShellWindow : Window
         NavProjectGroup.Items =
         [
             new NavDropdownItem { Label = "Datos del proyecto", Route = ShellRoute.Project },
-            new NavDropdownItem { Label = "Antecedentes", Route = ShellRoute.Documents }
+            new NavDropdownItem { Label = "Antecedentes", Route = ShellRoute.Documents },
+            new NavDropdownItem { Label = "Monedas e indicadores", Route = ShellRoute.Currency }
+        ];
+        NavCubicacionGroup.Items =
+        [
+            new NavDropdownItem { Label = "Cubicación", Route = ShellRoute.Takeoff },
+            new NavDropdownItem { Label = "Cubicación SC", Route = ShellRoute.CubicacionSc }
         ];
         NavPricesGroup.Items =
         [
             new NavDropdownItem { Label = "Banco de precios", Route = ShellRoute.Prices },
             new NavDropdownItem { Label = "Cotizaciones", Route = ShellRoute.Quotes },
-            new NavDropdownItem { Label = "Lista de compra", Route = ShellRoute.Purchases }
+            new NavDropdownItem { Label = "Lista de compra", Route = ShellRoute.Purchases },
+            new NavDropdownItem { Label = "Solicitudes", Route = ShellRoute.Solicitudes }
+        ];
+        NavCostosGroup.Items =
+        [
+            new NavDropdownItem { Label = "Desglose de costos", Route = ShellRoute.Costo },
+            new NavDropdownItem { Label = "Mano de obra", Route = ShellRoute.ManoDeObra },
+            new NavDropdownItem { Label = "EPP", Route = ShellRoute.Epp }
         ];
         NavCloseGroup.Items =
         [
@@ -71,6 +84,11 @@ public partial class ShellWindow : Window
             new NavDropdownItem { Label = "Versiones", Route = ShellRoute.Versions },
             new NavDropdownItem { Label = "Órdenes de cambio", Route = ShellRoute.ChangeOrders },
             new NavDropdownItem { Label = "Oferta y exportación", Route = ShellRoute.OfferDocuments }
+        ];
+        NavMoreGroup.Items =
+        [
+            new NavDropdownItem { Label = "Plantillas", Route = ShellRoute.Templates },
+            new NavDropdownItem { Label = "Resumen por piso", Route = ShellRoute.FloorSummary }
         ];
         _viewModel.Navigate(ShellRoute.Dashboard);
         UpdateNavVisuals();
@@ -82,16 +100,12 @@ public partial class ShellWindow : Window
         NavigationVisuals.SetIsActive(DashboardButton, route == ShellRoute.Dashboard);
         NavProjectGroup.SetActiveState(ShellRouteNavigation.IsProjectRoute(route));
         NavigationVisuals.SetIsActive(NavItemizadoTab, route == ShellRoute.Itemized);
-        NavigationVisuals.SetIsActive(NavTakeoffTab, route == ShellRoute.Takeoff);
-        NavigationVisuals.SetIsActive(NavCubicacionScTab, route == ShellRoute.CubicacionSc);
+        NavCubicacionGroup.SetActiveState(ShellRouteNavigation.IsCubicacionRoute(route));
         NavigationVisuals.SetIsActive(NavApuTab, route == ShellRoute.Apu);
-        NavigationVisuals.SetIsActive(NavTemplatesTab, route == ShellRoute.Templates);
-        NavigationVisuals.SetIsActive(NavFloorSummaryTab, route == ShellRoute.FloorSummary);
-        NavigationVisuals.SetIsActive(NavSolicitudesTab, route == ShellRoute.Solicitudes);
-        NavigationVisuals.SetIsActive(NavEppTab, route == ShellRoute.Epp);
-        NavigationVisuals.SetIsActive(NavManoDeObraTab, route == ShellRoute.ManoDeObra);
         NavPricesGroup.SetActiveState(ShellRouteNavigation.IsPricesRoute(route));
+        NavCostosGroup.SetActiveState(ShellRouteNavigation.IsCostosRoute(route));
         NavCloseGroup.SetActiveState(ShellRouteNavigation.IsCloseRoute(route));
+        NavMoreGroup.SetActiveState(ShellRouteNavigation.IsMoreRoute(route));
     }
 
     private void OnBudgetTabClick(object sender, RoutedEventArgs e)
@@ -117,6 +131,7 @@ public partial class ShellWindow : Window
 
     private void OnDashboardClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Dashboard);
     private void OnReviewClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Review);
+    private void OnCurrencyChipClick(object sender, RoutedEventArgs e) => _viewModel.Navigate(ShellRoute.Currency);
     private void OnSaveClick(object sender, RoutedEventArgs e) => _ = _viewModel.SaveProjectAsync();
     private void OnSaveAsClick(object sender, RoutedEventArgs e) => _ = _viewModel.SaveProjectAsAsync();
     private void OnUndoClick(object sender, RoutedEventArgs e)
@@ -532,8 +547,11 @@ bool textBoxHasFocus = Keyboard.FocusedElement is System.Windows.Controls.TextBo
     private void CloseAllDropdowns()
     {
         NavProjectGroup.ClosePopup();
+        NavCubicacionGroup.ClosePopup();
         NavPricesGroup.ClosePopup();
+        NavCostosGroup.ClosePopup();
         NavCloseGroup.ClosePopup();
+        NavMoreGroup.ClosePopup();
     }
 
     private bool TryNavigateAltShortcut(KeyEventArgs e)

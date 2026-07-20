@@ -203,6 +203,13 @@ public sealed class SolicitudesViewModel : SessionAwareViewModelBase, IRefreshab
         set => SetProperty(ref requestDate, value);
     }
 
+    private string statusLabel = "Borrador";
+    public string StatusLabel
+    {
+        get => statusLabel;
+        private set => SetProperty(ref statusLabel, value);
+    }
+
     // Static EPP Database matching HTML
     private static readonly List<AutocompleteItem> EppCatalog = new()
     {
@@ -228,6 +235,7 @@ public sealed class SolicitudesViewModel : SessionAwareViewModelBase, IRefreshab
     public ICommand ExportPacketCommand { get; }
     public ICommand ApproveSolicitudCommand { get; }
     public ICommand OpenLinkCommand { get; }
+    public ICommand SendSolicitudCommand { get; }
 
     public SolicitudesViewModel(IShellNavigationHost shell, WpfAppHost host) : base(host)
     {
@@ -246,6 +254,7 @@ public sealed class SolicitudesViewModel : SessionAwareViewModelBase, IRefreshab
         ExportPacketCommand = new RelayCommand(ExportPacket, () => HasProject);
         ApproveSolicitudCommand = new RelayCommand(ApproveSolicitud, () => HasProject && !host.Session.IsReadOnly && CanApproveSolicitud);
         OpenLinkCommand = new RelayCommand<string>(OpenLink);
+        SendSolicitudCommand = new RelayCommand(SendSolicitud, () => HasProject && !host.Session.IsReadOnly);
 
         Reload();
     }
@@ -628,6 +637,15 @@ public sealed class SolicitudesViewModel : SessionAwareViewModelBase, IRefreshab
         }
     }
 
+    private void SendSolicitud()
+    {
+        if (!HasProject || host.Session.IsReadOnly)
+            return;
+
+        StatusLabel = "Enviado";
+        WpfDialogService.Info("Solicitudes", "La solicitud quedó marcada como Enviado (estado de sesión).");
+    }
+
     private void ApproveSolicitud()
     {
         if (host.Session.IsReadOnly) return;
@@ -637,6 +655,7 @@ public sealed class SolicitudesViewModel : SessionAwareViewModelBase, IRefreshab
             host.Session.ProjectInfo.SolicitudCorrelativo++;
             host.Session.MarkDirty("project_info");
             OnPropertyChanged(nameof(CodigoSolicitud));
+            StatusLabel = "Enviado";
 
             WpfDialogService.Info("Solicitud Aprobada", $"La solicitud de materiales ha sido aprobada oficialmente. Próximo correlativo: {CodigoSolicitud}.");
         }

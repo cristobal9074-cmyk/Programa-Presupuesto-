@@ -95,6 +95,18 @@ public sealed class CostBreakdown
     public decimal RiesgoUf { get; set; }
     public decimal BaseCostoUf { get; set; }
     public decimal GastosGeneralesUf { get; set; }
+    /// <summary>VA solo sobre equipos (CLP pese al sufijo Uf histórico).</summary>
+    public decimal ValorAgregadoEquiposUf { get; set; }
+    /// <summary>GO incluido en costo de ejecución (política Excel).</summary>
+    public decimal GastosOperacionalesUf { get; set; }
+    /// <summary>Base Mat+MO+GO usada para GG/UT en política Excel.</summary>
+    public decimal BaseGgUtUf { get; set; }
+    /// <summary>Utilidad aditiva (Excel UT %). En legado puede coincidir con UtilidadUf.</summary>
+    public decimal UtilidadAditivaUf { get; set; }
+    /// <summary>Venta − costo proyecto (Excel «Diferencia por factores»).</summary>
+    public decimal DiferenciaFactoresUf { get; set; }
+    /// <summary>Costo ejecución + GG + UT + VA.</summary>
+    public decimal CostoProyectoUf { get; set; }
     public decimal SubtotalUf { get; set; }
     public decimal UtilidadUf { get; set; }
     public decimal DescuentoUf { get; set; }

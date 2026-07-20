@@ -126,6 +126,10 @@ public sealed class ReviewViewModel : SessionAwareViewModelBase, IRefreshablePag
     private readonly RelayCommand refreshCommand;
     private readonly RelayCommand goToIssueCommand;
     private readonly RelayCommand resetFilterCommand;
+    private readonly RelayCommand nextWarRoomIssueCommand;
+    private readonly RelayCommand previousWarRoomIssueCommand;
+    private readonly RelayCommand markResolvedLocalCommand;
+    private readonly HashSet<string> locallyResolvedIds = new(StringComparer.OrdinalIgnoreCase);
 
     private string searchText = "";
     private string selectedSeverity = "Todas";
@@ -135,8 +139,10 @@ public sealed class ReviewViewModel : SessionAwareViewModelBase, IRefreshablePag
     private string readinessMessage = "Sin validaci\u00f3n.";
     private string visibleIssuesLabel = "0 visibles";
     private bool readyToExport;
+    private bool isWarRoomMode = true;
     private decimal confidencePct;
     private ReviewIssueVm? selectedIssue;
+    private ReviewIssueVm? focusIssue;
     private FinalReviewCategory? activeCategoryFilter;
     private string filterLabel = "Todas las categor\u00edas";
 
@@ -149,6 +155,9 @@ public sealed class ReviewViewModel : SessionAwareViewModelBase, IRefreshablePag
         refreshCommand = new RelayCommand(Refresh);
         goToIssueCommand = new RelayCommand(GoToSelectedIssue, CanGoToSelectedIssue);
         resetFilterCommand = new RelayCommand(ClearCategoryFilter, () => activeCategoryFilter.HasValue);
+        nextWarRoomIssueCommand = new RelayCommand(NextWarRoomIssue, () => GetWarRoomIssues().Count > 0);
+        previousWarRoomIssueCommand = new RelayCommand(PreviousWarRoomIssue, () => GetWarRoomIssues().Count > 0);
+        markResolvedLocalCommand = new RelayCommand(MarkResolvedLocal, () => FocusIssue != null);
         GoToExportCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.OfferDocuments));
         GoToBudgetCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Itemized));
 
@@ -179,6 +188,53 @@ public sealed class ReviewViewModel : SessionAwareViewModelBase, IRefreshablePag
             if (!SetProperty(ref selectedIssue, value))
                 return;
             goToIssueCommand.RaiseCanExecuteChanged();
+            if (value != null && !locallyResolvedIds.Contains(value.Source.Id))
+                SetFocusIssue(value);
+        }
+    }
+
+    public ReviewIssueVm? FocusIssue
+    {
+        get => focusIssue;
+        private set
+        {
+            if (!SetProperty(ref focusIssue, value))
+                return;
+            OnPropertyChanged(nameof(FocusIssueSummary));
+            OnPropertyChanged(nameof(WarRoomProgressText));
+            markResolvedLocalCommand.RaiseCanExecuteChanged();
+            nextWarRoomIssueCommand.RaiseCanExecuteChanged();
+            previousWarRoomIssueCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public bool IsWarRoomMode
+    {
+        get => isWarRoomMode;
+        set
+        {
+            if (!SetProperty(ref isWarRoomMode, value))
+                return;
+            SyncFocusIssue();
+        }
+    }
+
+    public string FocusIssueSummary =>
+        FocusIssue == null
+            ? "Sin alertas pendientes en esta sesi\u00f3n."
+            : $"{FocusIssue.SeverityText} · {FocusIssue.CategoryText} — {FocusIssue.Problem}";
+
+    public string WarRoomProgressText
+    {
+        get
+        {
+            var list = GetWarRoomIssues();
+            if (list.Count == 0)
+                return "0/0";
+            int index = FocusIssue == null ? 0 : list.FindIndex(x => ReferenceEquals(x, FocusIssue)) + 1;
+            if (index <= 0)
+                index = 1;
+            return $"{index}/{list.Count}";
         }
     }
 
@@ -266,6 +322,9 @@ public sealed class ReviewViewModel : SessionAwareViewModelBase, IRefreshablePag
     public ICommand ResetFilterCommand => resetFilterCommand;
     public ICommand GoToExportCommand { get; }
     public ICommand GoToBudgetCommand { get; }
+    public ICommand NextWarRoomIssueCommand => nextWarRoomIssueCommand;
+    public ICommand PreviousWarRoomIssueCommand => previousWarRoomIssueCommand;
+    public ICommand MarkResolvedLocalCommand => markResolvedLocalCommand;
 
     private void SetCategoryFilter(FinalReviewCategory? category)
     {
@@ -287,6 +346,7 @@ public sealed class ReviewViewModel : SessionAwareViewModelBase, IRefreshablePag
     public void Refresh()
     {
         string? selectedIssueId = SelectedIssue?.Source.Id;
+        string? focusIssueId = FocusIssue?.Source.Id;
         var summary = finalReview.Build(
             host.Session.Itemizado,
             host.Session.Materiales,
@@ -302,8 +362,16 @@ public sealed class ReviewViewModel : SessionAwareViewModelBase, IRefreshablePag
         foreach (var issue in summary.Issues)
             issues.Add(new ReviewIssueVm(issue));
 
+        // Mantener resolución local solo para IDs que siguen existiendo.
+        locallyResolvedIds.RemoveWhere(id => issues.All(x => !string.Equals(x.Source.Id, id, StringComparison.OrdinalIgnoreCase)));
+
+        issuesView.Refresh();
+
         SelectedIssue = issues.FirstOrDefault(x => string.Equals(x.Source.Id, selectedIssueId, StringComparison.OrdinalIgnoreCase))
-            ?? issues.FirstOrDefault();
+            ?? issues.FirstOrDefault(x => !locallyResolvedIds.Contains(x.Source.Id));
+
+        IsWarRoomMode = summary.BlockingCount > 0 || isWarRoomMode;
+        SyncFocusIssue(focusIssueId);
 
         BuildCollections(summary);
         UpdateProjectSummary();
@@ -376,7 +444,7 @@ public sealed class ReviewViewModel : SessionAwareViewModelBase, IRefreshablePag
     private void UpdateSummary()
     {
         int visible = issuesView.Cast<object>().Count();
-        int blockersCount = Math.Max(0, issues.Count(x => x.Severity == FinalReviewSeverity.Blocker));
+        int blockersCount = Math.Max(0, issues.Count(x => x.Severity == FinalReviewSeverity.Blocker && !locallyResolvedIds.Contains(x.Source.Id)));
 
         VisibleIssuesLabel = $"{visible:N0} visibles";
         SummaryText = $"{visible:N0} visibles \u2014 {issues.Count:N0} total \u2014 {blockersCount:N0} bloqueantes";
@@ -386,11 +454,16 @@ public sealed class ReviewViewModel : SessionAwareViewModelBase, IRefreshablePag
         ReadinessMessage = ReadyToExport
             ? "El presupuesto ya tiene una revisi\u00f3n operativa aceptable para exportar."
             : "A\u00fan hay puntos cr\u00edticos que conviene corregir antes de exportar.";
+        OnPropertyChanged(nameof(WarRoomProgressText));
+        OnPropertyChanged(nameof(FocusIssueSummary));
     }
 
     private bool FilterIssue(object obj)
     {
         if (obj is not ReviewIssueVm issue)
+            return false;
+
+        if (locallyResolvedIds.Contains(issue.Source.Id))
             return false;
 
         if (!string.Equals(SelectedSeverity, "Todas", StringComparison.OrdinalIgnoreCase) &&
@@ -422,11 +495,11 @@ public sealed class ReviewViewModel : SessionAwareViewModelBase, IRefreshablePag
 
     private static string Normalize(string? value) => (value ?? "").Trim().ToUpperInvariant();
 
-    private bool CanGoToSelectedIssue() => SelectedIssue != null;
+    private bool CanGoToSelectedIssue() => SelectedIssue != null || FocusIssue != null;
 
     private void GoToSelectedIssue()
     {
-        var issue = SelectedIssue?.Source;
+        var issue = (SelectedIssue ?? FocusIssue)?.Source;
         if (issue == null)
             return;
 
@@ -453,6 +526,80 @@ public sealed class ReviewViewModel : SessionAwareViewModelBase, IRefreshablePag
 
         shell.RequestNavigate(route);
     }
-}
 
+    private List<ReviewIssueVm> GetWarRoomIssues()
+    {
+        return issues
+            .Where(x => !locallyResolvedIds.Contains(x.Source.Id))
+            .OrderBy(x => x.Severity)
+            .ThenBy(x => x.ItemId, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(x => x.Codigo, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private void SyncFocusIssue(string? preferredId = null)
+    {
+        var list = GetWarRoomIssues();
+        if (list.Count == 0)
+        {
+            FocusIssue = null;
+            return;
+        }
+
+        ReviewIssueVm? next = null;
+        if (!string.IsNullOrWhiteSpace(preferredId))
+            next = list.FirstOrDefault(x => string.Equals(x.Source.Id, preferredId, StringComparison.OrdinalIgnoreCase));
+
+        next ??= list.FirstOrDefault(x => x.Severity == FinalReviewSeverity.Blocker)
+                 ?? SelectedIssue
+                 ?? list[0];
+
+        if (next != null && !list.Contains(next))
+            next = list[0];
+
+        SetFocusIssue(next);
+    }
+
+    private void SetFocusIssue(ReviewIssueVm? issue)
+    {
+        FocusIssue = issue;
+        if (issue != null && !ReferenceEquals(SelectedIssue, issue))
+            selectedIssue = issue;
+        OnPropertyChanged(nameof(SelectedIssue));
+        goToIssueCommand.RaiseCanExecuteChanged();
+    }
+
+    private void NextWarRoomIssue()
+    {
+        var list = GetWarRoomIssues();
+        if (list.Count == 0)
+            return;
+
+        int index = FocusIssue == null ? -1 : list.FindIndex(x => ReferenceEquals(x, FocusIssue));
+        SetFocusIssue(list[(index + 1) % list.Count]);
+    }
+
+    private void PreviousWarRoomIssue()
+    {
+        var list = GetWarRoomIssues();
+        if (list.Count == 0)
+            return;
+
+        int index = FocusIssue == null ? 0 : list.FindIndex(x => ReferenceEquals(x, FocusIssue));
+        if (index < 0)
+            index = 0;
+        SetFocusIssue(list[(index - 1 + list.Count) % list.Count]);
+    }
+
+    private void MarkResolvedLocal()
+    {
+        if (FocusIssue == null)
+            return;
+
+        locallyResolvedIds.Add(FocusIssue.Source.Id);
+        issuesView.Refresh();
+        SyncFocusIssue();
+        UpdateSummary();
+    }
+}
 

@@ -14,10 +14,24 @@ internal static class BudgetTotalsCalculator
     {
         var policy = settings.Markup ?? new MarkupPolicy();
         var markupErrors = policy.Validate();
+
+        if (policy.PoliticaCostosExcel)
+            return BuildExcelCostos(direct, settings, policy, markupErrors);
+
+        return BuildLegacy(direct, settings, policy, markupErrors);
+    }
+
+    private static CostBreakdown BuildLegacy(
+        DirectCostResult direct,
+        BudgetSettings settings,
+        MarkupPolicy policy,
+        IReadOnlyList<string> markupErrors)
+    {
         decimal riesgo = direct.TotalUf * policy.SafeRiesgoPct / 100m;
         decimal baseCosto = direct.TotalUf + riesgo;
         decimal gg = baseCosto * policy.SafeGastosGeneralesPct / 100m;
-        decimal subtotal = baseCosto + gg;
+        decimal vaEquipos = direct.EquiposUf * policy.SafeValorAgregadoEquiposPct / 100m;
+        decimal subtotal = baseCosto + gg + vaEquipos;
         decimal bruto;
         decimal utilidad;
         if (direct.HasRowLevelMarkups)
@@ -60,8 +74,102 @@ internal static class BudgetTotalsCalculator
             RiesgoUf = riesgo,
             BaseCostoUf = baseCosto,
             GastosGeneralesUf = gg,
+            ValorAgregadoEquiposUf = vaEquipos,
+            BaseGgUtUf = baseCosto,
+            UtilidadAditivaUf = 0m,
+            DiferenciaFactoresUf = 0m,
+            CostoProyectoUf = subtotal + Math.Max(0m, utilidad),
             SubtotalUf = subtotal,
             UtilidadUf = utilidad,
+            DescuentoUf = descuento,
+            TotalVentaNetoUf = neto,
+            IvaUf = iva,
+            TotalVentaConIvaUf = conIva,
+            TotalVentaUf = venta,
+            UfM2 = ufM2,
+            MargenRealPct = margenReal,
+            ApuMode = settings.ApuMode,
+            Origenes = direct.Origenes,
+            OrigenesResumen = SummarizeOrigins(direct.Origenes),
+            MaterialesCriticos = SummarizeMaterialTotals(direct.Materiales),
+            Inconsistencias = BuildInconsistencias(direct.Inconsistencias, markupErrors)
+        };
+    }
+
+    /// <summary>
+    /// Paridad Excel -=COSTOS=-:
+    /// GG/UT sobre Mat+MO+GO; VA sobre equipos; utilidad aditiva;
+    /// venta con factores; diferencia por factores = venta − costo proyecto.
+    /// </summary>
+    private static CostBreakdown BuildExcelCostos(
+        DirectCostResult direct,
+        BudgetSettings settings,
+        MarkupPolicy policy,
+        IReadOnlyList<string> markupErrors)
+    {
+        decimal go = Math.Max(0m, settings.GastosOperacionalesClp);
+        decimal moEngine = direct.ManoObraUf;
+        decimal mo = settings.ManoObraDotacionClp > 0m ? settings.ManoObraDotacionClp : moEngine;
+
+        // Ejecución = motor − MO motor + MO efectiva + GO
+        decimal ejecucion = direct.TotalUf - moEngine + mo + go;
+        decimal riesgo = ejecucion * policy.SafeRiesgoPct / 100m;
+        decimal baseCosto = ejecucion + riesgo;
+
+        // Excel H161: Mat + MO + GO (sin equipos)
+        decimal baseGgUt = Math.Max(0m, direct.MaterialesUf) + mo + go;
+        decimal gg = baseGgUt * policy.SafeGastosGeneralesPct / 100m;
+        decimal utilidadAditiva = baseGgUt * policy.SafeUtilidadPct / 100m;
+        decimal vaEquipos = direct.EquiposUf * policy.SafeValorAgregadoEquiposPct / 100m;
+        decimal costoProyecto = baseCosto + gg + utilidadAditiva + vaEquipos;
+
+        // Venta: con factores = presentación cubicación/APU + GO
+        // (+ ajuste MO módulo si reemplaza MO del motor).
+        decimal bruto;
+        if (direct.HasRowLevelMarkups)
+        {
+            bruto = direct.SumVentaClp + go;
+            if (settings.ManoObraDotacionClp > 0m)
+                bruto = bruto - moEngine + mo;
+        }
+        else
+        {
+            // Sin factores: la venta es el costo proyecto (margen por factores = 0).
+            bruto = costoProyecto;
+        }
+
+        decimal descuento = bruto * policy.SafeDescuentoPct / 100m;
+        decimal neto = Math.Max(0m, bruto - descuento);
+        decimal iva = neto * policy.SafeIvaPct / 100m;
+        decimal conIva = neto + iva;
+        decimal venta = policy.IncluirIvaEnTotal ? conIva : neto;
+        decimal diferenciaFactores = venta - costoProyecto;
+        decimal ufM2 = settings.MetrosCuadrados > 0m ? venta / settings.MetrosCuadrados : 0m;
+        // Margen observado estilo Excel: (venta − costo ejecución) / venta
+        decimal margenReal = venta > 0m ? (venta - ejecucion) / venta * 100m : 0m;
+
+        return new CostBreakdown
+        {
+            MaterialesUf = direct.MaterialesUf,
+            ManoObraUf = mo,
+            EquiposUf = direct.EquiposUf,
+            SubcontratosUf = direct.SubcontratosUf,
+            HerramientasUf = direct.HerramientasUf,
+            TransporteUf = direct.TransporteUf,
+            MermasUf = direct.MermasUf,
+            OrdenesCambioUf = direct.OrdenesCambioUf,
+            GastosOperacionalesUf = go,
+            CostoDirectoUf = ejecucion,
+            RiesgoUf = riesgo,
+            BaseCostoUf = baseCosto,
+            BaseGgUtUf = baseGgUt,
+            GastosGeneralesUf = gg,
+            ValorAgregadoEquiposUf = vaEquipos,
+            UtilidadAditivaUf = utilidadAditiva,
+            UtilidadUf = utilidadAditiva,
+            CostoProyectoUf = costoProyecto,
+            DiferenciaFactoresUf = diferenciaFactores,
+            SubtotalUf = costoProyecto,
             DescuentoUf = descuento,
             TotalVentaNetoUf = neto,
             IvaUf = iva,

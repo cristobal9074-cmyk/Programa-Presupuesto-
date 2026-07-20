@@ -38,11 +38,6 @@ public sealed class ProjectWorkspaceService : IProjectWorkspaceService
 
         path = ResolveProjectPath(path);
 
-        if (path.StartsWith(@"\\", StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal))
-            throw new InvalidOperationException(
-                "Los proyectos en rutas de red (UNC/NAS) no son compatibles con el motor de base de datos. " +
-                "Copia el archivo .qce a una carpeta local antes de abrirlo.");
-
         var format = formatDetector.Detect(path);
         if (format == ProjectFileFormat.Unknown)
             throw new InvalidDataException("El archivo no contiene un proyecto compatible de Qubi Cost Electrical.");

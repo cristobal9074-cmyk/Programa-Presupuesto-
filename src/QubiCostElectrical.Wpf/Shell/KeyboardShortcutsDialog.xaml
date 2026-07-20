@@ -18,7 +18,7 @@
 
       <StackPanel Margin="0,0,0,12">
         <TextBlock Text="Atajos de teclado" Style="{StaticResource Text.ViewTitle}" FontSize="18" />
-        <TextBlock Text="Referencia rápida para trabajar sin mouse, como en el prototipo HTML."
+        <TextBlock Text="Referencia rápida para trabajar sin mouse."
                    Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" Margin="0,4,0,0" />
       </StackPanel>
 

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -94,6 +95,7 @@ public sealed class DashboardCostShareVm
     public string Label { get; init; } = "";
     public string AmountLabel { get; init; } = "";
     public string PercentageLabel { get; init; } = "";
+    public double PercentageValue { get; init; }
     public DashboardExecutiveKpiAccent Accent { get; init; }
     public Brush AccentBrush { get; init; } = DashboardKpiBrushes.Blue;
     public Brush AccentSoftBrush { get; init; } = DashboardKpiBrushes.BlueSoft;
@@ -159,14 +161,28 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
     private GridLength laborShareWidth = new(0);
     private GridLength otherShareWidth = new(0);
     private bool hasRecentProjects;
+    private int landingLoadGeneration;
     private readonly RelayCommand continueTakeoffCommand;
+    private readonly RelayCommand primaryCtaCommand;
     private readonly RelayCommand goToProjectCommand;
     private readonly RelayCommand goToReviewCommand;
     private readonly RelayCommand goToItemizadoCommand;
+    private readonly RelayCommand toggleDetailCommand;
     private double gastosGeneralesSimulatedPct;
     private double utilidadSimulatedPct;
     private bool isRefreshing;
     private string? selectedCategoryFilter;
+    private string nextStepTitle = "Siguiente paso";
+    private string nextStepDetail = "";
+    private string primaryCtaLabel = "Continuar";
+    private ShellRoute primaryCtaRoute = ShellRoute.Takeoff;
+    private int blockingAlertCount;
+    private string partidasReadyLabel = "—";
+    private double partidasReadyPercent;
+    private bool isDetailExpanded;
+    private string topAlertTitle = "";
+    private string topAlertDetail = "";
+    private bool hasTopAlert;
 
     public DashboardViewModel(IShellNavigationHost shell, WpfAppHost host)
     {
@@ -185,9 +201,11 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
         NewProjectCommand = new RelayCommand(() => _ = shell.NewProjectAsync());
         OpenProjectCommand = new RelayCommand(() => _ = shell.OpenProjectAsync());
         continueTakeoffCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Takeoff), () => !ShowEmptyState);
+        primaryCtaCommand = new RelayCommand(() => shell.RequestNavigate(primaryCtaRoute), () => !ShowEmptyState);
         goToProjectCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Project), () => !ShowEmptyState);
         goToReviewCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Review), () => !ShowEmptyState);
         goToItemizadoCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Itemized), () => !ShowEmptyState);
+        toggleDetailCommand = new RelayCommand(() => IsDetailExpanded = !IsDetailExpanded);
         GoToPriceBankCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Prices));
         GoToTemplatesCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Templates));
         GoToPreferencesCommand = new RelayCommand(() => shell.RequestNavigate(ShellRoute.Preferences));
@@ -225,10 +243,71 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
         {
             if (!SetProperty(ref showEmptyState, value)) return;
             continueTakeoffCommand.RaiseCanExecuteChanged();
+            primaryCtaCommand.RaiseCanExecuteChanged();
             goToProjectCommand.RaiseCanExecuteChanged();
             goToReviewCommand.RaiseCanExecuteChanged();
             goToItemizadoCommand.RaiseCanExecuteChanged();
         }
+    }
+
+    public string NextStepTitle
+    {
+        get => nextStepTitle;
+        private set => SetProperty(ref nextStepTitle, value);
+    }
+
+    public string NextStepDetail
+    {
+        get => nextStepDetail;
+        private set => SetProperty(ref nextStepDetail, value);
+    }
+
+    public string PrimaryCtaLabel
+    {
+        get => primaryCtaLabel;
+        private set => SetProperty(ref primaryCtaLabel, value);
+    }
+
+    public int BlockingAlertCount
+    {
+        get => blockingAlertCount;
+        private set => SetProperty(ref blockingAlertCount, value);
+    }
+
+    public string PartidasReadyLabel
+    {
+        get => partidasReadyLabel;
+        private set => SetProperty(ref partidasReadyLabel, value);
+    }
+
+    public double PartidasReadyPercent
+    {
+        get => partidasReadyPercent;
+        private set => SetProperty(ref partidasReadyPercent, value);
+    }
+
+    public bool IsDetailExpanded
+    {
+        get => isDetailExpanded;
+        set => SetProperty(ref isDetailExpanded, value);
+    }
+
+    public string TopAlertTitle
+    {
+        get => topAlertTitle;
+        private set => SetProperty(ref topAlertTitle, value);
+    }
+
+    public string TopAlertDetail
+    {
+        get => topAlertDetail;
+        private set => SetProperty(ref topAlertDetail, value);
+    }
+
+    public bool HasTopAlert
+    {
+        get => hasTopAlert;
+        private set => SetProperty(ref hasTopAlert, value);
     }
 
     public bool HasRecentProjects
@@ -358,6 +437,8 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
 
     public ICommand OpenProjectCommand { get; }
     public ICommand ContinueTakeoffCommand => continueTakeoffCommand;
+    public ICommand PrimaryCtaCommand => primaryCtaCommand;
+    public ICommand ToggleDetailCommand => toggleDetailCommand;
     public ICommand GoToProjectCommand => goToProjectCommand;
     public ICommand GoToReviewCommand => goToReviewCommand;
     public ICommand GoToItemizadoCommand => goToItemizadoCommand;
@@ -394,6 +475,15 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
             MaterialShareWidth = new GridLength(0);
             LaborShareWidth = new GridLength(0);
             OtherShareWidth = new GridLength(0);
+            NextStepTitle = "Abra un proyecto";
+            NextStepDetail = "Cree o abra un archivo .qce para ver el resumen ejecutivo.";
+            PrimaryCtaLabel = "Abrir proyecto";
+            primaryCtaRoute = ShellRoute.Dashboard;
+            PartidasReadyLabel = "—";
+            BlockingAlertCount = 0;
+            HasTopAlert = false;
+            TopAlertTitle = "";
+            TopAlertDetail = "";
             return;
         }
 
@@ -434,6 +524,7 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
 
             BuildWorkflow(state.Alerts);
             BuildAlerts(state.Alerts);
+            UpdateNextStep(state.Alerts);
 
             CostMaterials = FormatMoney(state.Cost.MaterialesUf);
             CostLabor = FormatMoney(state.Cost.ManoObraUf);
@@ -498,7 +589,9 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
     {
         var recent = recentProjectsService.GetProjects();
         var items = recent
-            .Select(BuildRecentProject)
+            .Select(project => BuildRecentProject(project, project.IsMissing
+                ? DashboardProjectStateKind.Unknown
+                : DashboardProjectStateKind.Draft))
             .ToList();
 
         RecentProjects.Clear();
@@ -506,11 +599,37 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
             RecentProjects.Add(item);
         HasRecentProjects = RecentProjects.Count > 0;
 
+        UpdateLandingSummary(items);
+        _ = RefreshRecentProjectStatesAsync(recent, ++landingLoadGeneration);
+    }
+
+    private void UpdateLandingSummary(IReadOnlyList<DashboardRecentProjectVm> items)
+    {
         QuickSummaryCards.Clear();
         AddSummaryCard("Proyectos totales", items.Count.ToString("N0"), "Según la lista de recientes", DashboardKpiBrushes.Blue, DashboardKpiBrushes.BlueSoft);
         AddSummaryCard("Completos", items.Count(x => x.StateKind == DashboardProjectStateKind.Complete).ToString("N0"), "Listos para entregar", DashboardKpiBrushes.Green, DashboardKpiBrushes.GreenSoft);
         AddSummaryCard("En progreso", items.Count(x => x.StateKind == DashboardProjectStateKind.InProgress).ToString("N0"), "Trabajo activo", DashboardKpiBrushes.Amber, DashboardKpiBrushes.AmberSoft);
         AddSummaryCard("Borradores", items.Count(x => x.StateKind is DashboardProjectStateKind.Draft or DashboardProjectStateKind.Unknown).ToString("N0"), "Pendientes de revisar", DashboardKpiBrushes.BlueDark, DashboardKpiBrushes.BlueSoft);
+    }
+
+    private async Task RefreshRecentProjectStatesAsync(IReadOnlyList<RecentProjectInfo> projects, int generation)
+    {
+        var resolved = await Task.Run(() => projects
+            .Select(project => (Project: project, State: DetermineProjectState(project)))
+            .ToList());
+
+        if (!ShowEmptyState || generation != landingLoadGeneration)
+            return;
+
+        var updatedItems = resolved
+            .Select(item => BuildRecentProject(item.Project, item.State))
+            .ToList();
+
+        RecentProjects.Clear();
+        foreach (var item in updatedItems)
+            RecentProjects.Add(item);
+        HasRecentProjects = RecentProjects.Count > 0;
+        UpdateLandingSummary(updatedItems);
     }
 
     private void AddSummaryCard(string title, string value, string caption, Brush accent, Brush accentSoft)
@@ -525,9 +644,8 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
         });
     }
 
-    private DashboardRecentProjectVm BuildRecentProject(RecentProjectInfo project)
+    private DashboardRecentProjectVm BuildRecentProject(RecentProjectInfo project, DashboardProjectStateKind state)
     {
-        var state = DetermineProjectState(project);
         var accent = state switch
         {
             DashboardProjectStateKind.Complete => DashboardKpiBrushes.Green,
@@ -640,6 +758,7 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
             Label = "Materiales",
             AmountLabel = CostMaterials,
             PercentageLabel = $"{materialPct:N0}%",
+            PercentageValue = (double)materialPct,
             Accent = DashboardExecutiveKpiAccent.Blue,
             AccentBrush = DashboardKpiBrushes.Blue,
             AccentSoftBrush = DashboardKpiBrushes.BlueSoft
@@ -649,6 +768,7 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
             Label = "Mano de obra",
             AmountLabel = CostLabor,
             PercentageLabel = $"{laborPct:N0}%",
+            PercentageValue = (double)laborPct,
             Accent = DashboardExecutiveKpiAccent.RiskLow,
             AccentBrush = DashboardKpiBrushes.Green,
             AccentSoftBrush = DashboardKpiBrushes.GreenSoft
@@ -658,6 +778,7 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
             Label = "Otros directos",
             AmountLabel = CostOtherDirect,
             PercentageLabel = $"{otherPct:N0}%",
+            PercentageValue = (double)otherPct,
             Accent = DashboardExecutiveKpiAccent.Orange,
             AccentBrush = DashboardKpiBrushes.Amber,
             AccentSoftBrush = DashboardKpiBrushes.AmberSoft
@@ -726,6 +847,71 @@ public sealed class DashboardViewModel : ViewModelBase, IRefreshablePage
                 })
             });
         }
+    }
+
+    private void UpdateNextStep(FinalReviewSummary review)
+    {
+        var session = host.Session;
+        int totalPartidas = session.Itemizado.Count(x => !x.EsTitulo);
+        int readyPartidas = Math.Max(0, totalPartidas - review.EmptyPartidas);
+        PartidasReadyLabel = $"{readyPartidas:N0} de {totalPartidas:N0} partidas listas";
+        PartidasReadyPercent = totalPartidas == 0 ? 0 : Math.Min(100, readyPartidas * 100d / totalPartidas);
+        BlockingAlertCount = review.BlockingCount;
+
+        var current = WorkflowSteps.FirstOrDefault(s => s.IsCurrent)
+                      ?? WorkflowSteps.LastOrDefault(s => !s.IsComplete)
+                      ?? WorkflowSteps.LastOrDefault();
+
+        if (current == null)
+        {
+            NextStepTitle = "Siguiente paso";
+            NextStepDetail = PartidasReadyLabel;
+            PrimaryCtaLabel = "Continuar";
+            primaryCtaRoute = ShellRoute.Takeoff;
+        }
+        else
+        {
+            NextStepTitle = current.IsComplete && WorkflowSteps.All(s => s.IsComplete)
+                ? "Proyecto listo para exportar"
+                : $"Siguiente paso: {current.Title.ToLowerInvariant()}";
+            NextStepDetail = $"{PartidasReadyLabel} · {review.BlockingCount:N0} alertas bloqueantes";
+            PrimaryCtaLabel = current.Title switch
+            {
+                "Proyecto" => "Completar proyecto",
+                "Itemizado" => "Ir al itemizado",
+                "Cubicación" => "Continuar cubicación",
+                "APU/Costos" => "Completar APU",
+                "Revisión" => "Revisar alertas",
+                "Exportar" => "Ir a oferta",
+                _ => $"Continuar {current.Title.ToLowerInvariant()}"
+            };
+            primaryCtaRoute = current.Title switch
+            {
+                "Proyecto" => ShellRoute.Project,
+                "Itemizado" => ShellRoute.Itemized,
+                "Cubicación" => ShellRoute.Takeoff,
+                "APU/Costos" => ShellRoute.Apu,
+                "Revisión" => ShellRoute.Review,
+                "Exportar" => ShellRoute.OfferDocuments,
+                _ => ShellRoute.Takeoff
+            };
+        }
+
+        var top = review.Issues.OrderByDescending(x => x.Severity).FirstOrDefault();
+        if (top != null)
+        {
+            HasTopAlert = true;
+            TopAlertTitle = top.Problem;
+            TopAlertDetail = top.Recommendation;
+        }
+        else
+        {
+            HasTopAlert = false;
+            TopAlertTitle = "";
+            TopAlertDetail = "";
+        }
+
+        primaryCtaCommand.RaiseCanExecuteChanged();
     }
 }
 

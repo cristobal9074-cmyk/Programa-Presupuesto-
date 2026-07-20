@@ -185,7 +185,7 @@
                     ToolTip="Herramienta de apoyo para cubicar: agregue ítems y sume sus mediciones antes de trasladarlas a la partida" />
                         <Button Style="{StaticResource Button.Secondary}" Content="📋 Cargar Plantilla…" Height="28"
                     Command="{Binding AplicarConjuntoCommand}" Margin="0,0,8,0"
-                    ToolTip="Cargar una plantilla de materiales predefinida directamente en esta partida de cubicación" />
+                    ToolTip="Cargar una plantilla creada en la pestaña Plantillas sobre la partida seleccionada" />
                         <Button Style="{StaticResource Button.Secondary}" Content="Zonas…" Height="28"
                     Command="{Binding ManageZonasCommand}" Margin="0,0,8,0"
                     ToolTip="Definir las zonas del proyecto (nombres, orden y estado de los sectores)" />

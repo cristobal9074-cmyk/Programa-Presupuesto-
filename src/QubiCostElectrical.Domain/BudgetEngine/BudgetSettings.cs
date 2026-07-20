@@ -24,6 +24,15 @@ public sealed class BudgetSettings
     public decimal HerramientasPct { get; set; } = 0m;
     public decimal MermasPct { get; set; } = 0m;
 
+    /// <summary>GO del módulo Gastos Operacionales (CLP). 0 = no hay GO en el puente.</summary>
+    public decimal GastosOperacionalesClp { get; set; }
+
+    /// <summary>
+    /// Total MO desde módulo Mano de obra (CLP). Si &gt; 0 reemplaza ManoObra del motor
+    /// en el costo de ejecución bajo política Excel.
+    /// </summary>
+    public decimal ManoObraDotacionClp { get; set; }
+
     /// <summary>
     /// Define cómo se integran Cubicación y APU cuando ambos existen para una misma partida.
     /// - CubicacionManda: mantiene compatibilidad histórica; el APU solo entra cuando no hay cubicación valorizada.
@@ -55,6 +64,8 @@ public sealed class BudgetSettings
                 MarkupMethod = Enum.TryParse<MarkupMethod>(project.MarkupMethod, true, out var mm) ? mm : MarkupMethod.SobreVenta,
                 GastosGeneralesPct = project.GastosGeneralesPct,
                 UtilidadPct = project.UtilidadPct,
+                ValorAgregadoEquiposPct = project.ValorAgregadoEquiposPct,
+                PoliticaCostosExcel = project.PoliticaCostosExcel,
                 RiesgoPct = project.RiesgoPct,
                 DescuentoPct = project.DescuentoPct,
                 IvaPct = project.IvaPct,

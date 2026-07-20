@@ -45,7 +45,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
     private UserControl? currentView;
     private object? currentPageVm;
     private string breadcrumbProject = "Sin proyecto";
-    private string pageTitle = "Resumen ejecutivo";
+    private string pageTitle = "Resumen";
     private string breadcrumbGroup = "Proyecto";
     private string saveStateText = "Sin proyecto abierto";
     private string alertCount = "0";
@@ -412,6 +412,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigationHost
             OnPropertyChanged(nameof(ShowContextBar));
             OnPropertyChanged(nameof(ShowWorkflowStepper));
             OnPropertyChanged(nameof(ShowContextPageTitle));
+            OnPropertyChanged(nameof(ShowContextIdentity));
             OnPropertyChanged(nameof(UseCompactPagePadding));
             OnPropertyChanged(nameof(StatusBarHint));
             RefreshWorkflowSteps();

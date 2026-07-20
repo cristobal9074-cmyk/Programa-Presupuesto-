@@ -165,10 +165,11 @@ public sealed class ManoDeObraViewModel : ViewModelBase, IRefreshablePage
     private bool hasLoaded;
     private bool suppressSalaryLoop;
     private int totalMeses = 12;
+    private decimal lastTotalMoClp;
     private decimal valorUf = 37998m;
     private decimal leyesSocialesPct = 35m;
     private string curvePreset = "bell";
-    private int peakHeadcount = 77;
+    private int peakHeadcount; // Proyecto limpio: el usuario define la dotación
     private bool viewInUf;
     private readonly Dictionary<string, int> cellOverrides = new();
 
@@ -263,6 +264,7 @@ public sealed class ManoDeObraViewModel : ViewModelBase, IRefreshablePage
             {
                 Recalcular();
                 OnPropertyChanged(nameof(TotalMonths));
+                PersistToSession();
             }
         }
     }
@@ -274,7 +276,10 @@ public sealed class ManoDeObraViewModel : ViewModelBase, IRefreshablePage
         {
             value = Math.Clamp(value, 0m, 100m);
             if (SetProperty(ref leyesSocialesPct, value))
+            {
                 Recalcular();
+                PersistToSession();
+            }
         }
     }
 
@@ -294,9 +299,14 @@ public sealed class ManoDeObraViewModel : ViewModelBase, IRefreshablePage
         get => peakHeadcount;
         set
         {
-            value = Math.Clamp(value, 1, 500);
+            value = Math.Clamp(value, 0, 500);
             if (SetProperty(ref peakHeadcount, value))
+            {
+                foreach (var c in CargosDef.Where(x => x.EsDirecta))
+                    c.DotPico = value;
                 Recalcular();
+                PersistToSession();
+            }
         }
     }
 
@@ -367,6 +377,13 @@ public sealed class ManoDeObraViewModel : ViewModelBase, IRefreshablePage
             hasLoaded = true;
             if (host.Session.ValorUfClp > 0)
                 ValorUF = host.Session.ValorUfClp;
+            var project = host.Session.ProjectInfo;
+            if (project.MoDuracionMeses > 0)
+                totalMeses = Math.Clamp(project.MoDuracionMeses, 1, 120);
+            leyesSocialesPct = Math.Clamp(project.LeyesSocialesMoPct, 0m, 100m);
+            OnPropertyChanged(nameof(TotalMeses));
+            OnPropertyChanged(nameof(TotalMonths));
+            OnPropertyChanged(nameof(LeyesSocialesPct));
             SeedCargos();
         }
 
@@ -384,10 +401,15 @@ public sealed class ManoDeObraViewModel : ViewModelBase, IRefreshablePage
     {
         TotalMeses = 12;
         LeyesSocialesPct = 35m;
-        PeakHeadcount = 77;
         CurvePreset = "bell";
         cellOverrides.Clear();
+        peakHeadcount = 0;
+        OnPropertyChanged(nameof(PeakHeadcount));
+        foreach (var c in CargosDef)
+            c.DotPico = 0;
+        RebuildEditors();
         Recalcular();
+        PersistToSession();
     }
 
     private void ExecuteResetSueldos()
@@ -419,7 +441,19 @@ public sealed class ManoDeObraViewModel : ViewModelBase, IRefreshablePage
 
     public void SetOverride(string cargoId, int monthIdx, int count)
     {
+        if (string.IsNullOrWhiteSpace(cargoId) || monthIdx < 0)
+            return;
         cellOverrides[$"{cargoId}_{monthIdx}"] = Math.Max(0, count);
+        Recalcular();
+        PersistToSession();
+    }
+
+    public void ClearOverride(string cargoId, int monthIdx)
+    {
+        if (string.IsNullOrWhiteSpace(cargoId) || monthIdx < 0)
+            return;
+        if (!cellOverrides.Remove($"{cargoId}_{monthIdx}"))
+            return;
         Recalcular();
         PersistToSession();
     }
@@ -449,12 +483,15 @@ public sealed class ManoDeObraViewModel : ViewModelBase, IRefreshablePage
             return;
 
         var data = host.Session.Data;
+        var n = totalMeses;
+
         data.MoDirecta = CargosDef.Where(c => c.EsDirecta).Select(c => new MoDirectaRow
         {
             Id = c.Id,
             Cargo = c.Nombre,
             Dotacion = c.DotPico,
             SueldoMensualClp = c.SueldoBase,
+            DotacionMensual = BuildMensualList(c.Id, n),
         }).ToList();
 
         data.MoIndirecta = CargosDef.Where(c => !c.EsDirecta).Select(c => new MoIndirectaRow
@@ -463,9 +500,50 @@ public sealed class ManoDeObraViewModel : ViewModelBase, IRefreshablePage
             Cargo = c.Nombre,
             Dotacion = c.DotPico,
             SueldoMensualClp = c.SueldoBase,
+            DotacionMensual = BuildMensualList(c.Id, n),
         }).ToList();
 
-        host.Session.MarkDirty("mo_directa", "mo_indirecta");
+        var project = data.Proyecto ?? host.Session.ProjectInfo;
+        project.MoDuracionMeses = totalMeses;
+        project.LeyesSocialesMoPct = leyesSocialesPct;
+        // Solo sobrescribir el total si ya recalculamos (evita borrar MoTotalClp en SeedCargos).
+        if (lastTotalMoClp > 0m)
+            project.MoTotalClp = lastTotalMoClp;
+        data.Proyecto = project;
+
+        // Cadena: MO → cantidades EPP → GO 3.5 en Desglose de costos.
+        EppBudgetData.SyncEppAndGoFromMo(data);
+        host.Session.MarkDirty("mo_directa", "mo_indirecta", "epp", "gastos_operacionales", "project_info");
+    }
+
+    private List<int> BuildMensualList(string cargoId, int n)
+    {
+        var list = new List<int>(n);
+        var hasAny = false;
+        for (var i = 0; i < n; i++)
+        {
+            if (cellOverrides.TryGetValue($"{cargoId}_{i}", out var v))
+            {
+                list.Add(v);
+                hasAny = true;
+            }
+            else
+            {
+                list.Add(-1); // sentinel: sin override
+            }
+        }
+        return hasAny ? list : new List<int>();
+    }
+
+    private void LoadMensualOverrides(string cargoId, List<int>? mensual)
+    {
+        if (string.IsNullOrWhiteSpace(cargoId) || mensual == null || mensual.Count == 0)
+            return;
+        for (var i = 0; i < mensual.Count; i++)
+        {
+            if (mensual[i] >= 0)
+                cellOverrides[$"{cargoId}_{i}"] = mensual[i];
+        }
     }
 
     private void SeedCargos()
@@ -485,15 +563,16 @@ public sealed class ManoDeObraViewModel : ViewModelBase, IRefreshablePage
                     Nombre = string.IsNullOrWhiteSpace(r.Cargo) ? tag : r.Cargo,
                     Tag = tag,
                     EsDirecta = true,
-                    DotPico = r.Dotacion > 0 ? r.Dotacion : peakHeadcount,
+                    DotPico = Math.Max(0, r.Dotacion),
                     SueldoBase = r.SueldoMensualClp > 0 ? r.SueldoMensualClp : DefaultSueldos.GetValueOrDefault(tag, 700000m),
                 });
             }
         }
         else
         {
-            list.Add(new MoCargoDef { Id = "M1", Nombre = "Maestro eléctrico", Tag = "M1", EsDirecta = true, DotPico = peakHeadcount, SueldoBase = 750000m });
-            list.Add(new MoCargoDef { Id = "AA", Nombre = "Ayudante eléctrico", Tag = "AA", EsDirecta = true, DotPico = peakHeadcount, SueldoBase = 650000m });
+            // Plantilla de cargos (dotación 0) — sin inventar personas.
+            list.Add(new MoCargoDef { Id = "M1", Nombre = "Maestro eléctrico", Tag = "M1", EsDirecta = true, DotPico = 0, SueldoBase = 750000m });
+            list.Add(new MoCargoDef { Id = "AA", Nombre = "Ayudante eléctrico", Tag = "AA", EsDirecta = true, DotPico = 0, SueldoBase = 650000m });
         }
 
         if (data.MoIndirecta is { Count: > 0 })
@@ -508,24 +587,70 @@ public sealed class ManoDeObraViewModel : ViewModelBase, IRefreshablePage
                     Nombre = string.IsNullOrWhiteSpace(r.Cargo) ? tag : r.Cargo,
                     Tag = tag,
                     EsDirecta = false,
-                    DotPico = r.Dotacion > 0 ? r.Dotacion : 1,
+                    DotPico = Math.Max(0, r.Dotacion),
                     SueldoBase = r.SueldoMensualClp > 0 ? r.SueldoMensualClp : DefaultSueldos.GetValueOrDefault(tag, 800000m),
                 });
             }
         }
         else
         {
-            list.Add(new MoCargoDef { Id = "AD", Nombre = "Administrador de obra", Tag = "AD", EsDirecta = false, DotPico = 1, SueldoBase = 1237500m });
-            list.Add(new MoCargoDef { Id = "SV", Nombre = "Supervisor de obra", Tag = "SV", EsDirecta = false, DotPico = 1, SueldoBase = 1466667m });
-            list.Add(new MoCargoDef { Id = "CA", Nombre = "Capataz de obra", Tag = "CA", EsDirecta = false, DotPico = 1, SueldoBase = 916667m });
-            list.Add(new MoCargoDef { Id = "OT", Nombre = "Oficina técnica", Tag = "OT", EsDirecta = false, DotPico = 1, SueldoBase = 779167m });
-            list.Add(new MoCargoDef { Id = "BG", Nombre = "Encargado de bodega", Tag = "BG", EsDirecta = false, DotPico = 1, SueldoBase = 595833m });
-            list.Add(new MoCargoDef { Id = "PR", Nombre = "Prevencionista de riesgos", Tag = "PR", EsDirecta = false, DotPico = 1, SueldoBase = 641667m });
+            list.Add(new MoCargoDef { Id = "AD", Nombre = "Administrador de obra", Tag = "AD", EsDirecta = false, DotPico = 0, SueldoBase = 1237500m });
+            list.Add(new MoCargoDef { Id = "SV", Nombre = "Supervisor de obra", Tag = "SV", EsDirecta = false, DotPico = 0, SueldoBase = 1466667m });
+            list.Add(new MoCargoDef { Id = "CA", Nombre = "Capataz de obra", Tag = "CA", EsDirecta = false, DotPico = 0, SueldoBase = 916667m });
+            list.Add(new MoCargoDef { Id = "OT", Nombre = "Oficina técnica", Tag = "OT", EsDirecta = false, DotPico = 0, SueldoBase = 779167m });
+            list.Add(new MoCargoDef { Id = "BG", Nombre = "Encargado de bodega", Tag = "BG", EsDirecta = false, DotPico = 0, SueldoBase = 595833m });
+            list.Add(new MoCargoDef { Id = "PR", Nombre = "Prevencionista de riesgos", Tag = "PR", EsDirecta = false, DotPico = 0, SueldoBase = 641667m });
         }
 
         CargosDef = list.ToArray();
+        peakHeadcount = list.Where(c => c.EsDirecta).Select(c => c.DotPico).DefaultIfEmpty(0).Max();
+        OnPropertyChanged(nameof(PeakHeadcount));
+
+        cellOverrides.Clear();
+        if (data.MoDirecta is { Count: > 0 })
+        {
+            foreach (var r in data.MoDirecta)
+            {
+                var id = string.IsNullOrWhiteSpace(r.Id) ? GuessTag(r.Cargo, true, 0) : r.Id;
+                LoadMensualOverrides(id, r.DotacionMensual);
+            }
+        }
+        if (data.MoIndirecta is { Count: > 0 })
+        {
+            foreach (var r in data.MoIndirecta)
+            {
+                var id = string.IsNullOrWhiteSpace(r.Id) ? GuessTag(r.Cargo, false, 0) : r.Id;
+                LoadMensualOverrides(id, r.DotacionMensual);
+            }
+        }
+
+        // Limpiar plantilla demo histórica (77 pico / 1 indirecta) → proyecto limpio en 0.
+        if (IsLegacyDemoDotacion(list))
+        {
+            foreach (var c in list)
+                c.DotPico = 0;
+            peakHeadcount = 0;
+            OnPropertyChanged(nameof(PeakHeadcount));
+            cellOverrides.Clear();
+            PersistToSession();
+        }
+        else if (data.MoDirecta is not { Count: > 0 } && data.MoIndirecta is not { Count: > 0 })
+        {
+            PersistToSession();
+        }
+
         RebuildEditors();
         OnPropertyChanged(nameof(CargosDef));
+    }
+
+    /// <summary>Detecta la plantilla inventada (pico 77 + indirecta fija en 1) para resetearla a 0.</summary>
+    private static bool IsLegacyDemoDotacion(List<MoCargoDef> list)
+    {
+        var dir = list.Where(c => c.EsDirecta).ToArray();
+        var ind = list.Where(c => !c.EsDirecta).ToArray();
+        if (dir.Length == 0 || ind.Length == 0)
+            return false;
+        return dir.All(c => c.DotPico is 77) && ind.All(c => c.DotPico is 1);
     }
 
     private void RebuildEditors()
@@ -790,6 +915,7 @@ public sealed class ManoDeObraViewModel : ViewModelBase, IRefreshablePage
         });
 
         DotacionRows = dotRows.ToArray();
+        lastTotalMoClp = totalMo;
 
         var costRows = new List<MoCostRow>
         {

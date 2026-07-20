@@ -29,6 +29,7 @@ public sealed class PurchaseListViewModel : SessionAwareViewModelBase, IRefresha
     private readonly RelayCommand exportExcelCommand;
     private readonly RelayCommand clearFiltersCommand;
     private readonly RelayCommand goToOriginCommand;
+    private readonly RelayCommand groupByProviderCommand;
 
     private string searchText = "";
     private string selectedCategory = "Todas";
@@ -37,6 +38,7 @@ public sealed class PurchaseListViewModel : SessionAwareViewModelBase, IRefresha
     private string summaryText = "0 materiales";
     private string projectSummary = "Sin proyecto abierto.";
     private bool showEmptyState = true;
+    private bool isGroupedByProvider;
     private CompraMaterialViewModel? selectedRow;
 
     public PurchaseListViewModel(IShellNavigationHost shell, WpfAppHost host) : base(host)
@@ -50,6 +52,7 @@ public sealed class PurchaseListViewModel : SessionAwareViewModelBase, IRefresha
         exportExcelCommand = new RelayCommand(ExportExcel, CanExportExcel);
         clearFiltersCommand = new RelayCommand(ClearFilters);
         goToOriginCommand = new RelayCommand(GoToOrigin, () => selectedRow != null);
+        groupByProviderCommand = new RelayCommand(ToggleGroupByProvider);
 
         rowsView = CollectionViewSource.GetDefaultView(rows);
         rowsView.Filter = FilterRow;
@@ -122,6 +125,12 @@ public sealed class PurchaseListViewModel : SessionAwareViewModelBase, IRefresha
 
     public bool ShowEmptyState { get => showEmptyState; private set => SetProperty(ref showEmptyState, value); }
 
+    public bool IsGroupedByProvider
+    {
+        get => isGroupedByProvider;
+        private set => SetProperty(ref isGroupedByProvider, value);
+    }
+
     public CompraMaterialViewModel? SelectedRow
     {
         get => selectedRow;
@@ -137,6 +146,7 @@ public sealed class PurchaseListViewModel : SessionAwareViewModelBase, IRefresha
     public ICommand ExportExcelCommand => exportExcelCommand;
     public ICommand ClearFiltersCommand => clearFiltersCommand;
     public ICommand GoToOriginCommand => goToOriginCommand;
+    public ICommand GroupByProviderCommand => groupByProviderCommand;
 
     public void Refresh()
     {
@@ -275,6 +285,19 @@ public sealed class PurchaseListViewModel : SessionAwareViewModelBase, IRefresha
         SelectedCategory = "Todas";
         rowsView.Refresh();
         UpdateSummary();
+    }
+
+    private void ToggleGroupByProvider()
+    {
+        IsGroupedByProvider = !IsGroupedByProvider;
+        rowsView.GroupDescriptions.Clear();
+        if (IsGroupedByProvider)
+        {
+            rowsView.GroupDescriptions.Add(
+                new PropertyGroupDescription(nameof(CompraMaterialViewModel.GrupoProveedor)));
+        }
+
+        rowsView.Refresh();
     }
 
     private void GoToOrigin()

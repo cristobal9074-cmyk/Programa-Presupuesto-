@@ -650,28 +650,14 @@
           <StackPanel x:Name="BudgetNavTabs" Orientation="Horizontal" Margin="3,0,0,0">
             <Button x:Name="NavItemizadoTab" Style="{StaticResource Button.NavHome}" Content="Itemizado"
                     Tag="{x:Static nav:ShellRoute.Itemized}" Click="OnBudgetTabClick" />
-            <Button x:Name="NavTakeoffTab" Style="{StaticResource Button.NavHome}" Content="Cubicación"
-                    Tag="{x:Static nav:ShellRoute.Takeoff}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
-            <Button x:Name="NavCubicacionScTab" Style="{StaticResource Button.NavHome}" Content="Cubic. SC"
-                    Tag="{x:Static nav:ShellRoute.CubicacionSc}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
+            <shell:NavDropdownGroup x:Name="NavCubicacionGroup" GroupTitle="Cubicación" SectionLabel="Toma de cantidades" Margin="1,0,0,0" />
             <Button x:Name="NavApuTab" Style="{StaticResource Button.NavHome}" Content="APU"
                     Tag="{x:Static nav:ShellRoute.Apu}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
-            <Button x:Name="NavTemplatesTab" Style="{StaticResource Button.NavHome}" Content="Plantillas"
-                    Tag="{x:Static nav:ShellRoute.Templates}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
-            <Button x:Name="NavFloorSummaryTab" Style="{StaticResource Button.NavHome}" Content="Resumen x Piso"
-                    Tag="{x:Static nav:ShellRoute.FloorSummary}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
-            <Button x:Name="NavSolicitudesTab" Style="{StaticResource Button.NavHome}" Content="Solicitudes"
-                    Tag="{x:Static nav:ShellRoute.Solicitudes}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
-            <Button x:Name="NavCostoTab" Style="{StaticResource Button.NavHome}" Content="Costo"
-                    Tag="{x:Static nav:ShellRoute.Costo}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
-            <Button x:Name="NavEppTab" Style="{StaticResource Button.NavHome}" Content="EPP"
-                    Tag="{x:Static nav:ShellRoute.Epp}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
-            <Button x:Name="NavManoDeObraTab" Style="{StaticResource Button.NavHome}" Content="M. de Obra"
-                    Tag="{x:Static nav:ShellRoute.ManoDeObra}" Click="OnBudgetTabClick" Margin="1,0,0,0" />
           </StackPanel>
-
-          <shell:NavDropdownGroup x:Name="NavPricesGroup" GroupTitle="Precios y compras" SectionLabel="Costos y abastecimiento" Margin="3,0,0,0" />
-          <shell:NavDropdownGroup x:Name="NavCloseGroup" GroupTitle="Cierre y oferta" SectionLabel="Control, versiones y exportación" Margin="3,0,0,0" />
+          <shell:NavDropdownGroup x:Name="NavPricesGroup" GroupTitle="Precios" SectionLabel="Costos y abastecimiento" Margin="3,0,0,0" />
+          <shell:NavDropdownGroup x:Name="NavCostosGroup" GroupTitle="Costos" SectionLabel="Indirectos y estructura" Margin="3,0,0,0" />
+          <shell:NavDropdownGroup x:Name="NavCloseGroup" GroupTitle="Cierre" SectionLabel="Control, versiones y exportación" Margin="3,0,0,0" />
+          <shell:NavDropdownGroup x:Name="NavMoreGroup" GroupTitle="Más" SectionLabel="Herramientas auxiliares" Margin="3,0,0,0" />
         </DockPanel>
       </StackPanel>
     </Border>
@@ -680,38 +666,36 @@
             Background="{DynamicResource Brush.Surface2}"
             BorderBrush="{DynamicResource Brush.Line}"
             BorderThickness="0,0,0,1"
-            Padding="16,6"
+            Padding="16,4"
             Visibility="{Binding ShowContextBar, Converter={StaticResource BoolToVisibility}}">
       <DockPanel LastChildFill="True">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Border Style="{StaticResource Context.Chip}" Margin="0,0,6,0">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="Estado " FontSize="10" Foreground="{DynamicResource Brush.Ink6}" />
-              <TextBlock Text="{Binding StatusChip, Mode=OneWay}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Navy3}" />
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Context.Chip}" Margin="0,0,6,0">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="Versión " FontSize="10" Foreground="{DynamicResource Brush.Ink6}" />
-              <TextBlock Text="{Binding VersionChip, Mode=OneWay}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Navy3}" />
-            </StackPanel>
-          </Border>
+        <Button DockPanel.Dock="Right"
+                Click="OnCurrencyChipClick"
+                Cursor="Hand"
+                ToolTip="Monedas e indicadores (Alt+M)"
+                VerticalAlignment="Center"
+                Padding="0"
+                Background="Transparent"
+                BorderThickness="0"
+                Focusable="True">
           <Border Style="{StaticResource Context.Chip}">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="Moneda " FontSize="10" Foreground="{DynamicResource Brush.Ink6}" />
-              <TextBlock Text="{Binding CurrencyChip, Mode=OneWay}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.Navy3}" />
-            </StackPanel>
+            <TextBlock FontSize="10" VerticalAlignment="Center">
+              <Run Text="{Binding StatusChip, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource Brush.Navy3}" />
+              <Run Text=" · " Foreground="{DynamicResource Brush.Ink6}" />
+              <Run Text="{Binding VersionChip, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Navy3}" />
+              <Run Text=" · " Foreground="{DynamicResource Brush.Ink6}" />
+              <Run Text="{Binding CurrencyChip, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Navy3}" />
+            </TextBlock>
           </Border>
-        </StackPanel>
-        <StackPanel VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal">
-            <TextBlock Text="{Binding BreadcrumbGroup, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ink2}" />
-            <TextBlock Text=" / " FontSize="10" Foreground="{DynamicResource Brush.HeaderStatus}" />
-            <TextBlock Text="{Binding BreadcrumbProject, Mode=OneWay}" FontSize="10" Foreground="{DynamicResource Brush.HeaderStatus}" />
-          </StackPanel>
+        </Button>
+        <StackPanel VerticalAlignment="Center"
+                    Visibility="{Binding ShowContextIdentity, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock FontSize="10" Foreground="{DynamicResource Brush.Ink3}">
+            <Run Text="{Binding BreadcrumbProject, Mode=OneWay}" />
+          </TextBlock>
           <TextBlock Text="{Binding PageTitle, Mode=OneWay}"
                      Style="{StaticResource Text.PageTitle}"
-                     Margin="0,2,0,0"
+                     Margin="0,1,0,0"
                      Visibility="{Binding ShowContextPageTitle, Converter={StaticResource BoolToVisibility}}" />
         </StackPanel>
       </DockPanel>

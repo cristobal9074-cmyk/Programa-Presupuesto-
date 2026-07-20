@@ -1193,7 +1193,7 @@ public sealed class CubicacionScViewModel : SessionAwareViewModelBase, IRefresha
     {
         var owner = System.Windows.Application.Current?.Windows.OfType<System.Windows.Window>()
             .FirstOrDefault(w => w.IsActive);
-        var dialog = new CubicacionScCatalogoDialog(Config) { Owner = owner };
+        var dialog = new CubicacionScCatalogoDialog(Config, session.ProjectInfo.Nombre) { Owner = owner };
         if (dialog.ShowDialog() != true || dialog.Result == null)
             return;
 

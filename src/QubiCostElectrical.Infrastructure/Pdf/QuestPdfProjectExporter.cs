@@ -44,8 +44,11 @@ public sealed class QuestPdfProjectExporter : IPdfProjectExporter
         Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
         QuestPdfBootstrap.EnsureCommunityLicense();
 
+        var settings = ExcelCostosBridge.EnrichFromProjectData(
+            BudgetSettings.FromProject(ctx.Project),
+            ctx.Data);
         var cost = budgetCalculation.CalculateBudget(
-            ctx.Cubicacion, ctx.BudgetSettings, ctx.Apus, ctx.Itemizado, ctx.OrdenesCambio);
+            ctx.Cubicacion, settings, ctx.Apus, ctx.Itemizado, ctx.OrdenesCambio);
 
         decimal netUf = ctx.OfferNetAmountUf > 0m ? ctx.OfferNetAmountUf
                       : cost.TotalVentaNetoUf  > 0m ? cost.TotalVentaNetoUf

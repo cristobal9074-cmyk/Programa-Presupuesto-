@@ -1,7 +1,12 @@
+using System;
+using System.Collections;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using QubiCostElectrical;
 
@@ -10,9 +15,22 @@ namespace QubiCostElectrical.Wpf.Features.CubicacionSc;
 // Wrapper mutable para listas de un solo texto (Conductores, Secciones, Tipos de tubería,
 // Diámetros, Bandejas, Cajas): un DataGridTextColumn no puede editar un string suelto por
 // Binding="{Binding}" (los string son inmutables), necesita una propiedad settable.
-public sealed class CatalogTextItem
+public sealed class CatalogTextItem : INotifyPropertyChanged
 {
-    public string Value { get; set; } = "";
+    private string value = "";
+
+    public string Value
+    {
+        get => value;
+        set
+        {
+            if (this.value == value) return;
+            this.value = value ?? "";
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Value)));
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 }
 
 public partial class CubicacionScCatalogoDialog : Window
@@ -35,7 +53,10 @@ public partial class CubicacionScCatalogoDialog : Window
     private readonly ObservableCollection<FlexibleMapSC> flexibles = new();
     private readonly ObservableCollection<ArtefactoCatalogoItem> artefactos = new();
 
-    public CubicacionScCatalogoDialog(CubicacionScConfig config)
+    private string activeTag = "Conductores";
+    private ICollectionView? activeView;
+
+    public CubicacionScCatalogoDialog(CubicacionScConfig config, string? projectName = null)
     {
         InitializeComponent();
 
@@ -55,8 +76,24 @@ public partial class CubicacionScCatalogoDialog : Window
         foreach (var a in config.Artefactos)
             artefactos.Add(new ArtefactoCatalogoItem { Nombre = a.Nombre, Categoria = a.Categoria });
 
+        ProyectoNombreRun.Text = string.IsNullOrWhiteSpace(projectName) ? "—" : projectName.Trim();
+
+        HookCollection(conductores);
+        HookCollection(secciones);
+        HookCollection(tiposTuberia);
+        HookCollection(diametros);
+        HookCollection(bandejas);
+        HookCollection(cajas);
+        HookCollection(sistemas);
+        HookCollection(flexibles);
+        HookCollection(artefactos);
+
+        RefreshCounts();
         CategoriaList.SelectedIndex = 0;
     }
+
+    private void HookCollection(INotifyCollectionChanged collection) =>
+        collection.CollectionChanged += (_, _) => RefreshCounts();
 
     private static void FillSimple(ObservableCollection<CatalogTextItem> target, System.Collections.Generic.List<string> source)
     {
@@ -64,10 +101,30 @@ public partial class CubicacionScCatalogoDialog : Window
             target.Add(new CatalogTextItem { Value = value });
     }
 
+    private void RefreshCounts()
+    {
+        CountConductores.Text = conductores.Count.ToString();
+        CountSecciones.Text = secciones.Count.ToString();
+        CountTiposTuberia.Text = tiposTuberia.Count.ToString();
+        CountDiametros.Text = diametros.Count.ToString();
+        CountBandejas.Text = bandejas.Count.ToString();
+        CountCajas.Text = cajas.Count.ToString();
+        CountSistemas.Text = sistemas.Count.ToString();
+        CountFlexibles.Text = flexibles.Count.ToString();
+        CountArtefactos.Text = artefactos.Count.ToString();
+        TotalItemsRun.Text = (
+            conductores.Count + secciones.Count + tiposTuberia.Count + diametros.Count +
+            bandejas.Count + cajas.Count + sistemas.Count + flexibles.Count + artefactos.Count
+        ).ToString();
+    }
+
     private void OnCategoriaChanged(object sender, SelectionChangedEventArgs e)
     {
         if (CategoriaList.SelectedItem is not ListBoxItem item || item.Tag is not string tag)
             return;
+
+        activeTag = tag;
+        SearchBox.Text = "";
 
         SimpleGrid.Visibility = Visibility.Collapsed;
         SistemasGrid.Visibility = Visibility.Collapsed;
@@ -77,63 +134,191 @@ public partial class CubicacionScCatalogoDialog : Window
         switch (tag)
         {
             case "Conductores":
-                CategoriaTitulo.Text = "Conductores";
-                SimpleGrid.ItemsSource = conductores;
-                SimpleGrid.Visibility = Visibility.Visible;
+                SetCategory("Conductores", "Tipos de cable disponibles en la planilla de circuitos", SimpleGrid, conductores);
                 break;
             case "Secciones":
-                CategoriaTitulo.Text = "Secciones de conductor";
-                SimpleGrid.ItemsSource = secciones;
-                SimpleGrid.Visibility = Visibility.Visible;
+                SetCategory("Secciones de conductor", "Secciones normalizadas (mm²) para tramos bandeja / PVC", SimpleGrid, secciones);
                 break;
             case "TiposTuberia":
-                CategoriaTitulo.Text = "Tipos de tubería";
-                SimpleGrid.ItemsSource = tiposTuberia;
-                SimpleGrid.Visibility = Visibility.Visible;
+                SetCategory("Tipos de tubería", "Materiales de ducto usados en tramos PVC / conduit", SimpleGrid, tiposTuberia);
                 break;
             case "Diametros":
-                CategoriaTitulo.Text = "Diámetros de tubería";
-                SimpleGrid.ItemsSource = diametros;
-                SimpleGrid.Visibility = Visibility.Visible;
+                SetCategory("Diámetros de tubería", "Diámetros disponibles para ductos", SimpleGrid, diametros);
                 break;
             case "Bandejas":
-                CategoriaTitulo.Text = "Tipos de bandeja";
-                SimpleGrid.ItemsSource = bandejas;
-                SimpleGrid.Visibility = Visibility.Visible;
+                SetCategory("Tipos de bandeja", "Bandejas portaconductores en medidas de entrada", SimpleGrid, bandejas);
                 break;
             case "Cajas":
-                CategoriaTitulo.Text = "Cajas";
-                SimpleGrid.ItemsSource = cajas;
-                SimpleGrid.Visibility = Visibility.Visible;
+                SetCategory("Cajas", "Tipos de caja de derivación / registro", SimpleGrid, cajas);
                 break;
             case "Sistemas":
-                CategoriaTitulo.Text = "Sistemas / Fases";
-                SistemasGrid.ItemsSource = sistemas;
-                SistemasGrid.Visibility = Visibility.Visible;
+                SetCategory("Sistemas / Fases", "Códigos de alimentación y merma por sistema", SistemasGrid, sistemas);
                 break;
             case "Flexibles":
-                CategoriaTitulo.Text = "Terminales flexibles";
-                FlexiblesGrid.ItemsSource = flexibles;
-                FlexiblesGrid.Visibility = Visibility.Visible;
+                SetCategory("Terminales flexibles", "Relación diámetro ducto → flexible y metros/caja", FlexiblesGrid, flexibles);
                 break;
             case "Artefactos":
-                CategoriaTitulo.Text = "Artefactos";
-                ArtefactosGrid.ItemsSource = artefactos;
-                ArtefactosGrid.Visibility = Visibility.Visible;
+                SetCategory("Artefactos", "Artefactos por zona en la planilla SC", ArtefactosGrid, artefactos);
                 break;
         }
     }
 
+    private void SetCategory(string title, string subtitle, DataGrid grid, IEnumerable itemsSource)
+    {
+        CategoriaTitulo.Text = title;
+        CategoriaSubtitulo.Text = subtitle;
+        grid.ItemsSource = itemsSource;
+        grid.Visibility = Visibility.Visible;
+        activeView = CollectionViewSource.GetDefaultView(itemsSource);
+        activeView.Filter = FilterActiveItem;
+        activeView.Refresh();
+    }
+
+    private bool FilterActiveItem(object obj)
+    {
+        string q = (SearchBox.Text ?? "").Trim();
+        if (q.Length == 0)
+            return true;
+
+        return obj switch
+        {
+            CatalogTextItem t => Contains(t.Value, q),
+            SistemaSC s => Contains(s.Nombre, q) || Contains(s.NumConductores.ToString(), q) || Contains(s.MermaPct.ToString(), q),
+            FlexibleMapSC f => Contains(f.Diametro, q) || Contains(f.TipoFlexible, q) || Contains(f.MetrosPorCaja.ToString(), q),
+            ArtefactoCatalogoItem a => Contains(a.Nombre, q) || Contains(a.Categoria, q),
+            _ => true
+        };
+    }
+
+    private static bool Contains(string? haystack, string needle) =>
+        (haystack ?? "").Contains(needle, StringComparison.OrdinalIgnoreCase);
+
+    private void OnSearchTextChanged(object sender, TextChangedEventArgs e)
+    {
+        activeView?.Refresh();
+    }
+
+    private DataGrid? ActiveGrid()
+    {
+        if (SimpleGrid.Visibility == Visibility.Visible) return SimpleGrid;
+        if (SistemasGrid.Visibility == Visibility.Visible) return SistemasGrid;
+        if (FlexiblesGrid.Visibility == Visibility.Visible) return FlexiblesGrid;
+        if (ArtefactosGrid.Visibility == Visibility.Visible) return ArtefactosGrid;
+        return null;
+    }
+
     private void OnAgregarFilaClick(object sender, RoutedEventArgs e)
     {
-        if (SimpleGrid.Visibility == Visibility.Visible)
-            ((ObservableCollection<CatalogTextItem>)SimpleGrid.ItemsSource).Add(new CatalogTextItem());
-        else if (SistemasGrid.Visibility == Visibility.Visible)
-            sistemas.Add(new SistemaSC { Nombre = "" });
-        else if (FlexiblesGrid.Visibility == Visibility.Visible)
-            flexibles.Add(new FlexibleMapSC { Diametro = "" });
-        else if (ArtefactosGrid.Visibility == Visibility.Visible)
-            artefactos.Add(new ArtefactoCatalogoItem { Nombre = "" });
+        switch (activeTag)
+        {
+            case "Conductores":
+                conductores.Add(new CatalogTextItem { Value = "NUEVO" });
+                break;
+            case "Secciones":
+                secciones.Add(new CatalogTextItem { Value = "" });
+                break;
+            case "TiposTuberia":
+                tiposTuberia.Add(new CatalogTextItem { Value = "" });
+                break;
+            case "Diametros":
+                diametros.Add(new CatalogTextItem { Value = "" });
+                break;
+            case "Bandejas":
+                bandejas.Add(new CatalogTextItem { Value = "" });
+                break;
+            case "Cajas":
+                cajas.Add(new CatalogTextItem { Value = "" });
+                break;
+            case "Sistemas":
+                sistemas.Add(new SistemaSC { Nombre = "" });
+                break;
+            case "Flexibles":
+                flexibles.Add(new FlexibleMapSC { Diametro = "" });
+                break;
+            case "Artefactos":
+                artefactos.Add(new ArtefactoCatalogoItem { Nombre = "" });
+                break;
+        }
+
+        activeView?.Refresh();
+        var grid = ActiveGrid();
+        if (grid != null && grid.Items.Count > 0)
+        {
+            grid.SelectedIndex = grid.Items.Count - 1;
+            grid.ScrollIntoView(grid.SelectedItem);
+            grid.Focus();
+        }
+    }
+
+    private void OnQuitarClick(object sender, RoutedEventArgs e) => RemoveSelectedRows();
+
+    private void OnDuplicarClick(object sender, RoutedEventArgs e)
+    {
+        var grid = ActiveGrid();
+        if (grid == null || grid.SelectedItems.Count == 0)
+            return;
+
+        var selected = grid.SelectedItems.Cast<object>().ToList();
+        foreach (var item in selected)
+        {
+            switch (item)
+            {
+                case CatalogTextItem t:
+                    GetActiveSimpleCollection()?.Add(new CatalogTextItem { Value = t.Value });
+                    break;
+                case SistemaSC s:
+                    sistemas.Add(new SistemaSC { Nombre = s.Nombre, NumConductores = s.NumConductores, MermaPct = s.MermaPct });
+                    break;
+                case FlexibleMapSC f:
+                    flexibles.Add(new FlexibleMapSC { Diametro = f.Diametro, TipoFlexible = f.TipoFlexible, MetrosPorCaja = f.MetrosPorCaja });
+                    break;
+                case ArtefactoCatalogoItem a:
+                    artefactos.Add(new ArtefactoCatalogoItem { Nombre = a.Nombre, Categoria = a.Categoria });
+                    break;
+            }
+        }
+
+        activeView?.Refresh();
+    }
+
+    private ObservableCollection<CatalogTextItem>? GetActiveSimpleCollection() => activeTag switch
+    {
+        "Conductores" => conductores,
+        "Secciones" => secciones,
+        "TiposTuberia" => tiposTuberia,
+        "Diametros" => diametros,
+        "Bandejas" => bandejas,
+        "Cajas" => cajas,
+        _ => null
+    };
+
+    private void RemoveSelectedRows()
+    {
+        var grid = ActiveGrid();
+        if (grid == null || grid.SelectedItems.Count == 0)
+            return;
+
+        var selected = grid.SelectedItems.Cast<object>().ToList();
+        foreach (var item in selected)
+        {
+            switch (item)
+            {
+                case CatalogTextItem t:
+                    GetActiveSimpleCollection()?.Remove(t);
+                    break;
+                case SistemaSC s:
+                    sistemas.Remove(s);
+                    break;
+                case FlexibleMapSC f:
+                    flexibles.Remove(f);
+                    break;
+                case ArtefactoCatalogoItem a:
+                    artefactos.Remove(a);
+                    break;
+            }
+        }
+
+        activeView?.Refresh();
     }
 
     private void OnAcceptClick(object sender, RoutedEventArgs e)
@@ -163,6 +348,32 @@ public partial class CubicacionScCatalogoDialog : Window
         if (e.Key == Key.Escape)
         {
             DialogResult = false;
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Oem2 || (e.Key == Key.Divide) || (e.Key == Key.D7 && (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift))
+        {
+            // "/" enfoca búsqueda (como en el HTML), salvo si ya se escribe en un TextBox/DataGrid
+            if (Keyboard.FocusedElement is not TextBox)
+            {
+                SearchBox.Focus();
+                SearchBox.SelectAll();
+                e.Handled = true;
+            }
+            return;
+        }
+
+        if (e.Key == Key.S && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+        {
+            OnAcceptClick(sender, e);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Delete && Keyboard.FocusedElement is not TextBox)
+        {
+            RemoveSelectedRows();
             e.Handled = true;
         }
     }

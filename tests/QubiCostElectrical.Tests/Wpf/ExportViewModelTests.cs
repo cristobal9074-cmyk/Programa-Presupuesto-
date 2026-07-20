@@ -310,12 +310,12 @@ public sealed class ExportViewModelTests
         Assert.Equal("Borrador", vm.StateText);
     }
 
-    // 26. Export registrado en ShellRouteCatalog con grupo Oferta
+    // 26. Export registrado en ShellRouteCatalog con grupo Cierre
     [Fact]
     public void Export_RegisteredInShellRouteCatalog()
     {
         var info = ShellRouteCatalog.Get(ShellRoute.OfferDocuments);
-        Assert.Equal("Oferta", info.Group);
+        Assert.Equal("Cierre", info.Group);
         Assert.Contains("exportación", info.Title, StringComparison.OrdinalIgnoreCase);
     }
 

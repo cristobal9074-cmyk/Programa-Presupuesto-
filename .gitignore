@@ -77,3 +77,8 @@ appsettings.*.local.json
 !docs/**/*.png
 !docs/**/*.jpg
 !installer/icon.ico
+.gstack/
+
+# WPF designer artifacts and local command marker
+*_wpftmp.csproj
+/_no

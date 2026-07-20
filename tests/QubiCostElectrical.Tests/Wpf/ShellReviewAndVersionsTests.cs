@@ -195,7 +195,7 @@ public sealed class ShellReviewAndVersionsTests
         });
 
         var info = ShellRouteCatalog.Get(ShellRoute.OfferDocuments);
-        Assert.Equal("Oferta", info.Group);
+        Assert.Equal("Cierre", info.Group);
         Assert.Equal("Oferta y exportación", info.Title);
 
         var vm = new ExportViewModel(WpfAppHost.Current);

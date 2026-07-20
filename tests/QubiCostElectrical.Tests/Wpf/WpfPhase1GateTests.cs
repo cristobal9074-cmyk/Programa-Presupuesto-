@@ -75,10 +75,10 @@ public sealed class WpfPhase1GateTests
     }
 
     [Fact]
-    public void OfferDocumentsRoute_UsesOfertaGroupAndExportTitle()
+    public void OfferDocumentsRoute_UsesCierreGroupAndExportTitle()
     {
         var info = ShellRouteCatalog.Get(ShellRoute.OfferDocuments);
-        Assert.Equal("Oferta", info.Group);
+        Assert.Equal("Cierre", info.Group);
         Assert.Equal("Oferta y exportación", info.Title);
     }
 }

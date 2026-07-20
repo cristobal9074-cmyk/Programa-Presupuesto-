@@ -28,6 +28,10 @@ public static class ProjectSnapshotIntegrity
         value.MoDirecta ??= new List<MoDirectaRow>();
         value.MoIndirecta ??= new List<MoIndirectaRow>();
         value.GastosOperacionales ??= new List<GastoOperacionalRow>();
+        value.Epp ??= EppBudgetData.Default();
+        value.Epp.MoDirecta ??= new List<EppSeccionRow>();
+        value.Epp.MoIndirecta ??= new List<EppSeccionRow>();
+        value.Epp.AccesoriosOpcionales ??= new List<EppSeccionRow>();
         value.ActiveVersionId ??= "";
 
         EnsureProjectInfo(value.Proyecto);

@@ -21,7 +21,11 @@ partial class ShellViewModel
         _ => false
     };
 
-    public bool ShowContextBar => HasOpenProject && !IsLandingScreen && !IsWorkstationMode;
+    public bool ShowContextBar => HasOpenProject && !IsLandingScreen && !IsWorkstationMode
+        && CurrentRoute != ShellRoute.Project
+        && CurrentRoute != ShellRoute.Documents
+        && CurrentRoute != ShellRoute.Costo
+        && CurrentRoute != ShellRoute.Epp;
 
     public bool ShowWorkflowStepper => false;
 
@@ -29,20 +33,30 @@ partial class ShellViewModel
     {
         ShellRoute.Itemized => false,
         ShellRoute.Takeoff => false,
+        ShellRoute.CubicacionSc => false,
         ShellRoute.Apu => false,
         ShellRoute.Review => false,
         ShellRoute.OfferDocuments => false,
         ShellRoute.Project => false,
+        ShellRoute.Dashboard => false,
+        ShellRoute.Costo => false,
+        ShellRoute.Epp => false,
+        ShellRoute.ManoDeObra => false,
+        ShellRoute.Quotes => false,
+        ShellRoute.Solicitudes => false,
+        ShellRoute.FloorSummary => false,
         _ => true
     };
 
-    public bool UseCompactPagePadding => CurrentRoute switch
-    {
-        ShellRoute.Itemized => true,
-        ShellRoute.Takeoff => true,
-        ShellRoute.Apu => true,
-        _ => false
-    };
+    /// <summary>
+    /// Identidad izquierda de la context bar (breadcrumb / título).
+    /// En Proyecto el hero de la página ya carga nombre + chips; se oculta para no duplicar.
+    /// </summary>
+    public bool ShowContextIdentity => CurrentRoute != ShellRoute.Project && !IsWorkstationMode;
+
+    // El Shell nunca reserva un margen externo: cada pantalla controla su propio
+    // espacio de lectura y el ScrollViewer se mantiene alineado al borde derecho.
+    public bool UseCompactPagePadding => true;
 
     private static bool IsWorkflowFlowRoute(ShellRoute route) => route switch
     {

@@ -520,6 +520,34 @@ public sealed class BudgetProjectSession
         SyncCubicacionGgUtFactorsFromVariables();
     }
 
+    public decimal GetFamilyDiscountPct(string familyName)
+    {
+        var norm = NormalizeFamilyName(familyName);
+        string key = $"MarkupDiscount_{norm}";
+        return ProjectInfo.Variables.TryGetValue(key, out decimal val) ? MarkupPolicy.ClampPct(val) : 0m;
+    }
+
+    public void SetFamilyDiscountPct(string familyName, decimal pct)
+    {
+        EnsureWritable("modificar descuento de familia");
+        var norm = NormalizeFamilyName(familyName);
+        string key = $"MarkupDiscount_{norm}";
+        pct = MarkupPolicy.ClampPct(pct);
+        if (pct <= 0m)
+            ProjectInfo.Variables.Remove(key);
+        else
+            ProjectInfo.Variables[key] = pct;
+        MarkDirty("project_info");
+        SyncCubicacionGgUtFactorsFromVariables();
+    }
+
+    /// <summary>Factor × efectivo en cubicación: markup × (1 − descuento%).</summary>
+    public static decimal ComputePresentationFactor(decimal markup, decimal discountPct) =>
+        ExcelCostosBridge.PresentationFactor(markup, discountPct);
+
+    public decimal GetFamilyPresentationFactor(string familyName) =>
+        ComputePresentationFactor(GetFamilyMarkup(familyName), GetFamilyDiscountPct(familyName));
+
     public void SyncCubicacionGgUtFactorsFromVariables()
     {
         EnsureWritable("sincronizar markups de cubicación");
@@ -533,7 +561,7 @@ public sealed class BudgetProjectSession
         {
             if (row.Tipo == TipoRecurso.MAT)
             {
-                row.GgUtFactor = GetFamilyMarkup(row.Categoria);
+                row.GgUtFactor = GetFamilyPresentationFactor(row.Categoria);
                 row.RecalcularUf(data.Proyecto.ValorUfClp);
             }
             else

@@ -120,6 +120,8 @@ public static class SQLiteProjectStore
             SqliteGastoOperacionalStore.Save(connection, transaction, gastosOp, now);
             SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "gastos_operacionales", "id", gastosOp.Select(x => x.Id));
 
+            SqliteEppStore.Save(connection, transaction, data.Epp ?? EppBudgetData.Default(), now);
+
             transaction.Commit();
         }
         catch (Exception ex)
@@ -308,6 +310,11 @@ public static class SQLiteProjectStore
                 SqliteStoreHelpers.DeleteMissingKeys(connection, transaction, "gastos_operacionales", "id", rows.Select(x => x.Id));
             }
 
+            if (scopes.Contains("epp"))
+            {
+                SqliteEppStore.Save(connection, transaction, data.Epp ?? EppBudgetData.Default(), now);
+            }
+
             if (scopes.Contains("cubicacion_sc"))
             {
                 var rows = data.CubicacionSC ?? new List<CuadroCargaSCRow>();
@@ -363,6 +370,7 @@ public static class SQLiteProjectStore
             MoDirecta              = SqliteStoreHelpers.ReadJsonRows<MoDirectaRow>(connection, "SELECT json FROM mo_directa ORDER BY sort_order, id;"),
             MoIndirecta            = SqliteStoreHelpers.ReadJsonRows<MoIndirectaRow>(connection, "SELECT json FROM mo_indirecta ORDER BY sort_order, id;"),
             GastosOperacionales    = SqliteStoreHelpers.ReadJsonRows<GastoOperacionalRow>(connection, "SELECT json FROM gastos_operacionales ORDER BY sort_order, id;"),
+            Epp                    = SqliteEppStore.Load(connection),
             ActiveVersionId        = SqliteStoreHelpers.ReadMeta(connection, "active_version_id") ?? ""
         };
 #pragma warning restore CS0618

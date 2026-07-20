@@ -167,6 +167,26 @@
             </StackPanel>
           </DockPanel>
 
+          <!-- War room -->
+          <Border Background="{DynamicResource Brush.AmberSoft}" BorderBrush="{DynamicResource Brush.Amber2}"
+                  BorderThickness="1" CornerRadius="{StaticResource Radius.Sm}" Padding="12" Margin="0,12,0,0"
+                  Visibility="{Binding IsWarRoomMode, Converter={StaticResource BoolToVisibility}}">
+            <DockPanel LastChildFill="True">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                <TextBlock Text="{Binding WarRoomProgressText}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"
+                           Foreground="{DynamicResource Brush.Amber}" />
+                <Button Style="{StaticResource Button.Secondary}" Content="Ir" Command="{Binding GoToIssueCommand}" Margin="0,0,6,0" />
+                <Button Style="{StaticResource Button.Secondary}" Content="Anterior" Command="{Binding PreviousWarRoomIssueCommand}" Margin="0,0,6,0" />
+                <Button Style="{StaticResource Button.Secondary}" Content="Siguiente" Command="{Binding NextWarRoomIssueCommand}" Margin="0,0,6,0" />
+                <Button Style="{StaticResource Button.Primary}" Content="Marcar resuelto" Command="{Binding MarkResolvedLocalCommand}" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="War room" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,4" />
+                <TextBlock Text="{Binding FocusIssueSummary}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
           <!-- Barra de completitud del presupuesto -->
           <Border Background="{DynamicResource Brush.Surface2}" CornerRadius="{StaticResource Radius.Sm}" Padding="12,10" Margin="0,12,0,0">
             <Grid>

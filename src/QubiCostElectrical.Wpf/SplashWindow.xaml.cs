@@ -1,8 +1,6 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Media.Animation;
-using System.Windows.Threading;
 using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure;
 
@@ -27,14 +25,6 @@ public partial class SplashWindow : Window
 
     private async Task AnimateProgress()
     {
-        var timeline = new DoubleAnimation
-        {
-            From = 0,
-            To = 380,
-            Duration = TimeSpan.FromMilliseconds(1800),
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
-        };
-
         var container = (FrameworkElement)ProgressBar.Parent;
         var targetWidth = container.ActualWidth;
         var statusMessages = new[]
@@ -46,7 +36,7 @@ public partial class SplashWindow : Window
         };
 
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var totalDuration = 1800.0;
+        const double totalDuration = 1800.0;
 
         while (sw.ElapsedMilliseconds < totalDuration)
         {

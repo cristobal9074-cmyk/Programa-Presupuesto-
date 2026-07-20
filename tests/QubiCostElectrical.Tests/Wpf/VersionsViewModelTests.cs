@@ -605,7 +605,7 @@ public sealed class VersionsViewModelTests
     public void Versions_RegisteredInShellRouteCatalog()
     {
         var info = ShellRouteCatalog.Get(ShellRoute.Versions);
-        Assert.Equal("Cierre y oferta", info.Group);
+        Assert.Equal("Cierre", info.Group);
         Assert.Equal("Versiones", info.Title);
     }
 }

@@ -5,8 +5,6 @@
         HorizontalAlignment="Stretch">
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="*" MinWidth="640" />
-      <ColumnDefinition Width="0" />
-      <ColumnDefinition Width="0" />
     </Grid.ColumnDefinitions>
 
     <Border Grid.Column="0" Background="{DynamicResource Brush.Surface}"
@@ -24,15 +22,12 @@
         <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,10">
           <StackPanel DockPanel.Dock="Left">
             <TextBlock Text="Lista de compra" Style="{StaticResource Text.ViewTitle}" />
-            <TextBlock Text="Consolidación por código desde la cubicación activa, con tolerancia configurable y exportación directa a Excel."
-                       Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}"
-                       TextWrapping="Wrap" Margin="0,4,0,0" />
           </StackPanel>
 
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
             <Button Style="{StaticResource Button.Secondary}" Content="Agrupar por proveedor"
-                    IsEnabled="False" Margin="0,0,6,0"
-                    ToolTip="Disponible cuando los materiales tengan proveedor asignado en el banco de precios." />
+                    Command="{Binding GroupByProviderCommand}" Margin="0,0,6,0"
+                    ToolTip="Agrupa por proveedor; si no hay proveedor, usa categoría." />
             <Button Style="{StaticResource Button.Secondary}" Content="Actualizar" Command="{Binding RefreshCommand}" Margin="0,0,6,0" />
             <Button Style="{StaticResource Button.Primary}" Content="Exportar Excel" Command="{Binding ExportExcelCommand}" />
           </StackPanel>
@@ -124,11 +119,22 @@
                     SelectionMode="Single"
                     SelectionUnit="FullRow"
                     Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+            <DataGrid.GroupStyle>
+              <GroupStyle>
+                <GroupStyle.HeaderTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="4,6,4,2"
+                               Foreground="{DynamicResource Brush.Ink2}" />
+                  </DataTemplate>
+                </GroupStyle.HeaderTemplate>
+              </GroupStyle>
+            </DataGrid.GroupStyle>
             <DataGrid.Columns>
               <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="120" />
               <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="*" MinWidth="260" />
               <DataGridTextColumn Header="Ud." Binding="{Binding Unidad}" Width="60" />
               <DataGridTextColumn Header="Categoría" Binding="{Binding Categoria}" Width="140" />
+              <DataGridTextColumn Header="Proveedor" Binding="{Binding Proveedor}" Width="140" />
               <DataGridTextColumn Header="Cant. neta" Binding="{Binding CantidadNeta, StringFormat={}{0:N2}}" Width="95" />
               <DataGridTextColumn Header="Tol. %" Binding="{Binding ToleranciaPct, StringFormat={}{0:N1}}" Width="80" />
               <DataGridTextColumn Header="Cant. compra" Binding="{Binding CantidadCompra, StringFormat={}{0:N2}}" Width="100" />
@@ -143,40 +149,6 @@
         <TextBlock Grid.Row="4" Text="Use esta pantalla para consolidar recursos comprables y exportar la lista final sin abandonar el shell principal."
                    Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Muted}" Margin="0,10,0,0" />
       </Grid>
-    </Border>
-
-    <Border Grid.Column="2" Visibility="Collapsed" Background="{DynamicResource Brush.Surface}"
-            BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1"
-            CornerRadius="{StaticResource Radius.Lg}" Padding="14">
-      <StackPanel>
-        <TextBlock Text="Resumen operativo" Style="{StaticResource Text.SectionLabel}" />
-        <TextBlock Text="{Binding ProjectSummary}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" Margin="0,4,0,14" />
-
-        <Border Background="{DynamicResource Brush.BlueSoft}" CornerRadius="{StaticResource Radius.Sm}" Padding="12" Margin="0,0,0,10">
-          <StackPanel>
-            <TextBlock Text="Lista de compra" Style="{StaticResource Text.Caption}" />
-            <TextBlock Text="{Binding SummaryText}" FontWeight="SemiBold" Margin="0,4,0,0" />
-            <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource Brush.Muted}" TextWrapping="Wrap" Margin="0,6,0,0" />
-          </StackPanel>
-        </Border>
-
-        <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Sm}" Padding="12" Margin="0,0,0,10">
-          <StackPanel>
-            <TextBlock Text="Criterio" Style="{StaticResource Text.Caption}" />
-            <TextBlock Text="Se consolidan solo recursos materiales. La tolerancia agrega margen de compra sobre la cantidad neta."
-                       TextWrapping="Wrap" Margin="0,4,0,0" />
-          </StackPanel>
-        </Border>
-
-        <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Sm}" Padding="12">
-          <StackPanel>
-            <TextBlock Text="Acciones" Style="{StaticResource Text.Caption}" />
-            <Button Style="{StaticResource Button.Primary}" Content="Exportar Excel" Command="{Binding ExportExcelCommand}" Margin="0,8,0,6" />
-            <Button Style="{StaticResource Button.Secondary}" Content="Ir a partida" Command="{Binding GoToOriginCommand}" Margin="0,0,0,6" />
-            <Button Style="{StaticResource Button.Secondary}" Content="Actualizar" Command="{Binding RefreshCommand}" />
-          </StackPanel>
-        </Border>
-      </StackPanel>
     </Border>
   </Grid>
 </UserControl>

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using QubiCostElectrical.Wpf.Infrastructure;
 
@@ -88,6 +89,15 @@ public partial class ManoDeObraView : UserControl
     {
         if (sender is TextBox { DataContext: MoCargoEditorVm editor })
             editor.CommitEdit();
+    }
+
+    private void OnParamKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || sender is not TextBox tb)
+            return;
+        tb.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+        Keyboard.ClearFocus();
+        e.Handled = true;
     }
 
     private void BuildTables(ManoDeObraViewModel vm)
@@ -360,6 +370,7 @@ public partial class ManoDeObraView : UserControl
             VerticalAlignment = VerticalAlignment.Center,
             TextAlignment = TextAlignment.Center,
             Foreground = new SolidColorBrush(fg),
+            IsHitTestVisible = false,
         };
 
         var border = new Border
@@ -369,57 +380,122 @@ public partial class ManoDeObraView : UserControl
             Background = new SolidColorBrush(isPeakCol && value == 0 ? PeakBg : bg),
             BorderBrush = new SolidColorBrush(Line2),
             BorderThickness = new Thickness(0, 0, 0, 1),
-            Cursor = System.Windows.Input.Cursors.Hand,
+            Cursor = System.Windows.Input.Cursors.IBeam,
             Margin = new Thickness(2, 3, 2, 3),
             CornerRadius = new CornerRadius(4),
             Padding = new Thickness(2, 0, 2, 0),
+            ToolTip = "Clic para editar · Enter confirma · Esc cancela",
         };
 
         if (vm.HasOverride(cargoId, monthIdx))
         {
             border.BorderBrush = new SolidColorBrush(Amber);
-            border.BorderThickness = new Thickness(1);
+            border.BorderThickness = new Thickness(1.5);
         }
 
-        border.MouseLeftButtonDown += (_, _) =>
+        border.PreviewMouseLeftButtonDown += (_, e) =>
         {
-            var textBox = new TextBox
-            {
-                Text = value.ToString(),
-                Width = 34,
-                Height = 22,
-                TextAlignment = TextAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                FontFamily = MonoFont,
-                FontSize = CellSz,
-            };
-            border.Child = textBox;
-            textBox.Focus();
-            textBox.SelectAll();
+            // Evita reiniciar el editor si ya está editando (clic dentro del TextBox).
+            if (border.Child is TextBox)
+                return;
 
-            void CommitValue()
-            {
-                if (border.Child != textBox)
-                    return;
-                if (int.TryParse(textBox.Text, out var newVal))
-                    vm.SetOverride(cargoId, monthIdx, newVal);
-                else
-                    border.Child = tb;
-            }
-
-            textBox.LostFocus += (_, _) => CommitValue();
-            textBox.KeyDown += (_, ke) =>
-            {
-                if (ke.Key == System.Windows.Input.Key.Enter)
-                    CommitValue();
-                else if (ke.Key == System.Windows.Input.Key.Escape)
-                    border.Child = tb;
-            };
+            e.Handled = true;
+            BeginCellEdit(border, tb, value, cargoId, monthIdx, vm);
         };
 
         Grid.SetRow(border, rowIdx);
         Grid.SetColumn(border, colIdx);
         grid.Children.Add(border);
+    }
+
+    private static void BeginCellEdit(Border border, TextBlock display, int value, string cargoId, int monthIdx,
+        ManoDeObraViewModel vm)
+    {
+        var textBox = new TextBox
+        {
+            Text = value.ToString(),
+            MinWidth = 36,
+            Width = double.NaN,
+            Height = 22,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            TextAlignment = TextAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            FontFamily = MonoFont,
+            FontSize = CellSz,
+            FontWeight = FontWeights.SemiBold,
+            BorderThickness = new Thickness(1),
+            BorderBrush = new SolidColorBrush(Blue2),
+            Padding = new Thickness(2, 0, 2, 0),
+        };
+
+        var committed = false;
+
+        void RestoreDisplay()
+        {
+            if (border.Child == textBox)
+                border.Child = display;
+        }
+
+        void CommitValue()
+        {
+            if (committed)
+                return;
+            committed = true;
+
+            var raw = (textBox.Text ?? "").Trim();
+            if (string.IsNullOrEmpty(raw))
+            {
+                // Vacío = quitar override y volver a la curva
+                vm.ClearOverride(cargoId, monthIdx);
+                return;
+            }
+
+            if (int.TryParse(raw, System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out var newVal)
+                || int.TryParse(raw, System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.GetCultureInfo("es-CL"), out newVal))
+            {
+                vm.SetOverride(cargoId, monthIdx, newVal);
+            }
+            else
+            {
+                RestoreDisplay();
+            }
+        }
+
+        void CancelEdit()
+        {
+            if (committed)
+                return;
+            committed = true;
+            RestoreDisplay();
+        }
+
+        border.Child = textBox;
+        textBox.Loaded += (_, _) =>
+        {
+            textBox.Focus();
+            textBox.SelectAll();
+        };
+
+        textBox.LostFocus += (_, _) => CommitValue();
+
+        textBox.PreviewKeyDown += (_, ke) =>
+        {
+            if (ke.Key == Key.Enter)
+            {
+                ke.Handled = true;
+                CommitValue();
+                Keyboard.ClearFocus();
+            }
+            else if (ke.Key == Key.Escape)
+            {
+                ke.Handled = true;
+                CancelEdit();
+                Keyboard.ClearFocus();
+            }
+        };
     }
 
     private static (Color bg, Color fg) HeatColors(int value, int max, bool fixedRole)

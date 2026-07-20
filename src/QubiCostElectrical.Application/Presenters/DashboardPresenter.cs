@@ -59,9 +59,11 @@ public sealed class DashboardPresenter
     public CostBreakdown BuildCost(ProjectFileData data)
     {
         data ??= new ProjectFileData();
+        var settings = BudgetSettings.FromProject(data.Proyecto);
+        ExcelCostosBridge.EnrichFromProjectData(settings, data);
         return services.BudgetCalculation.CalculateBudget(
             data.Cubicacion,
-            BudgetSettings.FromProject(data.Proyecto),
+            settings,
             data.Apus,
             data.Itemizado);
     }

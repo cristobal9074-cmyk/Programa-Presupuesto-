@@ -18,6 +18,7 @@ public partial class App : Application
     private Mutex? mutex;
     private IAuthService? _authService;
     private string[] _startupArgs = [];
+    private readonly Stopwatch startupStopwatch = Stopwatch.StartNew();
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -39,6 +40,7 @@ public partial class App : Application
 
         SplashWindow splash = null!;
         var host = Infrastructure.WpfAppHost.Initialize();
+        WpfAppHost.Logger?.Info("Inicio", $"Servicios inicializados en {startupStopwatch.ElapsedMilliseconds} ms.");
         QubiCostElectrical.Wpf.DesignSystem.ThemeManager.Initialize();
         splash = new SplashWindow(() =>
         {
@@ -58,14 +60,13 @@ public partial class App : Application
     private async void ShowAuthFlow(WpfAppHost host)
     {
         GlobalErrorHandler.Initialize(host);
-        ApuTemplateSeeder.SeedIfNeeded(new ApuTemplateStore());
-
-        _authService = new AuthService();
+        _authService = host.Auth;
 
         // Antes bloqueaba el hilo de UI con GetAwaiter().GetResult() durante el I/O de
         // sesión/credenciales al arrancar — la app parecía congelada un instante antes de
         // mostrar login o el shell.
         var session = await _authService.TryRestoreSessionAsync();
+        WpfAppHost.Logger?.Info("Inicio", $"Sesión restaurada en {startupStopwatch.ElapsedMilliseconds} ms.");
 
         if (session != null)
         {
@@ -98,6 +99,21 @@ public partial class App : Application
             Dispatcher.BeginInvoke(new Action(() => _ = HandleOpenProjectRequestAsync(path)));
 
         shell.Show();
+        WpfAppHost.Logger?.Info("Inicio", $"Shell mostrado en {startupStopwatch.ElapsedMilliseconds} ms.");
+        _ = SeedApuTemplatesAsync();
+    }
+
+    private static async Task SeedApuTemplatesAsync()
+    {
+        try
+        {
+            await Task.Run(() => ApuTemplateSeeder.SeedIfNeeded(new ApuTemplateStore()));
+            WpfAppHost.Logger?.Info("Inicio", "Plantillas APU verificadas en segundo plano.");
+        }
+        catch (Exception ex)
+        {
+            WpfAppHost.Logger?.Warning("Inicio", "No se pudieron verificar las plantillas APU en segundo plano.", ex);
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)

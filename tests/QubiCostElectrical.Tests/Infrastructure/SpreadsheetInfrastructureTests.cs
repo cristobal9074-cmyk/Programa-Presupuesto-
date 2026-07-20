@@ -32,7 +32,7 @@ public sealed class SpreadsheetInfrastructureTests : IDisposable
             5m,
             new[]
             {
-                new CompraMaterialViewModel("MAT001", "Cable", "ML", "Cables", 10m, 5m, 10.5m, 0.12m, 1.2m, 1.26m, 2)
+                new CompraMaterialViewModel("MAT001", "Cable", "ML", "Cables", "Proveedor A", 10m, 5m, 10.5m, 0.12m, 1.2m, 1.26m, 2)
             }));
 
         Assert.True(File.Exists(path));

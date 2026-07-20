@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Features.Currency;
 using QubiCostElectrical.Wpf.Features.Dashboard;
+using QubiCostElectrical.Wpf.Features.Inicio;
 using QubiCostElectrical.Wpf.Features.Documents;
 using CubicacionFeature = QubiCostElectrical.Wpf.Features.Cubicacion;
 using CubicacionScFeature = QubiCostElectrical.Wpf.Features.CubicacionSc;
@@ -122,7 +123,12 @@ partial class ShellViewModel
             case ShellRoute.Dashboard:
             {
                 var vm = new DashboardViewModel(shell, appHost);
-                return (new DashboardView { DataContext = vm }, vm);
+                // Inicio y Resumen son vistas independientes: el diseñador y el usuario
+                // nunca cargan ambas pantallas dentro del mismo XAML.
+                UserControl view = appHost.ProjectWorkspace.HasOpenProject
+                    ? new DashboardView { DataContext = vm }
+                    : new InicioView { DataContext = vm };
+                return (view, vm);
             }
             case ShellRoute.Project:
             {

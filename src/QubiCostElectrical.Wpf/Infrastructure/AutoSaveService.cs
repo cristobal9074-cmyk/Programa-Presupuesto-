@@ -156,6 +156,7 @@ public sealed class AutoSaveService : INotifyPropertyChanged, IDisposable
         }
         catch (Exception ex)
         {
+            StatusText = "Error al auto-guardar";
             logger?.Error("AutoSave", "Error en autoguardado", ex);
         }
         finally

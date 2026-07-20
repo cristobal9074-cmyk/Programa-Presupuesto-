@@ -11,6 +11,13 @@ public sealed class MarkupPolicy
     public MarkupMethod MarkupMethod { get; set; } = MarkupMethod.SobreVenta;
     public decimal GastosGeneralesPct { get; set; } = 14m;
     public decimal UtilidadPct { get; set; } = 18m;
+    /// <summary>Valor agregado solo sobre equipos (paridad Excel COSTOS, típ. 3%).</summary>
+    public decimal ValorAgregadoEquiposPct { get; set; } = 0m;
+    /// <summary>
+    /// Paridad hoja Excel -=COSTOS=-: GG/UT sobre Mat+MO+GO (sin equipos),
+    /// utilidad aditiva, VA sobre equipos, diferencia por factores.
+    /// </summary>
+    public bool PoliticaCostosExcel { get; set; }
     public decimal RiesgoPct { get; set; } = 0m;
     public decimal DescuentoPct { get; set; } = 0m;
     public decimal IvaPct { get; set; } = 19m;
@@ -18,6 +25,7 @@ public sealed class MarkupPolicy
 
     public decimal SafeGastosGeneralesPct => ClampPct(GastosGeneralesPct);
     public decimal SafeUtilidadPct => ClampPct(UtilidadPct);
+    public decimal SafeValorAgregadoEquiposPct => ClampPct(ValorAgregadoEquiposPct);
     public decimal SafeRiesgoPct => ClampPct(RiesgoPct);
     public decimal SafeDescuentoPct => ClampPct(DescuentoPct);
     public decimal SafeIvaPct => ClampPct(IvaPct);
@@ -44,6 +52,8 @@ public sealed class MarkupPolicy
             errors.Add($"Gastos generales {GastosGeneralesPct:0.##}% fuera de rango [0-100].");
         if (UtilidadPct < 0m || UtilidadPct > 100m)
             errors.Add($"Utilidad {UtilidadPct:0.##}% fuera de rango [0-100].");
+        if (ValorAgregadoEquiposPct < 0m || ValorAgregadoEquiposPct > 100m)
+            errors.Add($"VA equipos {ValorAgregadoEquiposPct:0.##}% fuera de rango [0-100].");
         if (RiesgoPct < 0m || RiesgoPct > 100m)
             errors.Add($"Riesgo {RiesgoPct:0.##}% fuera de rango [0-100].");
         if (DescuentoPct < 0m || DescuentoPct > 100m)

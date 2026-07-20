@@ -24,6 +24,8 @@ public sealed partial class ExportViewModel
     private OfferWizardStep currentStep = OfferWizardStep.Review;
     private bool isBusy;
     private string deliverySummaryText = "Selecciona los documentos para preparar la exportación.";
+    private string selectedOfferPreset = "";
+    private RelayCommand<string> applyOfferPresetCommand = null!;
 
     partial void InitializeOfferWizard()
     {
@@ -36,6 +38,7 @@ public sealed partial class ExportViewModel
         pickLogoCommand = new RelayCommand(PickLogo, () => !host.Session.IsReadOnly);
         pickSignatureCommand = new RelayCommand(PickSignature, () => !host.Session.IsReadOnly);
         openPreviewFolderCommand = new RelayCommand(OpenPreviewFolder, () => ExportResult.PreviewFilePath != null);
+        applyOfferPresetCommand = new RelayCommand<string>(ApplyOfferPreset);
 
         OfferSettings = new OfferSettingsEditorVm(host.Session);
         DocumentSelector = new DeliveryDocumentSelectorVm(host);
@@ -115,6 +118,12 @@ public sealed partial class ExportViewModel
         private set => SetProperty(ref deliverySummaryText, value);
     }
 
+    public string SelectedOfferPreset
+    {
+        get => selectedOfferPreset;
+        private set => SetProperty(ref selectedOfferPreset, value);
+    }
+
     public ICommand GoToReviewStepCommand => goToReviewStepCommand;
     public ICommand GoToConfigureStepCommand => goToConfigureStepCommand;
     public ICommand GoToPreviewStepCommand => goToPreviewStepCommand;
@@ -124,6 +133,7 @@ public sealed partial class ExportViewModel
     public ICommand PickLogoCommand => pickLogoCommand;
     public ICommand PickSignatureCommand => pickSignatureCommand;
     public ICommand OpenPreviewFolderCommand => openPreviewFolderCommand;
+    public ICommand ApplyOfferPresetCommand => applyOfferPresetCommand;
 
     partial void RefreshOfferWizard()
     {
@@ -146,6 +156,43 @@ public sealed partial class ExportViewModel
         DeliverySummaryText = selected.Count == 0
             ? "Selecciona al menos un documento para incluir en el paquete."
             : $"{selected.Count} documento(s) seleccionado(s) para exportación.";
+    }
+
+    private void ApplyOfferPreset(string? preset)
+    {
+        if (string.IsNullOrWhiteSpace(preset) || DocumentSelector == null)
+            return;
+
+        SelectedOfferPreset = preset.Trim();
+        foreach (var doc in DocumentSelector.Documents)
+            doc.IsSelected = false;
+
+        switch (SelectedOfferPreset)
+        {
+            case "Mandante":
+                SetDocumentSelected("OfferPdf", true);
+                SetDocumentSelected("LetterDocx", true);
+                break;
+            case "Interno":
+                foreach (var doc in DocumentSelector.Documents)
+                    doc.IsSelected = true;
+                break;
+            case "Banco":
+                SetDocumentSelected("OfferPdf", true);
+                SetDocumentSelected("ControlExcel", true);
+                break;
+        }
+
+        UpdateDeliverySummary();
+        ScheduleLivePreview();
+    }
+
+    private void SetDocumentSelected(string id, bool selected)
+    {
+        var doc = DocumentSelector.Documents.FirstOrDefault(d =>
+            string.Equals(d.Id, id, StringComparison.OrdinalIgnoreCase));
+        if (doc != null)
+            doc.IsSelected = selected;
     }
 
     private bool CanExportActions =>

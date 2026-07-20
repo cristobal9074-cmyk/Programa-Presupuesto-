@@ -7,11 +7,13 @@
     <!-- View header -->
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" LastChildFill="False">
       <StackPanel DockPanel.Dock="Left">
-        <TextBlock Text="Cotizaciones de proveedores" Style="{StaticResource Text.ViewTitle}" />
-        <TextBlock Text="Comparación nivelada por precio, descuento, flete, vigencia y equivalencia técnica."
-                   Style="{StaticResource Text.Body}" Margin="0,4,0,0" />
+        <TextBlock Text="Cotizaciones" Style="{StaticResource Text.ViewTitle}" />
       </StackPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button Style="{StaticResource Button.Primary}" Content="Aplicar selección al banco"
+                Command="{Binding ApplySelectionToBankCommand}" Margin="0,0,6,0" />
+        <Button Style="{StaticResource Button.Secondary}" Content="Aplicar todos los mejores precios"
+                Command="{Binding ApplyAllBestPricesCommand}" Margin="0,0,6,0" />
         <Button Style="{StaticResource Button.Secondary}" Content="Importar cotización" Margin="0,0,6,0" Command="{Binding ImportQuoteCommand}" />
       </StackPanel>
     </DockPanel>
@@ -262,10 +264,14 @@
         <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="{StaticResource Radius.Sm}" Padding="12">
           <StackPanel>
             <TextBlock Text="Acciones" Style="{StaticResource Text.Caption}" />
-            <Button Style="{StaticResource Button.Primary}" Content="Aplicar mejor precio"
+            <Button Style="{StaticResource Button.Primary}" Content="Aplicar selección al banco"
+                    Command="{Binding ApplySelectionToBankCommand}" Margin="0,8,0,6" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Aplicar mejor precio al proyecto"
                     Command="{Binding ApplyPriceCommand}"
                     CommandParameter="{Binding SelectedComparisonRow}"
-                    Margin="0,8,0,6" />
+                    Margin="0,0,0,6" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Aplicar todos los mejores precios"
+                    Command="{Binding ApplyAllBestPricesCommand}" Margin="0,0,0,6" />
             <Button Style="{StaticResource Button.Secondary}" Content="Actualizar" Command="{Binding RefreshCommand}" Margin="0,0,0,6" />
             <Button Style="{StaticResource Button.Secondary}" Content="Limpiar filtros" Command="{Binding ClearFiltersCommand}" />
           </StackPanel>

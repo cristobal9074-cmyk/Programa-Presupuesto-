@@ -82,9 +82,29 @@ public sealed class DashboardExecutiveService
         decimal directo = Math.Max(0m, cost.CostoDirectoUf - cost.MaterialesUf + materialAjustado);
         decimal riesgo = directo * Math.Max(0m, project.RiesgoPct) / 100m;
         decimal baseCosto = directo + riesgo;
-        decimal gg = baseCosto * Math.Max(0m, project.GastosGeneralesPct) / 100m;
-        decimal subtotal = baseCosto + gg;
-        decimal utilidad = subtotal * Math.Max(0m, project.UtilidadPct) / 100m;
+        decimal gg;
+        decimal utilidad;
+        decimal va = cost.EquiposUf * Math.Max(0m, project.ValorAgregadoEquiposPct) / 100m;
+        decimal subtotal;
+        if (project.PoliticaCostosExcel)
+        {
+            decimal baseGgUt = cost.BaseGgUtUf > 0m
+                ? cost.BaseGgUtUf
+                : Math.Max(0m, cost.MaterialesUf) + Math.Max(0m, cost.ManoObraUf) + Math.Max(0m, cost.GastosOperacionalesUf);
+            // Sensibilidad: ajustar materiales en la base GG/UT.
+            decimal matDelta = cost.MaterialesUf * (materialVariationPct / 100m);
+            baseGgUt = Math.Max(0m, baseGgUt + matDelta);
+            gg = baseGgUt * Math.Max(0m, project.GastosGeneralesPct) / 100m;
+            utilidad = baseGgUt * Math.Max(0m, project.UtilidadPct) / 100m;
+            subtotal = baseCosto + gg + utilidad + va;
+            return project.IncluirIvaEnTotal
+                ? subtotal * (1m + (project.IvaPct <= 0m ? 19m : project.IvaPct) / 100m)
+                : subtotal;
+        }
+
+        gg = baseCosto * Math.Max(0m, project.GastosGeneralesPct) / 100m;
+        subtotal = baseCosto + gg + va;
+        utilidad = subtotal * Math.Max(0m, project.UtilidadPct) / 100m;
         decimal bruto = subtotal + utilidad;
         decimal descuento = bruto * Math.Max(0m, project.DescuentoPct) / 100m;
         decimal neto = Math.Max(0m, bruto - descuento);

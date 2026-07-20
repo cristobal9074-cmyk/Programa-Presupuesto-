@@ -80,8 +80,7 @@
       <Border Grid.Row="0" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1" Padding="20,14" Background="{DynamicResource Brush.Surface}">
         <DockPanel LastChildFill="False">
           <StackPanel DockPanel.Dock="Left">
-            <TextBlock Text="📋 Resumen de Materiales por Piso" Style="{StaticResource Text.PageTitle}" FontSize="18" />
-            <TextBlock Text="Consolidado automático de materiales desde la cubicación general y de servicios comunes, agrupados por zona/piso." Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" Margin="0,2,0,0" />
+            <TextBlock Text="Resumen por piso" Style="{StaticResource Text.PageTitle}" FontSize="18" />
           </StackPanel>
         </DockPanel>
       </Border>
@@ -94,9 +93,9 @@
           
           <!-- Filtros de origen -->
           <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="14,0,0,0">
-            <RadioButton Content="Todos los materiales" Command="{Binding FilterSourceCommand}" CommandParameter="Todos" IsChecked="True" Style="{StaticResource {x:Type ToggleButton}}" Padding="10,4" Margin="0,0,6,0" />
-            <RadioButton Content="🔌 Solo Cubicación" Command="{Binding FilterSourceCommand}" CommandParameter="Cubicación" Style="{StaticResource {x:Type ToggleButton}}" Padding="10,4" Margin="0,0,6,0" />
-            <RadioButton Content="⚡ Solo Cub. SC" Command="{Binding FilterSourceCommand}" CommandParameter="Cub. SC" Style="{StaticResource {x:Type ToggleButton}}" Padding="10,4" />
+            <RadioButton Content="Todos" Command="{Binding FilterSourceCommand}" CommandParameter="Todos" IsChecked="True" Style="{StaticResource {x:Type ToggleButton}}" Padding="10,4" Margin="0,0,6,0" />
+            <RadioButton Content="Solo cubicación" Command="{Binding FilterSourceCommand}" CommandParameter="Cubicación" Style="{StaticResource {x:Type ToggleButton}}" Padding="10,4" Margin="0,0,6,0" />
+            <RadioButton Content="Solo Cub. SC" Command="{Binding FilterSourceCommand}" CommandParameter="Cub. SC" Style="{StaticResource {x:Type ToggleButton}}" Padding="10,4" />
           </StackPanel>
 
           <!-- Consolidación de Servicios Comunes -->
@@ -107,8 +106,8 @@
 
           <!-- Acciones derechas -->
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Style="{StaticResource Button.Secondary}" Content="↻ Actualizar" Command="{Binding RefreshCommand}" Height="30" Width="100" Margin="0,0,8,0" />
-            <Button Style="{StaticResource Button.Primary}" Content="📥 Exportar Excel" Command="{Binding ExportExcelCommand}" Height="30" Width="120" />
+            <Button Style="{StaticResource Button.Secondary}" Content="Actualizar" Command="{Binding RefreshCommand}" Height="30" Width="100" Margin="0,0,8,0" />
+            <Button Style="{StaticResource Button.Primary}" Content="Exportar Excel" Command="{Binding ExportExcelCommand}" Height="30" Width="120" />
           </StackPanel>
         </DockPanel>
       </Border>
@@ -161,7 +160,7 @@
                       </Grid.ColumnDefinitions>
 
                       <StackPanel Grid.Column="0" Orientation="Horizontal">
-                        <TextBlock Text="🏢" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="Piso" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource Brush.Ink3}" />
                         <StackPanel VerticalAlignment="Center">
                           <TextBlock Text="{Binding ZonaNombre}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Brush.Ink}" />
                           <TextBlock Text="{Binding MetaText}" FontSize="10" Foreground="{DynamicResource Brush.Muted}" Margin="0,1,0,0" />

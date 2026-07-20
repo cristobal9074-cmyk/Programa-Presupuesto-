@@ -21,11 +21,11 @@ public sealed class AntecedenteRowVm : ViewModelBase
 
     public AntecedenteTecnicoRow Model => row;
 
-    public string Tipo { get => row.Tipo; set { row.Tipo = value; OnPropertyChanged(); } }
-    public string Codigo { get => row.Codigo; set { row.Codigo = value; OnPropertyChanged(); } }
-    public string Revision { get => row.Revision; set { row.Revision = value; OnPropertyChanged(); } }
-    public string Descripcion { get => row.Descripcion; set { row.Descripcion = value; OnPropertyChanged(); } }
-    public string Disciplina { get => row.Disciplina; set { row.Disciplina = value; OnPropertyChanged(); } }
+    public string Tipo { get => row.Tipo; set { row.Tipo = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsTipoPlano)); OnPropertyChanged(nameof(IsTipoEspec)); OnPropertyChanged(nameof(IsTipoAddenda)); OnPropertyChanged(nameof(IsTipoConsulta)); markDirty?.Invoke(); } }
+    public string Codigo { get => row.Codigo; set { row.Codigo = value; OnPropertyChanged(); markDirty?.Invoke(); } }
+    public string Revision { get => row.Revision; set { row.Revision = value; OnPropertyChanged(); markDirty?.Invoke(); } }
+    public string Descripcion { get => row.Descripcion; set { row.Descripcion = value; OnPropertyChanged(); markDirty?.Invoke(); } }
+    public string Disciplina { get => row.Disciplina; set { row.Disciplina = value; OnPropertyChanged(); markDirty?.Invoke(); } }
 
     public DateTime? FechaDocumento
     {
@@ -46,8 +46,8 @@ public sealed class AntecedenteRowVm : ViewModelBase
         }
     }
 
-    public bool EsVigente { get => row.EsVigente; set { row.EsVigente = value; OnPropertyChanged(); OnPropertyChanged(nameof(EstadoLabel)); markDirty?.Invoke(); } }
-    public bool EsPendienteMandante { get => row.EsPendienteMandante; set { row.EsPendienteMandante = value; OnPropertyChanged(); OnPropertyChanged(nameof(EstadoLabel)); markDirty?.Invoke(); } }
+    public bool EsVigente { get => row.EsVigente; set { row.EsVigente = value; OnPropertyChanged(); RefreshEstado(); markDirty?.Invoke(); } }
+    public bool EsPendienteMandante { get => row.EsPendienteMandante; set { row.EsPendienteMandante = value; OnPropertyChanged(); RefreshEstado(); markDirty?.Invoke(); } }
     public bool EsExclusion { get => row.EsExclusion; set { row.EsExclusion = value; OnPropertyChanged(); markDirty?.Invoke(); } }
     public bool EsSupuesto { get => row.EsSupuesto; set { row.EsSupuesto = value; OnPropertyChanged(); markDirty?.Invoke(); } }
     public bool IncluidoEnAlcance { get => row.IncluidoEnAlcance; set { row.IncluidoEnAlcance = value; OnPropertyChanged(); markDirty?.Invoke(); } }
@@ -57,14 +57,38 @@ public sealed class AntecedenteRowVm : ViewModelBase
     public string RutaArchivo
     {
         get => row.RutaArchivo;
-        set { row.RutaArchivo = value; OnPropertyChanged(); OnPropertyChanged(nameof(RutaArchivoNombre)); }
+        set
+        {
+            row.RutaArchivo = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(RutaArchivoNombre));
+            OnPropertyChanged(nameof(HasFile));
+            markDirty?.Invoke();
+        }
     }
 
     public string RutaArchivoNombre => string.IsNullOrWhiteSpace(row.RutaArchivo) ? "" : System.IO.Path.GetFileName(row.RutaArchivo);
+    public bool HasFile => !string.IsNullOrWhiteSpace(RutaArchivoNombre);
 
     public string EstadoLabel => EsPendienteMandante ? "Pendiente mandante" : (EsVigente ? "Vigente" : "Histórico");
+    public bool IsEstadoVigente => EsVigente && !EsPendienteMandante;
+    public bool IsEstadoPendiente => EsPendienteMandante;
+    public bool IsEstadoHistorico => !EsVigente && !EsPendienteMandante;
 
-    public void RefreshEstado() => OnPropertyChanged(nameof(EstadoLabel));
+    public bool IsTipoPlano => string.Equals(Tipo, AntecedenteTecnicoTipo.Plano, StringComparison.OrdinalIgnoreCase);
+    public bool IsTipoEspec => string.Equals(Tipo, AntecedenteTecnicoTipo.Especificacion, StringComparison.OrdinalIgnoreCase);
+    public bool IsTipoAddenda =>
+        string.Equals(Tipo, AntecedenteTecnicoTipo.Addenda, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Tipo, AntecedenteTecnicoTipo.Aclaracion, StringComparison.OrdinalIgnoreCase);
+    public bool IsTipoConsulta => string.Equals(Tipo, AntecedenteTecnicoTipo.Consulta, StringComparison.OrdinalIgnoreCase);
+
+    public void RefreshEstado()
+    {
+        OnPropertyChanged(nameof(EstadoLabel));
+        OnPropertyChanged(nameof(IsEstadoVigente));
+        OnPropertyChanged(nameof(IsEstadoPendiente));
+        OnPropertyChanged(nameof(IsEstadoHistorico));
+    }
 }
 
 public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges, IRefreshablePage
@@ -101,6 +125,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         AppendExclusionsCommand = new RelayCommand(() => AppendExclusions(replace: false), () => !ShowEmptyState && !host.Session.IsReadOnly);
         OpenProjectCommand = new RelayCommand(() => _ = shell.OpenProjectAsync());
         ExportPdfCommand = new RelayCommand(ExportPdf, () => !ShowEmptyState);
+        SelectTipoFilterCommand = new RelayCommand<string>(SelectTipoFilter);
     }
 
     public ObservableCollection<AntecedenteRowVm> FilteredRows { get; }
@@ -113,20 +138,30 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         set
         {
             SetProperty(ref selectedRow, value);
+            OnPropertyChanged(nameof(HasSelectedRow));
             RaiseSelectionCommands();
         }
     }
 
+    public bool HasSelectedRow => SelectedRow != null;
+
     public string SearchText
     {
         get => searchText;
-        set { if (SetProperty(ref searchText, value)) ApplyFilter(); }
+        set { if (SetProperty(ref searchText, value)) { ApplyFilter(); NotifyListMeta(); } }
     }
 
     public string TipoFilter
     {
         get => tipoFilter;
-        set { if (SetProperty(ref tipoFilter, value)) ApplyFilter(); }
+        set
+        {
+            if (!SetProperty(ref tipoFilter, value))
+                return;
+            ApplyFilter();
+            NotifyTipoFlags();
+            NotifyListMeta();
+        }
     }
 
     public bool SinFechaCorte
@@ -138,7 +173,9 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
                 return;
             if (value)
                 FechaCorte = null;
+            OnPropertyChanged(nameof(FechaCorteChip));
             MarkDirtyLocal();
+            StatusMessage = "Cambios pendientes de guardar";
         }
     }
 
@@ -152,7 +189,9 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
             if (value != null)
                 sinFechaCorte = false;
             OnPropertyChanged(nameof(SinFechaCorte));
+            OnPropertyChanged(nameof(FechaCorteChip));
             MarkDirtyLocal();
+            StatusMessage = "Cambios pendientes de guardar";
         }
     }
 
@@ -183,9 +222,81 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
 
     public int KpiPlanosCount => allRows.Count(r => string.Equals(r.Tipo, AntecedenteTecnicoTipo.Plano, StringComparison.OrdinalIgnoreCase));
     public int KpiEspecCount => allRows.Count(r => string.Equals(r.Tipo, AntecedenteTecnicoTipo.Especificacion, StringComparison.OrdinalIgnoreCase));
-    public int KpiAddendasCount => allRows.Count(r => string.Equals(r.Tipo, AntecedenteTecnicoTipo.Addenda, StringComparison.OrdinalIgnoreCase));
-    public int KpiConsultasCount => host.Documents.CountConsultasAbiertas();
+    public int KpiAddendasCount => allRows.Count(r =>
+        string.Equals(r.Tipo, AntecedenteTecnicoTipo.Addenda, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(r.Tipo, AntecedenteTecnicoTipo.Aclaracion, StringComparison.OrdinalIgnoreCase));
+    public int KpiConsultasCount => allRows.Count(r => string.Equals(r.Tipo, AntecedenteTecnicoTipo.Consulta, StringComparison.OrdinalIgnoreCase));
+    public int KpiTotalCount => allRows.Count;
+    public int KpiVigentesCount => allRows.Count(r => r.EsVigente && !r.EsPendienteMandante);
+    public int KpiPendientesMandanteCount => allRows.Count(r => r.EsPendienteMandante);
     public bool HasPendingAddendas => KpiAddendasCount > 0;
+
+    // Indicadores de control documental: se calculan desde el expediente actual y no
+    // persisten datos nuevos ni alteran el flujo de antecedentes.
+    public string KpiReadinessPercent
+    {
+        get
+        {
+            if (KpiTotalCount == 0)
+                return "0%";
+            return $"{(int)Math.Round(KpiVigentesCount * 100d / KpiTotalCount, MidpointRounding.AwayFromZero)}%";
+        }
+    }
+
+    public string KpiReadinessLabel => KpiTotalCount == 0
+        ? "Aun no hay documentos incorporados"
+        : $"{KpiVigentesCount} vigentes · {KpiPendientesMandanteCount} pendientes de confirmar";
+
+    public string KpiLastReviewLabel
+    {
+        get
+        {
+            var lastDate = allRows
+                .Select(row => row.FechaDocumento)
+                .Where(date => date != null)
+                .Select(date => date!.Value.Date)
+                .DefaultIfEmpty()
+                .Max();
+
+            if (lastDate == default)
+                return "Sin registro";
+            if (lastDate == DateTime.Today)
+                return "Hoy";
+            return lastDate.ToString("dd MMM", CultureInfo.GetCultureInfo("es-CL"));
+        }
+    }
+
+    public string KpiLastReviewResponsible
+    {
+        get
+        {
+            var owner = allRows
+                .Where(row => row.FechaDocumento != null)
+                .OrderByDescending(row => row.FechaDocumento)
+                .Select(row => row.ResponsableRevision?.Trim())
+                .FirstOrDefault(name => !string.IsNullOrWhiteSpace(name));
+            return string.IsNullOrWhiteSpace(owner) ? "Sin responsable asignado" : $"Responsable: {owner}";
+        }
+    }
+
+    public string FechaCorteChip => SinFechaCorte || FechaCorte == null
+        ? "Sin fecha de corte"
+        : $"Corte · {FechaCorte.Value.ToString("dd MMM yyyy", CultureInfo.GetCultureInfo("es-CL"))}";
+
+    public string ListCountLabel
+    {
+        get
+        {
+            int n = FilteredRows.Count;
+            return n == 1 ? "1 documento" : $"{n} documentos";
+        }
+    }
+
+    public bool IsTipoTodos => string.Equals(TipoFilter, "Todos", StringComparison.OrdinalIgnoreCase);
+    public bool IsTipoPlano => string.Equals(TipoFilter, AntecedenteTecnicoTipo.Plano, StringComparison.OrdinalIgnoreCase);
+    public bool IsTipoEspec => string.Equals(TipoFilter, AntecedenteTecnicoTipo.Especificacion, StringComparison.OrdinalIgnoreCase);
+    public bool IsTipoAddenda => string.Equals(TipoFilter, AntecedenteTecnicoTipo.Addenda, StringComparison.OrdinalIgnoreCase);
+    public bool IsTipoConsulta => string.Equals(TipoFilter, AntecedenteTecnicoTipo.Consulta, StringComparison.OrdinalIgnoreCase);
 
     public string SyncPlanosHelp => "Copia planos vigentes al listado de planos de la oferta PDF.";
     public string AppendExclusionsHelp => "Agrega exclusiones marcadas al texto de exclusiones de la oferta.";
@@ -202,6 +313,26 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
     public ICommand AppendExclusionsCommand { get; }
     public ICommand OpenProjectCommand { get; }
     public ICommand ExportPdfCommand { get; }
+    public ICommand SelectTipoFilterCommand { get; }
+
+    private void SelectTipoFilter(string? tipo)
+    {
+        TipoFilter = string.IsNullOrWhiteSpace(tipo) ? "Todos" : tipo.Trim();
+    }
+
+    private void NotifyTipoFlags()
+    {
+        OnPropertyChanged(nameof(IsTipoTodos));
+        OnPropertyChanged(nameof(IsTipoPlano));
+        OnPropertyChanged(nameof(IsTipoEspec));
+        OnPropertyChanged(nameof(IsTipoAddenda));
+        OnPropertyChanged(nameof(IsTipoConsulta));
+    }
+
+    private void NotifyListMeta()
+    {
+        OnPropertyChanged(nameof(ListCountLabel));
+    }
 
     public void Refresh() => Load();
 
@@ -366,7 +497,16 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         OnPropertyChanged(nameof(KpiEspecCount));
         OnPropertyChanged(nameof(KpiAddendasCount));
         OnPropertyChanged(nameof(KpiConsultasCount));
+        OnPropertyChanged(nameof(KpiTotalCount));
+        OnPropertyChanged(nameof(KpiVigentesCount));
+        OnPropertyChanged(nameof(KpiPendientesMandanteCount));
         OnPropertyChanged(nameof(HasPendingAddendas));
+        OnPropertyChanged(nameof(KpiReadinessPercent));
+        OnPropertyChanged(nameof(KpiReadinessLabel));
+        OnPropertyChanged(nameof(KpiLastReviewLabel));
+        OnPropertyChanged(nameof(KpiLastReviewResponsible));
+        OnPropertyChanged(nameof(FechaCorteChip));
+        NotifyListMeta();
     }
 
     private void MarkVigente()
@@ -464,6 +604,7 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         FilteredRows.Clear();
         foreach (var vm in allRows.Where(x => ids.Contains(x.Model.Id)))
             FilteredRows.Add(vm);
+        NotifyListMeta();
     }
 
     private void MarkDirtyLocal()
@@ -471,6 +612,8 @@ public sealed class DocumentsViewModel : ViewModelBase, IPageWithPendingChanges,
         if (host.Session.IsReadOnly)
             return;
         isDirty = true;
+        if (string.IsNullOrWhiteSpace(StatusMessage) || StatusMessage.StartsWith("Antecedentes guardados", StringComparison.Ordinal))
+            StatusMessage = "Cambios pendientes de guardar";
         NotifyDirty();
     }
 

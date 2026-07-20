@@ -48,9 +48,7 @@
         <Border BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1" Padding="20,12" Background="{DynamicResource Brush.Surface}">
           <DockPanel LastChildFill="False">
             <StackPanel>
-              <TextBlock Text="Mano de Obra" Style="{StaticResource Text.PageTitle}" FontSize="18" />
-              <TextBlock Text="Dotación, sueldos y proyección mensual — MO Directa e Indirecta"
-                         Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Muted}" Margin="0,2,0,0" />
+              <TextBlock Text="Mano de obra" Style="{StaticResource Text.PageTitle}" FontSize="18" />
             </StackPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
               <Border Padding="10,4" CornerRadius="12" Background="{DynamicResource Brush.Surface2}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" Margin="0,0,8,0">
@@ -104,9 +102,11 @@
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal" Margin="6,0,10,0" VerticalAlignment="Center">
                 <TextBlock Text="DURACIÓN" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" />
-                <TextBox Text="{Binding TotalMeses, UpdateSourceTrigger=PropertyChanged}" Width="56" Height="30" Margin="8,0,4,0"
+                <TextBox Text="{Binding TotalMeses, UpdateSourceTrigger=LostFocus}" Width="56" Height="30" Margin="8,0,4,0"
                          TextAlignment="Center" FontFamily="{StaticResource Font.Mono}" FontSize="15" FontWeight="Bold"
-                         Foreground="{DynamicResource Brush.Blue}" VerticalContentAlignment="Center" />
+                         Foreground="{DynamicResource Brush.Blue}" VerticalContentAlignment="Center"
+                         ToolTip="Pulsa Enter o sal del campo para aplicar (ej. 12, 15, 20)"
+                         KeyDown="OnParamKeyDown" />
                 <TextBlock Text="meses" FontSize="11" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" />
               </StackPanel>
               <Border Width="1" Height="28" Background="{DynamicResource Brush.Line}" Margin="4,0" />
@@ -118,9 +118,10 @@
               <Border Width="1" Height="28" Background="{DynamicResource Brush.Line}" Margin="4,0" />
               <StackPanel Orientation="Horizontal" Margin="10,0" VerticalAlignment="Center">
                 <TextBlock Text="LEYES SOCIALES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" />
-                <TextBox Text="{Binding LeyesSocialesPct, UpdateSourceTrigger=PropertyChanged}" Width="48" Height="30" Margin="8,0,4,0"
+                <TextBox Text="{Binding LeyesSocialesPct, UpdateSourceTrigger=LostFocus}" Width="48" Height="30" Margin="8,0,4,0"
                          TextAlignment="Center" FontFamily="{StaticResource Font.Mono}" FontSize="15" FontWeight="Bold"
-                         Foreground="{DynamicResource Brush.Blue}" VerticalContentAlignment="Center" />
+                         Foreground="{DynamicResource Brush.Blue}" VerticalContentAlignment="Center"
+                         KeyDown="OnParamKeyDown" />
                 <TextBlock Text="%" FontSize="11" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" />
               </StackPanel>
               <Border Width="1" Height="28" Background="{DynamicResource Brush.Line}" Margin="4,0" />
@@ -134,9 +135,11 @@
               <Border Width="1" Height="28" Background="{DynamicResource Brush.Line}" Margin="4,0" />
               <StackPanel Orientation="Horizontal" Margin="10,0" VerticalAlignment="Center">
                 <TextBlock Text="PICO DIRECTA" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" />
-                <TextBox Text="{Binding PeakHeadcount, UpdateSourceTrigger=PropertyChanged}" Width="52" Height="30" Margin="8,0,4,0"
+                <TextBox Text="{Binding PeakHeadcount, UpdateSourceTrigger=LostFocus}" Width="52" Height="30" Margin="8,0,4,0"
                          TextAlignment="Center" FontFamily="{StaticResource Font.Mono}" FontSize="15" FontWeight="Bold"
-                         Foreground="{DynamicResource Brush.Blue}" VerticalContentAlignment="Center" />
+                         Foreground="{DynamicResource Brush.Blue}" VerticalContentAlignment="Center"
+                         ToolTip="Pulsa Enter o sal del campo para aplicar. 0 = sin dotación (proyecto limpio)"
+                         KeyDown="OnParamKeyDown" />
                 <TextBlock Text="pers." FontSize="11" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" />
               </StackPanel>
               <Border Width="1" Height="28" Background="{DynamicResource Brush.Line}" Margin="4,0" />

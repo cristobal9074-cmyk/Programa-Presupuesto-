@@ -87,8 +87,11 @@ public sealed class ProjectCollaborationLockService : IDisposable
 
     public bool TryAcquireLock(string projectPath, CollaborationUserContext user)
     {
-        currentUser = user;
         var lockPath = GetLockPath(projectPath);
+        if (currentLockPath != null && !string.Equals(currentLockPath, lockPath, StringComparison.OrdinalIgnoreCase))
+            ReleaseLock();
+
+        currentUser = user;
         var inspection = InspectLock(projectPath);
 
         if (inspection.State is ProjectLockState.Corrupt or ProjectLockState.LocalMachineAlive or ProjectLockState.RemoteRecent)

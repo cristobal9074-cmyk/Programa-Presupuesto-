@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows;
 using QubiCostElectrical;
 using QubiCostElectrical.Wpf.Infrastructure;
 using QubiCostElectrical.Wpf.Shell;
@@ -140,21 +141,68 @@ internal sealed class CubicacionPersistenceService
     public void AplicarConjunto()
     {
         var selectedPartida = parent.SelectedPartida;
-        if (session.IsReadOnly || selectedPartida == null || !selectedPartida.EsPartida) return;
-        if (session.ConjuntosElectricos.Count == 0)
+        if (session.IsReadOnly)
         {
-            WpfDialogService.Info("Sin conjuntos", "No hay conjuntos eléctricos definidos en este proyecto.");
+            WpfDialogService.Info("Solo lectura", "El proyecto está en solo lectura; no se pueden cargar plantillas.");
             return;
         }
 
-        var dialog = new ConjuntoPickerDialog(session.ConjuntosElectricos);
-        if (dialog.ShowDialog() != true || dialog.SelectedConjunto == null) return;
+        if (selectedPartida == null || !selectedPartida.EsPartida)
+        {
+            WpfDialogService.Info(
+                "Seleccione una partida",
+                "Elija una partida del listado izquierdo (no un título de sección) para cargar una plantilla de materiales.");
+            return;
+        }
+
+        if (selectedPartida.ExcluidoCubicacion)
+        {
+            WpfDialogService.Info(
+                "Partida excluida",
+                "Esta partida está marcada como excluida de cubicación.");
+            return;
+        }
+
+        var conjuntos = (session.ConjuntosElectricos ?? new List<ConjuntoElectricoRow>())
+            .Where(c => c != null && !string.IsNullOrWhiteSpace(c.Nombre))
+            .OrderBy(c => c.Codigo, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(c => c.Nombre, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (conjuntos.Count == 0)
+        {
+            WpfDialogService.Info(
+                "Sin plantillas",
+                "No hay plantillas de materiales en este proyecto.\n\n" +
+                "Cree una en la pestaña Plantillas (＋ Nueva Plantilla), agregue materiales y vuelva a Cubicación.");
+            return;
+        }
+
+        var dialog = new ConjuntoPickerDialog(conjuntos);
+        if (Application.Current?.MainWindow is { IsLoaded: true } main)
+            dialog.Owner = main;
+
+        if (dialog.ShowDialog() != true || dialog.SelectedConjunto == null)
+            return;
 
         var partida = session.Itemizado.FirstOrDefault(i =>
             string.Equals(i.Id, selectedPartida.Id, StringComparison.OrdinalIgnoreCase));
-        if (partida == null) return;
+        if (partida == null)
+        {
+            WpfDialogService.Info("Partida no encontrada", "No se encontró la partida seleccionada en el itemizado.");
+            return;
+        }
 
-        host.UndoService.PushUndoPoint(session, $"Aplicar conjunto eléctrico");
+        if ((dialog.SelectedConjunto.Recursos?.Count ?? 0) == 0)
+        {
+            WpfDialogService.Info(
+                "Plantilla vacía",
+                $"La plantilla '{dialog.SelectedConjunto.Nombre}' no tiene materiales.\n\n" +
+                "Ábrala en Plantillas y agregue materiales antes de cargarla.");
+            return;
+        }
+
+        host.UndoService.PushUndoPoint(session, "Aplicar plantilla de materiales");
 
         if (dialog.Reemplazar)
             cubicacionPresenter.DeleteRows(
@@ -167,15 +215,25 @@ internal sealed class CubicacionPersistenceService
         foreach (var row in result.Rows)
             session.Cubicacion.Add(row);
 
-        // Se cambia la composición de filas (borrar+agregar), así que el reload explícito de
-        // abajo es necesario; se suprime solo el eco automático que dispararía MarkDirty.
         using (parent.SuppressSessionReload())
             session.MarkDirty("cubicacion");
         parent.LoadCubicacionRows();
 
+        if (result.Rows.Count == 0)
+        {
+            var extra = result.Warnings.Count > 0
+                ? "\n\n" + string.Join("\n", result.Warnings)
+                : "";
+            WpfDialogService.Info(
+                "Nada que cargar",
+                $"No se generaron líneas de cubicación desde '{dialog.SelectedConjunto.Nombre}'.{extra}");
+            return;
+        }
+
         if (result.Warnings.Count > 0)
-            WpfDialogService.Info("Conjunto aplicado con advertencias",
-                string.Join("\n", result.Warnings));
+            WpfDialogService.Info(
+                "Plantilla aplicada con advertencias",
+                $"{result.Rows.Count} material(es) cargados.\n\n" + string.Join("\n", result.Warnings));
     }
 
     public void SyncGridRowSelection(IEnumerable<CubicacionRowVm> selected)

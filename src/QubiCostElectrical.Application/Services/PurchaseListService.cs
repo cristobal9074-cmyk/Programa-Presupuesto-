@@ -58,12 +58,14 @@ public sealed class PurchaseListService : IPurchaseListService
         string categoria = material?.Categoria
             ?? rows.Select(x => x.Area).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x))
             ?? "General";
+        string proveedor = material?.Proveedor?.Trim() ?? "";
 
         return new CompraMaterialViewModel(
             codigoKey,
             descripcion,
             unidad,
             categoria,
+            proveedor,
             cantidadNeta,
             toleranciaPct,
             cantidadCompra,

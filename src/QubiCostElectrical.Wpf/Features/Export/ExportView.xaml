@@ -377,6 +377,17 @@
 
         <StackPanel Visibility="{Binding IsConfigureStep, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,12">
           <TextBlock Text="Documentos de entrega y configuración" Style="{StaticResource Text.SectionLabel}" Margin="0,0,0,8" />
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <Button Content="Mandante" Style="{StaticResource Button.Secondary}" Margin="0,0,6,0"
+                    Command="{Binding ApplyOfferPresetCommand}" CommandParameter="Mandante"
+                    ToolTip="Oferta PDF + carta DOCX" />
+            <Button Content="Interno" Style="{StaticResource Button.Secondary}" Margin="0,0,6,0"
+                    Command="{Binding ApplyOfferPresetCommand}" CommandParameter="Interno"
+                    ToolTip="Todos los documentos seleccionados" />
+            <Button Content="Banco" Style="{StaticResource Button.Secondary}"
+                    Command="{Binding ApplyOfferPresetCommand}" CommandParameter="Banco"
+                    ToolTip="Oferta PDF + Excel de control" />
+          </StackPanel>
           <ItemsControl ItemsSource="{Binding DocumentSelector.Documents}" Margin="0,0,0,10">
             <ItemsControl.ItemTemplate>
               <DataTemplate>

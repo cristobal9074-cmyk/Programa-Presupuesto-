@@ -123,7 +123,7 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
         ApplyMaterialCommand = new RelayCommand<MaterialRow>(m => rowMutationService.ApplyMaterial(m), m => m != null && CanEdit && SelectedPartida?.EsPartida == true);
         MoveRowUpCommand = new RelayCommand(() => rowMutationService.MoveSelectedRow(-1), () => CanEdit && rowMutationService.CanMoveRow(-1));
         MoveRowDownCommand = new RelayCommand(() => rowMutationService.MoveSelectedRow(1), () => CanEdit && rowMutationService.CanMoveRow(1));
-        AplicarConjuntoCommand = new RelayCommand(AplicarConjunto, () => CanEdit && SelectedPartida?.EsPartida == true);
+        AplicarConjuntoCommand = new RelayCommand(AplicarConjunto, () => !session.IsReadOnly);
         RefreshPricesCommand = new RelayCommand(() => rowMutationService.RefreshPricesForSelectedRows(), () => CanEdit && (Rows.Any(r => r.IsSelected) || SelectedRow != null));
 
         InitializeSectorMatrix();
@@ -213,6 +213,9 @@ public sealed partial class CubicacionViewModel : ViewModelBase, IRefreshablePag
             OnPropertyChanged(nameof(IsReadOnly));
             NotifyCubicacionSummaryChanged();
             LoadCubicacionRows();
+            ((RelayCommand)AplicarConjuntoCommand).RaiseCanExecuteChanged();
+            ((RelayCommand)AddRowCommand).RaiseCanExecuteChanged();
+            ((RelayCommand)InsertRowCommand).RaiseCanExecuteChanged();
         }
     }
 

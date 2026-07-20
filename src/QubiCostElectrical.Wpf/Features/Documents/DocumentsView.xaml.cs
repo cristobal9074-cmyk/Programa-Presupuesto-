@@ -8,20 +8,12 @@ public partial class DocumentsView : UserControl
     {
         InitializeComponent();
         Loaded += OnLoaded;
-        DataContextChanged += (_, _) => SyncDatePicker();
     }
 
     private void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
     {
         if (DataContext is DocumentsViewModel vm)
             vm.Load();
-        SyncDatePicker();
-    }
-
-    private void SyncDatePicker()
-    {
-        if (DataContext is DocumentsViewModel vm)
-            FechaCortePicker.IsEnabled = !vm.SinFechaCorte;
     }
 
     private void OnMoreActionsClick(object sender, System.Windows.RoutedEventArgs e)
@@ -33,11 +25,5 @@ public partial class DocumentsView : UserControl
             menu.DataContext = DataContext;
             menu.IsOpen = true;
         }
-    }
-
-    private void OnCellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
-    {
-        if (DataContext is DocumentsViewModel vm)
-            vm.OnGridEdited();
     }
 }

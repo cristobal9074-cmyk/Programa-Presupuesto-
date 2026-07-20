@@ -81,6 +81,30 @@ public sealed class ProjectCollaborationLockServiceTests
     }
 
     [Fact]
+    public void TryAcquireLock_ForAnotherProject_ReleasesPreviousLock()
+    {
+        var firstPath = Path.GetTempFileName();
+        var secondPath = Path.GetTempFileName();
+        try
+        {
+            File.Delete(firstPath);
+            File.Delete(secondPath);
+            using var svc = new ProjectCollaborationLockService();
+
+            Assert.True(svc.TryAcquireLock(firstPath, TestUser()));
+            Assert.True(svc.TryAcquireLock(secondPath, TestUser()));
+
+            Assert.False(File.Exists(firstPath + ".lock"));
+            Assert.True(File.Exists(secondPath + ".lock"));
+        }
+        finally
+        {
+            if (File.Exists(firstPath + ".lock")) File.Delete(firstPath + ".lock");
+            if (File.Exists(secondPath + ".lock")) File.Delete(secondPath + ".lock");
+        }
+    }
+
+    [Fact]
     public void ForceAcquireExpiredLock_AllowsTakeOverAfterHeartbeatExpiry()
     {
         var path = Path.GetTempFileName();
